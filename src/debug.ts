@@ -1,0 +1,31 @@
+// window.__game: the test and agent hook. See references/debug-api.md.
+import { type Command, type GameState, hashState, step, type Who } from "./sim/state";
+
+declare global {
+  interface Window { __game: Record<string, unknown> & { ready: boolean } }
+}
+
+export function installDebug(get: () => GameState, opts: {
+  start: () => void; queue: (c: Command) => void; redraw: () => void; getActive: () => Who; swap: () => void;
+}) {
+  window.__game = {
+    ready: false,
+    get seed() { return get().seed; },
+    get active() { return opts.getActive(); },
+    start: opts.start,
+    swap: opts.swap,
+    step: (ticks = 1) => { for (let i = 0; i < ticks; i++) step(get()); opts.redraw(); },
+    getState: () => JSON.parse(JSON.stringify(get())),
+    setState: (partial: Partial<GameState>) => { Object.assign(get(), partial); opts.redraw(); },
+    command: (c: Command) => opts.queue(c),
+    /** Run commands through the sim right now, then advance N ticks. */
+    act: (cmds: Command[], ticks = 1) => { step(get(), cmds); for (let i = 1; i < ticks; i++) step(get(), cmds.filter((c) => c.type === "move")); opts.redraw(); },
+    teleport: (x: number, z: number, y = 0, who: Who = opts.getActive()) => {
+      const r = get().raccoons[who];
+      Object.assign(r, { x, y, z, vy: 0, climb: null });
+      opts.redraw();
+    },
+    stateHash: () => hashState(get()),
+    listGoals: () => [],
+  };
+}

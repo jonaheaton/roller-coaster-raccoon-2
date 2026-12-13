@@ -1,0 +1,37 @@
+// Every gameplay number lives here, with the same names as SPEC.md's Tunables table.
+// Speeds are in metres per second; the sim converts to per-tick internally.
+export const defaultTunables = {
+  ticksPerSecond: 60,
+  raccoon_walk_speed: 3.0,
+  raccoon_sprint_speed: 5.0,
+  stacked_walk_speed: 1.8,
+  jump_height: 1.2,
+  gravity: 22,
+  climb_reach: 2.4, // tallest ledge (above the raccoon's feet) it can climb onto
+  climb_speed: 3.2,
+  climb_hold_time: 0.25, // seconds of pushing into a climbable wall before auto-climb
+  step_height: 0.3,
+  raccoon_radius: 0.35,
+  raccoon_height: 0.6,
+  stack_reach_bonus: 1.0,
+  guard_walk_speed: 1.6,
+  guard_chase_speed: 4.2,
+  guard_sight_range: 8,
+  guard_sight_angle: 70,
+  notice_fill_time: 0.8,
+  disguise_misbehave_fill_time: 1.5,
+  chase_give_up_time: 5,
+  catch_distance: 0.8,
+  caught_penalty_time: 12,
+  chitter_radius: 7,
+  chitter_cooldown: 3,
+  guest_count: 15,
+  carry_capacity: 1,
+  prank_count: 5,
+  net_tick_rate: 20,
+};
+export type Tunables = typeof defaultTunables;
+
+export function withOverrides(overrides: Partial<Record<keyof Tunables, number>> = {}): Tunables {
+  return { ...defaultTunables, ...overrides };
+}

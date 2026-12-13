@@ -1,0 +1,133 @@
+# Roller Coaster Raccoon
+
+**Pitch:** Two raccoons, one on each phone, sneak through a small theme park pulling off a list of pranks that take teamwork, ending with both of them stacked in a trench coat to buy a ticket for the roller coaster.
+**Genre:** other (co-op stealth-mischief puzzle; mixes puzzle and party-multiplayer)
+**Renderer:** three.js (3D), TypeScript, static site
+**Art direction:** Low-poly toy-like park in warm late-afternoon colors, chunky readable shapes, fixed three-quarter overhead camera that follows the raccoons (no manual camera control).
+**Platforms:** Phone first, landscape. Desktop works too (keyboard or gamepad). Every build must be playable from a link on Jonah's phone.
+
+## Player fantasy
+You and a friend are the smartest, sneakiest raccoons in the park. Humans are a puzzle to be played with: you startle them, distract them, steal their hats and fool them. You feel clever together, never cruel.
+
+## Core loop
+1. Look at the notepad: a short list of pranks, each a funny goal with no instructions ("Steal Mr. Pembrook's hat").
+2. Scout the spot: where the guard looks, who is carrying what, what can be climbed.
+3. Make a plan with your partner (one distracts, one acts).
+4. Try it. A guard notices you, there's a chase, and you get away or get tossed out at the gate.
+5. Payoff: the human reacts, the prank is ticked off, and it often unlocks a new trick or area for the next prank.
+
+## First 30 seconds
+- Tap Start. You're a raccoon in a dumpster behind the snack stand. Your partner pops out of the bin next to you (or, in solo, a second raccoon you can swap to).
+- A guest walks by with a corn dog. The first notepad line is "Snag a snack."
+- The only button lit up is Chitter. Tap it: the guest jumps and the corn dog goes flying. Catch it. Coins pop, the line gets crossed out, and the guard turns around. Run.
+- Within 30 seconds you've used two verbs, gotten a laugh and learned that guards are trouble.
+
+## Session shape
+- One park, one round of about 10 to 15 minutes with two players (about 20 with one).
+- No timer and no game over. Getting caught means you're carried to the front gate and dropped, and you lose what you were holding (about 15 seconds lost).
+- The round ends with the finale: both raccoons stacked in a trench coat, riding the roller coaster in the front row while the guard watches, baffled.
+- Why play again: a shuffled guard route and guest set each round, a "how fast can we do it" time on the results card, and later, new parks.
+
+## Progression
+- Within a round, pranks chain: each solved prank leaves something permanent (a ladder down, a gate open, a new item) that later pranks need.
+- Across rounds in the MVP: only a best time and a sticker book of solved pranks. Real progression (new parks, more tricks) is in Later.
+
+## Controls
+| Action | Touch | Mouse | Keyboard |
+|---|---|---|---|
+| Move | Left-thumb virtual stick | none | WASD / arrows |
+| Sprint | Push stick to the edge | none | Shift |
+| Jump / climb | Right button A (climb is automatic when jumping at a climbable edge) | none | Space |
+| Grab / drop / use | Right button B (context label shows what it will do) | Click | E |
+| Throw held item | Hold B, release | none | Hold E |
+| Chitter | Right button C | none | X |
+| Stack / unstack (with partner nearby) | Button appears when partners are close | none | Q |
+| Swap raccoon (solo only) | Tap partner's portrait | none | Tab |
+| Notepad | Tap notepad icon | none | N |
+
+## Systems
+- **Raccoons (two).** Same verbs: move, sprint, jump, climb, grab, throw, chitter, stack. Carry one item each.
+- **Stacking.** When the raccoons are next to each other, one climbs onto the other's shoulders. The bottom one walks (slower), the top one reaches higher and does the grabbing. That's how you reach high things, and with the trench coat it becomes the disguise.
+- **Trench coat disguise.** Found mid-round. Stacked raccoons in the coat count as a human: guards and guests ignore them unless they misbehave in plain view (grabbing, chittering, unstacking). Kids point and say "that man looks weird" as a joke with no effect.
+- **Guard.** One named guard (Officer Barb) with a visible patrol route and a sight cone (the area she can see) shown on the ground. A "?" fills while she watches an undisguised raccoon. When it's full she chases, and she gives up after you're out of sight for a few seconds. If she catches you, she carries you to the gate.
+- **Guests.** About 15 guests with simple routines (walking, eating, queuing, taking photos). Chitter makes everyone nearby look and makes a startled guest drop food. Guests don't chase; they point, which pulls the guard over.
+- **Named characters.** Mr. Pembrook (the pompous owner, has a hat) and the ride operator (lets only "humans" onto the coaster). Each has a routine the pranks play with.
+- **Pranks.** Five hand-made pranks plus the finale. House rule to fix v1's repetition: each prank needs a different combination of verbs, has a locked thing you can see from the start, and ends in a human reaction. No filler tasks (no "dig 10 bins").
+- **Online sync.** Host-authoritative: one phone runs the simulation and the other sends inputs and receives state, through the tiny relay from the adding-multiplayer skill.
+
+## Surprise and delight
+- **The twist:** the oldest joke there is, "two kids in a trench coat", played straight as the core co-op mechanic. One player is the legs and the other is the hands and mouth, and the disguise breaks if you disagree about where to walk.
+- Per-session moments: a kid waving at the "weird man", Mr. Pembrook chasing his hat as it rides around on the carousel, the guard doing a double-take when the coat walks past.
+
+## Multiplayer and sharing
+Online, host-authoritative. Player 1 taps "Play with a friend" and gets a link and QR code. Player 2 opens it on their phone and drops straight in, with no accounts. Solo works too: one player swaps between both raccoons, and the one you're not controlling stays put (and hides if it's in a bush). The two-player experience is the main design target.
+
+## Tunables
+| Name | Value | Unit | What it affects | Goal range (if known) |
+|---|---|---|---|---|
+| raccoon_walk_speed | 3.0 | m/s | Movement | 2.5 to 3.5 |
+| raccoon_sprint_speed | 5.0 | m/s | Escapes | faster than guard_chase_speed |
+| stacked_walk_speed | 1.8 | m/s | Trench coat and stack pace | 1.5 to 2.2 |
+| jump_height | 1.2 | m | What's reachable without stacking | |
+| stack_reach_bonus | 1.0 | m | Extra height when stacked | |
+| guard_walk_speed | 1.6 | m/s | Patrol pace | |
+| guard_chase_speed | 4.2 | m/s | Chase tension | below sprint speed |
+| guard_sight_range | 8 | m | Detection | 6 to 10 |
+| guard_sight_angle | 70 | degrees | Width of the sight cone | |
+| notice_fill_time | 0.8 | s | Time for "?" to fill on an undisguised raccoon | 0.5 to 1.2 |
+| disguise_misbehave_fill_time | 1.5 | s | Time to spot misbehaviour in the coat | |
+| chase_give_up_time | 5 | s | Out of sight before the guard quits | 3 to 7 |
+| catch_distance | 0.8 | m | Guard grab range | |
+| caught_penalty_time | 12 | s | Carried to the gate and dropped | 10 to 20 |
+| chitter_radius | 7 | m | Who looks | |
+| chitter_cooldown | 3 | s | Spam limit | |
+| guest_count | 15 | guests | Crowd density and phone performance | 10 to 25 |
+| carry_capacity | 1 | item | Per raccoon | |
+| prank_count | 5 | pranks | Plus the finale | |
+| net_tick_rate | 20 | Hz | Host state updates | 15 to 30 |
+
+## Balance goals
+- Time to first prank: under 60 s.
+- Full round with two players: median 10 to 15 min. Solo: under 25 min.
+- Catches per round: 3 to 8 (tense but not frustrating).
+- Each prank solved by at least 70% of playtesters without hints, and never solved by accident in under 10 s.
+- No two pranks share the same solution pattern (checked by hand in a prank review table).
+- 30 fps or better on Jonah's phone with 15 guests.
+
+## MVP scope
+- One compact park block: dumpster yard, snack stand, fountain plaza, carousel, ticket booth and the coaster entrance, with the coaster visible on the skyline from the start.
+- Two raccoons with the verbs above, including stacking.
+- One guard, about 15 guests, Mr. Pembrook and the ride operator.
+- Five pranks and the trench coat finale, roughly:
+  1. **Snag a snack:** chitter to startle a guest, catch the flying corn dog (teaches chitter and catching).
+  2. **Make a wish:** stack to reach coins in the fountain's top basin while the guard looks away (teaches stacking).
+  3. **Hat trick:** one raccoon lures Pembrook under the carousel awning, the other drops from the roof and steals his hat, and the hat ends up riding the carousel (teaches climbing, luring and throwing).
+  4. **Lost property:** distract the guard so your partner can slip into the booth's back door and find the trench coat (teaches distraction teamwork).
+  5. **A ticket, please:** stacked in the coat, buy a ticket with the fountain coins without the disguise breaking (teaches the disguise).
+  6. **Finale:** get past the ride operator and ride the coaster in the front row.
+- Online two-phone play via link or QR, plus solo swap mode.
+- Touch controls on phone in landscape, keyboard on desktop.
+- Every commit deploys to a preview URL that Jonah can open on his phone, with an in-game "send feedback" note button.
+- Placeholder low-poly art and simple sound effects (generated in code).
+
+## Later
+- More parks or districts, and the open world from v1
+- Hunger, food economy, money spending, inventory upgrades
+- More guards with memory and personalities, guard routines per day
+- Pigeons, possums, other animals
+- Buying and running rides, the whole park-ownership arc
+- More disguises and costume pieces
+- Guards that learn your tricks across rounds
+- Replays and shareable clips
+- 3 or 4 players
+- Daily seeded park variant
+- Music beyond simple loops
+- Portrait-mode controls
+
+## Risks
+1. **3D movement and climbing feel bad with touch controls.** Check: playtest the greybox park on Jonah's phone in week one, before any prank is built. Fallback: auto-climb, generous ledge grabs, a slightly higher camera.
+2. **Online sync is flaky on phones (lag, disconnects, physics drift).** Check: get two phones moving in the same park first, before gameplay content. Keep physics simple (kinematic movement, no ragdolls) and let the host decide everything.
+3. **Pranks feel samey or confusing again.** Check: run the prank review table (verbs used, the locked thing you can see, the reaction) before building each prank, and get Jonah's "fun or not" verdict on each one from his phone before starting the next.
+
+## Changelog
+- 2026-12-13: First draft, a fresh restart of the v1 Godot project. Changes from v1: phone-first web build, online two-player from day one, scope cut from an open world to one park block, pranks redesigned so each one is different.
