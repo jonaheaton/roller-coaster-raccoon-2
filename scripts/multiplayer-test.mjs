@@ -1,0 +1,90 @@
+// Two-context online test: a local relay, a host page and a guest page.
+// Usage: node scripts/with_server.mjs --serve dist -- node scripts/multiplayer-test.mjs
+// (expects a relay on ws://127.0.0.1:8787; see relay/relay.py)
+import { chromium } from "playwright";
+import fs from "node:fs";
+
+const base = process.env.GAME_URL || "http://127.0.0.1:4173/";
+const relay = "ws://127.0.0.1:8787";
+const out = "playtest/out";
+fs.mkdirSync(out, { recursive: true });
+const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader"] });
+const phone = { viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
+const errors = [];
+const mk = async (name) => {
+  const ctx = await browser.newContext(phone);
+  const p = await ctx.newPage();
+  p.on("console", (m) => { if (m.type() === "error") errors.push(`${name}: ${m.text()}`); });
+  p.on("pageerror", (e) => errors.push(`${name}: ${e.message}`));
+  return p;
+};
+let fails = 0;
+const check = (n, ok, info = "") => { console.log(`${ok ? "PASS" : "FAIL"} ${n} ${info}`); if (!ok) fails++; };
+
+const host = await mk("host");
+await host.goto(`${base}?test&seed=5&relay=${encodeURIComponent(relay)}`);
+await host.waitForFunction(() => window.__game?.ready);
+await host.click("#host");
+await host.waitForFunction(() => window.__game.net().status === "waiting", null, { timeout: 8000 });
+const link = await host.inputValue("#room-link");
+const room = (await host.evaluate(() => window.__game.net())).room;
+check("host made a room", /^[A-Z]{4}$/.test(room), room);
+check("join link carries room", link.includes(`room=${room}`), link);
+await host.screenshot({ path: `${out}/mp-host-lobby.png` });
+
+const guest = await mk("guest");
+await guest.goto(link.replace(/^https?:\/\/[^/]+\//, base) + "&test");
+await guest.waitForFunction(() => window.__game?.ready);
+await guest.screenshot({ path: `${out}/mp-guest-invite.png` });
+await guest.click("#join");
+await guest.waitForFunction(() => window.__game.net().status === "connected", null, { timeout: 8000 });
+await host.waitForFunction(() => window.__game.net().status === "connected", null, { timeout: 8000 });
+check("guest joined in one tap", true);
+
+await host.click("#host-start");
+await guest.waitForFunction(() => window.__game.getState().phase === "playing", null, { timeout: 8000 });
+check("guest starts when host starts", true);
+check("guest controls raccoon 2", (await guest.evaluate(() => window.__game.active)) === 1);
+
+// Guest walks right (toward +x) for ~1.5 s by holding D.
+const g0 = await host.evaluate(() => window.__game.getState().raccoons[1].x);
+await guest.keyboard.down("d");
+await guest.waitForTimeout(1500);
+await guest.keyboard.up("d");
+await host.waitForTimeout(600);
+const gHost = await host.evaluate(() => window.__game.getState().raccoons[1]);
+const gLocal = await guest.evaluate(() => window.__game.getState().raccoons[1]);
+check("host sees guest's raccoon move", gHost.x - g0 > 1.5, `moved ${(gHost.x - g0).toFixed(2)} m on host`);
+check("guest and host agree on guest raccoon", Math.abs(gHost.x - gLocal.x) < 0.6, `host ${gHost.x.toFixed(2)} vs guest ${gLocal.x.toFixed(2)}`);
+
+// Host walks up (-z) and the guest sees it.
+const h0 = await guest.evaluate(() => window.__game.getState().raccoons[0].z);
+await host.keyboard.down("w");
+await host.waitForTimeout(1200);
+await host.keyboard.up("w");
+await guest.waitForTimeout(600);
+const hG = await guest.evaluate(() => window.__game.getState().raccoons[0]);
+const hH = await host.evaluate(() => window.__game.getState().raccoons[0]);
+check("guest sees host's raccoon move", h0 - hG.z > 1, `moved ${(h0 - hG.z).toFixed(2)} m on guest`);
+check("positions agree on host raccoon", Math.abs(hG.z - hH.z) < 0.6, `guest ${hG.z.toFixed(2)} vs host ${hH.z.toFixed(2)}`);
+
+// Chitter from the guest reaches the host.
+const c0 = await host.evaluate(() => window.__game.getState().raccoons[1].chitters);
+await guest.keyboard.press("x");
+await host.waitForTimeout(500);
+check("guest chitter reaches host", (await host.evaluate(() => window.__game.getState().raccoons[1].chitters)) === c0 + 1);
+check("swap hidden while a friend is here", await host.isHidden("#btn-swap"));
+
+await host.screenshot({ path: `${out}/mp-host-playing.png` });
+await guest.screenshot({ path: `${out}/mp-guest-playing.png` });
+
+// Guest leaves; host is told and gets Swap back.
+await guest.close();
+await host.waitForFunction(() => window.__game.net().status === "friend-left", null, { timeout: 8000 });
+check("host told when friend leaves", true);
+check("swap back after friend leaves", await host.isVisible("#btn-swap"));
+
+check("no console errors", errors.length === 0, errors.join(" | "));
+await browser.close();
+console.log(fails ? `\n${fails} FAILED` : "\nMULTIPLAYER PASSED");
+process.exit(fails ? 1 : 0);

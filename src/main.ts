@@ -4,6 +4,9 @@ import { createRenderer } from "./render/three-renderer";
 import { createInput } from "./input/input";
 import { createCameraControl } from "./render/camera-control";
 import { installDebug } from "./debug";
+import { createSession, DEFAULT_RELAY, type NetStatus } from "./net/session";
+import { joinUrl } from "./net/client";
+import qrcode from "qrcode-generator";
 import { blip, chitterSound, isMuted, scrabble, toggleMute, unlockAudio } from "./assets/audio";
 
 declare const __BUILD__: string;
@@ -26,8 +29,57 @@ const muteBtn = $("mute");
 muteBtn.textContent = isMuted() ? "🔇" : "🔊";
 muteBtn.onclick = () => { muteBtn.textContent = toggleMute() ? "🔇" : "🔊"; };
 
+// ---- Online play ----
+const netLabel: Record<NetStatus, string> = {
+  offline: "", connecting: "Connecting…", unreachable: "Couldn't reach the game server. Try again in a minute.",
+  disconnected: "Lost the connection", waiting: "Waiting for your friend…", connected: "🦝🦝 Friend connected",
+  full: "That room already has two raccoons", "host-left": "Your friend's game closed", "friend-left": "Your friend left",
+};
+const session = createSession({
+  relay: params.get("relay") ?? DEFAULT_RELAY,
+  onStatus(st) {
+    $("net").textContent = netLabel[st];
+    $("net").classList.toggle("hidden", !netLabel[st] || state.phase !== "playing");
+    if (session.role === "host") $("host-status").textContent = st === "connected" ? "Your friend is here! Tap Start." : netLabel[st];
+    if (session.role === "guest") $("guest-status").textContent = st === "connected" ? "Joined! Waiting for your friend to start…" : netLabel[st];
+    if (st === "friend-left" && session.role === "host") $("btn-swap").classList.remove("hidden");
+    if (st === "connected" && session.role === "host") { active = 0; $("btn-swap").classList.add("hidden"); }
+  },
+});
+if (session.role === "solo" && params.get("room")) {
+  const code = params.get("room")!.toUpperCase();
+  $("menu-solo").classList.add("hidden");
+  $("menu-guest").classList.remove("hidden");
+  $("title").classList.add("in-lobby");
+  $("guest-code").textContent = code;
+  $("join").addEventListener("click", () => {
+    if (!testMode) unlockAudio();
+    $("join").classList.add("hidden");
+    active = 1;
+    session.join(code);
+  });
+}
+$("host").addEventListener("click", () => {
+  const code = session.host();
+  const url = joinUrl(code) + (params.get("relay") ? `&relay=${encodeURIComponent(params.get("relay")!)}` : "");
+  $("menu-solo").classList.add("hidden");
+  $("menu-host").classList.remove("hidden");
+  $("title").classList.add("in-lobby");
+  $("room-code").textContent = code;
+  ($("room-link") as HTMLInputElement).value = url;
+  const qr = qrcode(0, "M");
+  qr.addData(url);
+  qr.make();
+  $("qr").innerHTML = qr.createImgTag(5, 0);
+  $("share").addEventListener("click", async () => {
+    try { if (navigator.share) await navigator.share({ title: "Roller Coaster Raccoon", text: "Be my raccoon partner!", url }); else throw 0; }
+    catch { await navigator.clipboard?.writeText(url).catch(() => {}); $("share").textContent = "Copied"; }
+  });
+});
+$("host-start").addEventListener("click", () => start());
+
 function swap() {
-  if (state.phase !== "playing") return;
+  if (state.phase !== "playing" || session.friendHere) return;
   queue.push({ type: "move", who: active, dx: 0, dz: 0 }); // the one you leave behind stops
   active = active === 0 ? 1 : 0;
   goals.swapped = true;
@@ -35,15 +87,21 @@ function swap() {
 }
 input.onSwap(swap);
 
-function start() {
-  if (!testMode) unlockAudio();
-  queue.push({ type: "start" });
+function showPlaying() {
   $("title").classList.add("hidden");
-  for (const id of ["hud", "controls", "btn-swap"]) $(id).classList.remove("hidden");
+  for (const id of ["hud", "controls"]) $(id).classList.remove("hidden");
+  if (!session.online || (session.role === "host" && !session.friendHere)) $("btn-swap").classList.remove("hidden");
+  $("net").classList.toggle("hidden", !session.online);
   document.body.classList.add("playing");
 }
+function start() {
+  if (session.role === "guest") return; // the host starts the game
+  if (!testMode) unlockAudio();
+  queue.push({ type: "start" });
+  showPlaying();
+}
 $("start").addEventListener("click", start);
-window.addEventListener("keydown", (e) => { if (e.key === "Enter" && state.phase !== "playing") start(); });
+window.addEventListener("keydown", (e) => { if (e.key === "Enter" && state.phase !== "playing" && !session.online) start(); });
 
 // Greybox checklist: things to try so the movement test covers everything.
 const goals = { dumpster: false, awning: false, carousel: false, chitter: false, swapped: false, camera: false };
@@ -64,7 +122,7 @@ function hud() {
     if (r.chitters > 0) goals.chitter = true;
   }
   if (Math.abs(cam.yaw) > 0.5) goals.camera = true;
-  const html = (Object.keys(goals) as (keyof typeof goals)[])
+  const html = (Object.keys(goals) as (keyof typeof goals)[]).filter((k) => !(k === "swapped" && session.friendHere))
     .map((k) => (goals[k] ? `<s>${labels[k]}</s>` : labels[k])).join("<br>");
   if (html !== noteHtml) { $("note-text").innerHTML = html; noteHtml = html; }
 }
@@ -84,6 +142,7 @@ function sounds() {
 installDebug(() => state, {
   start, queue: (c) => queue.push(c), redraw: () => { renderer.render(state, active); hud(); },
   getActive: () => active, swap, cam,
+  net: () => ({ role: session.role, room: session.room, status: session.status }),
 });
 
 const TICK_MS = 1000 / state.t.ticksPerSecond;
@@ -93,8 +152,17 @@ function frame(now: number) {
   acc += dt;
   last = now;
   input.frame(dt / 1000);
+  if (session.role === "guest") {
+    const wasPlaying = state.phase === "playing";
+    session.reconcile(state);
+    if (!wasPlaying && state.phase === "playing") showPlaying();
+  }
+  const snapEvery = Math.round(state.t.ticksPerSecond / state.t.net_tick_rate);
   while (acc >= TICK_MS) {
-    step(state, [...queue.splice(0), ...input.poll(active)]);
+    const mine = input.poll(active);
+    if (session.role === "guest") session.sendCommands(mine, now);
+    step(state, [...queue.splice(0), ...mine, ...(session.role === "host" ? session.takeRemote() : [])]);
+    if (session.role === "host" && state.tick % snapEvery === 0) session.sendSnapshot(state);
     acc -= TICK_MS;
   }
   sounds();

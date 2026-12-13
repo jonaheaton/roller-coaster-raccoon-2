@@ -24,6 +24,22 @@
     .big.secondary { background: #4a4e5a; color: #fff8ec; font-size: 17px; }
     .big:disabled { opacity: .45; }
 
+    #title.in-lobby h1, #title.in-lobby > p { display: none; }
+    #menu-host:not(.hidden) { display: grid; grid-template-columns: auto auto; gap: 10px 18px; align-items: center; text-align: left; }
+    #menu-host > p:first-child, #menu-host .row, #menu-host #host-status { grid-column: 2; }
+    #menu-host #qr { grid-column: 1; grid-row: 1 / span 4; }
+    #menu-host #host-start { grid-column: 2; justify-self: start; }
+    @media (orientation: portrait) { #menu-host:not(.hidden) { grid-template-columns: 1fr; text-align: center; justify-items: center; }
+      #menu-host > * { grid-column: 1 !important; grid-row: auto !important; } }
+    .lobby { display: grid; gap: 10px; justify-items: center; }
+    #qr { background: #fff; padding: 8px; border-radius: 10px; line-height: 0; }
+    #qr img { width: min(150px, 30vh); height: auto; image-rendering: pixelated; }
+    .row { display: flex; gap: 8px; width: min(420px, 85vw); }
+    #room-link { flex: 1; min-width: 0; font: 13px system-ui; padding: 8px; border-radius: 8px; border: 0; }
+    .small { font: inherit; font-weight: 700; padding: 8px 14px; min-height: 44px; border: 0; border-radius: 8px; background: #fff8ec; color: #2b2d33; }
+    #title { overflow-y: auto; }
+    #net { position: fixed; top: max(10px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); font-size: 12px;
+      background: #2b2d33cc; padding: 4px 10px; border-radius: 999px; z-index: 6; pointer-events: none; }
     #hud { position: fixed; top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); right: 10px;
       pointer-events: none; display: flex; gap: 10px; align-items: flex-start; z-index: 5; }
     #notepad { background: #fff8ecdd; color: #2b2d33; border-radius: 10px; padding: 6px 10px; max-width: min(260px, 38vw);
@@ -65,12 +81,27 @@
   <div id="title">
     <h1>Roller Coaster<br>Raccoon</h1>
     <p>Two raccoons. One theme park. Absolutely no tickets.</p>
-    <button id="start" class="big" autofocus>Start</button>
-    <button class="big secondary" disabled>Play with a friend (soon)</button>
+    <div id="menu-solo">
+      <button id="start" class="big" autofocus>Start</button><br><br>
+      <button id="host" class="big secondary">Play with a friend</button>
+    </div>
+    <div id="menu-host" class="hidden lobby">
+      <p>Room <b id="room-code">····</b>. Your friend scans this or opens the link:</p>
+      <div id="qr"></div>
+      <div class="row"><input id="room-link" readonly><button id="share" class="small">Share</button></div>
+      <p id="host-status">Connecting…</p>
+      <button id="host-start" class="big">Start</button>
+    </div>
+    <div id="menu-guest" class="hidden lobby">
+      <p>Your friend invited you to room <b id="guest-code"></b>.</p>
+      <button id="join" class="big">Join</button>
+      <p id="guest-status"></p>
+    </div>
   </div>
   <div id="rotate">Turn your phone sideways 🦝</div>
   <button id="mute" aria-label="Toggle sound">🔊</button>
   <div id="build"></div>
+  <div id="net" class="hidden"></div>
   <script type="module" src="./src/main.ts"></script>
 </body>
 </html>

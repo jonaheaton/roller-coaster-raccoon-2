@@ -20,3 +20,11 @@ Append a dated entry with every commit: what changed, why, what was tested, what
 - Jumping: coyote time (0.1 s), jump buffering (0.15 s), faster falls (1.6x gravity), and a blob shadow straight under each raccoon to judge landings.
 - Tests: 19 headless checks pass (added jump height, jump onto counter, buffered jump, coyote jump, ledge pause, smooth climb-over). Playwright full scenario passes on all three viewports with no console errors; added camera-turned and faded-stand screenshots.
 - Open: is the ledge pause too sticky or not enough? Does the camera drag fight the joystick? Ask Jonah.
+
+## 2026-12-13: Milestone 2, online two-player (host-authoritative)
+- "Play with a friend" makes a 4-letter room, a join link and a QR code (Share button uses the phone's share sheet). The friend opens the link and taps Join: no accounts.
+- Host runs the real sim and sends snapshots 20 times a second (net_tick_rate). Guest runs the sim locally too, so its own raccoon responds instantly; it sends its commands to the host and eases toward the host's snapshots (snaps if more than 1.5 m apart). Guest can only ever control raccoon 2.
+- Relay: `relay/` (stateless Python WebSocket relay from the adding-multiplayer skill). Default URL wss://roller-coaster-raccoon-relay.fly.dev, override with `?relay=`. NOT DEPLOYED YET: until it is, Play with a friend shows "Couldn't reach the game server".
+- Swap is hidden while a friend is connected, and comes back if they leave. Status pill shows connection state.
+- Tests: `npm run relay` in one shell, then `npm run test:multiplayer`: two phone-sized browsers, 14 checks pass (one-tap join, guest controls raccoon 2, both see each other move within 0.6 m, chitter crosses over, leave handling, no console errors). Movement tests and playtest still pass.
+- Open: real phones over the internet (latency), Fly cold start delay after idle, host going to sleep or switching apps ends the game for the guest.

@@ -7,7 +7,7 @@ declare global {
 }
 
 export function installDebug(get: () => GameState, opts: {
-  start: () => void; queue: (c: Command) => void; redraw: () => void; getActive: () => Who; swap: () => void; cam: CameraControl;
+  start: () => void; queue: (c: Command) => void; redraw: () => void; getActive: () => Who; swap: () => void; cam: CameraControl; net: () => unknown;
 }) {
   window.__game = {
     ready: false,
@@ -33,6 +33,7 @@ export function installDebug(get: () => GameState, opts: {
       if (dist !== undefined) opts.cam.dist = dist;
       opts.redraw();
     },
+    net: opts.net,
     stateHash: () => hashState(get()),
     listGoals: () => [],
   };
