@@ -34,3 +34,10 @@ Append a dated entry with every commit: what changed, why, what was tested, what
 - The milestone 2 Pages deploy had timed out on GitHub's side; an empty commit (68d665e) redeployed it.
 - Verified on the live site from two tabs in the browser on Jonah's Mac: room created through the Fly relay, guest joined in one tap and started with the host, guest raccoon moved 2.45 m on the host with both copies agreeing, chitter crossed over, host raccoon moved 1.75 m on the guest with both agreeing, no console errors.
 - Not verified: two real phones on different networks; first-join delay after the relay has been idle.
+
+## 2026-12-13: Art style exploration (5 looks)
+- Jonah: graphics are "super blocky"; wants 4 or 5 distinct looks with pros and cons to choose from.
+- New render-only park models (`src/assets/park.ts`): striped snack stand with SNACKS sign and bulb string, round fountain with water and coins in the top bowl, carousel with turning bobbing horses and a scalloped striped roof, iron lamp posts, ticket kiosk, slatted benches, rope queue, coaster station sign "THE RACCOONATOR", hedge-and-railing perimeter, a proper coaster with twin rails, ties, supports and a moving train, tiled paths, varied grass, trees, bushes, trash cans, balloons. Collision is unchanged (still the boxes), so the round fountain and carousel have invisible square corners for now.
+- Styles (`src/render/styles.ts`), chosen with `?style=` or the Look menu on the title screen: toon (cel shading + ink outlines, golden hour), diorama (soft rounded toy look + tilt-shift blur), night (dark blue night, warm lamp light, bloom), paper (grainy paper materials, muted pastels, brown cut edges, vignette), retro (chunky pixels, limited colours, dithering). Default stays greybox until Jonah picks.
+- Screenshots: `node scripts/style-shots.mjs` (3 identical views per style) in playtest/out/styles/.
+- Tests: npm test passes, playtest passes, style shots have no console errors. Performance on a real phone not measured; post-processing styles (diorama, night, retro) cost more.

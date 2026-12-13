@@ -1,6 +1,7 @@
 // Code-built low-poly models. One palette for the whole game.
 import * as THREE from "three";
 import type { Box, Kind } from "../sim/level";
+import type { Style } from "../render/styles";
 
 export const palette = {
   fur: 0x8a8f99,
@@ -38,9 +39,10 @@ export function makeBox(bx: Box): THREE.Mesh {
   return m;
 }
 
-export function makeRaccoon(player: 0 | 1): THREE.Group {
+export function makeRaccoon(player: 0 | 1, style?: Style): THREE.Group {
   const g = new THREE.Group();
-  const fur = mat(palette.fur), light = mat(palette.furLight), dark = mat(palette.mask);
+  const sm = (c: "fur" | "furLight" | "mask" | "scarf0" | "scarf1") => (style ? style.material(c, { smooth: style.id === "diorama" }) : null);
+  const fur = sm("fur") ?? mat(palette.fur), light = sm("furLight") ?? mat(palette.furLight), dark = sm("mask") ?? mat(palette.mask);
   const add = (geo: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number, parent: THREE.Object3D = g) => {
     const mesh = new THREE.Mesh(geo, m);
     mesh.position.set(x, y, z);
@@ -57,7 +59,7 @@ export function makeRaccoon(player: 0 | 1): THREE.Group {
   add(new THREE.SphereGeometry(0.22, 8, 6), fur, 0, 0, 0, head);
   add(new THREE.BoxGeometry(0.4, 0.09, 0.1), dark, 0, 0.03, 0.15, head); // the bandit mask
   for (const s of [-1, 1]) {
-    add(new THREE.SphereGeometry(0.035, 6, 4), mat(0xffffff), 0.08 * s, 0.04, 0.21, head);
+    add(new THREE.SphereGeometry(0.035, 6, 4), style ? style.material("cream", { emissive: true }) : mat(0xffffff), 0.08 * s, 0.04, 0.21, head);
     add(new THREE.ConeGeometry(0.08, 0.14, 4), dark, 0.13 * s, 0.2, -0.02, head); // ears
     add(new THREE.CylinderGeometry(0.05, 0.05, 0.18, 5), dark, 0.16 * s, 0.08, 0.1); // front legs
     add(new THREE.CylinderGeometry(0.05, 0.05, 0.18, 5), dark, 0.16 * s, 0.08, -0.22); // back legs
@@ -75,7 +77,7 @@ export function makeRaccoon(player: 0 | 1): THREE.Group {
     add(new THREE.CylinderGeometry(r, r, 0.1, 7), i % 2 ? dark : fur, 0, i * 0.1, 0, tail);
   }
   // Scarf so the two players can tell their raccoons apart.
-  const scarf = add(new THREE.TorusGeometry(0.17, 0.05, 5, 10), mat(palette.scarf[player]), 0, 0.42, 0.25);
+  const scarf = add(new THREE.TorusGeometry(0.17, 0.05, 5, 10), sm(player ? "scarf1" : "scarf0") ?? mat(palette.scarf[player]), 0, 0.42, 0.25);
   scarf.rotation.x = Math.PI / 2 - 0.4;
   g.userData.tail = tail;
   g.userData.head = head;

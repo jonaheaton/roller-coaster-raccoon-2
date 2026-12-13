@@ -17,6 +17,9 @@ Project rules for any coding agent (Claude Code, Codex, others). Keep this file 
 - `window.__game` (src/debug.ts) must stay working: ready, start, step, getState, setState, command, plus listGoals/completeGoal when the game has goals.
 - Every gameplay number is a named tunable in `src/sim/tunables.ts`, matching SPEC.md.
 
+## Playtest questions
+- docs/PLAYTEST.md holds questions only Jonah can answer by playing. Never more than 15: merge or drop before adding. When he answers, log it in notes.md and remove the question.
+
 ## Working style
 - Work independently on implementation details. Ask only about design and taste.
 - Commit and push after every working increment so the live preview updates.

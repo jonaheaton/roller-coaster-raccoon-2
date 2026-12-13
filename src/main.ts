@@ -3,6 +3,7 @@ import { type Command, createState, step, type Who } from "./sim/state";
 import { createRenderer } from "./render/three-renderer";
 import { createInput } from "./input/input";
 import { createCameraControl } from "./render/camera-control";
+import { createStyle, STYLE_IDS, type StyleId } from "./render/styles";
 import { installDebug } from "./debug";
 import { createSession, DEFAULT_RELAY, type NetStatus } from "./net/session";
 import { joinUrl } from "./net/client";
@@ -19,7 +20,17 @@ const state = createState(seed);
 let active: Who = 0;
 const container = document.getElementById("game")!;
 const cam = createCameraControl();
-const renderer = createRenderer(container, cam);
+// Art style mock-ups: ?style=toon|diorama|night|paper|retro (greybox is the original look).
+const styleParam = params.get("style") as StyleId | null;
+const styleId: StyleId = styleParam && STYLE_IDS.includes(styleParam) ? styleParam : "greybox";
+const renderer = createRenderer(container, cam, createStyle(styleId));
+const styleSelect = document.getElementById("style-select") as HTMLSelectElement;
+styleSelect.value = styleId;
+styleSelect.addEventListener("change", () => {
+  const u = new URL(location.href);
+  u.searchParams.set("style", styleSelect.value);
+  location.href = u.toString();
+});
 const input = createInput(container, cam);
 const queue: Command[] = [];
 

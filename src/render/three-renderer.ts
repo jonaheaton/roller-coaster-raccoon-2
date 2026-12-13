@@ -5,67 +5,98 @@ import { boxes } from "../sim/level";
 import { supportAt } from "../sim/state";
 import type { CameraControl } from "./camera-control";
 import { makeBox, makeCoaster, makeRaccoon, makeTree, mat, palette } from "../assets/models";
+import { dressBox, makeBalloons, makeBush, makeCoasterStyled, makeGround, makeTrashCan, makeTreeStyled } from "../assets/park";
+import { addOutlines, type Style } from "./styles";
 
 export type Renderer = { render(s: GameState, active: Who): void; resize(): void };
 
-export function createRenderer(parent: HTMLElement, cam: CameraControl): Renderer {
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
+export function createRenderer(parent: HTMLElement, cam: CameraControl, style: Style): Renderer {
+  const renderer = new THREE.WebGLRenderer({ antialias: style.id !== "retro" });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.enabled = style.shadows;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   parent.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(palette.sky);
-  scene.fog = new THREE.Fog(palette.sky, 35, 70);
   const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 150);
-  scene.add(new THREE.HemisphereLight(0xfff1dc, 0x6b7a5a, 1.3));
-  const sun = new THREE.DirectionalLight(0xffe2b8, 1.8);
-  sun.position.set(-14, 22, 10);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
-  Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 22, bottom: -22, near: 1, far: 70 });
-  scene.add(sun);
+  style.lights(scene);
+  const post = style.post(renderer, scene, camera);
+  const animators: ((t: number) => void)[] = [];
+  const glowSpots: THREE.Vector3[] = [];
 
-  // Ground: grass with a sandy path loop through the plaza.
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), mat(palette.grass));
-  ground.rotation.x = -Math.PI / 2;
-  ground.receiveShadow = true;
-  scene.add(ground);
-  const pathMat = mat(palette.path);
-  const plaza = new THREE.Mesh(new THREE.CircleGeometry(9, 24), pathMat);
-  plaza.rotation.x = -Math.PI / 2;
-  plaza.position.y = 0.01;
-  plaza.receiveShadow = true;
-  scene.add(plaza);
-  for (const [x, z, w, d] of [[-10, 8, 14, 3], [0, -8, 4, 10], [10, 6, 4, 10], [-8, 2, 10, 3]]) {
-    const p = new THREE.Mesh(new THREE.PlaneGeometry(w, d), pathMat);
-    p.rotation.x = -Math.PI / 2;
-    p.position.set(x, 0.012, z);
-    p.receiveShadow = true;
-    scene.add(p);
+  let boxMeshes: THREE.Object3D[];
+  if (style.id === "greybox") {
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), mat(palette.grass));
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    scene.add(ground);
+    boxMeshes = boxes.map((bx) => { const m = makeBox(bx); scene.add(m); return m; });
+    scene.add(makeCoaster());
+    for (let i = 0; i < 18; i++) {
+      const tree = makeTree();
+      const a = (i / 18) * Math.PI * 2;
+      tree.position.set(Math.cos(a) * 30, 0, 2 + Math.sin(a) * 24);
+      scene.add(tree);
+    }
+  } else {
+    scene.add(makeGround(style));
+    boxMeshes = boxes.map((bx) => {
+      const d = dressBox(bx, style);
+      if (d.animate) animators.push(d.animate);
+      if (d.lights) glowSpots.push(...d.lights);
+      // Own copies of materials, so fading one object never fades its twins.
+      d.group.traverse((o) => {
+        const me = o as THREE.Mesh;
+        if (me.isMesh && !me.userData.outline) me.material = (me.material as THREE.Material).clone();
+      });
+      if (style.outline !== null) addOutlines(d.group, style.outline);
+      scene.add(d.group);
+      return d.group;
+    });
+    const coaster = makeCoasterStyled(style);
+    scene.add(coaster.group);
+    animators.push(coaster.animate);
+    // Scenery outside the play area and a few props inside it (no collision).
+    for (let i = 0; i < 22; i++) {
+      const tree = makeTreeStyled(style, i);
+      const a = (i / 22) * Math.PI * 2;
+      tree.position.set(Math.cos(a) * (27 + (i % 3) * 3), 0, 1 + Math.sin(a) * (21 + (i % 2) * 3));
+      tree.scale.setScalar(1.1 + (i % 3) * 0.25);
+      scene.add(tree);
+    }
+    for (const [x, z, k] of [[-6, 7, 1], [6, 7.5, 2], [-17, 4, 3], [17, 3, 4], [-4, -6.5, 5], [4.5, -6, 6], [16, -9, 7], [-16, -9, 8]]) {
+      const bush = makeBush(style, k);
+      bush.position.set(x, 0, z);
+      scene.add(bush);
+    }
+    for (const [x, z] of [[-7.5, 6], [7.4, 6.2], [3, -7]]) { const c = makeTrashCan(style); c.position.set(x, 0, z); scene.add(c); }
+    const balloons = makeBalloons(style);
+    balloons.position.set(14.6, 0, 9.4);
+    scene.add(balloons);
+    animators.push((t) => { balloons.rotation.y = Math.sin(t * 0.7) * 0.2; });
+    if (style.outline !== null) for (const o of scene.children) if (!boxMeshes.includes(o) && o.type === "Group") addOutlines(o, style.outline, 0.03);
+    if (style.night) {
+      for (const p of glowSpots) {
+        const l = new THREE.PointLight(0xffc878, 5, 8, 1.6);
+        l.position.copy(p);
+        scene.add(l);
+      }
+    }
   }
-
-  const boxMeshes = boxes.map((bx) => { const m = makeBox(bx); scene.add(m); return m; });
   // Everything a box mesh is drawn with, so it can be faded when it blocks the view.
   const fadeMats = boxMeshes.map((m) => {
-    const mats: THREE.MeshStandardMaterial[] = [];
-    m.traverse((o) => { if ((o as THREE.Mesh).material) mats.push((o as THREE.Mesh).material as THREE.MeshStandardMaterial); });
+    const mats: THREE.Material[] = [];
+    m.traverse((o) => { const me = o as THREE.Mesh; if (me.isMesh && !me.userData.outline) mats.push(me.material as THREE.Material); });
     for (const mt of mats) mt.transparent = true;
     return mats;
   });
+  const outlinesOf = boxMeshes.map((m) => { const o: THREE.Object3D[] = []; m.traverse((c) => { if (c.userData.outline) o.push(c); }); return o; });
   const faded = boxMeshes.map(() => 1);
   const ray = new THREE.Raycaster();
-  scene.add(makeCoaster());
-  for (let i = 0; i < 18; i++) {
-    const tree = makeTree();
-    const a = (i / 18) * Math.PI * 2;
-    tree.position.set(Math.cos(a) * 30, 0, 2 + Math.sin(a) * 24);
-    tree.scale.setScalar(1.2 + (i % 3) * 0.3);
-    scene.add(tree);
-  }
+  const clock = new THREE.Clock();
 
-  const raccoons = [makeRaccoon(0), makeRaccoon(1)];
+  const raccoons = [makeRaccoon(0, style), makeRaccoon(1, style)];
+  if (style.outline !== null) raccoons.forEach((r) => addOutlines(r, style.outline!, 0.02));
   raccoons.forEach((r) => { r.rotation.order = "YXZ"; scene.add(r); });
   const shownFacing = [0, 0];
   // A soft dark blob straight under each raccoon, so you can judge where a jump will land.
@@ -96,6 +127,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl): Rendere
   function resize() {
     const w = parent.clientWidth, h = parent.clientHeight;
     renderer.setSize(w, h, false);
+    post.setSize(w, h);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
   }
@@ -160,8 +192,11 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl): Rendere
       const goal = hits.has(m) ? 0.15 : 1;
       faded[i] += (goal - faded[i]) * 0.2;
       for (const mt of fadeMats[i]) { mt.opacity = faded[i]; mt.depthWrite = faded[i] > 0.95; }
+      for (const o of outlinesOf[i]) o.visible = faded[i] > 0.9;
     });
-    renderer.render(scene, camera);
+    const t = clock.getElapsedTime();
+    for (const a of animators) a(t);
+    post.render();
   }
 
   return { render, resize };
