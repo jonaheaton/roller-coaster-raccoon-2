@@ -41,3 +41,11 @@ Append a dated entry with every commit: what changed, why, what was tested, what
 - Styles (`src/render/styles.ts`), chosen with `?style=` or the Look menu on the title screen: toon (cel shading + ink outlines, golden hour), diorama (soft rounded toy look + tilt-shift blur), night (dark blue night, warm lamp light, bloom), paper (grainy paper materials, muted pastels, brown cut edges, vignette), retro (chunky pixels, limited colours, dithering). Default stays greybox until Jonah picks.
 - Screenshots: `node scripts/style-shots.mjs` (3 identical views per style) in playtest/out/styles/.
 - Tests: npm test passes, playtest passes, style shots have no console errors. Performance on a real phone not measured; post-processing styles (diorama, night, retro) cost more.
+
+## 2026-12-13: Time of day for every look
+- Jonah: wants night, early morning, daytime, afternoon and early evening versions of each look, with time cycling during the game.
+- Sim: `hourOf(state)` derives the park clock from the tick (tunables day_length_minutes = 12, start_hour = 7), so host and guest always agree. Tests: starts at start_hour, +6 h after a quarter cycle, wraps after a full cycle.
+- Render: `src/render/timeofday.ts` keyframes (pre-dawn, dawn, early morning, mid-morning, midday, afternoon, golden hour, early evening, dusk, night) blended by hour: sky, fog, sun/moon colour, height and direction, fill light, lamp level, glow. Lamp post, stand, carousel and booth point lights and every bulb fade on toward evening; bloom only runs when lamps glow (off in daylight to save phones).
+- Looks now set only palette, materials, a colour grade and post effects. Night Carnival folded into the night phase of every look (?style=night still opens toon at night). Pocket Retro skips glow.
+- Title screen: Look and Time menus (Time: cycles during play, or freeze one of the five). Clock pill in the HUD. `?time=` freezes it (name or hour); `__game.setHour()` for screenshots.
+- Tests: npm test (25 checks) pass, playtest pass, multiplayer two-browser test pass, 20 look x time screenshots with no console errors. Retro at early evening crushes toward red with its limited colours.

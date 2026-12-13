@@ -1,5 +1,5 @@
 // Headless checks that the park's climb routes work. Run: npx tsx tests/movement.test.ts
-import { createState, step, type GameState, type Command } from "../src/sim/state";
+import { createState, step, hourOf, type GameState, type Command } from "../src/sim/state";
 
 let fails = 0;
 const check = (name: string, ok: boolean, info = "") => { console.log(`${ok ? "PASS" : "FAIL"} ${name} ${info}`); if (!ok) fails++; };
@@ -127,6 +127,15 @@ for (let i = 0; i < 90; i++) {
   if (r(s).climbs > 0 && !r(s).climb) break;
 }
 check("climb-over is smooth", maxJumpXZ < 0.12, `max step=${maxJumpXZ.toFixed(3)}m`);
+
+// ---- Day cycle ----
+s = createState(1);
+step(s, [{ type: "start" }]);
+check("round starts at start_hour", Math.abs(hourOf(s) - s.t.start_hour) < 0.01, `h=${hourOf(s).toFixed(2)}`);
+for (let i = 0; i < s.t.day_length_minutes * 60 * 60 / 4; i++) step(s);
+check("a quarter cycle is 6 hours later", Math.abs(hourOf(s) - (s.t.start_hour + 6)) < 0.05, `h=${hourOf(s).toFixed(2)}`);
+for (let i = 0; i < s.t.day_length_minutes * 60 * 60 * 0.75; i++) step(s);
+check("a full cycle wraps back", Math.abs(hourOf(s) - s.t.start_hour) < 0.05, `h=${hourOf(s).toFixed(2)}`);
 
 // Determinism: same seed and inputs give the same hash.
 const run = () => { const a = fresh(-3, 6); hold(a, 0.7, -0.4, 5, (i) => (i % 50 === 0 ? [{ type: "jump", who: 0 }] : [])); return a; };

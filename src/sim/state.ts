@@ -224,6 +224,13 @@ function stepRaccoon(s: GameState, r: Raccoon) {
   r.maxY = Math.max(r.maxY, r.y);
 }
 
+/** The park clock, 0 to 24, derived from the tick so every player sees the same time. */
+export function hourOf(s: GameState): number {
+  const minutes = s.tick / s.t.ticksPerSecond / 60;
+  const h = s.t.start_hour + (minutes / s.t.day_length_minutes) * 24;
+  return ((h % 24) + 24) % 24;
+}
+
 export function hashState(s: GameState): string {
   const q = (v: number) => Math.round(v * 1000);
   const str = JSON.stringify({ tick: s.tick, r: s.raccoons.map((r) => [q(r.x), q(r.y), q(r.z), q(r.vy), r.climbs, r.chitters]) });

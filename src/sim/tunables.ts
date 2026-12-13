@@ -36,6 +36,8 @@ export const defaultTunables = {
   carry_capacity: 1,
   prank_count: 5,
   net_tick_rate: 20,
+  day_length_minutes: 12, // one full day-night cycle, in real minutes
+  start_hour: 7, // the clock when a round starts (24 h)
 };
 export type Tunables = typeof defaultTunables;
 

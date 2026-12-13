@@ -116,7 +116,7 @@ export function dressBox(bx: Box, style: Style): Dressing {
       box(0.1, 0.5, 0.1, "dark", -bx.w * 0.3, h, -bx.d / 2 + 0.03, g);
       box(0.1, 0.5, 0.1, "dark", bx.w * 0.3, h, -bx.d / 2 + 0.03, g);
       box(0.9, 1.6, 0.04, "red", bx.w / 2 - 0.8, 0, bx.d / 2 + 0.01, g); // door
-      lights.push(new THREE.Vector3(bx.x, 2.4, bx.z + 1.6));
+      lights.push(new THREE.Vector3(bx.x, 1.7, bx.z + 3.4));
       break;
     }
     case "counter": {
@@ -376,8 +376,8 @@ export function makeCoasterStyled(style: Style): { group: THREE.Group; animate: 
       brace.castShadow = false;
     }
   }
-  // Night: bulbs along the track.
-  if (style.night) {
+  // Bulbs along the track (lit after dark by the renderer).
+  {
     const bulb = m("bulb", { emissive: true });
     const geo = new THREE.SphereGeometry(0.08, 5, 4);
     for (let i = 0; i < 400; i += 5) { const p = curve.getPointAt(i / 400); mesh(geo, bulb, p.x, p.y + 0.15, p.z, g).castShadow = false; }

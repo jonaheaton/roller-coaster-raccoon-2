@@ -5,7 +5,10 @@ import fs from "node:fs";
 const base = process.env.GAME_URL || "http://127.0.0.1:4173/";
 const out = "playtest/out/styles";
 fs.mkdirSync(out, { recursive: true });
-const styles = (process.env.STYLES || "greybox,toon,diorama,night,paper,retro").split(",");
+const styles = (process.env.STYLES || "greybox,toon,diorama,paper,retro").split(",");
+const times = (process.env.TIMES || "").split(",").filter(Boolean); // e.g. morning,day,afternoon,evening,night
+const HOURS = { night: 23.5, morning: 7, day: 12.5, afternoon: 16, evening: 19.3 };
+const onlyViews = (process.env.VIEWS || "").split(",").filter(Boolean);
 const views = [
   { name: "yard", setup: (g) => { g.teleport(-13.5, 12.6, 0, 0); g.teleport(-12.2, 12.9, 0, 1); g.camera(0.35, 0.62, 8.5); } },
   { name: "plaza", setup: (g) => { g.teleport(-2.5, 5.2, 0, 0); g.teleport(-1.2, 5.6, 0, 1); g.camera(-0.25, 0.5, 13); } },
@@ -21,13 +24,17 @@ for (const st of styles) {
   await p.goto(`${base}?test&seed=11&style=${st}`);
   await p.waitForFunction(() => window.__game?.ready, null, { timeout: 60000 });
   await p.evaluate(() => window.__game.start());
-  for (const v of views) {
-    await p.evaluate(`(${v.setup.toString()})(window.__game)`);
-    await p.evaluate(() => window.__game.step(45));
-    await p.addStyleTag({ content: "#hud,#controls,#btn-swap,#build,#mute,#net{display:none!important}" });
-    await p.waitForTimeout(1500);
-    await p.screenshot({ path: `${out}/${st}-${v.name}.png` });
-    console.log(`shot ${st}-${v.name}`);
+  await p.addStyleTag({ content: "#hud,#controls,#btn-swap,#build,#mute,#net{display:none!important}" });
+  for (const v of views.filter((v) => !onlyViews.length || onlyViews.includes(v.name))) {
+    for (const t of times.length ? times : [null]) {
+      await p.evaluate((h) => window.__game.setHour(h), t ? HOURS[t] : null);
+      await p.evaluate(`(${v.setup.toString()})(window.__game)`);
+      await p.evaluate(() => window.__game.step(45));
+      await p.waitForTimeout(1500);
+      const name = `${st}-${v.name}${t ? "-" + t : ""}`;
+      await p.screenshot({ path: `${out}/${name}.png` });
+      console.log(`shot ${name}`);
+    }
   }
   await ctx.close();
 }

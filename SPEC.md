@@ -3,6 +3,7 @@
 **Pitch:** Two raccoons, one on each phone, sneak through a small theme park pulling off a list of pranks that take teamwork, ending with both of them stacked in a trench coat to buy a ticket for the roller coaster.
 **Genre:** other (co-op stealth-mischief puzzle; mixes puzzle and party-multiplayer)
 **Renderer:** three.js (3D), TypeScript, static site
+**Time of day:** the park clock cycles through night, early morning, daytime, afternoon and early evening during a round (Decided, Jonah 2026-12-13). Every look has all five lightings, blended smoothly. Lamps and bulbs come on toward evening.
 **Art direction:** Low-poly toy-like park in warm late-afternoon colors, chunky readable shapes, three-quarter overhead camera that follows your raccoon; you can turn and zoom it (anything blocking the view fades out).
 **Platforms:** Phone first, landscape. Desktop works too (keyboard or gamepad). Every build must be playable from a link on Jonah's phone.
 
@@ -95,6 +96,8 @@ Online, host-authoritative. Player 1 taps "Play with a friend" and gets a link a
 | carry_capacity | 1 | item | Per raccoon | |
 | prank_count | 5 | pranks | Plus the finale | |
 | net_tick_rate | 20 | Hz | Host state updates | 15 to 30 |
+| day_length_minutes | 12 | min | Real minutes for one full day-night cycle | Open: ask Jonah |
+| start_hour | 7 | h | Park clock when a round starts (early morning) | Open: ask Jonah |
 
 ## Balance goals
 - Time to first prank: under 60 s.
@@ -140,5 +143,6 @@ Online, host-authoritative. Player 1 taps "Play with a friend" and gets a link a
 3. **Pranks feel samey or confusing again.** Check: run the prank review table (verbs used, the locked thing you can see, the reaction) before building each prank, and get Jonah's "fun or not" verdict on each one from his phone before starting the next.
 
 ## Changelog
+- 2026-12-13: Graphics exploration. Jonah asked for 4 to 5 distinct looks; built Toon, Toy Diorama, Night Carnival, Paper Craft and Pocket Retro on new render-only park models. Then Decided (Jonah): every look gets night, early morning, daytime, afternoon and early evening versions, and the time of day cycles during the game. Night Carnival is now the night phase of every look rather than a look of its own. The clock comes from the sim tick so both phones agree. Which look to build on is still Open.
 - 2026-12-13: Jonah's first phone playtest: joystick mostly natural, climbing a bit awkward ("sliding on things"), wants to control the camera, jumping needs more work. Decided (Jonah): player-controlled camera (turn, zoom, reset). Stack moved from Q to R since Q/E now turn the camera. Added movement-feel tunables.
 - 2026-12-13: First draft, a fresh restart of the v1 Godot project. Changes from v1: phone-first web build, online two-player from day one, scope cut from an open world to one park block, pranks redesigned so each one is different.

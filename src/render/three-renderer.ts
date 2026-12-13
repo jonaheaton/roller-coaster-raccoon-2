@@ -7,10 +7,12 @@ import type { CameraControl } from "./camera-control";
 import { makeBox, makeCoaster, makeRaccoon, makeTree, mat, palette } from "../assets/models";
 import { dressBox, makeBalloons, makeBush, makeCoasterStyled, makeGround, makeTrashCan, makeTreeStyled } from "../assets/park";
 import { addOutlines, type Style } from "./styles";
+import { lightAt } from "./timeofday";
+import { hourOf } from "../sim/state";
 
 export type Renderer = { render(s: GameState, active: Who): void; resize(): void };
 
-export function createRenderer(parent: HTMLElement, cam: CameraControl, style: Style): Renderer {
+export function createRenderer(parent: HTMLElement, cam: CameraControl, style: Style, hourOverride: () => number | null = () => null): Renderer {
   const renderer = new THREE.WebGLRenderer({ antialias: style.id !== "retro" });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = style.shadows;
@@ -19,7 +21,25 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 150);
-  style.lights(scene);
+  // Time-of-day rig: a hemisphere fill and one directional light that is the sun by day
+  // and the moon by night. Values are set every frame from the park clock.
+  const hemi = new THREE.HemisphereLight(0xffffff, 0x888888, 1);
+  scene.add(hemi);
+  const sunLight = new THREE.DirectionalLight(0xffffff, 1);
+  if (style.shadows) {
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(2048, 2048);
+    sunLight.shadow.radius = style.grade.shadowSoft;
+    sunLight.shadow.bias = -0.0005;
+    sunLight.shadow.normalBias = 0.03;
+    Object.assign(sunLight.shadow.camera, { left: -28, right: 28, top: 24, bottom: -24, near: 1, far: 90 });
+  }
+  scene.add(sunLight, sunLight.target);
+  scene.background = new THREE.Color();
+  scene.fog = new THREE.Fog(0xffffff, style.grade.fogNear, style.grade.fogFar);
+  const lampLights: THREE.PointLight[] = [];
+  const bulbMats: THREE.MeshBasicMaterial[] = [];
+  const bulbOn = new THREE.Color(style.palette.bulb), bulbOff = new THREE.Color(0x8c877c);
   const post = style.post(renderer, scene, camera);
   const animators: ((t: number) => void)[] = [];
   const glowSpots: THREE.Vector3[] = [];
@@ -75,13 +95,18 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     scene.add(balloons);
     animators.push((t) => { balloons.rotation.y = Math.sin(t * 0.7) * 0.2; });
     if (style.outline !== null) for (const o of scene.children) if (!boxMeshes.includes(o) && o.type === "Group") addOutlines(o, style.outline, 0.03);
-    if (style.night) {
-      for (const p of glowSpots) {
-        const l = new THREE.PointLight(0xffc878, 5, 8, 1.6);
-        l.position.copy(p);
-        scene.add(l);
-      }
+    for (const p of glowSpots) {
+      const l = new THREE.PointLight(0xffc878, 0, 8, 1.6);
+      l.position.copy(p);
+      scene.add(l);
+      lampLights.push(l);
     }
+    // Every bulb (unlit material in the bulb colour) dims and brightens with the lamps.
+    scene.traverse((o) => {
+      const me = o as THREE.Mesh;
+      const mt = me.material as THREE.MeshBasicMaterial;
+      if (me.isMesh && mt?.isMeshBasicMaterial && !mt.map && mt.color?.getHex() === style.palette.bulb) bulbMats.push(mt);
+    });
   }
   // Everything a box mesh is drawn with, so it can be faded when it blocks the view.
   const fadeMats = boxMeshes.map((m) => {
@@ -134,8 +159,26 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
   window.addEventListener("resize", resize);
   resize();
 
+  const skyTo = style.grade.skyTo === null ? null : new THREE.Color(style.grade.skyTo);
+  function applyTime(hour: number, follow: THREE.Vector3) {
+    const L = lightAt(hour);
+    const sky = new THREE.Color(L.sky), fog = new THREE.Color(L.fog);
+    if (skyTo) { sky.lerp(skyTo, style.grade.skyAmt * (1 - L.lamps * 0.7)); fog.lerp(skyTo, style.grade.skyAmt * (1 - L.lamps * 0.7)); }
+    (scene.background as THREE.Color).copy(sky);
+    (scene.fog as THREE.Fog).color.copy(fog);
+    hemi.color.set(L.hemiSky); hemi.groundColor.set(L.hemiGround); hemi.intensity = L.hemiI * style.grade.light;
+    sunLight.color.set(L.sun); sunLight.intensity = L.sunI * style.grade.light;
+    const el = THREE.MathUtils.degToRad(Math.max(4, L.elev)), az = THREE.MathUtils.degToRad(L.az);
+    sunLight.target.position.copy(follow);
+    sunLight.position.set(follow.x + Math.sin(az) * Math.cos(el) * 35, Math.sin(el) * 35, follow.z + Math.cos(az) * Math.cos(el) * 35);
+    for (const l of lampLights) { l.intensity = 5 * L.lamps; l.visible = L.lamps > 0.02; }
+    for (const m of bulbMats) m.color.copy(bulbOff).lerp(bulbOn, L.lamps);
+    post.setGlow(L.glow);
+  }
+
   function render(s: GameState, active: Who) {
     const tps = s.t.ticksPerSecond;
+    applyTime(hourOverride() ?? hourOf(s), new THREE.Vector3(s.raccoons[active].x * 0.3, 0, s.raccoons[active].z * 0.3));
     s.raccoons.forEach((r, i) => {
       const g = raccoons[i];
       g.position.set(r.x, r.y, r.z);

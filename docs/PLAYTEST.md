@@ -16,7 +16,8 @@ Live game: https://jonaheaton.github.io/roller-coaster-raccoon-2/
 6. **Jumping:** is anything still off? Too floaty, landings hard to judge, or not jumping when you pressed?
 7. **Climbing:** does climbing still feel like sliding anywhere? Which object?
 8. **Art style:** which look do you want to build on, and what would you change? (Title screen → Look menu, or the style comparison page.)
-9. **Art style on your phone:** does your chosen look run smoothly, or does it stutter?
+9. **Art style on your phone:** does your chosen look run smoothly, or does it stutter? Especially at night, when lamps and glow switch on.
+10. **Day cycle:** is 12 real minutes for a full day about right, and should a round start in the early morning? (Time menu on the title screen: "Cycles during play".)
 
 ## Answered
 Moved to notes.md.

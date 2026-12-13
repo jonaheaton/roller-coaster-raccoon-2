@@ -7,7 +7,7 @@ declare global {
 }
 
 export function installDebug(get: () => GameState, opts: {
-  start: () => void; queue: (c: Command) => void; redraw: () => void; getActive: () => Who; swap: () => void; cam: CameraControl; net: () => unknown;
+  start: () => void; queue: (c: Command) => void; redraw: () => void; getActive: () => Who; swap: () => void; cam: CameraControl; net: () => unknown; setHour: (h: number | null) => void;
 }) {
   window.__game = {
     ready: false,
@@ -34,6 +34,8 @@ export function installDebug(get: () => GameState, opts: {
       opts.redraw();
     },
     net: opts.net,
+    /** Freeze the time of day at an hour (0 to 24) for screenshots; null follows the clock again. */
+    setHour: (h: number | null) => { opts.setHour(h); opts.redraw(); },
     stateHash: () => hashState(get()),
     listGoals: () => [],
   };

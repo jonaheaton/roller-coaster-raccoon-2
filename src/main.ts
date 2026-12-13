@@ -4,6 +4,8 @@ import { createRenderer } from "./render/three-renderer";
 import { createInput } from "./input/input";
 import { createCameraControl } from "./render/camera-control";
 import { createStyle, STYLE_IDS, type StyleId } from "./render/styles";
+import { clockText, parseTime, TIME_HOURS, timeNameOf, type TimeName } from "./render/timeofday";
+import { hourOf } from "./sim/state";
 import { installDebug } from "./debug";
 import { createSession, DEFAULT_RELAY, type NetStatus } from "./net/session";
 import { joinUrl } from "./net/client";
@@ -20,12 +22,24 @@ const state = createState(seed);
 let active: Who = 0;
 const container = document.getElementById("game")!;
 const cam = createCameraControl();
-// Art style mock-ups: ?style=toon|diorama|night|paper|retro (greybox is the original look).
-const styleParam = params.get("style") as StyleId | null;
-const styleId: StyleId = styleParam && STYLE_IDS.includes(styleParam) ? styleParam : "greybox";
-const renderer = createRenderer(container, cam, createStyle(styleId));
+// Looks: ?style=toon|diorama|paper|retro (greybox is the original). ?style=night is the
+// old Night Carnival mock-up, now just the toon look at night.
+// Time of day: ?time=night|morning|day|afternoon|evening or an hour freezes the clock;
+// otherwise it follows the park clock and cycles through the day as the round goes on.
+const styleParam = params.get("style");
+const styleId: StyleId = styleParam === "night" ? "toon" : styleParam && (STYLE_IDS as string[]).includes(styleParam) ? styleParam as StyleId : "greybox";
+let frozenHour: number | null = parseTime(params.get("time") ?? (styleParam === "night" ? "night" : null));
+const renderer = createRenderer(container, cam, createStyle(styleId), () => frozenHour);
 const styleSelect = document.getElementById("style-select") as HTMLSelectElement;
 styleSelect.value = styleId;
+const timeSelect = document.getElementById("time-select") as HTMLSelectElement;
+timeSelect.value = params.get("time") && params.get("time")! in TIME_HOURS ? params.get("time")! : "cycle";
+timeSelect.addEventListener("change", () => {
+  const u = new URL(location.href);
+  if (timeSelect.value === "cycle") u.searchParams.delete("time"); else u.searchParams.set("time", timeSelect.value);
+  history.replaceState(null, "", u.toString());
+  frozenHour = timeSelect.value === "cycle" ? null : TIME_HOURS[timeSelect.value as TimeName];
+});
 styleSelect.addEventListener("change", () => {
   const u = new URL(location.href);
   u.searchParams.set("style", styleSelect.value);
@@ -124,8 +138,12 @@ const labels: Record<keyof typeof goals, string> = {
   swapped: "Swap to the other raccoon",
   camera: "Turn the camera (drag the right side)",
 };
-let noteHtml = "";
+let noteHtml = "", clockShown = "";
+const timeIcon: Record<TimeName, string> = { night: "🌙", morning: "🌅", day: "☀️", afternoon: "🌤️", evening: "🌇" };
 function hud() {
+  const hr = frozenHour ?? hourOf(state);
+  const c = `${timeIcon[timeNameOf(hr)]} ${clockText(hr)}`;
+  if (c !== clockShown) { $("clock").textContent = c; clockShown = c; }
   for (const r of state.raccoons) {
     if (r.y >= 1.29 && r.x < -10 && r.z > 9) goals.dumpster = true;
     if (r.y >= 3.1 && r.x < -9 && r.z > 2) goals.awning = true;
@@ -154,6 +172,7 @@ installDebug(() => state, {
   start, queue: (c) => queue.push(c), redraw: () => { renderer.render(state, active); hud(); },
   getActive: () => active, swap, cam,
   net: () => ({ role: session.role, room: session.room, status: session.status }),
+  setHour: (h: number | null) => { frozenHour = h; },
 });
 
 const TICK_MS = 1000 / state.t.ticksPerSecond;
