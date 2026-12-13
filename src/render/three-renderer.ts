@@ -14,7 +14,7 @@ import { hourOf } from "../sim/state";
 export type Renderer = { render(s: GameState, active: Who): void; resize(): void };
 
 export function createRenderer(parent: HTMLElement, cam: CameraControl, style: Style, hourOverride: () => number | null = () => null, opts: { cast?: boolean } = {}): Renderer {
-  const renderer = new THREE.WebGLRenderer({ antialias: style.id !== "retro" });
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = style.shadows;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -117,6 +117,18 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
       const me = o as THREE.Mesh;
       const mt = me.material as THREE.MeshBasicMaterial;
       if (me.isMesh && mt?.isMeshBasicMaterial && !mt.map && mt.color?.getHex() === style.palette.bulb) bulbMats.push(mt);
+    });
+  }
+  // Claymation: rebuild flat boxes with more segments so the clay wobble can bulge them into pillowy lumps.
+  if (style.id === "clay") {
+    scene.traverse((o) => {
+      const me = o as THREE.Mesh;
+      const g = me.geometry as THREE.BoxGeometry;
+      if (me.isMesh && g?.type === "BoxGeometry") {
+        const { width, height, depth } = g.parameters;
+        const seg = (v: number) => Math.max(2, Math.min(8, Math.round(v * 3)));
+        me.geometry = new THREE.BoxGeometry(width, height, depth, seg(width), seg(height), seg(depth));
+      }
     });
   }
   // Everything a box mesh is drawn with, so it can be faded when it blocks the view.

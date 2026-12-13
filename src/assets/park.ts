@@ -297,11 +297,11 @@ export function makeTreeStyled(style: Style, seed: number): THREE.Group {
   const { cyl, mesh, m } = kit(style);
   const g = new THREE.Group();
   cyl(0.14, 0.22, 1.3, "wood", 0, 0, 0, g, 6);
-  const leaf = m("foliage", { smooth: style.id === "diorama" });
+  const leaf = m("foliage", { smooth: (style.id === "diorama" || style.id === "clay") });
   const n = 2 + (seed % 2);
   for (let i = 0; i < n; i++) {
     const r = 1 - i * 0.22;
-    mesh(new THREE.IcosahedronGeometry(r, style.id === "diorama" ? 2 : 0), leaf, Math.sin(seed + i) * 0.3, 1.6 + i * 0.75, Math.cos(seed * 2 + i) * 0.3, g);
+    mesh(new THREE.IcosahedronGeometry(r, (style.id === "diorama" || style.id === "clay") ? 2 : 0), leaf, Math.sin(seed + i) * 0.3, 1.6 + i * 0.75, Math.cos(seed * 2 + i) * 0.3, g);
   }
   return g;
 }
@@ -309,8 +309,8 @@ export function makeTreeStyled(style: Style, seed: number): THREE.Group {
 export function makeBush(style: Style, seed: number): THREE.Group {
   const { mesh, m } = kit(style);
   const g = new THREE.Group();
-  const leaf = m("foliage", { smooth: style.id === "diorama" });
-  for (let i = 0; i < 3; i++) mesh(new THREE.IcosahedronGeometry(0.45 - i * 0.08, style.id === "diorama" ? 1 : 0), leaf, (i - 1) * 0.4, 0.35, Math.sin(seed + i) * 0.15, g);
+  const leaf = m("foliage", { smooth: (style.id === "diorama" || style.id === "clay") });
+  for (let i = 0; i < 3; i++) mesh(new THREE.IcosahedronGeometry(0.45 - i * 0.08, (style.id === "diorama" || style.id === "clay") ? 1 : 0), leaf, (i - 1) * 0.4, 0.35, Math.sin(seed + i) * 0.15, g);
   const cols: ColorName[] = ["pink", "yellow", "cream", "red"];
   for (let i = 0; i < 4; i++) mesh(new THREE.SphereGeometry(0.07, 6, 4), cols[(seed + i) % 4], Math.cos(seed + i * 2) * 0.5, 0.55 + (i % 2) * 0.15, Math.sin(seed + i * 3) * 0.3, g);
   return g;

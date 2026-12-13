@@ -55,3 +55,14 @@ Append a dated entry with every commit: what changed, why, what was tested, what
 - Materials now accept raw colours, graded per look (muted for paper, bolder for retro), and get the look's outlines.
 - Render only: shown as a lineup on the plaza with `?cast=1`. They become sim entities (with routines, sight and chasing) when guests and the guard are built.
 - Tests: npm test and playtest pass; cast shots in all four looks by day and evening, no console errors.
+
+## 2026-12-13: Three new looks, Pocket Retro retired
+- Jonah: hates Pocket Retro; Toon, Diorama and Paper are "okay but not exactly" it. Asked for 3 more after research, with sub-agents brainstorming first.
+- Three research agents pitched 12 directions (cozy indie 3D; illustrative and painterly; park sims and toy-like hits). Picked the three most distinct from the existing looks and each other:
+  - Attraction Poster (vintage Disneyland posters, Firewatch): two flat "inks" per colour with hard shadows, no outlines, strong colour fog that layers the distance, screen-print grain and a slightly mis-registered dark plate.
+  - Claymation (Aardman, a real-time clay rendering report): waxy sheen, thumbprint bump map, warm plasticine palette, and boxes rebuilt with more segments so a static wobble puffs them into lumpy, pillowy shapes.
+  - Funny Pages (Spider-Verse, Hi-Fi Rush): two-tone shading with ink outlines, Ben-Day halftone dots only in the shadows, newsprint tint, tiny colour misregistration.
+- Not built, for later if wanted: Felt Puppet Park, Jelly Bean Midway (glossy), Neon Midway (Tunic-style bloom), Moebius line + hatching, Storybook watercolour (expensive), Pencil & Pop (grey world with spot colour), Sunday Sketchbook (flat Goose-style), Faceted Postcard (Monument Valley).
+- Removed Pocket Retro from the menu and code.
+- First pass bugs fixed from screenshots: per-channel posterize wrecked Poster's dusk (replaced by two-step shading); Funny Pages dotted everything (dots now only below a darkness threshold); Claymation looked like Toon from afar (more geometry so the wobble shows).
+- Tests: npm test, playtest, multiplayer two-browser test pass; all six looks shot at five times of day, three views and the cast, no console errors.

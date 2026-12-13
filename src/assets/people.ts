@@ -25,7 +25,7 @@ type Kit = ReturnType<typeof kit>;
 type Body = { root: THREE.Group; torso: THREE.Object3D; head: THREE.Group; armL: THREE.Group; armR: THREE.Group; legL: THREE.Object3D; legR: THREE.Object3D; headY: number; shoulderY: number };
 
 function kit(style: Style) {
-  const smooth = style.id === "diorama";
+  const smooth = style.id === "diorama" || style.id === "clay";
   const m = (c: number | ColorName, o: Parameters<Style["material"]>[1] = {}) => style.material(c, { smooth, ...o });
   const mesh = (geo: THREE.BufferGeometry, c: number | ColorName | THREE.Material, x: number, y: number, z: number, parent: THREE.Object3D) => {
     const me = new THREE.Mesh(geo, c instanceof THREE.Material ? c : m(c));
@@ -89,7 +89,7 @@ function buildPerson(style: Style, o: Outfit): Person {
     e.userData.noOutline = true;
   }
   mesh(new THREE.SphereGeometry(headR * 0.13, 6, 4), o.skin, 0, -headR * 0.08, headR * 1.0, head).userData.noOutline = true;
-  if (style.id !== "retro") for (const s of [-1, 1]) {
+  if (style.id !== "poster") for (const s of [-1, 1]) {
     const cheek = mesh(new THREE.SphereGeometry(headR * 0.14, 6, 4), k.m(0xf08a8a, { transparent: true, opacity: 0.35 }), s * headR * 0.55, -headR * 0.15, headR * 0.8, head);
     cheek.scale.z = 0.3; cheek.castShadow = false; cheek.userData.noOutline = true;
   }

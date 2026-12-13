@@ -41,7 +41,7 @@ export function makeBox(bx: Box): THREE.Mesh {
 
 export function makeRaccoon(player: 0 | 1, style?: Style): THREE.Group {
   const g = new THREE.Group();
-  const sm = (c: "fur" | "furLight" | "mask" | "scarf0" | "scarf1") => (style ? style.material(c, { smooth: style.id === "diorama" }) : null);
+  const sm = (c: "fur" | "furLight" | "mask" | "scarf0" | "scarf1") => (style ? style.material(c, { smooth: (style.id === "diorama" || style.id === "clay") }) : null);
   const fur = sm("fur") ?? mat(palette.fur), light = sm("furLight") ?? mat(palette.furLight), dark = sm("mask") ?? mat(palette.mask);
   const add = (geo: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number, parent: THREE.Object3D = g) => {
     const mesh = new THREE.Mesh(geo, m);

@@ -8,7 +8,6 @@ import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
-import { RenderPixelatedPass } from "three/examples/jsm/postprocessing/RenderPixelatedPass.js";
 import { HorizontalTiltShiftShader } from "three/examples/jsm/shaders/HorizontalTiltShiftShader.js";
 import { VerticalTiltShiftShader } from "three/examples/jsm/shaders/VerticalTiltShiftShader.js";
 
@@ -18,7 +17,7 @@ export type ColorName =
 
 export type MatOpts = { emissive?: boolean; transparent?: boolean; opacity?: number; smooth?: boolean; map?: THREE.Texture };
 
-export type StyleId = "greybox" | "toon" | "diorama" | "paper" | "retro";
+export type StyleId = "greybox" | "toon" | "diorama" | "paper" | "poster" | "clay" | "comic";
 
 export type Style = {
   id: StyleId;
@@ -39,12 +38,19 @@ const base = {
   grass2: 0, scarf0: 0xff8a3d, scarf1: 0x3ec7c2, bulb: 0xffe7a3, gold: 0xe8b84a,
 };
 
-type Recipe = "standard" | "toon" | "lambert" | "paper";
+type Recipe = "standard" | "toon" | "lambert" | "paper" | "poster" | "clay" | "comic";
 
 function makeMaterialFactory(palette: Record<ColorName, number>, recipe: Recipe, flat: boolean, tint: (hex: number) => number = (h) => h) {
   const cache = new Map<string, THREE.Material>();
   let gradient: THREE.DataTexture | null = null;
   let grain: THREE.Texture | null = null;
+  let thumb: THREE.Texture | null = null;
+  const steps = (v: number[]) => {
+    const g = new THREE.DataTexture(new Uint8Array(v), v.length, 1, THREE.RedFormat);
+    g.minFilter = g.magFilter = THREE.NearestFilter;
+    g.needsUpdate = true;
+    return g;
+  };
   return (c: ColorName | number, o: MatOpts = {}) => {
     const key = `${c}|${o.emissive}|${o.transparent}|${o.opacity}|${o.smooth}|${o.map?.uuid}`;
     const hit = cache.get(key);
@@ -64,6 +70,28 @@ function makeMaterialFactory(palette: Record<ColorName, number>, recipe: Recipe,
         gradient.needsUpdate = true;
       }
       m = new THREE.MeshToonMaterial({ ...common, gradientMap: gradient });
+    } else if (recipe === "poster") {
+      // Silkscreen: two flat "inks" per colour (lit and shade), hard edges, no outlines.
+      gradient ??= steps([128, 255]);
+      m = new THREE.MeshToonMaterial({ ...common, gradientMap: gradient });
+    } else if (recipe === "comic") {
+      // Comic: lit and shadow tones only; the halftone pass dots the shadows.
+      gradient ??= steps([120, 255]);
+      m = new THREE.MeshToonMaterial({ ...common, gradientMap: gradient });
+    } else if (recipe === "clay") {
+      // Plasticine: waxy sheen, fingerprint bumps, and a static lumpy wobble so nothing is perfectly round.
+      thumb ??= fingerprints();
+      const cm = new THREE.MeshPhysicalMaterial({ ...common, roughness: 0.58, sheen: 0.6, sheenRoughness: 0.5,
+        sheenColor: new THREE.Color(color).lerp(new THREE.Color(0xffffff), 0.5), bumpMap: thumb, bumpScale: 4.0 });
+      cm.onBeforeCompile = (sh) => {
+        sh.vertexShader = sh.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>
+          vec3 wp = (modelMatrix * vec4(position, 1.0)).xyz;
+          float n = sin(wp.x * 2.3 + wp.z * 1.7) * sin(wp.y * 2.1 + wp.x * 1.3) * sin(wp.z * 2.7 + wp.y * 1.9);
+          vec3 dir = normalize(position + vec3(1e-4));
+          float size = clamp(length(position), 0.0, 1.5);
+          transformed += dir * (n * 0.05 + 0.035 * size * (1.0 - abs(dot(dir, normalize(objectNormal)))*0.0));`);
+      };
+      m = cm;
     } else if (recipe === "lambert") m = new THREE.MeshLambertMaterial({ ...common, flatShading: flat && !o.smooth });
     else if (recipe === "paper") {
       grain ??= paperGrain();
@@ -72,6 +100,32 @@ function makeMaterialFactory(palette: Record<ColorName, number>, recipe: Recipe,
     cache.set(key, m);
     return m;
   };
+}
+
+/** Swirly thumbprint marks for clay, drawn once on a canvas and used as a bump map. */
+function fingerprints(): THREE.Texture {
+  const c = document.createElement("canvas");
+  c.width = c.height = 256;
+  const g = c.getContext("2d")!;
+  g.fillStyle = "#808080";
+  g.fillRect(0, 0, 256, 256);
+  let seed = 3;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let k = 0; k < 9; k++) {
+    const cx = rnd() * 256, cy = rnd() * 256, r0 = 14 + rnd() * 26;
+    for (let r = 4; r < r0; r += 3.2) {
+      g.strokeStyle = `rgba(${rnd() < 0.5 ? "60,60,60" : "200,200,200"},0.35)`;
+      g.lineWidth = 1.2;
+      g.beginPath();
+      g.ellipse(cx, cy, r * 1.3, r, rnd() * 3, 0, Math.PI * 2);
+      g.stroke();
+    }
+  }
+  for (let i = 0; i < 900; i++) { const v = 100 + rnd() * 60; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(rnd() * 256, rnd() * 256, 2, 2); }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(2, 2);
+  return t;
 }
 
 /** A soft fibrous paper texture, drawn once on a canvas. */
@@ -125,15 +179,42 @@ const vignetteGrain = {
       gl_FragColor=c; }`,
 };
 
-const ditherQuantize = {
-  uniforms: { tDiffuse: { value: null }, levels: { value: 9.0 }, resolution: { value: new THREE.Vector2(1, 1) }, pixel: { value: 4.0 } },
+/** Screen-print: posterize to a few ink levels, a slightly mis-registered dark plate, faint print grain. */
+const screenPrint = {
+  uniforms: { tDiffuse: { value: null }, resolution: { value: new THREE.Vector2(1, 1) }, levels: { value: 5.0 } },
   vertexShader: "varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }",
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float levels; uniform vec2 resolution; uniform float pixel; varying vec2 vUv;
-    float bayer(vec2 p){ int x=int(mod(p.x,4.0)); int y=int(mod(p.y,4.0)); int i=x+y*4;
-      float m[16]; m[0]=0.;m[1]=8.;m[2]=2.;m[3]=10.;m[4]=12.;m[5]=4.;m[6]=14.;m[7]=6.;m[8]=3.;m[9]=11.;m[10]=1.;m[11]=9.;m[12]=15.;m[13]=7.;m[14]=13.;m[15]=5.;
-      for(int k=0;k<16;k++){ if(k==i) return m[k]/16.0; } return 0.0; }
-    void main(){ vec4 c=texture2D(tDiffuse,vUv); vec2 px=floor(vUv*resolution/pixel);
-      float d=(bayer(px)-0.5)*0.55; c.rgb=floor(c.rgb*levels+d+0.5)/levels; gl_FragColor=c; }`,
+  fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 resolution; uniform float levels; varying vec2 vUv;
+    float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }
+    void main(){
+      vec3 c = texture2D(tDiffuse, vUv).rgb;
+      vec2 off = vec2(2.0, -1.5) / resolution;
+      float dk = dot(texture2D(tDiffuse, vUv + off).rgb, vec3(0.3,0.59,0.11));
+      c *= mix(0.86, 1.0, smoothstep(0.1, 0.28, dk));
+      c += (h(floor(vUv * resolution / 2.0)) - 0.5) * 0.035;
+      gl_FragColor = vec4(c, 1.0);
+    }`,
+};
+
+/** Comic print: Ben-Day dots in the darker areas, newsprint tint, tiny colour misregistration. */
+const halftone = {
+  uniforms: { tDiffuse: { value: null }, resolution: { value: new THREE.Vector2(1, 1) }, cell: { value: 7.0 } },
+  vertexShader: "varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }",
+  fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 resolution; uniform float cell; varying vec2 vUv;
+    void main(){
+      vec2 px = vUv * resolution;
+      vec3 c = texture2D(tDiffuse, vUv).rgb;
+      c.r = texture2D(tDiffuse, vUv + vec2(1.2, 0.0) / resolution).r;
+      float lum = dot(c, vec3(0.3, 0.59, 0.11));
+      // Rotated dot grid; dot size grows as the area gets darker.
+      mat2 rot = mat2(0.707, -0.707, 0.707, 0.707);
+      vec2 g = rot * px / cell;
+      vec2 f = fract(g) - 0.5;
+      float r = clamp((0.5 - lum) * 1.7, 0.0, 0.62);
+      float dotMask = 1.0 - smoothstep(r - 0.06, r + 0.06, length(f));
+      c *= mix(1.0, 0.55, dotMask * step(0.02, r));
+      c = mix(c, c * vec3(1.0, 0.98, 0.9) + vec3(0.03, 0.025, 0.0), 0.5);
+      gl_FragColor = vec4(c, 1.0);
+    }`,
 };
 
 export function createStyle(id: StyleId | "night"): Style {
@@ -144,7 +225,8 @@ export function createStyle(id: StyleId | "night"): Style {
     const tint = (hex: number) => {
       const c = new THREE.Color(hex);
       if (s.recipe === "paper") c.lerp(new THREE.Color(p.cream), 0.3);
-      if (s.recipe === "lambert") { const hsl = { h: 0, s: 0, l: 0 }; c.getHSL(hsl); c.setHSL(hsl.h, Math.min(1, hsl.s * 1.25), hsl.l); }
+      if (s.recipe === "comic") { const hsl = { h: 0, s: 0, l: 0 }; c.getHSL(hsl); c.setHSL(hsl.h, Math.min(1, hsl.s * 1.25), hsl.l); }
+      if (s.recipe === "poster") c.lerp(new THREE.Color(p.cream), 0.12);
       if (s.recipe === "standard" && !s.flat) c.lerp(new THREE.Color(0xffffff), 0.08);
       return c.getHex();
     };
@@ -185,26 +267,39 @@ export function createStyle(id: StyleId | "night"): Style {
         return composer(renderer, scene, camera, (c) => c.addPass(new ShaderPass(vignetteGrain)));
       },
     });
-    case "retro": return mk({
-      id, name: "Pocket Retro", recipe: "lambert", outline: null, shadows: false,
-      grade: { skyTo: null, skyAmt: 0, light: 1, fogNear: 18, fogFar: 45, shadowSoft: 0 },
-      palette: { grass: 0x4e9a3b, path: 0xc9a46b, red: 0xd63c3c, cream: 0xf0e0b0, blue: 0x3c6cd6, green: 0x2f8f4f, pink: 0xe060a0,
-        yellow: 0xf0c020, wood: 0x9a6030, metal: 0x8090a0, dark: 0x202028, water: 0x3090d0, foliage: 0x3a8a3a, stone: 0xa09888,
-        sky: 0x88b8f0, fur: 0x8890a0, furLight: 0xe8e0d0, mask: 0x202028 } as Style["palette"],
+    case "poster": return mk({
+      id, name: "Attraction Poster", recipe: "poster", outline: null, shadows: true,
+      // Strong colour fog flattens the distance into poster layers, like a 1950s attraction poster.
+      grade: { skyTo: 0xf2e3c6, skyAmt: 0.25, light: 0.95, fogNear: 20, fogFar: 66, shadowSoft: 0 },
+      palette: { grass: 0x9cc9b5, path: 0xf2e3c6, red: 0xe8553b, cream: 0xf7ecd6, blue: 0x2f8f9d, green: 0x3d7f6e, pink: 0xe98a8a,
+        yellow: 0xf4b63f, wood: 0xc98a4b, metal: 0x8a93a6, dark: 0x3a3f6b, water: 0x5fb8c2, foliage: 0x5f9e7d, stone: 0xe6d6b8,
+        sky: 0xf2e3c6, fur: 0x8c8fa3, furLight: 0xf7ecd6, mask: 0x3a3f6b, gold: 0xf4b63f } as Style["palette"],
       post(renderer, scene, camera) {
-        const px = new RenderPixelatedPass(4, scene, camera, { normalEdgeStrength: 0.25, depthEdgeStrength: 0.35 });
-        const dq = new ShaderPass(ditherQuantize);
-        const c = new EffectComposer(renderer);
-        c.addPass(px); c.addPass(dq); c.addPass(new OutputPass());
-        return {
-          render: () => c.render(),
-          setSize: (w, h) => {
-            c.setPixelRatio(1); c.setSize(w, h); dq.uniforms.resolution.value.set(w, h);
-            const ps = Math.max(3, Math.round(Math.min(w, h) / 110));
-            px.setPixelSize(ps); dq.uniforms.pixel.value = ps;
-          },
-          setGlow: () => {}, // chunky pixels and glow don't mix
-        };
+        const sp = new ShaderPass(screenPrint);
+        return composer(renderer, scene, camera, (c) => c.addPass(sp), (w, h) => sp.uniforms.resolution.value.set(w * renderer.getPixelRatio(), h * renderer.getPixelRatio()));
+      },
+    });
+    case "clay": return mk({
+      id, name: "Claymation", recipe: "clay", outline: null, shadows: true,
+      grade: { skyTo: null, skyAmt: 0, light: 1.05, fogNear: 40, fogFar: 85, shadowSoft: 5 },
+      palette: { grass: 0x5e9e3a, path: 0xf0c58a, red: 0xe0482b, cream: 0xf6ead2, blue: 0x3e6fb8, green: 0x2f7d3a, pink: 0xf07a96,
+        yellow: 0xf5b82e, wood: 0xb5652e, metal: 0x8f8a86, dark: 0x3b2f2f, water: 0x58b0d8, foliage: 0x4f9a33, stone: 0xe0c9a6,
+        sky: 0xbfe0ee, fur: 0x8d8a94, furLight: 0xf2ead9, mask: 0x332a2c, gold: 0xe0a43a } as Style["palette"],
+      post: (r, sc, cam) => composer(r, sc, cam),
+    });
+    case "comic": return mk({
+      id, name: "Funny Pages", recipe: "comic", outline: 0x1d1d2c, shadows: true,
+      grade: { skyTo: 0xfff4d6, skyAmt: 0.15, light: 1.1, fogNear: 45, fogFar: 90, shadowSoft: 0 },
+      palette: { grass: 0x7fcf6a, path: 0xfff0c8, red: 0xee4b3e, cream: 0xfff4d6, blue: 0x2da8d8, green: 0x2f9e5e, pink: 0xf49ac1,
+        yellow: 0xffd23f, wood: 0xc9813f, metal: 0x9aa3b5, dark: 0x1d1d2c, water: 0x4fc3f7, foliage: 0x45b35a, stone: 0xf0e2c4,
+        sky: 0x9fdcf5, fur: 0x9097a8, furLight: 0xfff8ec, mask: 0x1d1d2c } as Style["palette"],
+      post(renderer, scene, camera) {
+        const ht = new ShaderPass(halftone);
+        return composer(renderer, scene, camera, (c) => c.addPass(ht), (w, h) => {
+          const dpr = renderer.getPixelRatio();
+          ht.uniforms.resolution.value.set(w * dpr, h * dpr);
+          ht.uniforms.cell.value = 4.5 * dpr; // dot spacing in CSS pixels, so it looks the same on every phone
+        });
       },
     });
     default: return mk({
@@ -218,7 +313,7 @@ export function createStyle(id: StyleId | "night"): Style {
   }
 }
 
-export const STYLE_IDS: StyleId[] = ["greybox", "toon", "diorama", "paper", "retro"];
+export const STYLE_IDS: StyleId[] = ["greybox", "toon", "diorama", "paper", "poster", "clay", "comic"];
 
 /** Ink outlines: a back-face shell pushed out along normals (the classic "inverted hull"). */
 export function addOutlines(root: THREE.Object3D, color: number, width = 0.035) {
