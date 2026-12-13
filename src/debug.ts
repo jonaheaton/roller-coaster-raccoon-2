@@ -1,4 +1,5 @@
 // window.__game: the test and agent hook. See references/debug-api.md.
+import type { CameraControl } from "./render/camera-control";
 import { type Command, type GameState, hashState, step, type Who } from "./sim/state";
 
 declare global {
@@ -6,7 +7,7 @@ declare global {
 }
 
 export function installDebug(get: () => GameState, opts: {
-  start: () => void; queue: (c: Command) => void; redraw: () => void; getActive: () => Who; swap: () => void;
+  start: () => void; queue: (c: Command) => void; redraw: () => void; getActive: () => Who; swap: () => void; cam: CameraControl;
 }) {
   window.__game = {
     ready: false,
@@ -22,7 +23,14 @@ export function installDebug(get: () => GameState, opts: {
     act: (cmds: Command[], ticks = 1) => { step(get(), cmds); for (let i = 1; i < ticks; i++) step(get(), cmds.filter((c) => c.type === "move")); opts.redraw(); },
     teleport: (x: number, z: number, y = 0, who: Who = opts.getActive()) => {
       const r = get().raccoons[who];
-      Object.assign(r, { x, y, z, vy: 0, climb: null });
+      Object.assign(r, { x, y, z, vx: 0, vy: 0, vz: 0, climb: null });
+      opts.redraw();
+    },
+    /** Turn the camera (radians) for tests and screenshots. */
+    camera: (yaw: number, pitch?: number, dist?: number) => {
+      opts.cam.yaw = yaw;
+      if (pitch !== undefined) opts.cam.pitch = pitch;
+      if (dist !== undefined) opts.cam.dist = dist;
       opts.redraw();
     },
     stateHash: () => hashState(get()),

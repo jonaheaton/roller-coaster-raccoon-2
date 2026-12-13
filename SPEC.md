@@ -3,7 +3,7 @@
 **Pitch:** Two raccoons, one on each phone, sneak through a small theme park pulling off a list of pranks that take teamwork, ending with both of them stacked in a trench coat to buy a ticket for the roller coaster.
 **Genre:** other (co-op stealth-mischief puzzle; mixes puzzle and party-multiplayer)
 **Renderer:** three.js (3D), TypeScript, static site
-**Art direction:** Low-poly toy-like park in warm late-afternoon colors, chunky readable shapes, fixed three-quarter overhead camera that follows the raccoons (no manual camera control).
+**Art direction:** Low-poly toy-like park in warm late-afternoon colors, chunky readable shapes, three-quarter overhead camera that follows your raccoon; you can turn and zoom it (anything blocking the view fades out).
 **Platforms:** Phone first, landscape. Desktop works too (keyboard or gamepad). Every build must be playable from a link on Jonah's phone.
 
 ## Player fantasy
@@ -41,8 +41,11 @@ You and a friend are the smartest, sneakiest raccoons in the park. Humans are a 
 | Grab / drop / use | Right button B (context label shows what it will do) | Click | E |
 | Throw held item | Hold B, release | none | Hold E |
 | Chitter | Right button C | none | X |
-| Stack / unstack (with partner nearby) | Button appears when partners are close | none | Q |
-| Swap raccoon (solo only) | Tap partner's portrait | none | Tab |
+| Stack / unstack (with partner nearby) | Button appears when partners are close | none | R |
+| Swap raccoon (solo only) | Swap button | none | Tab |
+| Turn camera | Drag on the right half of the screen | Drag | Q / E |
+| Zoom camera | Pinch on the right half | Wheel | none |
+| Reset camera | Double-tap the right half | none | C |
 | Notepad | Tap notepad icon | none | N |
 
 ## Systems
@@ -70,6 +73,13 @@ Online, host-authoritative. Player 1 taps "Play with a friend" and gets a link a
 | stacked_walk_speed | 1.8 | m/s | Trench coat and stack pace | 1.5 to 2.2 |
 | jump_height | 1.2 | m | What's reachable without stacking | |
 | stack_reach_bonus | 1.0 | m | Extra height when stacked | |
+| coyote_time | 0.1 | s | Grace period to jump after walking off a ledge | 0.08 to 0.15 |
+| jump_buffer_time | 0.15 | s | A jump pressed just before landing still happens | 0.1 to 0.2 |
+| fall_gravity_multiplier | 1.6 | x | Falls faster than it rises, for snappier jumps | 1.3 to 2 |
+| edge_pause_time | 0.18 | s | Walking pauses at a drop before going over (running doesn't) | 0.1 to 0.3 |
+| climb_hold_time | 0.25 | s | Pushing into a climbable wall this long climbs it | |
+| climb_over_time | 0.14 | s | Smooth scoot onto the top after climbing | |
+| move_accel_time | 0.07 | s | Time to reach full speed or stop | |
 | guard_walk_speed | 1.6 | m/s | Patrol pace | |
 | guard_chase_speed | 4.2 | m/s | Chase tension | below sprint speed |
 | guard_sight_range | 8 | m | Detection | 6 to 10 |
@@ -130,4 +140,5 @@ Online, host-authoritative. Player 1 taps "Play with a friend" and gets a link a
 3. **Pranks feel samey or confusing again.** Check: run the prank review table (verbs used, the locked thing you can see, the reaction) before building each prank, and get Jonah's "fun or not" verdict on each one from his phone before starting the next.
 
 ## Changelog
+- 2026-12-13: Jonah's first phone playtest: joystick mostly natural, climbing a bit awkward ("sliding on things"), wants to control the camera, jumping needs more work. Decided (Jonah): player-controlled camera (turn, zoom, reset). Stack moved from Q to R since Q/E now turn the camera. Added movement-feel tunables.
 - 2026-12-13: First draft, a fresh restart of the v1 Godot project. Changes from v1: phone-first web build, online two-player from day one, scope cut from an open world to one park block, pranks redesigned so each one is different.

@@ -24,15 +24,9 @@ export const mat = (color: number, extra: THREE.MeshStandardMaterialParameters =
 
 export function makeBox(bx: Box): THREE.Mesh {
   const h = bx.y1 - bx.y0;
-  const m = new THREE.Mesh(new THREE.BoxGeometry(bx.w, h, bx.d), mat(kindColor[bx.kind]));
+  const m: THREE.Mesh = new THREE.Mesh(new THREE.BoxGeometry(bx.w, h, bx.d), mat(kindColor[bx.kind]));
   m.position.set(bx.x, bx.y0 + h / 2, bx.z);
   m.castShadow = bx.kind !== "fence";
-  // The fence nearest the camera would hide the raccoons, so it is drawn see-through.
-  if (bx.id === "fence-s") {
-    m.material = mat(kindColor.fence, { transparent: true, opacity: 0.18, depthWrite: false });
-    m.castShadow = false;
-  }
-  m.receiveShadow = true;
   // Climbable things get a light top edge so players can read "I can stand there".
   if (bx.climbable) {
     // Sits slightly proud of the top face so the two never z-fight.

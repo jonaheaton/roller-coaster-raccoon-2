@@ -1,12 +1,14 @@
 // Draws GameState with three.js. Reads state, never writes it.
 import * as THREE from "three";
 import type { GameState, Who } from "../sim/state";
-import { boxes, PARK } from "../sim/level";
+import { boxes } from "../sim/level";
+import { supportAt } from "../sim/state";
+import type { CameraControl } from "./camera-control";
 import { makeBox, makeCoaster, makeRaccoon, makeTree, mat, palette } from "../assets/models";
 
 export type Renderer = { render(s: GameState, active: Who): void; resize(): void };
 
-export function createRenderer(parent: HTMLElement): Renderer {
+export function createRenderer(parent: HTMLElement, cam: CameraControl): Renderer {
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
@@ -44,7 +46,16 @@ export function createRenderer(parent: HTMLElement): Renderer {
     scene.add(p);
   }
 
-  for (const bx of boxes) scene.add(makeBox(bx));
+  const boxMeshes = boxes.map((bx) => { const m = makeBox(bx); scene.add(m); return m; });
+  // Everything a box mesh is drawn with, so it can be faded when it blocks the view.
+  const fadeMats = boxMeshes.map((m) => {
+    const mats: THREE.MeshStandardMaterial[] = [];
+    m.traverse((o) => { if ((o as THREE.Mesh).material) mats.push((o as THREE.Mesh).material as THREE.MeshStandardMaterial); });
+    for (const mt of mats) mt.transparent = true;
+    return mats;
+  });
+  const faded = boxMeshes.map(() => 1);
+  const ray = new THREE.Raycaster();
   scene.add(makeCoaster());
   for (let i = 0; i < 18; i++) {
     const tree = makeTree();
@@ -55,7 +66,16 @@ export function createRenderer(parent: HTMLElement): Renderer {
   }
 
   const raccoons = [makeRaccoon(0), makeRaccoon(1)];
-  raccoons.forEach((r) => scene.add(r));
+  raccoons.forEach((r) => { r.rotation.order = "YXZ"; scene.add(r); });
+  const shownFacing = [0, 0];
+  // A soft dark blob straight under each raccoon, so you can judge where a jump will land.
+  const blobs = [0, 1].map(() => {
+    const b = new THREE.Mesh(new THREE.CircleGeometry(0.42, 16), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false }));
+    b.rotation.x = -Math.PI / 2;
+    b.renderOrder = 1;
+    scene.add(b);
+    return b;
+  });
 
   // Marker over the raccoon you are controlling.
   const marker = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.3, 4), mat(0xffffff, { emissive: 0xffffff, emissiveIntensity: 0.5 }));
@@ -71,18 +91,12 @@ export function createRenderer(parent: HTMLElement): Renderer {
     return ring;
   });
 
-  const camTarget = new THREE.Vector3(spawnX(), 0, 10);
-  const camOffset = new THREE.Vector3(0, 7.5, 7);
-  let lastActive: Who = 0;
-
-  function spawnX() { return -14; }
+  const camTarget = new THREE.Vector3(-14, 0, 10);
 
   function resize() {
     const w = parent.clientWidth, h = parent.clientHeight;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    // Portrait screens are narrow: back the camera off so the play area stays readable.
-    camOffset.set(0, w < h ? 11 : 7.5, w < h ? 10 : 7);
     camera.updateProjectionMatrix();
   }
   window.addEventListener("resize", resize);
@@ -93,7 +107,17 @@ export function createRenderer(parent: HTMLElement): Renderer {
     s.raccoons.forEach((r, i) => {
       const g = raccoons[i];
       g.position.set(r.x, r.y, r.z);
-      g.rotation.y = r.facing;
+      // Turn smoothly toward the sim's facing (render only).
+      let d = r.facing - shownFacing[i];
+      d -= Math.PI * 2 * Math.round(d / (Math.PI * 2));
+      shownFacing[i] += d * 0.3;
+      g.rotation.y = shownFacing[i];
+      const ground = supportAt(r.x, r.z, r.y, s.t);
+      const blob = blobs[i];
+      blob.position.set(r.x, ground + 0.02, r.z);
+      const above = Math.max(0, r.y - ground);
+      blob.scale.setScalar(Math.max(0.45, 1 - above * 0.15));
+      (blob.material as THREE.MeshBasicMaterial).opacity = Math.max(0.12, 0.38 - above * 0.06);
       const moving = Math.abs(r.dx) + Math.abs(r.dz) > 0.05 && r.grounded;
       // Render-only bob and tail wag.
       g.userData.tail.rotation.z = Math.sin(s.tick / (moving ? 4 : 14)) * (moving ? 0.5 : 0.2);
@@ -113,13 +137,30 @@ export function createRenderer(parent: HTMLElement): Renderer {
     marker.position.set(me.x, me.y + 1.25 + Math.sin(s.tick / 12) * 0.08, me.z);
     marker.rotation.y = s.tick / 40;
 
-    // Fixed three-quarter camera that follows, with a quick swoop when you swap raccoons.
-    const lerp = active !== lastActive ? 0.06 : 0.12;
-    if (camTarget.distanceTo(new THREE.Vector3(me.x, me.y * 0.5, me.z)) < 0.5) lastActive = active;
-    camTarget.lerp(new THREE.Vector3(
-      Math.max(PARK.minX + 4, Math.min(PARK.maxX - 4, me.x)), me.y * 0.5, me.z), lerp);
-    camera.position.copy(camTarget).add(camOffset);
-    camera.lookAt(camTarget.x, camTarget.y + 0.5, camTarget.z - 1);
+    // Orbit camera that follows the raccoon you control.
+    camTarget.lerp(new THREE.Vector3(me.x, me.y * 0.6, me.z), 0.12);
+    const cp = Math.cos(cam.pitch);
+    camera.position.set(
+      camTarget.x + Math.sin(cam.yaw) * cp * cam.dist,
+      camTarget.y + Math.sin(cam.pitch) * cam.dist,
+      camTarget.z + Math.cos(cam.yaw) * cp * cam.dist);
+    camera.lookAt(camTarget.x, camTarget.y + 0.6, camTarget.z);
+
+    // Fade anything standing between the camera and your raccoon.
+    const head = new THREE.Vector3(me.x, me.y + 0.4, me.z);
+    const toMe = head.clone().sub(camera.position);
+    ray.set(camera.position, toMe.clone().normalize());
+    ray.far = toMe.length() - 0.3;
+    const hits = new Set(ray.intersectObjects(boxMeshes, true).map((h) => {
+      let o: THREE.Object3D | null = h.object;
+      while (o && !boxMeshes.includes(o as THREE.Mesh)) o = o.parent;
+      return o;
+    }));
+    boxMeshes.forEach((m, i) => {
+      const goal = hits.has(m) ? 0.15 : 1;
+      faded[i] += (goal - faded[i]) * 0.2;
+      for (const mt of fadeMats[i]) { mt.opacity = faded[i]; mt.depthWrite = faded[i] > 0.95; }
+    });
     renderer.render(scene, camera);
   }
 

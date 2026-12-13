@@ -7,7 +7,7 @@ const check = (name: string, ok: boolean, info = "") => { console.log(`${ok ? "P
 function fresh(x: number, z: number, y = 0): GameState {
   const s = createState(1);
   step(s, [{ type: "start" }]);
-  Object.assign(s.raccoons[0], { x, y, z, vy: 0 });
+  Object.assign(s.raccoons[0], { x, y, z, vx: 0, vy: 0, vz: 0 });
   Object.assign(s.raccoons[1], { x: 18, z: 12, y: 0 });
   for (let i = 0; i < 30; i++) step(s); // settle
   return s;
@@ -66,6 +66,67 @@ check("fountain basin unreachable solo", r(s).y < 1.5, `maxY=${r(s).maxY.toFixed
 s = fresh(0, 12);
 hold(s, 0, 1, 3, () => [], false);
 check("south fence holds", r(s).z < 14, `z=${r(s).z.toFixed(2)}`);
+
+// ---- Jumping ----
+// A standing jump goes up about jump_height and comes back down.
+s = fresh(-5, 8);
+let peak = 0;
+step(s, [{ type: "jump", who: 0 }]);
+for (let i = 0; i < 90; i++) { step(s); peak = Math.max(peak, r(s).y); }
+check("jump reaches ~jump_height", peak > 1.0 && peak <= 1.25, `peak=${peak.toFixed(2)}`);
+check("jump lands again", r(s).grounded && r(s).y === 0);
+
+// Jumping onto the counter (1.1 high) from beside it lands on top without climbing.
+s = fresh(-12, 4.6);
+step(s, [{ type: "jump", who: 0 }]);
+for (let i = 0; i < 30; i++) step(s, [{ type: "move", who: 0, dx: 0, dz: -1 }]);
+for (let i = 0; i < 40; i++) step(s, [{ type: "move", who: 0, dx: 0, dz: 0 }]);
+check("jump up onto the counter", Math.abs(r(s).y - 1.1) < 1e-6, `y=${r(s).y.toFixed(2)}`);
+
+// Jump buffering: pressing jump just before landing still jumps.
+s = fresh(-5, 8);
+step(s, [{ type: "jump", who: 0 }]);
+let j0 = r(s).jumps, buffered = false;
+for (let i = 0; i < 120; i++) {
+  const landingSoon = r(s).vy < 0 && r(s).y < 0.25 && !buffered;
+  step(s, landingSoon ? [{ type: "jump", who: 0 }] : []);
+  if (landingSoon) buffered = true;
+}
+check("buffered jump fires on landing", r(s).jumps === j0 + 1, `jumps=${r(s).jumps - j0}`);
+
+// Coyote time: jumping a few ticks after running off a ledge still works.
+s = fresh(-15.5, 10.5, 1.3); // on top of a dumpster
+let off = -1;
+for (let i = 0; i < 120 && off < 0; i++) {
+  step(s, [{ type: "move", who: 0, dx: -1, dz: 0, sprint: true }]);
+  if (!r(s).grounded) off = i;
+}
+for (let i = 0; i < 3; i++) step(s, [{ type: "move", who: 0, dx: -1, dz: 0, sprint: true }]);
+j0 = r(s).jumps;
+step(s, [{ type: "jump", who: 0 }]);
+check("coyote jump after leaving ledge", r(s).jumps === j0 + 1);
+
+// Ledge pause: walking (not running) stops briefly at a drop, then goes over.
+s = fresh(-15.5, 10.5, 1.3);
+let edgeStop = 0, fell = false;
+for (let i = 0; i < 180 && !fell; i++) {
+  const x0 = r(s).x;
+  step(s, [{ type: "move", who: 0, dx: -1, dz: 0 }]);
+  if (r(s).grounded && r(s).y > 1 && r(s).x === x0) edgeStop++;
+  if (r(s).y < 1) fell = true;
+}
+check("walking pauses at ledge then drops", edgeStop >= 5 && fell, `paused ${edgeStop} ticks, fell=${fell}`);
+
+// Climb ends on top, smoothly (no single-tick jump of more than climb_over_distance).
+s = fresh(-15.5, 12.4);
+let maxJumpXZ = 0, prev = { x: r(s).x, z: r(s).z };
+for (let i = 0; i < 90; i++) {
+  step(s, [{ type: "move", who: 0, dx: 0, dz: -1 }]);
+  maxJumpXZ = Math.max(maxJumpXZ, Math.hypot(r(s).x - prev.x, r(s).z - prev.z));
+  prev = { x: r(s).x, z: r(s).z };
+  if (r(s).climbs > 0 && !r(s).climb) break;
+}
+check("climb-over is smooth", maxJumpXZ < 0.12, `max step=${maxJumpXZ.toFixed(3)}m`);
 
 // Determinism: same seed and inputs give the same hash.
 const run = () => { const a = fresh(-3, 6); hold(a, 0.7, -0.4, 5, (i) => (i % 50 === 0 ? [{ type: "jump", who: 0 }] : [])); return a; };

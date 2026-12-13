@@ -10,6 +10,14 @@ export default async ({ game, shot, log }) => {
   const s1 = await game(() => window.__game.getState());
   if (s1.raccoons[0].y < 3) throw new Error("fell off the awning");
   await shot("on-awning");
+  await game(() => window.__game.camera(Math.PI * 0.75));
+  await game(() => window.__game.step(60));
+  await shot("on-awning-camera-turned");
+  await game(() => window.__game.camera(0, 0.82));
+  // Behind the snack stand from the camera's view: the stand should fade, not hide the raccoon.
+  await game(() => window.__game.teleport(-12, -0.2, 0));
+  await game(() => window.__game.step(90));
+  await shot("behind-stand-faded");
   await game(() => window.__game.teleport(9, -2, 3.2));
   await game(() => window.__game.step(90));
   await shot("carousel-roof");

@@ -14,18 +14,24 @@ export type Command =
   | { type: "jump"; who: Who }
   | { type: "chitter"; who: Who };
 
-export type Climb = { top: number; boxId: string; dirX: number; dirZ: number };
+export type Climb = {
+  top: number; boxId: string; dirX: number; dirZ: number;
+  phase: "up" | "over"; // rising up the face, then scooting onto the top
+  tx: number; tz: number; overTicks: number;
+};
 
 export type Raccoon = {
   id: Who;
   x: number; y: number; z: number;
-  vy: number;
+  vx: number; vy: number; vz: number;
   facing: number; // radians, 0 = facing +z (toward the camera)
   grounded: boolean;
   climb: Climb | null;
   pushTicks: number;
+  airTicks: number; // ticks since last on the ground (for coyote time)
+  jumpBuffer: number; // ticks a pressed jump stays waiting
+  edgeTicks: number; // ticks spent paused at a ledge
   dx: number; dz: number; sprint: boolean;
-  jumpQueued: boolean;
   lastChitterTick: number;
   // Counters the renderer diffs to play sounds and effects.
   jumps: number; climbs: number; chitters: number; lands: number;
@@ -46,8 +52,9 @@ export const rngOf = (s: GameState) => rngs.get(s)!;
 function makeRaccoon(id: Who): Raccoon {
   const sp = spawns[id];
   return {
-    id, x: sp.x, y: 1.3, z: sp.z, vy: 0, facing: 0, grounded: false, climb: null, pushTicks: 0,
-    dx: 0, dz: 0, sprint: false, jumpQueued: false, lastChitterTick: -1e9,
+    id, x: sp.x, y: 1.3, z: sp.z, vx: 0, vy: 0, vz: 0, facing: 0, grounded: false, climb: null, pushTicks: 0,
+    airTicks: 0, jumpBuffer: 0, edgeTicks: 0,
+    dx: 0, dz: 0, sprint: false, lastChitterTick: -1e9,
     jumps: 0, climbs: 0, chitters: 0, lands: 0, maxY: 0,
   };
 }
@@ -65,7 +72,7 @@ export function step(s: GameState, commands: Command[] = []): void {
     const r = s.raccoons[c.who];
     if (!r) continue;
     if (c.type === "move") { r.dx = clamp(c.dx, -1, 1); r.dz = clamp(c.dz, -1, 1); r.sprint = !!c.sprint; }
-    else if (c.type === "jump") r.jumpQueued = true;
+    else if (c.type === "jump") r.jumpBuffer = Math.round(s.t.jump_buffer_time * s.t.ticksPerSecond);
     else if (c.type === "chitter") {
       if (s.tick - r.lastChitterTick >= s.t.chitter_cooldown * s.t.ticksPerSecond) {
         r.lastChitterTick = s.tick;
@@ -92,87 +99,127 @@ function isWall(bx: Box, y: number, t: Tunables): boolean {
   return bx.y1 > y + t.step_height && bx.y0 < y + t.raccoon_height;
 }
 
+/** Highest surface under a point that the raccoon could be standing on from height y. */
+export function supportAt(x: number, z: number, y: number, t: Tunables): number {
+  let support = 0;
+  const footR = t.raccoon_radius * 0.5;
+  for (const bx of boxes) {
+    if (bx.y1 <= y + t.step_height + 1e-9 && overlapsXZ(x, z, footR, bx)) support = Math.max(support, bx.y1);
+  }
+  return support;
+}
+
 function stepRaccoon(s: GameState, r: Raccoon) {
   const t = s.t, tps = t.ticksPerSecond;
-  const jump = r.jumpQueued;
-  r.jumpQueued = false;
+  const wantsJump = r.jumpBuffer > 0;
+  if (r.jumpBuffer > 0) r.jumpBuffer--;
 
-  // Mid-climb: rise until level with the top, then hop onto it.
+  // Mid-climb: rise up the face, then scoot smoothly onto the top.
   if (r.climb) {
-    r.y += t.climb_speed / tps;
-    if (r.y >= r.climb.top) {
-      const bx = boxes.find((b) => b.id === r.climb!.boxId)!;
-      r.y = r.climb.top;
-      const ix = Math.min(t.raccoon_radius, bx.w / 2), iz = Math.min(t.raccoon_radius, bx.d / 2);
-      r.x = clamp(r.x + r.climb.dirX * 0.5, bx.x - bx.w / 2 + ix, bx.x + bx.w / 2 - ix);
-      r.z = clamp(r.z + r.climb.dirZ * 0.5, bx.z - bx.d / 2 + iz, bx.z + bx.d / 2 - iz);
-      r.climb = null;
-      r.vy = 0;
-      r.grounded = true;
+    const c = r.climb;
+    if (c.phase === "up") {
+      r.y += t.climb_speed / tps;
+      if (r.y >= c.top) {
+        r.y = c.top;
+        c.phase = "over";
+        c.overTicks = Math.max(1, Math.round(t.climb_over_time * tps));
+      }
+    } else {
+      r.x += (c.tx - r.x) / c.overTicks;
+      r.z += (c.tz - r.z) / c.overTicks;
+      if (--c.overTicks <= 0) {
+        r.x = c.tx; r.z = c.tz;
+        r.climb = null;
+        r.vx = r.vz = r.vy = 0;
+        r.grounded = true;
+        r.airTicks = 0;
+      }
     }
     r.maxY = Math.max(r.maxY, r.y);
     return;
   }
 
-  // Horizontal movement, one axis at a time so the raccoon slides along walls.
+  // Horizontal velocity eases toward the stick direction (quick, but not instant).
   const mag = fsqrt(r.dx * r.dx + r.dz * r.dz);
   const norm = mag > 1 ? 1 / mag : 1;
   const speed = (r.sprint ? t.raccoon_sprint_speed : t.raccoon_walk_speed) / tps;
-  const mx = r.dx * norm * speed, mz = r.dz * norm * speed;
+  const a = Math.min(1, 1 / Math.max(1, t.move_accel_time * tps));
+  r.vx += (r.dx * norm * speed - r.vx) * a;
+  r.vz += (r.dz * norm * speed - r.vz) * a;
   if (mag > 0.05) r.facing = fatan2(r.dx, r.dz);
 
   let climbTarget: Box | null = null;
+  let atEdge = false;
+  const edgePauseTicks = t.edge_pause_time * tps;
   const tryMove = (nx: number, nz: number): boolean => {
     for (const bx of boxes) {
       if (!isWall(bx, r.y, t) || !overlapsXZ(nx, nz, t.raccoon_radius, bx)) continue;
       if (bx.climbable && bx.y1 - r.y <= t.climb_reach + 1e-9) climbTarget = bx;
       return false;
     }
+    // Ledge hesitation: walking off something tall pauses briefly first. Running goes straight over.
+    if (r.grounded && !r.sprint && r.y > t.step_height && supportAt(nx, nz, r.y, t) < r.y - t.step_height) {
+      atEdge = true;
+      if (r.edgeTicks < edgePauseTicks) return false;
+    }
     return true;
   };
-  if (mx !== 0 && tryMove(r.x + mx, r.z)) r.x += mx;
-  if (mz !== 0 && tryMove(r.x, r.z + mz)) r.z += mz;
+  if (r.vx !== 0 && tryMove(r.x + r.vx, r.z)) r.x += r.vx; else if (r.vx !== 0 && !atEdge) r.vx = 0;
+  if (r.vz !== 0 && tryMove(r.x, r.z + r.vz)) r.z += r.vz; else if (r.vz !== 0 && !atEdge) r.vz = 0;
+  r.edgeTicks = atEdge && mag > 0.3 ? r.edgeTicks + 1 : 0;
 
   // Auto-climb: jump at a climbable edge, or keep pushing into it briefly.
   if (climbTarget && mag > 0.3) {
     r.pushTicks++;
-    if (jump || r.pushTicks >= t.climb_hold_time * tps) {
+    if (wantsJump || r.pushTicks >= t.climb_hold_time * tps) {
       const bx = climbTarget as Box;
-      r.climb = { top: bx.y1, boxId: bx.id, dirX: (r.dx * norm) || 0, dirZ: (r.dz * norm) || 0 };
+      const dirX = r.dx * norm, dirZ = r.dz * norm;
+      const ix = Math.min(t.raccoon_radius, bx.w / 2), iz = Math.min(t.raccoon_radius, bx.d / 2);
+      r.climb = {
+        top: bx.y1, boxId: bx.id, dirX, dirZ, phase: "up", overTicks: 0,
+        tx: clamp(r.x + dirX * t.climb_over_distance, bx.x - bx.w / 2 + ix, bx.x + bx.w / 2 - ix),
+        tz: clamp(r.z + dirZ * t.climb_over_distance, bx.z - bx.d / 2 + iz, bx.z + bx.d / 2 - iz),
+      };
+      r.facing = fatan2(dirX, dirZ);
       r.pushTicks = 0;
-      r.vy = 0;
+      r.jumpBuffer = 0;
+      r.vx = r.vz = r.vy = 0;
       r.grounded = false;
       r.climbs++;
       return;
     }
   } else r.pushTicks = 0;
 
-  // Jump.
-  if (jump && r.grounded) {
+  // Jump, with coyote time (just walked off a ledge) and buffering (pressed just before landing).
+  if (wantsJump && (r.grounded || r.airTicks <= t.coyote_time * tps) && r.vy <= 0) {
     r.vy = fsqrt(2 * t.gravity * t.jump_height);
     r.grounded = false;
+    r.airTicks = 1e6; // no second coyote jump
+    r.jumpBuffer = 0;
     r.jumps++;
   }
 
-  // Gravity, ceilings and landing.
-  r.vy -= t.gravity / tps;
+  // Gravity (heavier on the way down), ceilings and landing.
+  r.vy -= (t.gravity * (r.vy < 0 ? t.fall_gravity_multiplier : 1)) / tps;
   let ny = r.y + r.vy / tps;
-  let support = 0;
   const footR = t.raccoon_radius * 0.5;
   for (const bx of boxes) {
-    if (!overlapsXZ(r.x, r.z, footR, bx)) continue;
-    if (bx.y1 <= r.y + t.step_height + 1e-9) support = Math.max(support, bx.y1);
-    else if (r.vy > 0 && bx.y0 >= r.y + t.raccoon_height - 1e-9 && ny + t.raccoon_height > bx.y0) {
+    if (r.vy > 0 && bx.y0 >= r.y + t.raccoon_height - 1e-9 && ny + t.raccoon_height > bx.y0 && overlapsXZ(r.x, r.z, footR, bx)) {
       ny = bx.y0 - t.raccoon_height; // bonk
       r.vy = 0;
     }
   }
+  const support = supportAt(r.x, r.z, r.y, t);
   if (ny <= support) {
     if (!r.grounded && r.vy < -3) r.lands++;
     ny = support;
     r.vy = 0;
     r.grounded = true;
-  } else r.grounded = false;
+    r.airTicks = 0;
+  } else {
+    r.grounded = false;
+    r.airTicks++;
+  }
   r.y = ny;
   r.maxY = Math.max(r.maxY, r.y);
 }

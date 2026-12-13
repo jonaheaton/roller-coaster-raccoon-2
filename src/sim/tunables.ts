@@ -10,6 +10,13 @@ export const defaultTunables = {
   climb_reach: 2.4, // tallest ledge (above the raccoon's feet) it can climb onto
   climb_speed: 3.2,
   climb_hold_time: 0.25, // seconds of pushing into a climbable wall before auto-climb
+  climb_over_time: 0.14, // seconds to scoot from the ledge onto the top after rising
+  climb_over_distance: 0.5,
+  coyote_time: 0.1, // can still jump this long after walking off a ledge
+  jump_buffer_time: 0.15, // a jump pressed this early before landing still happens
+  fall_gravity_multiplier: 1.6, // falls faster than it rises: snappier arcs
+  edge_pause_time: 0.18, // walking (not running) pauses this long at a drop before going over
+  move_accel_time: 0.07, // seconds to reach full speed or stop
   step_height: 0.3,
   raccoon_radius: 0.35,
   raccoon_height: 0.6,
