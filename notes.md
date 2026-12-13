@@ -28,3 +28,9 @@ Append a dated entry with every commit: what changed, why, what was tested, what
 - Swap is hidden while a friend is connected, and comes back if they leave. Status pill shows connection state.
 - Tests: `npm run relay` in one shell, then `npm run test:multiplayer`: two phone-sized browsers, 14 checks pass (one-tap join, guest controls raccoon 2, both see each other move within 0.6 m, chitter crosses over, leave handling, no console errors). Movement tests and playtest still pass.
 - Open: real phones over the internet (latency), Fly cold start delay after idle, host going to sleep or switching apps ends the game for the guest.
+
+## 2026-12-13: Relay live on Fly.io
+- Jonah deployed `relay/` to Fly as roller-coaster-raccoon-relay (wss://roller-coaster-raccoon-relay.fly.dev), scale-to-zero.
+- The milestone 2 Pages deploy had timed out on GitHub's side; an empty commit (68d665e) redeployed it.
+- Verified on the live site from two tabs in the browser on Jonah's Mac: room created through the Fly relay, guest joined in one tap and started with the host, guest raccoon moved 2.45 m on the host with both copies agreeing, chitter crossed over, host raccoon moved 1.75 m on the guest with both agreeing, no console errors.
+- Not verified: two real phones on different networks; first-join delay after the relay has been idle.
