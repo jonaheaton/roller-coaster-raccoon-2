@@ -28,7 +28,7 @@ export type Style = {
   shadows: boolean;
   /** How this look bends the time-of-day light: pull the sky toward a colour, scale the light. */
   grade: { skyTo: number | null; skyAmt: number; light: number; fogNear: number; fogFar: number; shadowSoft: number };
-  material(c: ColorName, o?: MatOpts): THREE.Material;
+  material(c: ColorName | number, o?: MatOpts): THREE.Material;
   post(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera): Post;
 };
 
@@ -41,15 +41,16 @@ const base = {
 
 type Recipe = "standard" | "toon" | "lambert" | "paper";
 
-function makeMaterialFactory(palette: Record<ColorName, number>, recipe: Recipe, flat: boolean) {
+function makeMaterialFactory(palette: Record<ColorName, number>, recipe: Recipe, flat: boolean, tint: (hex: number) => number = (h) => h) {
   const cache = new Map<string, THREE.Material>();
   let gradient: THREE.DataTexture | null = null;
   let grain: THREE.Texture | null = null;
-  return (c: ColorName, o: MatOpts = {}) => {
+  return (c: ColorName | number, o: MatOpts = {}) => {
     const key = `${c}|${o.emissive}|${o.transparent}|${o.opacity}|${o.smooth}|${o.map?.uuid}`;
     const hit = cache.get(key);
     if (hit) return hit;
-    const color = palette[c];
+    // A raw hex (skin tones, clothes) is graded toward the look's palette by tint().
+    const color = typeof c === "number" ? tint(c) : palette[c];
     const common = {
       color, transparent: !!o.transparent, opacity: o.opacity ?? 1,
       ...(o.map ? { map: o.map } : {}),
@@ -139,7 +140,15 @@ export function createStyle(id: StyleId | "night"): Style {
   const mk = (s: Omit<Style, "material"> & { recipe: Recipe; flat?: boolean }): Style => {
     const p = { ...base, ...s.palette } as Record<ColorName, number>;
     if (!p.grass2) p.grass2 = new THREE.Color(p.grass).offsetHSL(0.01, 0, -0.05).getHex();
-    return { ...s, palette: p, material: makeMaterialFactory(p, s.recipe, s.flat ?? true) };
+    // Off-palette colours (skin tones, clothes) get nudged toward the look: muted for paper, bolder for retro.
+    const tint = (hex: number) => {
+      const c = new THREE.Color(hex);
+      if (s.recipe === "paper") c.lerp(new THREE.Color(p.cream), 0.3);
+      if (s.recipe === "lambert") { const hsl = { h: 0, s: 0, l: 0 }; c.getHSL(hsl); c.setHSL(hsl.h, Math.min(1, hsl.s * 1.25), hsl.l); }
+      if (s.recipe === "standard" && !s.flat) c.lerp(new THREE.Color(0xffffff), 0.08);
+      return c.getHex();
+    };
+    return { ...s, palette: p, material: makeMaterialFactory(p, s.recipe, s.flat ?? true, tint) };
   };
   switch (id) {
     case "night": // Night Carnival became the night phase of every look.

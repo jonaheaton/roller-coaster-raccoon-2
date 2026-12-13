@@ -8,11 +8,12 @@ import { makeBox, makeCoaster, makeRaccoon, makeTree, mat, palette } from "../as
 import { dressBox, makeBalloons, makeBush, makeCoasterStyled, makeGround, makeTrashCan, makeTreeStyled } from "../assets/park";
 import { addOutlines, type Style } from "./styles";
 import { lightAt } from "./timeofday";
+import { cast } from "../assets/people";
 import { hourOf } from "../sim/state";
 
 export type Renderer = { render(s: GameState, active: Who): void; resize(): void };
 
-export function createRenderer(parent: HTMLElement, cam: CameraControl, style: Style, hourOverride: () => number | null = () => null): Renderer {
+export function createRenderer(parent: HTMLElement, cam: CameraControl, style: Style, hourOverride: () => number | null = () => null, opts: { cast?: boolean } = {}): Renderer {
   const renderer = new THREE.WebGLRenderer({ antialias: style.id !== "retro" });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = style.shadows;
@@ -95,6 +96,16 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     scene.add(balloons);
     animators.push((t) => { balloons.rotation.y = Math.sin(t * 0.7) * 0.2; });
     if (style.outline !== null) for (const o of scene.children) if (!boxMeshes.includes(o) && o.type === "Group") addOutlines(o, style.outline, 0.03);
+    // Preview of the human cast (?cast=1): a row on the plaza facing the default camera.
+    if (opts.cast) {
+      cast.forEach((make, i) => {
+        const p = make(style);
+        p.group.position.set(-4.35 + i * 1.45, 0, 3.7);
+        if (style.outline !== null) addOutlines(p.group, style.outline, 0.018);
+        scene.add(p.group);
+        animators.push(p.animate);
+      });
+    }
     for (const p of glowSpots) {
       const l = new THREE.PointLight(0xffc878, 0, 8, 1.6);
       l.position.copy(p);

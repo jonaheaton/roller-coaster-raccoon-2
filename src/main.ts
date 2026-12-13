@@ -29,7 +29,7 @@ const cam = createCameraControl();
 const styleParam = params.get("style");
 const styleId: StyleId = styleParam === "night" ? "toon" : styleParam && (STYLE_IDS as string[]).includes(styleParam) ? styleParam as StyleId : "greybox";
 let frozenHour: number | null = parseTime(params.get("time") ?? (styleParam === "night" ? "night" : null));
-const renderer = createRenderer(container, cam, createStyle(styleId), () => frozenHour);
+const renderer = createRenderer(container, cam, createStyle(styleId), () => frozenHour, { cast: params.has("cast") });
 const styleSelect = document.getElementById("style-select") as HTMLSelectElement;
 styleSelect.value = styleId;
 const timeSelect = document.getElementById("time-select") as HTMLSelectElement;

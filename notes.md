@@ -49,3 +49,9 @@ Append a dated entry with every commit: what changed, why, what was tested, what
 - Looks now set only palette, materials, a colour grade and post effects. Night Carnival folded into the night phase of every look (?style=night still opens toon at night). Pocket Retro skips glow.
 - Title screen: Look and Time menus (Time: cycles during play, or freeze one of the five). Clock pill in the HUD. `?time=` freezes it (name or hour); `__game.setHour()` for screenshots.
 - Tests: npm test (25 checks) pass, playtest pass, multiplayer two-browser test pass, 20 look x time screenshots with no console errors. Retro at early evening crushes toward red with its limited colours.
+
+## 2026-12-13: The human cast, in every look
+- Jonah asked what people would look like in each look. New `src/assets/people.ts`: Officer Barb (guard: police cap, badge, belt, flashlight), Mr. Pembrook (owner: top hat, purple tailcoat, white moustache, cane, watch chain), ride operator (visor, striped vest, clipboard), and four guests (corn dog and sunglasses, camera, cotton candy, a kid with a propeller cap and balloon). Chunky toy proportions, dot eyes, a range of skin tones, idle bob and head turns.
+- Materials now accept raw colours, graded per look (muted for paper, bolder for retro), and get the look's outlines.
+- Render only: shown as a lineup on the plaza with `?cast=1`. They become sim entities (with routines, sight and chasing) when guests and the guard are built.
+- Tests: npm test and playtest pass; cast shots in all four looks by day and evening, no console errors.

@@ -1,0 +1,266 @@
+// The park's humans, built from primitives like the raccoons: chunky toy proportions
+// (big heads, short legs) so they read at phone size and look friendly, not creepy.
+// Render only for now. Guards and guests become sim entities when their systems land.
+import * as THREE from "three";
+import type { ColorName, Style } from "../render/styles";
+
+export type Person = { group: THREE.Group; animate(t: number): void; name: string };
+
+const SKIN = [0xf1c8a8, 0xd9a27a, 0xa86f4c, 0x7a4b31, 0xe8b894, 0x5c3a26];
+
+type Outfit = {
+  name: string;
+  height: number; // metres to top of head
+  skin: number;
+  top: number | ColorName; bottom: number | ColorName; shoes?: number | ColorName;
+  hair?: number; hairStyle?: "short" | "bun" | "long" | "none";
+  shorts?: boolean; skirt?: boolean;
+  hat?: "cap" | "topHat" | "visor" | "propeller" | "police";
+  hatColor?: number | ColorName;
+  extras?: (k: Kit, body: Body) => void;
+  wide?: number; // body girth
+};
+
+type Kit = ReturnType<typeof kit>;
+type Body = { root: THREE.Group; torso: THREE.Object3D; head: THREE.Group; armL: THREE.Group; armR: THREE.Group; legL: THREE.Object3D; legR: THREE.Object3D; headY: number; shoulderY: number };
+
+function kit(style: Style) {
+  const smooth = style.id === "diorama";
+  const m = (c: number | ColorName, o: Parameters<Style["material"]>[1] = {}) => style.material(c, { smooth, ...o });
+  const mesh = (geo: THREE.BufferGeometry, c: number | ColorName | THREE.Material, x: number, y: number, z: number, parent: THREE.Object3D) => {
+    const me = new THREE.Mesh(geo, c instanceof THREE.Material ? c : m(c));
+    me.position.set(x, y, z);
+    me.castShadow = style.shadows;
+    parent.add(me);
+    return me;
+  };
+  const seg = smooth ? 16 : 8;
+  return { m, mesh, seg };
+}
+
+function buildPerson(style: Style, o: Outfit): Person {
+  const k = kit(style);
+  const { mesh, seg } = k;
+  const root = new THREE.Group();
+  const H = o.height, w = o.wide ?? 1;
+  const legH = H * 0.3, torsoH = H * 0.36, headR = H * 0.14;
+  const hipY = legH, shoulderY = legH + torsoH, headY = shoulderY + headR * 0.95;
+
+  // Legs (as trousers or bare under shorts/skirt), shoes.
+  const legs: THREE.Object3D[] = [];
+  for (const s of [-1, 1]) {
+    const leg = new THREE.Group();
+    leg.position.set(s * 0.09 * w, hipY, 0);
+    root.add(leg);
+    const upperCol = o.shorts || o.skirt ? o.skin : o.bottom;
+    mesh(new THREE.CylinderGeometry(0.065 * w, 0.06, legH, seg), upperCol, 0, -legH / 2, 0, leg);
+    if (o.shorts) mesh(new THREE.CylinderGeometry(0.085 * w, 0.08 * w, legH * 0.45, seg), o.bottom, 0, -legH * 0.2, 0, leg);
+    mesh(new THREE.BoxGeometry(0.12, 0.07, 0.2), o.shoes ?? "dark", 0, -legH + 0.03, 0.03, leg);
+    legs.push(leg);
+  }
+  if (o.skirt) mesh(new THREE.ConeGeometry(0.24 * w, legH * 0.6, seg, 1, true), o.bottom, 0, hipY - legH * 0.2, 0, root);
+
+  // Torso: a slightly tapered capsule-ish cylinder.
+  const torso = mesh(new THREE.CylinderGeometry(0.17 * w, 0.2 * w, torsoH, seg), o.top, 0, hipY + torsoH / 2, 0, root);
+  mesh(new THREE.SphereGeometry(0.17 * w, seg, seg / 2, 0, Math.PI * 2, 0, Math.PI / 2), o.top, 0, shoulderY, 0, root);
+
+  // Arms hang from the shoulders, swing a little.
+  const arms: THREE.Group[] = [];
+  for (const s of [-1, 1]) {
+    const arm = new THREE.Group();
+    arm.position.set(s * 0.22 * w, shoulderY - 0.03, 0);
+    root.add(arm);
+    mesh(new THREE.CylinderGeometry(0.05, 0.045, torsoH * 0.9, seg), o.top, 0, -torsoH * 0.45, 0, arm);
+    mesh(new THREE.SphereGeometry(0.055, seg, seg / 2), o.skin, 0, -torsoH * 0.95, 0, arm);
+    arm.rotation.z = s * 0.12;
+    arms.push(arm);
+  }
+
+  // Head with simple face: dot eyes, little nose, rosy cheeks in the softer looks.
+  const head = new THREE.Group();
+  head.position.set(0, headY, 0);
+  root.add(head);
+  mesh(new THREE.SphereGeometry(headR, seg + 4, seg), o.skin, 0, 0, 0, head);
+  const eye = k.m("dark");
+  for (const s of [-1, 1]) {
+    const e = mesh(new THREE.SphereGeometry(headR * 0.11, 6, 4), eye, s * headR * 0.36, headR * 0.12, headR * 0.92, head);
+    e.scale.set(1, 1.3, 0.6);
+    e.castShadow = false;
+    e.userData.noOutline = true;
+  }
+  mesh(new THREE.SphereGeometry(headR * 0.13, 6, 4), o.skin, 0, -headR * 0.08, headR * 1.0, head).userData.noOutline = true;
+  if (style.id !== "retro") for (const s of [-1, 1]) {
+    const cheek = mesh(new THREE.SphereGeometry(headR * 0.14, 6, 4), k.m(0xf08a8a, { transparent: true, opacity: 0.35 }), s * headR * 0.55, -headR * 0.15, headR * 0.8, head);
+    cheek.scale.z = 0.3; cheek.castShadow = false; cheek.userData.noOutline = true;
+  }
+
+  // Hair.
+  const hair = o.hair ?? 0x3a2a20;
+  if (o.hairStyle !== "none") {
+    const cap = mesh(new THREE.SphereGeometry(headR * 1.04, seg + 4, seg, 0, Math.PI * 2, 0, Math.PI * 0.5), hair, 0, headR * 0.05, -headR * 0.04, head);
+    cap.rotation.x = -0.25;
+    if (o.hairStyle === "bun") mesh(new THREE.SphereGeometry(headR * 0.42, seg, seg / 2), hair, 0, headR * 0.6, -headR * 0.75, head);
+    if (o.hairStyle === "long") mesh(new THREE.CylinderGeometry(headR * 0.95, headR * 1.05, headR * 1.3, seg, 1, true, Math.PI * 0.6, Math.PI * 0.8), hair, 0, -headR * 0.45, -headR * 0.15, head);
+  }
+
+  // Hats.
+  const hc = o.hatColor ?? "red";
+  if (o.hat === "cap" || o.hat === "police" || o.hat === "visor") {
+    if (o.hat !== "visor") mesh(new THREE.SphereGeometry(headR * 1.08, seg + 4, seg, 0, Math.PI * 2, 0, Math.PI * 0.42), hc, 0, headR * 0.12, 0, head);
+    if (o.hat === "visor") { const band = mesh(new THREE.TorusGeometry(headR * 1.02, headR * 0.12, 4, seg + 4), hc, 0, headR * 0.45, 0, head); band.rotation.x = Math.PI / 2; }
+    const brim = mesh(new THREE.CylinderGeometry(headR * 0.75, headR * 0.75, 0.025, seg, 1, false, -Math.PI / 2, Math.PI), o.hat === "police" ? "dark" : hc, 0, headR * 0.42, headR * 0.55, head);
+    brim.rotation.y = Math.PI / 2;
+    if (o.hat === "police") {
+      mesh(new THREE.CylinderGeometry(headR * 1.12, headR * 1.05, headR * 0.45, seg + 4), hc, 0, headR * 0.75, 0, head);
+      mesh(new THREE.SphereGeometry(headR * 0.16, 6, 4), "gold", 0, headR * 0.8, headR * 1.08, head).userData.noOutline = true;
+    }
+  }
+  if (o.hat === "topHat") {
+    mesh(new THREE.CylinderGeometry(headR * 1.35, headR * 1.35, 0.03, seg + 4), hc, 0, headR * 0.72, 0, head);
+    mesh(new THREE.CylinderGeometry(headR * 0.85, headR * 0.8, headR * 1.5, seg + 4), hc, 0, headR * 1.45, 0, head);
+    mesh(new THREE.CylinderGeometry(headR * 0.82, headR * 0.82, headR * 0.22, seg + 4), "red", 0, headR * 0.92, 0, head);
+  }
+  if (o.hat === "propeller") {
+    mesh(new THREE.SphereGeometry(headR * 1.06, seg + 4, seg, 0, Math.PI * 2, 0, Math.PI * 0.42), hc, 0, headR * 0.1, 0, head);
+    mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.1, 4), "dark", 0, headR * 1.15, 0, head);
+    const prop = new THREE.Group();
+    prop.position.y = headR * 1.15 + 0.05;
+    head.add(prop);
+    mesh(new THREE.BoxGeometry(0.3, 0.01, 0.05), "yellow", 0, 0, 0, prop);
+    mesh(new THREE.BoxGeometry(0.05, 0.01, 0.3), "blue", 0, 0, 0, prop);
+    root.userData.prop = prop;
+  }
+
+  const body: Body = { root, torso, head, armL: arms[0], armR: arms[1], legL: legs[0], legR: legs[1], headY, shoulderY };
+  o.extras?.(k, body);
+
+  const phase = (o.name.length * 1.7) % 6;
+  return {
+    group: root,
+    name: o.name,
+    animate(t) {
+      // Idle: gentle breathing bob, a little head turn, propeller spins.
+      root.position.y = Math.abs(Math.sin(t * 1.6 + phase)) * 0.015;
+      head.rotation.y = Math.sin(t * 0.5 + phase) * 0.25;
+      arms[0].rotation.x = Math.sin(t * 1.2 + phase) * 0.05;
+      if (root.userData.prop) root.userData.prop.rotation.y = t * 9;
+    },
+  };
+}
+
+// ------------------------------ the cast ------------------------------
+
+export function makeGuard(style: Style): Person {
+  return buildPerson(style, {
+    name: "Officer Barb", height: 1.75, wide: 1.2, skin: SKIN[2], top: 0x2c3e66, bottom: 0x243352, shoes: "dark",
+    hair: 0x2a1c14, hairStyle: "bun", hat: "police", hatColor: 0x243352,
+    extras: (k, b) => {
+      k.mesh(new THREE.SphereGeometry(0.035, 6, 4), "gold", -0.09, b.shoulderY - 0.12, 0.19, b.root).userData.noOutline = true; // badge
+      k.mesh(new THREE.TorusGeometry(0.2 * 1.2, 0.025, 4, 16), "dark", 0, b.shoulderY - 0.34, 0, b.root).rotation.x = Math.PI / 2; // belt
+      // Flashlight in the right hand, pointing ahead.
+      b.armR.rotation.x = -0.9;
+      const fl = k.mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.22, 8), "dark", 0, -0.62, 0.08, b.armR);
+      fl.rotation.x = Math.PI / 2;
+      k.mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.02, 8), k.m("bulb", { emissive: true }), 0, -0.62, 0.2, b.armR).rotation.x = Math.PI / 2;
+    },
+  });
+}
+
+export function makeOwner(style: Style): Person {
+  return buildPerson(style, {
+    name: "Mr. Pembrook", height: 1.95, wide: 0.95, skin: SKIN[0], top: 0x6b3fa0, bottom: 0x2b2440, shoes: "dark",
+    hair: 0xe8e4dc, hairStyle: "short", hat: "topHat", hatColor: 0x23202a,
+    extras: (k, b) => {
+      // Grand white moustache, gold watch chain, cane.
+      const r = 1.95 * 0.14;
+      for (const s of [-1, 1]) {
+        const mo = k.mesh(new THREE.SphereGeometry(r * 0.3, 8, 4), 0xf2efe8, s * r * 0.28, -r * 0.3, r * 0.92, b.head);
+        mo.scale.set(1.4, 0.5, 0.6);
+        mo.rotation.z = s * -0.3;
+      }
+      const chain = k.mesh(new THREE.TorusGeometry(0.08, 0.008, 4, 12, Math.PI), "gold", 0.05, b.shoulderY - 0.28, 0.18, b.root);
+      chain.rotation.z = Math.PI;
+      // Coat tails.
+      for (const s of [-1, 1]) {
+        const tail = k.mesh(new THREE.BoxGeometry(0.12, 0.35, 0.04), 0x6b3fa0, s * 0.07, 1.95 * 0.3 - 0.05, -0.18, b.root);
+        tail.rotation.x = 0.15;
+      }
+      b.armR.rotation.x = -0.25;
+      k.mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.85, 6), "dark", 0, -0.95, 0.12, b.armR);
+      k.mesh(new THREE.SphereGeometry(0.04, 8, 6), "gold", 0, -0.55, 0.12, b.armR);
+    },
+  });
+}
+
+export function makeOperator(style: Style): Person {
+  return buildPerson(style, {
+    name: "Ride operator", height: 1.7, skin: SKIN[4], top: 0xe8524a, bottom: 0x3a4a6a, hair: 0xc9702e, hairStyle: "long",
+    hat: "visor", hatColor: "yellow",
+    extras: (k, b) => {
+      // Striped vest and a clipboard.
+      for (let i = 0; i < 3; i++) {
+        const band = k.mesh(new THREE.CylinderGeometry(0.175, 0.19, 0.05, 10), "cream", 0, 1.7 * 0.3 + 0.1 + i * 0.16, 0, b.root);
+        band.userData.noOutline = true;
+      }
+      b.armL.rotation.x = -1.1;
+      k.mesh(new THREE.BoxGeometry(0.2, 0.26, 0.02), "wood", 0, -0.55, 0.12, b.armL).rotation.x = 1.1;
+    },
+  });
+}
+
+export function makeGuestDad(style: Style): Person {
+  return buildPerson(style, {
+    name: "Guest with a corn dog", height: 1.82, wide: 1.15, skin: SKIN[1], top: 0x3ec7c2, bottom: 0xc9b48a, shorts: true,
+    hair: 0x2a1c14, hairStyle: "short", hat: "cap", hatColor: "red", shoes: 0xf2f2f2,
+    extras: (k, b) => {
+      b.armR.rotation.x = -1.3;
+      k.mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.2, 4), "wood", 0, -0.6, 0.15, b.armR).rotation.x = 1.3;
+      const dog = k.mesh(new THREE.CapsuleGeometry(0.04, 0.14, 4, 8), "yellow", 0, -0.62, 0.3, b.armR);
+      dog.rotation.x = 1.3;
+      // Sunglasses.
+      const r = 1.82 * 0.14;
+      k.mesh(new THREE.BoxGeometry(r * 1.1, r * 0.2, 0.02), "dark", 0, r * 0.12, r * 0.96, b.head).userData.noOutline = true;
+    },
+  });
+}
+
+export function makeGuestMom(style: Style): Person {
+  return buildPerson(style, {
+    name: "Guest with a camera", height: 1.68, skin: SKIN[3], top: 0xffc53d, bottom: 0x4f8fe0, skirt: true,
+    hair: 0x1a1410, hairStyle: "long", shoes: 0xe8524a,
+    extras: (k, b) => {
+      b.armL.rotation.x = -1.4; b.armR.rotation.x = -1.4;
+      b.armL.rotation.z = 0.35; b.armR.rotation.z = -0.35;
+      k.mesh(new THREE.BoxGeometry(0.16, 0.1, 0.07), "dark", 0, b.shoulderY - 0.02, 0.38, b.root);
+      k.mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.05, 8), "metal", 0, b.shoulderY - 0.02, 0.43, b.root).rotation.x = Math.PI / 2;
+    },
+  });
+}
+
+export function makeKid(style: Style): Person {
+  return buildPerson(style, {
+    name: "Kid with a balloon", height: 1.15, skin: SKIN[5], top: 0xf27fb4, bottom: 0x3a4a6a, shorts: true,
+    hairStyle: "short", hair: 0x1a1410, hat: "propeller", hatColor: "green", shoes: "yellow",
+    extras: (k, b) => {
+      b.armR.rotation.z = -0.5; b.armR.rotation.x = -0.4;
+      k.mesh(new THREE.CylinderGeometry(0.004, 0.004, 1.0, 3), "dark", 0.25, 1.25, 0.05, b.root);
+      const balloon = k.mesh(new THREE.SphereGeometry(0.2, 12, 10), k.m("red", { smooth: true }), 0.25, 1.85, 0.05, b.root);
+      balloon.scale.y = 1.2;
+    },
+  });
+}
+
+export function makeTeen(style: Style): Person {
+  return buildPerson(style, {
+    name: "Guest with cotton candy", height: 1.7, skin: SKIN[0], top: 0x7fae5a, bottom: 0x2f2f3a,
+    hair: 0xd9b04a, hairStyle: "bun", shoes: 0xf2f2f2,
+    extras: (k, b) => {
+      b.armL.rotation.x = -1.0;
+      k.mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.25, 4), "cream", 0, -0.55, 0.1, b.armL).rotation.x = 1.0;
+      const fluff = k.mesh(new THREE.IcosahedronGeometry(0.13, style.id === "diorama" ? 2 : 1), k.m("pink", { smooth: true }), 0, -0.6, 0.32, b.armL);
+      fluff.scale.set(1, 1.2, 1);
+    },
+  });
+}
+
+export const cast = [makeGuard, makeOwner, makeOperator, makeGuestDad, makeGuestMom, makeTeen, makeKid];
