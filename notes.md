@@ -130,3 +130,22 @@ Append a dated entry with every commit: what changed, why, what was tested, what
 ## 2026-12-14: One look
 - Jonah: keep cel shading, no other styles for a while; controls feel pretty good. Removed the 🎨 look button and the title Look menu (Time menu stays). `?style=` still works for comparisons.
 - Tests: npm test and playtest pass; title and play screens checked.
+
+## 2026-12-14: Answers from Jonah's phone session
+- Merry-go-round speed is good; the jump from the lamp to the roof works.
+- Controls "feel like they're pretty good" (closes the ledge, jumping, climbing and camera-vs-buttons questions for now).
+- Cel shading is the look; no other styles for a while.
+
+## 2026-12-14: Guests, Officer Barb, Snag a snack, playtest notes (MVP pranks step 1 and 2)
+- Jonah asked for steps 1 and 2 together plus the feedback button, then a break while he and review agents playtest, then steps 3 to 5.
+- Sim (src/sim/world.ts, pure and deterministic, its own RNG state inside the world so it can be sent over the network):
+  - 15 guests on a hand-placed path network (tests check every path clears obstacles); they wander, wait at spots, buy food at the snack stand, eat it over 40 s.
+  - Guest 0 waits outside the dumpster yard with a corn dog (the spec's first 30 seconds).
+  - Chitter startles guests within 7 m: they jump, food flies toward the noise (catchable in the air), and they point "RACCOON!", which Barb hears within 13 m.
+  - Grab: pick up food, drop it, or snatch it from a guest's hand. First food in a raccoon's paws completes Snag a snack (+5 coins).
+  - Officer Barb: patrol loop with look-around pauses; sight cone (8 m, 70 degrees) blocked by walls; never looks above 1.6 m; suspicion fills faster up close; chase at 4.2 m/s (raccoon sprint is 5); catch within 0.8 m if the raccoon is at most 1 m up; carries it to the front gate (food dropped), 1 s daze; investigates chitters and pointing guests; gives up after 5 s out of sight or reach, and then ignores a raccoon she can't reach for 12 s.
+- Network: the host sends the (rounded) world in each snapshot; the guest replaces its world and keeps stepping it between snapshots; holding/caught/stun on the guest's own raccoon always come from the host.
+- Render: people from people.ts with drawn cel faces (normal, blink, squint, shock, yell, happy, chew), walk cycles, startle jump, pointing + "RACCOON!" bubble, eating; Barb's ground cone (yellow to red), "?" meter that fills, "!" in a chase, hat hop, carry pose; food meshes in hands, mouths, air and on the ground; coin bursts; dizzy stars.
+- Performance: draw calls went from 1,500-2,700 to about 280-535 by merging static pieces per node (src/render/merge.ts, vertex colours), flattening scenery, blob shadows for people, merged coaster bulbs, and ink-outline LOD for people beyond 11 m. Adaptive quality steps down (resolution, outlines, shadows) if play stays under 40 fps for 4 s; ?quality=N forces, ?fps shows fps and draws. Real phone fps unmeasured.
+- UI: prank notepad (later pranks listed as coming soon), coins pill, Grab/Drop label, toasts, new procedural sounds; 📝 playtest note (posts a prefilled GitHub issue, or Share; saved in localStorage; pauses solo play; adds build, position, Barb state, fps, draws, quality, device).
+- Tests: tests/world.test.ts (paths, corn dog, catch/grab/drop/snatch, coins once, Barb sees/chases/catches/carries/releases, never looks up, walls block, gives up on dumpster, investigates chitter, determinism over 100 s, guests wander); playtest PASS (completeGoal plays Snag a snack through the real rules); multiplayer test adds world sync checks (guests, Barb, coins, notepad) which pass; its old timing-sensitive movement check is flaky on this machine.

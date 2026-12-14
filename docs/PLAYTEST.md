@@ -8,16 +8,17 @@ Live game: https://jonaheaton.github.io/roller-coaster-raccoon-2/
 
 ## Open (most important first)
 
-1. **Two phones:** does the other raccoon move smoothly, or does it jump around? (Play with a friend, on two phones on different networks.)
-2. **Two phones:** does your own raccoon feel as responsive as in solo play?
-3. **Joining:** is joining from the link or QR code quick and obvious? Did the first join after a quiet spell take long?
-4. **Ledges:** is the pause at the edge of tall things (walking, not running) about right, too sticky, or not enough? (Lamp post, dumpsters.)
-5. **Camera vs. buttons:** does dragging the camera with your right thumb get in the way of Jump and Chitter?
-6. **Jumping:** is anything still off? Too floaty, landings hard to judge, or not jumping when you pressed?
-7. **Climbing:** does climbing still feel like sliding anywhere? Which object?
-8. **Merry-go-round:** riding it now carries you round. Is the speed right (too slow, too dizzying)? Is the jump from the lamp post to the roof fair?
-9. **Art style on your phone:** does your chosen look run smoothly, or does it stutter? Especially at night, when lamps and glow switch on.
-10. **Day cycle:** is 12 real minutes for a full day about right, and should a round start in the early morning? (Time menu on the title screen: "Cycles during play".)
+1. **Snag a snack:** did you work out how to get the corn dog without help (the guest outside the dumpster yard)? Roughly how long did it take?
+2. **Officer Barb:** too harsh, too easy, or about right? Can you always tell when she can see you (the yellow cone on the ground and the "?" over her head)?
+3. **Getting caught:** is being carried to the front gate funny or annoying? Too long?
+4. **Hiding:** does "Barb never looks up" (roofs, the awning, the lamp) feel fair and discoverable?
+5. **Guests:** do the "RACCOON!" shouts, startled jumps and food in hands read at phone size? Too few or too many guests?
+6. **Phone speed:** does it stay smooth with all the guests, day and night? (The 📝 note adds your frame rate automatically.)
+7. **📝 notes:** does posting a playtest note to GitHub work from your phone? Would Share be easier?
+8. **Two phones:** does the other raccoon move smoothly, and do guests and Barb look the same on both phones? (Play with a friend, on two phones on different networks.)
+9. **Two phones:** does your own raccoon feel as responsive as in solo play?
+10. **Joining:** is joining from the link or QR code quick and obvious? Did the first join after a quiet spell take long?
+11. **Day cycle:** is 12 real minutes for a full day about right, and should a round start in the early morning? (Time menu on the title screen: "Cycles during play".)
 
 ## Answered
 Moved to notes.md.

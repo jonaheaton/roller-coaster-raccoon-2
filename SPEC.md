@@ -39,7 +39,7 @@ You and a friend are the smartest, sneakiest raccoons in the park. Humans are a 
 | Move | Left-thumb virtual stick | none | WASD / arrows |
 | Sprint | Push stick to the edge | none | Shift |
 | Jump / climb | Right button A (climb is automatic when jumping at a climbable edge) | none | Space |
-| Grab / drop / use | Right button B (context label shows what it will do) | Click | E |
+| Grab / drop / use | Right button B (context label shows what it will do) | Click | F (E turns the camera) |
 | Throw held item | Hold B, release | none | Hold E |
 | Chitter | Right button C | none | X |
 | Stack / unstack (with partner nearby) | Button appears when partners are close | none | R |
@@ -85,7 +85,7 @@ Online, host-authoritative. Player 1 taps "Play with a friend" and gets a link a
 | guard_chase_speed | 4.2 | m/s | Chase tension | below sprint speed |
 | guard_sight_range | 8 | m | Detection | 6 to 10 |
 | guard_sight_angle | 70 | degrees | Width of the sight cone | |
-| notice_fill_time | 0.8 | s | Time for "?" to fill on an undisguised raccoon | 0.5 to 1.2 |
+| notice_fill_time | 1.0 | s | Time for "?" to fill on an undisguised raccoon at mid range (faster up close) | 0.5 to 1.2 |
 | disguise_misbehave_fill_time | 1.5 | s | Time to spot misbehaviour in the coat | |
 | chase_give_up_time | 5 | s | Out of sight before the guard quits | 3 to 7 |
 | catch_distance | 0.8 | m | Guard grab range | |
@@ -99,6 +99,22 @@ Online, host-authoritative. Player 1 taps "Play with a friend" and gets a link a
 | day_length_minutes | 12 | min | Real minutes for one full day-night cycle | Open: ask Jonah |
 | start_hour | 7 | h | Park clock when a round starts (early morning) | Open: ask Jonah |
 | carousel_spin | 0.35 | rad/s | How fast the merry-go-round turns; raccoons on the platform are carried round | Decided |
+| guest_walk_speed | 1.1 | m/s | Guests stroll the path network | |
+| first_guest_wait | 14 | s | The corn-dog guest waits outside the dumpster yard at the start | |
+| food_eat_time | 40 | s | How long a guest's food lasts | |
+| startle_time / startle_cooldown | 0.8 / 4 | s | A chittered-at guest freezes, then can't be startled again for a while | |
+| point_time | 2.5 | s | A startled guest points and shouts "RACCOON!" (Barb hears it) | |
+| fling_speed / fling_up | 3.5 / 5.5 | m/s | Startled food flies toward the noise and up, so it can be caught | |
+| catch_reach / grab_reach | 0.85 / 0.9 | m | Catching flying food; grabbing food or snatching it from a hand | |
+| ground_food_time | 45 | s | Dropped food disappears after this | |
+| snack_coins | 5 | coins | Reward for Snag a snack | |
+| guard_hear_radius | 13 | m | Barb comes to look at a chitter or a pointing guest | |
+| guard_look_up_height | 1.6 | m | Barb never looks up: raccoons above this are invisible to her | |
+| guard_reach_height | 1.0 | m | Barb can't grab raccoons standing higher than this | |
+| suspicion_fade_time | 3 | s | A full "?" fades over this once you're out of sight | |
+| guard_pause_time / guard_search_time | 2.2 / 3 | s | Barb's look-around stops on her beat, and after investigating | |
+| guard_ignore_time | 12 | s | After giving up on a raccoon she can't reach, she ignores it this long (unless it comes down) | |
+| release_stun_time | 1 | s | Dazed after being put out at the front gate | |
 
 ## Balance goals
 - Time to first prank: under 60 s.
@@ -144,6 +160,7 @@ Online, host-authoritative. Player 1 taps "Play with a friend" and gets a link a
 3. **Pranks feel samey or confusing again.** Check: run the prank review table (verbs used, the locked thing you can see, the reaction) before building each prank, and get Jonah's "fun or not" verdict on each one from his phone before starting the next.
 
 ## Changelog
+- 2026-12-14: Milestone "guests + Officer Barb" (Jonah asked for MVP pranks 1 and the guard together, plus a feedback button). 15 guests on a path network; chitter startles them, food flies and can be caught or grabbed; Snag a snack pays 5 coins; Officer Barb patrols, sees with a cone that walls block, never looks up, fills a "?", chases, carries you to the front gate (you drop your food), and gives up on raccoons she can't reach. Grab moved to F on keyboards (E turns the camera). In-game 📝 playtest notes post a prefilled GitHub issue or share. Adaptive quality steps for slow phones.
 - 2026-12-14: Cel shading is the only look in the game UI (look button and title Look menu removed; other looks stay reachable by `?style=` for comparison). Jonah: controls feel pretty good, so risk 1 (touch movement and climbing) is largely retired pending friends' playtests.
 - 2026-12-14: Classic cel shading is now the default look (Decided by Jonah); invite links carry the host's look so a friend joins in the same style. The merry-go-round now turns in the sim (carousel_spin) and carries raccoons standing on it.
 - 2026-12-14: Classic cel shading added to the game as a playable look (`?style=cel`), ported from the samples: bright saturated palette, three-band toon shading, hard shadows, constant-width ink outlines, a stepped painted sky with clouds that follows the time of day, and a round-headed raccoon with drawn faces and squash-and-stretch acting driven by the sim state. The original look stays the default; a 🎨 button swaps looks in solo play. Choice still Open pending Jonah's playtest.
