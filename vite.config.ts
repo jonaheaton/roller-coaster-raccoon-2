@@ -8,6 +8,6 @@ const stamp = new Date().toISOString().slice(0, 16).replace("T", " ");
 // at /REPO/ and inside versioned snapshot folders like /REPO/v3/.
 export default defineConfig({
   base: "./",
-  build: { outDir: "dist", target: "es2022" },
+  build: { outDir: "dist", target: "es2022", rollupOptions: { input: { main: "index.html", samples: "samples.html" } } },
   define: { __BUILD__: JSON.stringify(`${sha} · ${stamp} UTC`) },
 });

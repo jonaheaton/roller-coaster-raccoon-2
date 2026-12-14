@@ -66,3 +66,14 @@ Append a dated entry with every commit: what changed, why, what was tested, what
 - Removed Pocket Retro from the menu and code.
 - First pass bugs fixed from screenshots: per-channel posterize wrecked Poster's dusk (replaced by two-step shading); Funny Pages dotted everything (dots now only below a darkness threshold); Claymation looked like Toon from afar (more geometry so the wobble shows).
 - Tests: npm test, playtest, multiplayer two-browser test pass; all six looks shot at five times of day, three views and the cast, no console errors.
+
+## 2026-12-13: Real animation-style samples (shape, proportion, motion)
+- Jonah: the six looks were "mostly a variation of colour palette, not really of animation style". Correct: they shared every model and every movement. He picked the families to explore: Pixar-style 3D, stop-motion, anime/Ghibli, flat graphic (Goose), hand-drawn sketchy; and asked for style samples (raccoon, guard, snack stand) rather than the whole park.
+- New `samples.html` (`src/samples/`): one 7-second scene played in each style: raccoon sneaks in, guard strolls and stops ("?"), raccoon hops onto the counter and grabs the corn dog, guard double-takes ("!"), raccoon hops down and runs, guard lunges. Each style builds its own models and sets its own acting (squash and stretch, follow-through, bounce, waddle, size of the take, blinking), plus its own marks, set dressing, lighting and post effects.
+  - Pixar: rounded appealing shapes, big glossy eyes with lids, brows and highlights, fur sheen, warm key plus cool rim, full squash/stretch and a big take.
+  - Stop-motion: lumpy clay with thumbprints, felt clothes and awning, egg eyes and a toothy Aardman grin, crooked cardboard set, painted backdrop; animated on twos at 12 fps with frame-to-frame jitter.
+  - Anime/Ghibli: painted cumulus sky, swaying grass, two-tone cel shading with thin brown lines; tanuki-like raccoon with a pointed muzzle, tall slim guard with anime eyes and a swaying ponytail, sweat drop on the "!".
+  - Flat graphic: three flat tones per surface, no lighting or texture, flat blob shadows, bean-and-dot characters, snappy waddle.
+  - Hand-drawn: watercolour washes on paper, sepia ink outlines and creases that redraw 8 times a second, pencil hatching in shadows.
+- `scripts/sample-shots.mjs` takes stills and 15 fps frame sequences; clips encoded with ffmpeg.
+- Tests: npm test and playtest pass (game unchanged); all five samples render with no console errors. Fixed from screenshots: Pixar awning facing the wrong way, flat style framed too tight, hand-drawn hatching everywhere with faint ink.

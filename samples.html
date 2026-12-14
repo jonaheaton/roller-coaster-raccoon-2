@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <title>Roller Coaster Raccoon: animation style samples</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #1e1b24; color: #fff8ec; font: 15px system-ui, sans-serif; overflow: hidden; }
+    #stage { position: fixed; inset: 0; }
+    #stage canvas { display: block; width: 100%; height: 100%; }
+    #bar { position: fixed; left: 0; right: 0; bottom: max(10px, env(safe-area-inset-bottom)); display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; padding: 0 10px; }
+    #bar a { color: #fff8ec; text-decoration: none; background: #2b2d33cc; border: 2px solid #fff8ec66; border-radius: 999px; padding: 10px 14px; min-height: 44px; box-sizing: border-box; }
+    #bar a.on { background: #ff8a3d; color: #2b2d33; border-color: #ff8a3d; }
+    #name { position: fixed; top: max(10px, env(safe-area-inset-top)); left: 12px; font-weight: 800; font-size: 20px; text-shadow: 0 2px 6px #0008; }
+  </style>
+</head>
+<body>
+  <div id="stage"></div>
+  <div id="name"></div>
+  <nav id="bar"></nav>
+  <script type="module" src="./src/samples/main.ts"></script>
+</body>
+</html>
