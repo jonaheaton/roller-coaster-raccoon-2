@@ -90,3 +90,11 @@ Append a dated entry with every commit: what changed, why, what was tested, what
 - Reference images: agents could only fetch page text, not view screenshots. The page links to official store pages and sites (where the screenshots are) instead of copying studio images.
 - Tests: npm test, playtest pass; toy sample renders with no console errors; catalog page checked at 390 px.
 - Open: Jonah picks which catalog styles get clips next. Reference links were fetched by agents but not eyeballed; Dishonored and Borderlands Steam pages sit behind age gates.
+
+## 2026-12-13: Eight more style samples (strong fits and phone-cheap)
+- Jonah asked for clips of every catalog style with a strong fit or a low phone cost, strong fits first. Four agents built them in parallel (brief in docs/style-research/build-brief.md), each in its own file:
+  - Strong fits: `cel` (three-band toon, ink hulls, swapped drawn faces, smooth cartoon acting), `twos` (held drawings on a 24 fps timing sheet with smears, focus lines and a sweat drop; camera stays smooth), `paper` (hinged paper cards that billboard to the camera and card-flip to turn; swapped drawn faces), `squishy` (spring-driven jelly bodies, floppy limbs, the guard trips and faceplants).
+  - Phone-cheap: `hose` (noodle limbs rebuilt per frame, everything bounces on one beat, old-film post pass), `thick` (unlit fills, constant-width thick outlines, pose-to-pose snaps with a freeze-frame hit), `lowres` (rendered at about 1/4.5 resolution with nearest upscale and pixel-snapped motion), `voxel` (merged cube parts, travel only by hops, cube-confetti burst).
+- My fixes after review: voxel and twos SNACKS signs were clipped at the top of frame (shrunk/lowered, and moved to the counter front for twos); squishy hid the floating "!" after the faceplant.
+- Tests: npm test and playtest pass; every new sample renders with no console errors; clips recorded at 15 fps.
+- Open: motion can only be judged by watching or playing; Jonah to pick favourites (or mixes) for a playable round. Portrait framing of the samples page is only partly checked (the style bar now has 15 links and covers part of the scene on a phone).

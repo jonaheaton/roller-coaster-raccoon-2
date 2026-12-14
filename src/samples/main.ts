@@ -9,8 +9,16 @@ import { flatStyle } from "./flat";
 import { sketch } from "./sketch";
 import { current } from "./current";
 import { toy } from "./toy";
+import { cel } from "./cel";
+import { twos } from "./twos";
+import { paper } from "./paper";
+import { squishy } from "./squishy";
+import { hose } from "./hose";
+import { thick } from "./thick";
+import { lowres } from "./lowres";
+import { voxel } from "./voxel";
 
-const styles: SampleStyle[] = [current, toy, pixar, stopmo, ghibli, flatStyle, sketch];
+const styles: SampleStyle[] = [current, toy, pixar, stopmo, ghibli, flatStyle, sketch, cel, twos, paper, squishy, hose, thick, lowres, voxel];
 const params = new URLSearchParams(location.search);
 const style = styles.find((s) => s.id === params.get("style")) ?? styles[0];
 document.getElementById("name")!.textContent = style.name;
