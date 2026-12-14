@@ -1,59 +1,1263 @@
 {
-  "note": "Park 2.0 layout draft for Jonah's review. Units are metres. x runs west to east, z runs north (negative) to south (positive). Heights in metres above the plaza.",
-  "fence": [[-30,22],[-34,8],[-33,-8],[-28,-20],[-16,-27],[0,-29],[16,-27],[28,-21],[33,-8],[34,6],[30,18],[20,24],[6,25],[-6,25],[-18,24]],
-  "gate": [0,25],
-  "outside": {
-    "street": {"from": [-40,29], "to": [40,29]},
-    "alley": {"poly": [[-40,10],[-33,10],[-31,26],[-40,27]]},
-    "dumpsters": [[-37,15],[-37,19]],
-    "dropoff": [2,28]
+ "note": "Park 2.0 layout draft v2 for Jonah's review. Units are metres. x runs west to east, z runs north (negative) to south (positive). Terrain heights in metres above the front gate.",
+ "fence": [
+  [
+   -30,
+   22
+  ],
+  [
+   -34,
+   8
+  ],
+  [
+   -33,
+   -8
+  ],
+  [
+   -28,
+   -20
+  ],
+  [
+   -17,
+   -28
+  ],
+  [
+   0,
+   -30
+  ],
+  [
+   16,
+   -29
+  ],
+  [
+   30,
+   -24
+  ],
+  [
+   37,
+   -12
+  ],
+  [
+   38,
+   2
+  ],
+  [
+   34,
+   16
+  ],
+  [
+   22,
+   24
+  ],
+  [
+   6,
+   25
+  ],
+  [
+   -6,
+   25
+  ],
+  [
+   -18,
+   24
+  ]
+ ],
+ "gate": [
+  0,
+  25
+ ],
+ "service_gate": [
+  37.6,
+  4
+ ],
+ "terrain": {
+  "ridge": {
+   "at": [
+    9,
+    -23
+   ],
+   "sx": 13,
+   "sz": 8,
+   "h": 5.5,
+   "name": "Raccoon Ridge"
   },
-  "hills": [
-    {"name": "Coaster hill", "at": [0,-21], "rx": 12, "rz": 7, "h": 2.0},
-    {"name": "Carousel rise", "at": [15,4], "rx": 9, "rz": 8, "h": 0.8},
-    {"name": "Lookout knoll", "at": [-25,-15], "rx": 5, "rz": 4, "h": 1.5}
-  ],
-  "lake": [[-24,-5],[-19,-7],[-13,-5],[-12,0],[-15,4],[-21,4],[-25,1]],
-  "paths": [
-    {"name": "Gate to fountain", "pts": [[0,25],[0,18],[-1,11],[0,7]]},
-    {"name": "Lakeside loop", "pts": [[-6,4],[-11,8],[-18,7.5],[-25,5],[-28.5,-2],[-26,-9],[-21,-12],[-13,-11],[-7,-13],[-2,-15.5]]},
-    {"name": "Carousel garden loop", "pts": [[6,5],[10,10],[16,11.5],[22,10],[24,4],[22,-2],[16,-4],[9,-2],[5,1]]},
-    {"name": "Midway lane", "pts": [[22,10],[28,4],[29,-5],[25,-11],[19,-13],[12,-12],[6,-13],[2,-15.5]]},
-    {"name": "Fountain north", "pts": [[0,0],[3,-5],[7,-9],[12,-12]]},
-    {"name": "Snack spur", "pts": [[0,17],[-5,16],[-9,14.5]]},
-    {"name": "Coaster ramp", "pts": [[-2,-15.5],[0,-17],[2,-15.5]]}
-  ],
-  "rides": [
-    {"name": "The Raccoonator (coaster)", "at": [0,-23], "kind": "coaster", "note": "Station on Coaster hill; track loops outside the north fence"},
-    {"name": "Carousel", "at": [15,4], "kind": "carousel", "r": 3.5},
-    {"name": "Ferris wheel", "at": [-20,-16], "kind": "ferris", "r": 6, "note": "Ride to the top; hop off onto the Lookout knoll tree or drop onto the high striker"},
-    {"name": "Drop tower", "at": [27,-7], "kind": "drop", "note": "Coins, keys and wallets rain from riders' pockets at the drop"},
-    {"name": "Bumper cars", "at": [16,-17], "kind": "bumper", "w": 10, "d": 7, "note": "Pavilion roof is climbable (ivy on one wall)"}
-  ],
-  "buildings": [
-    {"name": "Ticket booth + Lost & Found", "at": [8,19], "w": 3, "d": 2.5},
-    {"name": "Snack stand", "at": [-10,13], "w": 5, "d": 2.5},
-    {"name": "Popcorn cart", "at": [11,-8], "w": 1.5, "d": 1},
-    {"name": "Fountain", "at": [0,5], "r": 3}
-  ],
-  "games": [
-    {"name": "Ring toss", "at": [23,14], "area": "Carousel gardens", "note": "Throwing (new verb)"},
-    {"name": "High striker", "at": [-13,-15], "area": "Lakeside", "note": "Drop onto the pad from the Ferris wheel to ring the bell"},
-    {"name": "Whack-a-mole", "at": [7,-16], "area": "Midway", "note": "A raccoon pops up from the holes underneath and cheats"},
-    {"name": "Duck pond", "at": [-6,20], "area": "Entry plaza", "note": "Fish out the prize ducks"}
-  ],
-  "people": [
-    {"name": "Ride operator", "at": [4,-17.5]},
-    {"name": "Mr. Pembrook (strolls the carousel gardens)", "at": [18,9]},
-    {"name": "Officer Barb (beat loops the whole park)", "at": [-3,10]}
-  ],
-  "climb": {
-    "poles_outside": [[-36,27],[-36,14],[-36,2],[-22,30],[-8,30],[6,30],[20,30]],
-    "poles_inside": [[-26,10],[-16,10],[-8,10]],
-    "wires": [[[-36,14],[-26,10]],[[-26,10],[-16,10]],[[-16,10],[-8,10]],[[-36,27],[-22,30]],[[-22,30],[-8,30]],[[-8,30],[6,30]],[[6,30],[20,30]],[[-36,14],[-36,27]],[[-36,2],[-36,14]]],
-    "trees": [[-27,8],[-29,-12],[-25,-15],[-9,-6],[-5,11],[24,-16],[30,12],[12,20],[-16,19]],
-    "ivy_walls": [{"a": [-33,-3], "b": [-33.3,3]}, {"a": [33.5,-1], "b": [33.8,5]}, {"a": [-22,24], "b": [-27,23]}],
-    "existing": ["lamp posts", "carousel roof", "booth roof", "snack stand awning", "bumper car pavilion roof"]
+  "slope": {
+   "per_m_x": 0.02,
+   "per_m_north": 0.045
   },
-  "bushes": [[-3,13],[4,13],[-14,15],[-22,10],[-30,4],[-28,-6],[-8,-16],[10,-19],[20,-20],[30,-12],[27,16],[18,18],[12,-4],[-7,-2]]
+  "ripple": 0.35,
+  "creek": [
+   [
+    9,
+    -17
+   ],
+   [
+    5,
+    -12
+   ],
+   [
+    -2,
+    -9
+   ],
+   [
+    -8,
+    -6
+   ],
+   [
+    -13,
+    -3
+   ]
+  ],
+  "lake_low": [
+   -18,
+   -1
+  ]
+ },
+ "outside": {
+  "street_south": {
+   "z": 29
+  },
+  "service_road_east": {
+   "x": 41
+  },
+  "alley": [
+   [
+    -40,
+    8
+   ],
+   [
+    -33,
+    8
+   ],
+   [
+    -31,
+    26
+   ],
+   [
+    -40,
+    27
+   ]
+  ],
+  "dumpsters": [
+   [
+    -37,
+    13
+   ],
+   [
+    -37,
+    17
+   ]
+  ],
+  "van_stops": [
+   [
+    0,
+    28.5
+   ],
+   [
+    40.5,
+    4
+   ],
+   [
+    -36.5,
+    23
+   ]
+  ],
+  "release": [
+   -36.5,
+   21
+  ]
+ },
+ "lake": [
+  [
+   -24,
+   -5
+  ],
+  [
+   -19,
+   -7
+  ],
+  [
+   -13,
+   -5
+  ],
+  [
+   -12,
+   0
+  ],
+  [
+   -15,
+   4
+  ],
+  [
+   -21,
+   4
+  ],
+  [
+   -25,
+   1
+  ]
+ ],
+ "paths": [
+  {
+   "name": "Gate to fountain",
+   "pts": [
+    [
+     0,
+     25
+    ],
+    [
+     0,
+     18
+    ],
+    [
+     -1,
+     11
+    ],
+    [
+     0,
+     7
+    ]
+   ]
+  },
+  {
+   "name": "Lakeside loop",
+   "pts": [
+    [
+     -6,
+     4
+    ],
+    [
+     -11,
+     8
+    ],
+    [
+     -18,
+     7.5
+    ],
+    [
+     -25,
+     5
+    ],
+    [
+     -28.5,
+     -2
+    ],
+    [
+     -26,
+     -9
+    ],
+    [
+     -21,
+     -12
+    ],
+    [
+     -13,
+     -11
+    ],
+    [
+     -7,
+     -14
+    ],
+    [
+     -3,
+     -17
+    ]
+   ]
+  },
+  {
+   "name": "Lake bridge",
+   "pts": [
+    [
+     -18,
+     7.5
+    ],
+    [
+     -18.5,
+     2
+    ],
+    [
+     -18,
+     -3
+    ],
+    [
+     -17,
+     -10
+    ]
+   ],
+   "bridge": [
+    [
+     -18.5,
+     4.5
+    ],
+    [
+     -17.6,
+     -6.5
+    ]
+   ]
+  },
+  {
+   "name": "Carousel garden loop",
+   "pts": [
+    [
+     6,
+     5
+    ],
+    [
+     10,
+     10
+    ],
+    [
+     16,
+     11.5
+    ],
+    [
+     22,
+     10
+    ],
+    [
+     24,
+     4
+    ],
+    [
+     22,
+     -2
+    ],
+    [
+     16,
+     -4
+    ],
+    [
+     9,
+     -2
+    ],
+    [
+     5,
+     1
+    ]
+   ]
+  },
+  {
+   "name": "Midway lane",
+   "pts": [
+    [
+     22,
+     10
+    ],
+    [
+     29,
+     6
+    ],
+    [
+     30,
+     -2
+    ],
+    [
+     26,
+     -9
+    ],
+    [
+     20,
+     -12
+    ],
+    [
+     13,
+     -11
+    ],
+    [
+     7,
+     -13
+    ]
+   ]
+  },
+  {
+   "name": "Fountain north",
+   "pts": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     -5
+    ],
+    [
+     4,
+     -10
+    ],
+    [
+     7,
+     -13
+    ]
+   ],
+   "bridge": [
+    [
+     2.4,
+     -8
+    ],
+    [
+     3.6,
+     -10.6
+    ]
+   ]
+  },
+  {
+   "name": "Ridge switchback",
+   "pts": [
+    [
+     7,
+     -13
+    ],
+    [
+     3,
+     -15
+    ],
+    [
+     -3,
+     -17
+    ],
+    [
+     -1,
+     -19.5
+    ],
+    [
+     -4,
+     -21
+    ]
+   ]
+  },
+  {
+   "name": "Snack spur",
+   "pts": [
+    [
+     0,
+     17
+    ],
+    [
+     -5,
+     16
+    ],
+    [
+     -9,
+     14.5
+    ]
+   ]
+  },
+  {
+   "name": "Staff path (backlot)",
+   "pts": [
+    [
+     30,
+     -2
+    ],
+    [
+     33,
+     -6
+    ],
+    [
+     33,
+     -14
+    ],
+    [
+     28,
+     -20
+    ],
+    [
+     20,
+     -24
+    ]
+   ],
+   "staff": true
+  }
+ ],
+ "tunnels": [
+  {
+   "name": "Staff tunnel under Raccoon Ridge",
+   "pts": [
+    [
+     20,
+     -24
+    ],
+    [
+     12,
+     -25
+    ],
+    [
+     2,
+     -24
+    ]
+   ],
+   "staff": true
+  },
+  {
+   "name": "Old tunnel through the ridge (public)",
+   "pts": [
+    [
+     -3,
+     -17
+    ],
+    [
+     4,
+     -19.5
+    ],
+    [
+     12,
+     -17
+    ],
+    [
+     16,
+     -14
+    ]
+   ]
+  }
+ ],
+ "sewer": {
+  "manholes": [
+   [
+    -35,
+    25
+   ],
+   [
+    -4,
+    20
+   ],
+   [
+    5,
+    9
+   ],
+   [
+    -23,
+    -9
+   ],
+   [
+    16,
+    -1
+   ],
+   [
+    24,
+    -14
+   ],
+   [
+    31,
+    -16
+   ]
+  ],
+  "pipes": [
+   [
+    0,
+    1
+   ],
+   [
+    1,
+    2
+   ],
+   [
+    2,
+    4
+   ],
+   [
+    4,
+    5
+   ],
+   [
+    5,
+    6
+   ],
+   [
+    1,
+    3
+   ],
+   [
+    3,
+    2
+   ]
+  ],
+  "note": "Manhole 0 is a storm-drain grate in the dumpster alley (a way in); manhole 6 comes up inside the staff backlot."
+ },
+ "restricted": {
+  "name": "Staff only: the backlot",
+  "poly": [
+   [
+    29,
+    -21
+   ],
+   [
+    35,
+    -14
+   ],
+   [
+    36,
+    -6
+   ],
+   [
+    33,
+    -1
+   ],
+   [
+    29,
+    -4
+   ],
+   [
+    28,
+    -14
+   ]
+  ],
+  "door": [
+   30.5,
+   -2.5
+  ],
+  "rooms": [
+   {
+    "name": "Security office",
+    "at": [
+     33,
+     -5
+    ],
+    "note": "Camera monitors show where both officers are; switch a camera off"
+   },
+   {
+    "name": "Ride control",
+    "at": [
+     32.5,
+     -10
+    ],
+    "note": "Levers: stop the Ferris wheel, trigger the drop tower"
+   },
+   {
+    "name": "Pembrook's office",
+    "at": [
+     31,
+     -15
+    ],
+    "note": "The cash box, his portrait, a spare hat"
+   },
+   {
+    "name": "Maintenance shed",
+    "at": [
+     29.5,
+     -18.5
+    ],
+    "note": "Grease, ladders, the sewer key"
+   }
+  ],
+  "note": "Pembrook's hat + coat: staff mistake you for the owner and wave you through the door. Or come up through the sewer."
+ },
+ "rides": [
+  {
+   "name": "The Raccoonator (coaster)",
+   "at": [
+    -3,
+    -23.5
+   ],
+   "kind": "coaster",
+   "note": "Station high on Raccoon Ridge; track loops outside the north fence"
+  },
+  {
+   "name": "Carousel",
+   "at": [
+    15,
+    4
+   ],
+   "kind": "carousel",
+   "r": 3.5
+  },
+  {
+   "name": "Ferris wheel",
+   "at": [
+    -21,
+    -17
+   ],
+   "kind": "ferris",
+   "r": 6
+  },
+  {
+   "name": "Drop tower",
+   "at": [
+    20,
+    -5
+   ],
+   "kind": "drop"
+  },
+  {
+   "name": "Bumper cars",
+   "at": [
+    14,
+    -17.5
+   ],
+   "kind": "bumper",
+   "w": 9,
+   "d": 6
+  }
+ ],
+ "buildings": [
+  {
+   "name": "Tickets + Lost & Found",
+   "at": [
+    8,
+    19
+   ],
+   "w": 3,
+   "d": 2.5
+  },
+  {
+   "name": "Snack stand",
+   "at": [
+    -10,
+    13
+   ],
+   "w": 5,
+   "d": 2.5
+  },
+  {
+   "name": "Popcorn cart",
+   "at": [
+    11,
+    -8
+   ],
+   "w": 1.5,
+   "d": 1
+  },
+  {
+   "name": "Fountain",
+   "at": [
+    0,
+    5
+   ],
+   "r": 3
+  }
+ ],
+ "games": [
+  {
+   "name": "Duck pond",
+   "at": [
+    -6,
+    20
+   ]
+  },
+  {
+   "name": "Ring toss",
+   "at": [
+    24,
+    14
+   ]
+  },
+  {
+   "name": "High striker",
+   "at": [
+    -13,
+    -15
+   ]
+  },
+  {
+   "name": "Whack-a-mole",
+   "at": [
+    8,
+    -15.5
+   ]
+  }
+ ],
+ "people": [
+  {
+   "name": "Officer Barb (west beat)",
+   "at": [
+    -8,
+    8
+   ]
+  },
+  {
+   "name": "Officer Dale (east beat)",
+   "at": [
+    25,
+    1
+   ]
+  },
+  {
+   "name": "Mr. Pembrook",
+   "at": [
+    19,
+    8
+   ]
+  },
+  {
+   "name": "Ride operator",
+   "at": [
+    1,
+    -21
+   ]
+  }
+ ],
+ "climb": {
+  "poles": [
+   [
+    -37,
+    28
+   ],
+   [
+    -37,
+    10
+   ],
+   [
+    -24,
+    30
+   ],
+   [
+    -10,
+    30
+   ],
+   [
+    4,
+    30
+   ],
+   [
+    18,
+    30
+   ],
+   [
+    30,
+    27
+   ],
+   [
+    40,
+    18
+   ],
+   [
+    40,
+    0
+   ],
+   [
+    40,
+    -14
+   ],
+   [
+    -27,
+    12
+   ],
+   [
+    -19,
+    13
+   ],
+   [
+    -12,
+    17
+   ],
+   [
+    -4,
+    13
+   ],
+   [
+    6,
+    12
+   ],
+   [
+    18,
+    13
+   ],
+   [
+    26,
+    9
+   ],
+   [
+    31,
+    3
+   ],
+   [
+    -28,
+    -11
+   ],
+   [
+    -14,
+    -21
+   ],
+   [
+    2,
+    -12
+   ],
+   [
+    20,
+    -8
+   ]
+  ],
+  "wires": [
+   [
+    [
+     -37,
+     28
+    ],
+    [
+     -24,
+     30
+    ]
+   ],
+   [
+    [
+     -24,
+     30
+    ],
+    [
+     -10,
+     30
+    ]
+   ],
+   [
+    [
+     -10,
+     30
+    ],
+    [
+     4,
+     30
+    ]
+   ],
+   [
+    [
+     4,
+     30
+    ],
+    [
+     18,
+     30
+    ]
+   ],
+   [
+    [
+     18,
+     30
+    ],
+    [
+     30,
+     27
+    ]
+   ],
+   [
+    [
+     30,
+     27
+    ],
+    [
+     40,
+     18
+    ]
+   ],
+   [
+    [
+     40,
+     18
+    ],
+    [
+     40,
+     0
+    ]
+   ],
+   [
+    [
+     40,
+     0
+    ],
+    [
+     40,
+     -14
+    ]
+   ],
+   [
+    [
+     -37,
+     28
+    ],
+    [
+     -37,
+     10
+    ]
+   ],
+   [
+    [
+     -37,
+     10
+    ],
+    [
+     -27,
+     12
+    ]
+   ],
+   [
+    [
+     -27,
+     12
+    ],
+    [
+     -19,
+     13
+    ]
+   ],
+   [
+    [
+     -19,
+     13
+    ],
+    [
+     -12,
+     17
+    ]
+   ],
+   [
+    [
+     -12,
+     17
+    ],
+    [
+     -4,
+     13
+    ]
+   ],
+   [
+    [
+     -4,
+     13
+    ],
+    [
+     6,
+     12
+    ]
+   ],
+   [
+    [
+     6,
+     12
+    ],
+    [
+     18,
+     13
+    ]
+   ],
+   [
+    [
+     18,
+     13
+    ],
+    [
+     26,
+     9
+    ]
+   ],
+   [
+    [
+     26,
+     9
+    ],
+    [
+     31,
+     3
+    ]
+   ],
+   [
+    [
+     40,
+     0
+    ],
+    [
+     31,
+     3
+    ]
+   ],
+   [
+    [
+     -27,
+     12
+    ],
+    [
+     -28,
+     -11
+    ]
+   ],
+   [
+    [
+     -28,
+     -11
+    ],
+    [
+     -14,
+     -21
+    ]
+   ],
+   [
+    [
+     -14,
+     -21
+    ],
+    [
+     2,
+     -12
+    ]
+   ],
+   [
+    [
+     2,
+     -12
+    ],
+    [
+     20,
+     -8
+    ]
+   ],
+   [
+    [
+     20,
+     -8
+    ],
+    [
+     26,
+     9
+    ]
+   ]
+  ],
+  "trees": [
+   [
+    -27,
+    7
+   ],
+   [
+    -29,
+    -13
+   ],
+   [
+    -25,
+    -21
+   ],
+   [
+    -9,
+    -7
+   ],
+   [
+    -5,
+    11
+   ],
+   [
+    22,
+    -18
+   ],
+   [
+    30,
+    13
+   ],
+   [
+    12,
+    20
+   ],
+   [
+    -16,
+    19
+   ],
+   [
+    4,
+    -27
+   ],
+   [
+    -12,
+    -24
+   ],
+   [
+    16,
+    -26
+   ]
+  ],
+  "ivy_walls": [
+   {
+    "a": [
+     -33,
+     -3
+    ],
+    "b": [
+     -33.3,
+     3
+    ]
+   },
+   {
+    "a": [
+     37.8,
+     6
+    ],
+    "b": [
+     37.2,
+     11
+    ]
+   },
+   {
+    "a": [
+     -22,
+     24
+    ],
+    "b": [
+     -27,
+     23
+    ]
+   }
+  ],
+  "existing": [
+   "lamp posts",
+   "carousel roof",
+   "booth roof",
+   "snack stand awning",
+   "bumper car roof"
+  ]
+ },
+ "bushes": [
+  [
+   -3,
+   13
+  ],
+  [
+   4,
+   13
+  ],
+  [
+   -14,
+   15
+  ],
+  [
+   -22,
+   10
+  ],
+  [
+   -30,
+   4
+  ],
+  [
+   -28,
+   -6
+  ],
+  [
+   -8,
+   -17
+  ],
+  [
+   10,
+   -21
+  ],
+  [
+   20,
+   -21
+  ],
+  [
+   27,
+   -12
+  ],
+  [
+   28,
+   16
+  ],
+  [
+   18,
+   18
+  ],
+  [
+   12,
+   -4
+  ],
+  [
+   -7,
+   -2
+  ],
+  [
+   26,
+   3
+  ]
+ ]
 }
