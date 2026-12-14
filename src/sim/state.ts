@@ -109,7 +109,7 @@ export function step(s: GameState, commands: Command[] = []): void {
       if (s.tick - r.lastChitterTick >= s.t.chitter_cooldown * s.t.ticksPerSecond) {
         r.lastChitterTick = s.tick;
         r.chitters++;
-        if (host) { misbehave(w, s.raccoons, s.t); chitterAt(w, r, s.t, s.tick); }
+        if (host) { misbehave(w, s.raccoons, s.t); chitterAt(w, r, s.t, s.tick, s.raccoons); }
       }
     }
   }
@@ -252,7 +252,11 @@ function stepRaccoon(s: GameState, r: Raccoon, carrying = false) {
       const ix = Math.min(t.raccoon_radius, bx.w / 2), iz = Math.min(t.raccoon_radius, bx.d / 2);
       let tx = clamp(r.x + dirX * t.climb_over_distance, bx.x - bx.w / 2 + ix, bx.x + bx.w / 2 - ix);
       let tz = clamp(r.z + dirZ * t.climb_over_distance, bx.z - bx.d / 2 + iz, bx.z + bx.d / 2 - iz);
-      if (bx.round) { // pull the landing spot inside the circle
+      if (bx.seg) { // a wall (the ivy patches): land on top of it, right where you climbed
+        const [ax, az, ex2, ez2] = bx.seg, dx = ex2 - ax, dz = ez2 - az, l2 = dx * dx + dz * dz;
+        const k = clamp(((r.x - ax) * dx + (r.z - az) * dz) / l2, 0.05, 0.95);
+        tx = ax + dx * k; tz = az + dz * k;
+      } else if (bx.round) { // pull the landing spot inside the circle
         const ex = tx - bx.x, ez = tz - bx.z, d = fsqrt(ex * ex + ez * ez), lim = bx.w / 2 - ix;
         if (d > lim) { tx = bx.x + (ex / d) * lim; tz = bx.z + (ez / d) * lim; }
       }
@@ -329,7 +333,7 @@ export function hourOf(s: GameState): number {
 export function hashState(s: GameState): string {
   const q = (v: number) => Math.round(v * 1000);
   const str = JSON.stringify({ tick: s.tick, r: s.raccoons.map((r) => [q(r.x), q(r.y), q(r.z), q(r.vy), r.climbs, r.chitters, r.holding, r.caught]),
-    w: [s.w.rng, s.w.coins, s.w.guests.map((g) => [q(g.x), q(g.z), g.food]), q(s.w.guard.x), q(s.w.guard.z), s.w.guard.mode, s.w.items.map((it) => [it.kind, q(it.x), q(it.z)]),
+    w: [s.w.rng, s.w.coins, s.w.guests.map((g) => [q(g.x), q(g.z), g.food]), s.w.guards.map((g) => [q(g.x), q(g.z), g.mode]), s.w.items.map((it) => [it.kind, q(it.x), q(it.z)]),
       q(s.w.owner.x), q(s.w.owner.z), s.w.owner.mode, s.w.owner.hat, s.w.stack, s.w.ticket, s.w.finale, s.w.pranks] });
   let h = 0x811c9dc5;
   for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); }

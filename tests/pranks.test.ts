@@ -15,7 +15,7 @@ const run = (s: GameState, ticks: number, cmds: (i: number) => Command[] = () =>
 const park = (s: GameState, who: 0 | 1, x: number, z: number, y?: number) =>
   Object.assign(s.raccoons[who], { x, y: y ?? supportAt(x, z, 10, s.t), z, vx: 0, vy: 0, vz: 0, climb: null, grounded: true });
 /** Officer Barb looks the other way for a while (she's still there, just not noticing). */
-const blindBarb = (s: GameState) => { s.w.guard.grace = [1e6, 1e6]; s.w.guard.x = -18; s.w.guard.z = -13; };
+const blindBarb = (s: GameState) => { for (const g of s.w.guards) { g.grace = [1e6, 1e6]; g.x = -28.5; g.z = -2; } };
 /** Walk through a list of points in turn. */
 const walkPath = (s: GameState, who: 0 | 1, pts: [number, number][]) => pts.every(([x, z]) => walkTo(s, who, x, z, 1500));
 /** Walk raccoon `who` toward (x, z) for up to n ticks; returns true on arrival. */
@@ -28,7 +28,7 @@ function walkTo(s: GameState, who: 0 | 1, x: number, z: number, n = 900): boolea
   return false;
 }
 /** Barb far off in the north-west corner and not noticing anyone. */
-const shelveFar = (s: GameState) => { s.w.guard.grace = [0, 0]; };
+const shelveFar = (s: GameState) => { Object.assign(s.w.guards[1], { x: 30, z: -14, mode: "pause", timer: 1e9, grace: [1e9, 1e9] }); };
 const stackUp = (s: GameState, top: 0 | 1) => step(s, [{ type: "stack", who: top }]);
 
 // ---- stacking ----
@@ -65,7 +65,7 @@ const stackUp = (s: GameState, top: 0 | 1) => step(s, [{ type: "stack", who: top
 // ---- Make a wish ----
 {
   const s = fresh(); blindBarb(s);
-  park(s, 0, 1.3, 0.4, 0.6); park(s, 1, 1.4, -0.3, 0.6);
+  park(s, 0, 1.3, 5.4, 0.6); park(s, 1, 1.4, 4.7, 0.6);
   check("raccoons can stand in the fountain", Math.abs(s.raccoons[0].y - 0.6) < 1e-9);
   step(s, [{ type: "grab", who: 0 }]);
   check("one raccoon alone can't reach the top basin", s.w.pranks.wish < 0 && s.w.coins === 0);
@@ -80,8 +80,8 @@ const stackUp = (s: GameState, top: 0 | 1) => step(s, [{ type: "stack", who: top
 // The real way in: two raccoons walk to the fountain, climb in and stack.
 {
   const s = fresh(); blindBarb(s);
-  park(s, 0, 4.5, 1); park(s, 1, 4.5, -1);
-  const a = walkTo(s, 0, 1.4, 0.5), b = walkTo(s, 1, 1.5, -0.4);
+  park(s, 0, 4.5, 6); park(s, 1, 4.5, 4);
+  const a = walkTo(s, 0, 1.4, 5.5), b = walkTo(s, 1, 1.5, 4.6);
   check("both raccoons climb into the fountain", a && b && s.raccoons[0].y > 0.5 && s.raccoons[1].y > 0.5);
   stackUp(s, 0);
   step(s, [{ type: "grab", who: 0 }]);
@@ -95,7 +95,7 @@ const stackUp = (s: GameState, top: 0 | 1) => step(s, [{ type: "stack", who: top
   run(s, 60);
   check("Mr. Pembrook strolls with his hat on", o.hat && o.mode !== "lured");
   // Lure him: chitter from the carousel roof. He walks to the spot below.
-  park(s, 1, -16, 12);
+  park(s, 1, -37, 13);
   park(s, 0, CAROUSEL.x - 3.6, CAROUSEL.z, 3.2);
   const ox = o.x, oz = o.z;
   for (let i = 0; i < 4000 && Math.hypot(o.x - s.raccoons[0].x, o.z - s.raccoons[0].z) > s.t.chitter_radius; i++) step(s);
@@ -120,7 +120,7 @@ const stackUp = (s: GameState, top: 0 | 1) => step(s, [{ type: "stack", who: top
   check("Hat trick: the hat rides the carousel", s.w.pranks.hat >= 0 && s.w.coins === s.t.hat_coins);
   const hat = s.w.items.find((it) => it.kind === "hat")!;
   const a0 = Math.atan2(hat.x - CAROUSEL.x, hat.z - CAROUSEL.z);
-  park(s, 0, -16, 12.5);
+  park(s, 0, -37, 13);
   run(s, 300);
   const a1 = Math.atan2(hat.x - CAROUSEL.x, hat.z - CAROUSEL.z);
   check("the hat goes round", Math.abs(a1 - a0) > 0.5, `${a0.toFixed(2)} → ${a1.toFixed(2)}`);
@@ -139,7 +139,7 @@ const stackUp = (s: GameState, top: 0 | 1) => step(s, [{ type: "stack", who: top
   o.hat = false; o.mode = "follow"; o.timer = 1500;
   park(s, 0, o.x + 3, o.z); s.raccoons[0].holding = "hat";
   step(s, [{ type: "grab", who: 0, drop: true }]);
-  park(s, 0, -16, 12.5);
+  park(s, 0, -37, 13);
   run(s, 60 * 10);
   check("...or picks it up off the ground", o.hat && !s.w.items.some((it) => it.kind === "hat"));
 }
@@ -155,14 +155,14 @@ const stackUp = (s: GameState, top: 0 | 1) => step(s, [{ type: "stack", who: top
   stackUp(s, 1);
   check("stacking with the coat puts it on", s.w.stack?.coat === true && s.raccoons[0].holding === null && disguised(s.w, 0) && disguised(s.w, 1));
   // Barb stares right at the coat: no suspicion.
-  const g = s.w.guard;
+  const g = s.w.guards[0];
   g.grace = [0, 0];
   const b = s.raccoons[s.w.stack!.bottom];
   Object.assign(g, { x: b.x - 3, z: b.z, facing: Math.PI / 2, look: 0, mode: "pause", timer: 600 });
   run(s, 120);
-  check("Barb ignores the man in the coat", guardSees(s.w, b, s.t) && g.sus[0] === 0 && g.sus[1] === 0 && g.mode !== "chase");
+  check("Barb ignores the man in the coat", guardSees(s.w, g, b, s.t) && g.sus[0] === 0 && g.sus[1] === 0 && g.mode !== "chase");
   // No money yet: walk to the window, try to buy.
-  const toWindow = () => walkPath(s, s.w.stack!.bottom as 0 | 1, [[15, 7], [15, 11], [TICKET_WINDOW.x, TICKET_WINDOW.z + 0.4]]);
+  const toWindow = () => walkPath(s, s.w.stack!.bottom as 0 | 1, [[10.6, 16.8], [10.6, 21.4], [TICKET_WINDOW.x, TICKET_WINDOW.z + 0.4]]);
   g.grace = [1e6, 1e6];
   check("the disguised stack walks round to the ticket window", toWindow());
   step(s, [{ type: "grab", who: s.w.stack!.top as 0 | 1 }]);
@@ -171,7 +171,7 @@ const stackUp = (s: GameState, top: 0 | 1) => step(s, [{ type: "stack", who: top
   step(s, [{ type: "grab", who: s.w.stack!.top as 0 | 1 }]);
   check("A ticket, please: the coat buys a ticket", s.w.ticket && s.w.coins === 2 && s.w.pranks.ticket >= 0 && s.w.stack?.coat === true);
   // Off to the coaster.
-  const ok = walkPath(s, s.w.stack!.bottom as 0 | 1, [[15, 11], [16.4, 2], [16.4, -7], [11, -7.6], [5.4, -6.2], [OPERATOR.x, OPERATOR.z + 1.5]]) || s.w.finale >= 0; // boarding freezes the stack where it stands
+  const ok = walkPath(s, s.w.stack!.bottom as 0 | 1, [[10.6, 21.4], [10.6, 16.8], [5.5, 13], [3.75, 10.3], [5.8, 5], [3.75, 1.25], [1, -5], [4, -10], [7, -13], [3.5, -15.5], [OPERATOR.x, OPERATOR.z + 1.6]]) || s.w.finale >= 0; // boarding freezes the stack where it stands
   run(s, 2);
   check("the operator lets the man with a ticket on: the ride begins", ok && s.w.finale >= 0 && s.w.pranks.ride >= 0, JSON.stringify([ok, s.w.stack, s.raccoons.map((r) => [r.x.toFixed(1), r.z.toFixed(1)])]));
   run(s, Math.round(s.t.finale_ride_time * 60) + 5);
@@ -183,7 +183,7 @@ const stackUp = (s: GameState, top: 0 | 1) => step(s, [{ type: "stack", who: top
   park(s, 0, 5, 8); park(s, 1, 5.5, 8);
   s.raccoons[0].holding = "coat";
   stackUp(s, 0);
-  const g = s.w.guard;
+  const g = s.w.guards[0];
   Object.assign(g, { x: 1.5, z: 8, facing: Math.PI / 2, look: 0, mode: "pause", timer: 600, grace: [0, 0] });
   step(s, [{ type: "chitter", who: 0 }]);
   check("chittering where Barb can see blows the disguise", s.w.stack === null && s.w.ev.blown === 1 && Math.max(...g.sus) >= s.t.disguise_blown_suspicion);
@@ -219,10 +219,10 @@ const stackUp = (s: GameState, top: 0 | 1) => step(s, [{ type: "stack", who: top
   stackUp(s, 0);
   s.w.stack!.coat = false; // plain stack, no coat
   s.w.items = s.w.items.filter((it) => it.kind !== "coat");
-  const g = s.w.guard;
+  const g = s.w.guards[0];
   Object.assign(g, { x: 5, z: 7.2, tx: 5.5, tz: 8, mode: "chase", target: 1, lost: 0, sus: [1, 1], grace: [0, 0] });
   run(s, 30);
-  check("Barb catching the bottom raccoon topples the stack", s.w.stack === null && s.raccoons[1].caught);
+  check("an officer catching the bottom raccoon topples the stack", s.w.stack === null && s.raccoons[1].caught);
 }
 // Determinism with stacking and Pembrook about.
 {
@@ -241,8 +241,8 @@ const stackUp = (s: GameState, top: 0 | 1) => step(s, [{ type: "stack", who: top
 // Fixes from the gameplay review.
 {
   const s = fresh(); blindBarb(s);
-  const o = s.w.owner; o.mode = "pause"; o.timer = 1e6; o.x = 6; o.z = 6.4;
-  park(s, 0, 6.3, 5.2, 0.5); // on bench 2, next to him
+  const o = s.w.owner; o.mode = "pause"; o.timer = 1e6; o.x = 7.1; o.z = 11.6;
+  park(s, 0, 7.4, 10.4, 0.5); // on bench 2, next to him
   for (let i = 0; i < 90; i++) step(s, [i === 0 ? { type: "jump", who: 0 } : { type: "move", who: 0, dx: -0.2, dz: 0.9 }]);
   check("a jump off a bench can't take the hat", o.hat && s.raccoons[0].holding !== "hat");
 }
@@ -250,7 +250,7 @@ const stackUp = (s: GameState, top: 0 | 1) => step(s, [{ type: "stack", who: top
   const s = fresh();
   park(s, 0, 5, 8); park(s, 1, 5.5, 8);
   s.raccoons[1].holding = "coat";
-  const g = s.w.guard;
+  const g = s.w.guards[0];
   Object.assign(g, { x: 5, z: 6.6, tx: 5, tz: 8, mode: "chase", target: 0, lost: 0, sus: [1, 1], grace: [0, 0], facing: 0 });
   stackUp(s, 0);
   run(s, 120);
@@ -258,10 +258,10 @@ const stackUp = (s: GameState, top: 0 | 1) => step(s, [{ type: "stack", who: top
 }
 {
   const s = fresh(); blindBarb(s);
-  s.w.items.push({ id: 999, kind: "hat", x: -11.8, y: 1.5, z: 1.13, vx: 0, vy: 0, vz: 0, flying: true, age: 0 });
+  s.w.items.push({ id: 999, kind: "hat", x: -9.8, y: 1.5, z: 12.6, vx: 0, vy: 0, vz: 0, flying: true, age: 0 });
   run(s, 60);
   const it = s.w.items.find((i) => i.id === 999)!;
-  check("something falling into the snack stand pops out to open floor", !it.flying && it.y < 0.1 && Math.hypot(it.x + 11.8, it.z - 1.13) > 0.5, `${it.x.toFixed(2)},${it.z.toFixed(2)}`);
+  check("something falling into the snack stand pops out to open floor", !it.flying && it.y < 0.1 && Math.hypot(it.x + 9.8, it.z - 12.6) > 0.5, `${it.x.toFixed(2)},${it.z.toFixed(2)}`);
 }
 {
   const s = fresh(); blindBarb(s);
@@ -275,9 +275,9 @@ const stackUp = (s: GameState, top: 0 | 1) => step(s, [{ type: "stack", who: top
 // ---- What stolen things are for ----
 {
   const s = fresh();
-  const g = s.w.guard;
-  Object.assign(g, { x: 0, z: 6.2, mode: "patrol", wp: 4 });
-  park(s, 0, 2.5, 6.2); s.raccoons[0].holding = "corndog"; s.raccoons[0].facing = Math.PI / 2;
+  const g = s.w.guards[0];
+  Object.assign(g, { x: 2, z: 14, mode: "patrol", wp: 0 });
+  park(s, 0, 4.5, 14); s.raccoons[0].holding = "corndog"; s.raccoons[0].facing = Math.PI / 2;
   shelveFar(s);
   step(s, [{ type: "grab", who: 0, drop: true }]);
   park(s, 0, -16, 12.5);
@@ -293,10 +293,10 @@ const stackUp = (s: GameState, top: 0 | 1) => step(s, [{ type: "stack", who: top
 }
 {
   const s = fresh(); shelveFar(s);
-  const g = s.w.guard;
-  Object.assign(g, { x: -4, z: 6.2, mode: "carry", target: 0, path: [], navTick: 0 });
+  const g = s.w.guards[0];
+  Object.assign(g, { x: -3, z: 14, mode: "bag", timer: 600, target: 0, path: [], navTick: 0 });
   s.raccoons[0].caught = true;
-  s.w.items.push({ id: 900, kind: "icecream", x: -3.5, y: 0, z: 6.4, vx: 0, vy: 0, vz: 0, flying: false, age: 100 });
+  s.w.items.push({ id: 900, kind: "icecream", x: -2.8, y: 0, z: 14.1, vx: 0, vy: 0, vz: 0, flying: false, age: 100 });
   run(s, 60);
   check("Barb slips on ice cream and drops the raccoon she's carrying", s.w.ev.slips === 1 && !s.raccoons[0].caught && (g.mode === "slip" || g.mode === "search"));
   const o = s.w.owner;
@@ -307,7 +307,7 @@ const stackUp = (s: GameState, top: 0 | 1) => step(s, [{ type: "stack", who: top
 {
   const s = fresh(); blindBarb(s);
   const gu = s.w.guests[1];
-  Object.assign(gu, { wait: 600 });
+  Object.assign(gu, { wait: 600, x: 20, z: 8 });
   s.w.items.push({ id: 902, kind: "popcorn", x: gu.x + 3, y: 0, z: gu.z, vx: 0, vy: 0, vz: 0, flying: false, age: 0 });
   const lured = (() => { for (let i = 0; i < 300; i++) { step(s); if (Math.hypot(gu.x - gu.rx, gu.z - gu.rz) > 1.5 && gu.lure === 902) return true; } return false; })();
   check("popcorn draws guests over", lured);
@@ -322,7 +322,7 @@ const stackUp = (s: GameState, top: 0 | 1) => step(s, [{ type: "stack", who: top
   const gu = s.w.guests[2];
   Object.assign(gu, { x: 5.8, z: 9, food: null, wait: 600, startled: 0, pointing: 0 });
   const coins = s.w.coins;
-  s.w.guard.grace = [0, 0]; Object.assign(s.w.guard, { x: 3, z: 8, facing: Math.PI / 2, look: 0, mode: "pause", timer: 600 });
+  s.w.guards[0].grace = [0, 0]; Object.assign(s.w.guards[0], { x: 3, z: 8, facing: Math.PI / 2, look: 0, mode: "pause", timer: 600 });
   step(s, [{ type: "grab", who: 0 }]);
   check("the man in the coat sells a snack, even with Barb watching", s.w.coins === coins + s.t.sell_coins && gu.food === "popcorn" && s.w.stack?.coat === true && s.w.ev.blown === 0);
   // The gentleman's discount.

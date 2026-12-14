@@ -3,6 +3,7 @@
 // surface at the box's top so raccoons stand where they appear to stand.
 import * as THREE from "three";
 import type { Box } from "../sim/level";
+import { groundAt } from "../render/terrain";
 
 /** Sim-driven values the renderer hands to animated props (so the drawing matches the rules). */
 export type SimClock = { carousel: number; ride?: number }; // ride: seconds since the finale's coaster ride began
@@ -65,7 +66,7 @@ export function dressBox(bx: Box, style: Style): Dressing {
   const { m, mesh, box, cyl } = kit(style);
   const P = style.palette;
   const g = new THREE.Group();
-  g.position.set(bx.x, bx.y0, bx.z);
+  g.position.set(bx.x, bx.y0 + groundAt(bx.x, bx.z), bx.z); // lifted onto its (flattened) patch of hill
   const h = bx.y1 - bx.y0;
   const lights: THREE.Vector3[] = [];
   let animate: ((t: number, sim?: SimClock) => void) | undefined;
@@ -356,7 +357,8 @@ export function makeCoasterStyled(style: Style, rideSecs = 14): { group: THREE.G
   for (let i = 0; i < 96; i++) {
     const a = (i / 96) * Math.PI * 2;
     const y = 3.5 + 6 * Math.max(0, Math.sin(a * 2 + 0.6)) ** 1.5 + 3.5 * Math.max(0, Math.sin(a * 3 - 1));
-    pts.push(new THREE.Vector3(Math.cos(a) * 17, y, -23 + Math.sin(a) * 4.5));
+    const px = Math.cos(a) * 24, pz = -37 + Math.sin(a) * 5.5; // loops outside the north fence, behind Raccoon Ridge
+    pts.push(new THREE.Vector3(px, y + groundAt(px, pz), pz));
   }
   const curve = new THREE.CatmullRomCurve3(pts, true);
   const frames = curve.computeFrenetFrames(400, true);
@@ -380,10 +382,11 @@ export function makeCoasterStyled(style: Style, rideSecs = 14): { group: THREE.G
   const sup = m("cream");
   for (let i = 0; i < 96; i += 3) {
     const p = pts[i];
-    const leg = mesh(new THREE.CylinderGeometry(0.08, 0.12, p.y, 5), sup, p.x, p.y / 2, p.z, g);
+    const gy = groundAt(p.x, p.z), hh = p.y - gy;
+    const leg = mesh(new THREE.CylinderGeometry(0.08, 0.12, hh, 5), sup, p.x, gy + hh / 2, p.z, g);
     leg.castShadow = false;
-    if (p.y > 5) {
-      const brace = mesh(new THREE.BoxGeometry(0.06, p.y * 0.8, 0.06), sup, p.x, p.y * 0.45, p.z + 0.5, g);
+    if (hh > 5) {
+      const brace = mesh(new THREE.BoxGeometry(0.06, hh * 0.8, 0.06), sup, p.x, gy + hh * 0.45, p.z + 0.5, g);
       brace.rotation.x = 0.35;
       brace.castShadow = false;
     }

@@ -5,7 +5,11 @@ import { boxes } from "../sim/level";
 import { supportAt } from "../sim/state";
 import type { CameraControl } from "./camera-control";
 import { makeBox, makeCoaster, makeRaccoon, makeTree, mat, palette } from "../assets/models";
-import { type SimClock, dressBox, makeBalloons, makeBush, makeCoasterStyled, makeGround, makeTrashCan, makeTreeStyled } from "../assets/park";
+import { type SimClock, dressBox, makeBalloons, makeBush, makeCoasterStyled, makeTrashCan, makeTreeStyled } from "../assets/park";
+import { makeFence, makeParkGround } from "../assets/ground";
+import { groundAt } from "./terrain";
+import { LAYOUT } from "../sim/level";
+import { RELEASE, VAN_STOPS } from "../sim/world";
 import { addOutlines, type Style } from "./styles";
 import { inkOutlines, makeCelRaccoon, makeCelSky, type CelActing } from "../assets/cel";
 import { createPeopleView, makeThing, setPeopleInkDistance } from "./people-view";
@@ -71,8 +75,13 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
       scene.add(tree);
     }
   } else {
-    scene.add(makeGround(style));
-    boxMeshes = boxes.map((bx) => {
+    const ground = makeParkGround(style);
+    ground.userData.noOutline = true;
+    scene.add(ground);
+    const fence = makeFence(style);
+    mergeFlatten(fence);
+    scene.add(fence);
+    boxMeshes = boxes.filter((bx) => !bx.seg && !bx.poly).map((bx) => {
       const d = dressBox(bx, style);
       if (d.animate) animators.push(d.animate);
       if (d.lights) glowSpots.push(...d.lights);
@@ -94,26 +103,24 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     // so it is all fused into a handful of meshes (one per material type) for speed.
     const scenery = new THREE.Group();
     scene.add(scenery);
-    for (let i = 0; i < 22; i++) {
+    // Trees in the park (climbable in the next stage), a ring of them beyond the outer walls, bushes, bins.
+    const outerTrees: [number, number][] = [];
+    for (let i = 0; i < 26; i++) { const a = (i / 26) * Math.PI * 2; outerTrees.push([Math.cos(a) * (50 + (i % 3) * 3), -3 + Math.sin(a) * (40 + (i % 2) * 3)]); }
+    [...LAYOUT.climb.trees, ...outerTrees].forEach(([x, z], i) => {
       const tree = makeTreeStyled(style, i);
-      const a = (i / 22) * Math.PI * 2;
-      tree.position.set(Math.cos(a) * (27 + (i % 3) * 3), 0, 1 + Math.sin(a) * (21 + (i % 2) * 3));
-      tree.scale.setScalar(1.1 + (i % 3) * 0.25);
+      tree.position.set(x, groundAt(x, z), z);
+      tree.scale.setScalar(1.2 + (i % 3) * 0.25);
       scenery.add(tree);
-    }
-    for (const [x, z, k] of [[-6, 7, 1], [6, 7.5, 2], [-17, 4, 3], [17, 3, 4], [-4, -6.5, 5], [4.5, -6, 6], [16, -9, 7], [-16, -9, 8]]) {
-      const bush = makeBush(style, k);
-      bush.position.set(x, 0, z);
-      scenery.add(bush);
-    }
-    for (const [x, z] of [[-7.5, 6], [7.4, 6.2], [3, -7]]) { const c = makeTrashCan(style); c.position.set(x, 0, z); scenery.add(c); }
+    });
+    LAYOUT.bushes.forEach(([x, z], k) => { const bush = makeBush(style, k + 1); bush.position.set(x, groundAt(x, z), z); bush.scale.setScalar(1.3); scenery.add(bush); });
+    for (const [x, z] of LAYOUT.benches) { const c = makeTrashCan(style); c.position.set(x + 1.6, groundAt(x + 1.6, z), z); scenery.add(c); }
     mergeFlatten(scenery);
     const balloons = makeBalloons(style);
-    balloons.position.set(14.6, 0, 9.4);
+    balloons.position.set(5.2, groundAt(5.2, 22.6), 22.6); // the balloon seller by the front gate
     scene.add(balloons);
     animators.push((t) => { balloons.rotation.y = Math.sin(t * 0.7) * 0.2; });
-    for (const o of scene.children) if (!boxMeshes.includes(o) && o.type === "Group") mergeStatic(o);
-    if (style.outline !== null) for (const o of scene.children) if (!boxMeshes.includes(o) && o.type === "Group") outlineFn(o, style.outline, 0.03);
+    for (const o of scene.children) if (!boxMeshes.includes(o) && o.type === "Group" && !o.userData.noOutline) mergeStatic(o);
+    if (style.outline !== null) for (const o of scene.children) if (!boxMeshes.includes(o) && o.type === "Group" && !o.userData.noOutline && o !== fence) outlineFn(o, style.outline, 0.03);
     // Preview of the human cast (?cast=1): a row on the plaza facing the default camera.
     if (opts.cast) {
       cast.forEach((make, i) => {
@@ -245,7 +252,23 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     return ring;
   });
 
-  const camTarget = new THREE.Vector3(-14, 0, 10);
+  const camTarget = new THREE.Vector3(-37, 0, 15);
+  // The animal-control van: pulls up at the stop nearest the catch, then drives off to the alley.
+  const van = (() => {
+    const v = new THREE.Group();
+    const add = (geo: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number) => { const me = new THREE.Mesh(geo, m); me.position.set(x, y, z); me.castShadow = style.shadows; v.add(me); return me; };
+    add(new THREE.BoxGeometry(3.4, 1.7, 1.8), style.material("cream"), -0.3, 1.2, 0);
+    add(new THREE.BoxGeometry(1.2, 1.2, 1.75), style.material("cream"), 1.9, 0.95, 0);
+    add(new THREE.BoxGeometry(3.45, 0.3, 1.85), style.material(0xffb020), -0.3, 1.15, 0);
+    add(new THREE.BoxGeometry(0.05, 0.6, 1.4), style.material(0x7fb6d9), 2.5, 1.25, 0);
+    add(new THREE.BoxGeometry(0.4, 0.2, 0.6), style.material("red"), -0.3, 2.15, 0);
+    for (const x of [-1.3, 1.6]) for (const z of [-0.85, 0.85]) { const w = add(new THREE.CylinderGeometry(0.36, 0.36, 0.25, 12), style.material("dark"), x, 0.36, z); w.rotation.x = Math.PI / 2; }
+    mergeStatic(v);
+    outlineRoot(v);
+    v.visible = false;
+    scene.add(v);
+    return v;
+  })();
   const rideTmp = { p: new THREE.Vector3(), f: new THREE.Vector3(), q: new THREE.Quaternion(), want: new THREE.Vector3(), look: new THREE.Vector3(), up: new THREE.Vector3(0, 2.2, 0) };
   let rideCamOn = false;
 
@@ -293,14 +316,16 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     if (riding) coasterFront!.updateWorldMatrix(true, false);
     s.raccoons.forEach((r, i) => {
       const g = raccoons[i];
-      g.position.set(r.x, r.y, r.z);
+      const gy = groundAt(r.x, r.z); // the hills (render only)
+      g.position.set(r.x, r.y + gy, r.z);
+      g.visible = !r.caught; // in the officer's sack (drawn by the people view)
       // Turn smoothly toward the sim's facing (render only).
       let d = r.facing - shownFacing[i];
       d -= Math.PI * 2 * Math.round(d / (Math.PI * 2));
       shownFacing[i] += d * 0.3;
       g.rotation.set(0, shownFacing[i], 0);
       const isTop = !!st && st.top === i;
-      g.visible = !(st?.coat && st.bottom === i); // inside the coat
+      g.visible = !r.caught && !(st?.coat && st.bottom === i); // in an officer's sack, or inside the coat
       if (isTop) { g.rotation.z = lean; g.position.x += Math.sin(shownFacing[i] + Math.PI / 2) * lean * 0.4; }
       if (riding) {
         // Front row of the coaster: the bottom raccoon in the seat, the top one on its shoulders (still in the coat).
@@ -311,7 +336,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
       const ground = supportAt(r.x, r.z, r.y, s.t);
       const blob = blobs[i];
       blob.visible = !isTop && !riding;
-      blob.position.set(r.x, ground + 0.02, r.z);
+      blob.position.set(r.x, ground + gy + 0.02, r.z);
       const above = Math.max(0, r.y - ground);
       blob.scale.setScalar(Math.max(0.45, 1 - above * 0.15));
       (blob.material as THREE.MeshBasicMaterial).opacity = Math.max(0.12, 0.38 - above * 0.06);
@@ -355,7 +380,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
       const dizzy = stars[i];
       dizzy.visible = r.stun > 0;
       if (dizzy.visible) {
-        dizzy.position.set(r.x, r.y + 1.05, r.z);
+        dizzy.position.set(r.x, r.y + gy + 1.05, r.z);
         dizzy.children.forEach((c, k) => { const a = clock.getElapsedTime() * 4 + (k * Math.PI * 2) / 3; c.position.set(Math.cos(a) * 0.32, Math.sin(a * 2) * 0.05, Math.sin(a) * 0.32); });
       }
       const ring = rings[i];
@@ -363,13 +388,15 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
       ring.visible = age < 0.6;
       if (ring.visible) {
         const k = age / 0.6;
-        ring.position.set(r.x, r.y + 0.4, r.z);
+        ring.position.set(r.x, r.y + gy + 0.4, r.z);
         ring.scale.setScalar(0.5 + k * s.t.chitter_radius);
         (ring.material as THREE.MeshBasicMaterial).opacity = 1 - k;
       }
     });
     const me = s.raccoons[active];
-    marker.position.set(me.x, me.y + (st && st.bottom === active ? 1.95 : 1.25) + Math.sin(s.tick / 12) * 0.08, me.z);
+    const gme = groundAt(me.x, me.z);
+    marker.visible = !me.caught;
+    marker.position.set(me.x, gme + me.y + (st && st.bottom === active ? 1.95 : 1.25) + Math.sin(s.tick / 12) * 0.08, me.z);
     marker.rotation.y = s.tick / 40;
     marker.visible = !riding;
     // The trench coat on a stack (it rides the coaster too).
@@ -391,8 +418,20 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
       if (!riding) { top.rotation.z += coatWorn.body.rotation.z; top.position.y += coatWorn.body.position.y; }
     }
 
+    // The van: parked for a moment at its stop, then away down the street.
+    const vt = s.w.van.stop >= 0 ? (s.tick - s.w.van.tick) / tps : 99;
+    van.visible = vt >= 0 && vt < 4;
+    if (van.visible) {
+      const st0 = VAN_STOPS[s.w.van.stop], east = st0.x > 38, alleyStop = st0.x < -30;
+      const go = Math.max(0, vt - 1.2) ** 2 * 3;
+      const vx = east ? st0.x : st0.x + (alleyStop ? 0 : go), vz = east ? st0.z - go : alleyStop ? st0.z - go : st0.z;
+      van.position.set(vx, groundAt(vx, vz), vz);
+      van.rotation.y = east || alleyStop ? Math.PI / 2 : 0;
+    }
+    void RELEASE;
+
     // Orbit camera that follows the raccoon you control (or the coaster's front car in the finale).
-    const follow = riding ? raccoons[active].position : new THREE.Vector3(me.x, me.y * 0.6, me.z);
+    const follow = riding ? raccoons[active].position : new THREE.Vector3(me.x, gme + me.y * 0.6, me.z);
     camTarget.lerp(riding ? new THREE.Vector3(follow.x, follow.y * 0.85, follow.z) : follow, riding ? 0.2 : 0.12);
     if (riding) {
       // Chase camera behind and above the front car, looking down the track.
@@ -413,7 +452,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     if (celSky) celSky.update(lastLight, camera, clock.getElapsedTime());
 
     // Fade anything standing between the camera and your raccoon.
-    const head = new THREE.Vector3(me.x, me.y + 0.4, me.z);
+    const head = new THREE.Vector3(me.x, gme + me.y + 0.4, me.z);
     const toMe = head.clone().sub(camera.position);
     ray.set(camera.position, toMe.clone().normalize());
     ray.far = toMe.length() - 0.3;

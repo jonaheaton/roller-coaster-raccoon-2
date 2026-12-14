@@ -1,6 +1,6 @@
-# Draws docs/park2/map.svg from docs/park2/layout.json (run from the repo root: python3 scripts/park2_map.py).
+# Draws docs/park2/map.svg from src/sim/park-layout.json (run from the repo root: python3 scripts/park2_map.py).
 import json, math
-L = json.load(open('docs/park2/layout.json'))
+L = json.load(open('src/sim/park-layout.json'))
 S = 10; X0, Z0 = -42, -44; W, H = 880, 780
 P = lambda x, z: ((x - X0) * S, (z - Z0) * S)
 def cr(pts, closed=False):

@@ -29,7 +29,8 @@ export const defaultTunables = {
   disguise_blown_suspicion: 0.75, // Barb's "?" jumps to this when she sees the coat misbehave
   chase_give_up_time: 5,
   catch_distance: 0.8,
-  caught_penalty_time: 12,
+  caught_bag_time: 3, // seconds in the officer's sack before the animal-control van takes you to the alley
+  rescue_radius: 2.5, // your partner chitters this close to the officer and she drops the sack
   chitter_radius: 7,
   chitter_cooldown: 3,
   guest_count: 15,

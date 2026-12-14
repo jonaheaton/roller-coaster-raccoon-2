@@ -12,8 +12,8 @@ Live game: https://jonaheaton.github.io/roller-coaster-raccoon-2/
 2. **Stacking:** is "the one who presses Stack climbs on top" clear? With two phones, does splitting legs (bottom) and hands (top) feel fun or frustrating? Solo: is "the stick drives the stack, the buttons act for the top" natural?
 3. **Hat trick:** with the new step-by-step notepad hints, can you get the hat now? Is the 2-second head start after snatching it enough?
 4. **The coat:** does the new coat (shuffling walk, paws out of the sleeves, tail out the back, Pembrook's hat on top) read as "two raccoons pretending to be a man" on your phone? Can you tell when Barb saw you misbehave?
-5. **Officer Barb:** too harsh, too easy, or about right? Can you always tell when she can see you? Should the dumpster yard be a safe zone?
-6. **Getting caught:** is being carried to the front gate funny or annoying? Too long?
+5. **Park 2.0 and two officers:** does the bigger, hilly park feel good to move around, or too big/empty for now (rides come in stage 3)? Too harsh or easy with Barb and Dale? Can you tell them apart?
+6. **Getting caught:** is the sack + animal-control van quick enough? Is walking back from the dumpster alley (gate, or the ivy walls) annoying? Did you try freeing your partner by chittering at the officer?
 7. **Stolen things:** did you try the corn dog on Barb, ice cream as a slip trap, popcorn for crowds, and selling snacks in the coat? Which ones were fun?
 8. **Finale:** is the front-row coaster ride and results card a satisfying ending, or should it be longer/shorter or show more (Barb's reaction, the coat flapping)?
 9. **Hiding:** does "Barb never looks up" (roofs, the awning, the lamp) feel fair and discoverable?

@@ -3,9 +3,10 @@
 // Render only: reads GameState, never changes it.
 import * as THREE from "three";
 import type { GameState } from "../sim/state";
-import { CAROUSEL, COAT_HOOK, OPERATOR, TICKET_WINDOW, type Food, type Guest, type Thing } from "../sim/world";
+import { CAROUSEL, COAT_HOOK, FOUNTAIN, OPERATOR, TICKET_WINDOW, type Food, type Guest, type Thing } from "../sim/world";
 import type { Style } from "./styles";
-import { makeGuard, makeGuestLook, makeOperator, makeOwner, type Person } from "../assets/people";
+import { makeGuard, makeGuard2, makeGuestLook, makeOperator, makeOwner, type Person } from "../assets/people";
+import { groundAt } from "./terrain";
 import { mergeStatic } from "./merge";
 
 type Outline = (root: THREE.Object3D) => void;
@@ -202,8 +203,52 @@ export function createPeopleView(scene: THREE.Scene, style: Style, outline: Outl
     p.group.traverse((o) => { if (o.userData.outline) shells.push(o); });
     return { p, x: 0, z: 0, facing: 0, phase: Math.random() * 6, speed: 0, held: null, blinkAt: Math.random() * 4, shells, inked: true };
   };
-  const guard = make(makeGuard(style));
-  guard.p.parts.arms[1].rotation.x = 0; // the cast pose holds the flashlight up; she swings it now
+  // The two officers, each with a vision cone that lies on the ground (over the hills) and a "?" meter.
+  const half = (sightAngle * Math.PI) / 360, RINGS = 6, SEGS = 24;
+  const officers = [makeGuard(style), makeGuard2(style)].map((person) => {
+    const v = make(person);
+    v.p.parts.arms[1].rotation.x = 0; // the cast pose holds the flashlight up; they swing it now
+    const local: [number, number][] = [[0, 0]];
+    for (let r = 1; r <= RINGS; r++) for (let k = 0; k <= SEGS; k++) { const a = -half + (k / SEGS) * half * 2, rr = (r / RINGS) * sightRange; local.push([Math.cos(a) * rr, -Math.sin(a) * rr]); }
+    const idx: number[] = [];
+    for (let k = 0; k < SEGS; k++) idx.push(0, 1 + k, 2 + k);
+    for (let r = 1; r < RINGS; r++) for (let k = 0; k < SEGS; k++) {
+      const a = 1 + (r - 1) * (SEGS + 1) + k, b = a + SEGS + 1;
+      idx.push(a, b, a + 1, a + 1, b, b + 1);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(local.length * 3), 3));
+    geo.setIndex(idx);
+    const mat = new THREE.MeshBasicMaterial({ color: 0xffe14a, transparent: true, opacity: 0.22, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, side: THREE.DoubleSide });
+    const cone = new THREE.Mesh(geo, mat);
+    cone.renderOrder = 2; cone.frustumCulled = false;
+    scene.add(cone);
+    // A bright rim so the cone's edge reads on the yellow plaza too.
+    const rimIdx = [0, ...Array.from({ length: SEGS + 1 }, (_, k) => 1 + (RINGS - 1) * (SEGS + 1) + k), 0];
+    const rimGeo = new THREE.BufferGeometry();
+    rimGeo.setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(rimIdx.length * 3), 3));
+    const rim = new THREE.Line(rimGeo, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, depthWrite: false }));
+    rim.renderOrder = 3; rim.frustumCulled = false;
+    scene.add(rim);
+    const meter = sprite(meterTex(0), 0.9, 0.9);
+    scene.add(meter);
+    // A sack in the officer's hand while she waits for the animal-control van.
+    const sack = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 10), style.material(0x9a7a4e));
+    sack.scale.set(1, 1.15, 1); sack.visible = false;
+    outline(sack);
+    scene.add(sack);
+    return { v, local, cone, mat, rim, rimIdx, meter, meterLevel: -1, hatHop: 0, wasChasing: false, sack };
+  });
+  /** Lay a cone on the ground: each vertex follows the hills under it. */
+  function layCone(o: (typeof officers)[number], gx: number, gz: number, th: number) {
+    const c = Math.cos(th), sn = Math.sin(th), p = o.cone.geometry.attributes.position as THREE.BufferAttribute, rp = o.rim.geometry.attributes.position as THREE.BufferAttribute;
+    o.local.forEach(([lx, lz], i) => { const wx = gx + lx * c + lz * sn, wz = gz - lx * sn + lz * c; p.setXYZ(i, wx, groundAt(wx, wz) + 0.05, wz); });
+    p.needsUpdate = true;
+    o.rimIdx.forEach((k, i) => rp.setXYZ(i, p.getX(k), p.getY(k) + 0.01, p.getZ(k)));
+    rp.needsUpdate = true;
+  }
+  /** Lift a person onto the hills (after their animation set their height above the ground). */
+  const lift = (v: PersonView) => { v.p.group.position.y += groundAt(v.x, v.z); };
   // Mr. Pembrook (with or without his hat) and the ride operator at the coaster entrance.
   const owner = make(makeOwner(style));
   const operator = make(makeOperator(style));
@@ -227,35 +272,18 @@ export function createPeopleView(scene: THREE.Scene, style: Style, outline: Outl
   const basinCoins = new THREE.Group();
   for (let i = 0; i < 7; i++) {
     const c = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.02, 10), style.material("gold"));
-    c.position.set(Math.cos(i * 2.3) * 0.55, 2.17, Math.sin(i * 1.7) * 0.55);
+    c.position.set(Math.cos(i * 2.3) * 0.55, 2.17, Math.sin(i * 1.7) * 0.55); // around the fountain's centre (the group sits there)
     c.rotation.x = (i % 3) * 0.2;
     basinCoins.add(c);
   }
   scene.add(basinCoins);
+  basinCoins.position.set(FOUNTAIN.x, groundAt(FOUNTAIN.x, FOUNTAIN.z), FOUNTAIN.z);
   const hangingCoat = makeHangingCoat(style);
   outline(hangingCoat);
   hangingCoat.visible = false;
   scene.add(hangingCoat);
 
-  // Vision cone on the ground: yellow when calm, orange as she gets suspicious, red in a chase.
-  const half = (sightAngle * Math.PI) / 360;
-  const coneGeo = new THREE.CircleGeometry(sightRange, 28, -half, half * 2);
-  coneGeo.rotateX(-Math.PI / 2);
-  const coneMat = new THREE.MeshBasicMaterial({ color: 0xffe14a, transparent: true, opacity: 0.22, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 });
-  const cone = new THREE.Mesh(coneGeo, coneMat);
-  cone.renderOrder = 2;
-  scene.add(cone);
-  // A bright rim so the cone's edge reads on the yellow plaza too.
-  const rimPts: THREE.Vector3[] = [new THREE.Vector3(0, 0, 0)];
-  for (let i = 0; i <= 28; i++) { const a = -half + (i / 28) * half * 2; rimPts.push(new THREE.Vector3(Math.cos(a) * sightRange, 0, -Math.sin(a) * sightRange)); }
-  rimPts.push(new THREE.Vector3(0, 0, 0));
-  const rimMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, depthWrite: false });
-  const rim = new THREE.Line(new THREE.BufferGeometry().setFromPoints(rimPts), rimMat);
-  rim.renderOrder = 3;
-  cone.add(rim);
-  const meter = sprite(meterTex(0), 0.9, 0.9);
-  scene.add(meter);
-  let meterLevel = -1, lastNotices = 0, hatHop = 0;
+
 
   // Food lying around or flying, by item id.
   const items = new Map<number, THREE.Group>();
@@ -286,56 +314,63 @@ export function createPeopleView(scene: THREE.Scene, style: Style, outline: Outl
         place(v, gu.x, gu.z, gu.facing, dt);
         drawGuest(v, gu, dt, t, s.t.ticksPerSecond);
         groundBlob(v);
+        lift(v);
         inkLod(v, cam);
         setHeld(v, gu.food, food);
       }
-      // ---- Officer Barb ----
-      const g = w.guard;
-      place(guard, g.x, g.z, g.facing, dt);
-      const p = guard.p, { arms, head } = p.parts;
-      const sus = Math.max(g.sus[0], g.sus[1]);
-      if (w.ev.notices > lastNotices) { hatHop = 0.5; lastNotices = w.ev.notices; }
-      head.rotation.y = g.look;
-      head.rotation.x = 0;
-      guard.p.group.rotation.x = 0;
-      if (g.mode === "slip") {
-        // Flat on her back in the ice cream.
-        guard.p.group.rotation.x = -1.45; guard.p.group.position.y = 0.25;
-        arms[0].rotation.x = arms[1].rotation.x = -2.8;
-        p.setFace("shock");
-      } else if (g.mode === "snack" && g.timer > 0) {
-        // Munching the corn dog, oblivious.
-        guard.speed = 0;
-        arms[1].rotation.x = -2.2 + Math.sin(t * 8) * 0.15; arms[0].rotation.x = -0.3; // corn dog in the hand, up to her mouth
-        guard.p.group.position.y = 0;
-        p.setFace((t * 3) % 1 < 0.5 ? "chew" : "happy");
-      } else if (g.mode === "snack") {
-        walkCycle(guard, dt, 12, 0.6);
-        p.setFace("happy");
-      } else if (g.mode === "chase") {
-        walkCycle(guard, dt, 16, 1.1);
-        arms[0].rotation.x = -0.4 + Math.sin(guard.phase) * 0.9; arms[1].rotation.x = -0.4 - Math.sin(guard.phase) * 0.9;
-        p.setFace("yell");
-      } else if (g.mode === "carry") {
-        walkCycle(guard, dt, 9, 0);
-        arms[0].rotation.x = arms[1].rotation.x = -1.35;
-        p.setFace("happy");
-      } else {
-        walkCycle(guard, dt, 8.5, 0.45);
-        p.setFace(sus > 0.25 ? "squint" : (t + 1.3) % 3.7 < 0.13 ? "blink" : "normal");
-      }
-      setHeld(guard, g.mode === "snack" && g.timer > 0 ? "corndog" : null, food);
-      groundBlob(guard);
-      if (p.parts.hat) { hatHop = Math.max(0, hatHop - dt); p.parts.hat.position.y = Math.sin((hatHop / 0.5) * Math.PI) * 0.25; }
-      cone.visible = g.mode !== "carry";
-      cone.position.set(guard.x, 0.04, guard.z);
-      cone.rotation.y = guard.facing + g.look - Math.PI / 2;
-      coneMat.color.copy(calm).lerp(alarm, g.mode === "chase" ? 1 : sus * 0.8);
-      coneMat.opacity = g.mode === "chase" ? 0.3 : 0.18 + sus * 0.12;
-      const level = g.mode === "chase" ? 11 : sus > 0.04 ? Math.round(sus * 10) : -1;
-      meter.visible = level >= 0;
-      if (level >= 0 && level !== meterLevel) { meter.material.map = meterTex(level); meterLevel = level; }
-      meter.position.set(guard.x, p.height + 0.55 + Math.sin(t * 6) * 0.04, guard.z);
+      // ---- the officers ----
+      w.guards.forEach((g, gi) => {
+        const o = officers[gi], guard = o.v;
+        place(guard, g.x, g.z, g.facing, dt);
+        const p = guard.p, { arms, head } = p.parts;
+        const sus = Math.max(g.sus[0], g.sus[1]);
+        if (g.mode === "chase" && !o.wasChasing) o.hatHop = 0.5;
+        o.wasChasing = g.mode === "chase";
+        head.rotation.y = g.look;
+        head.rotation.x = 0;
+        guard.p.group.rotation.x = 0;
+        if (g.mode === "slip") {
+          // Flat on her back in the ice cream.
+          guard.p.group.rotation.x = -1.45; guard.p.group.position.y = 0.25;
+          arms[0].rotation.x = arms[1].rotation.x = -2.8;
+          p.setFace("shock");
+        } else if (g.mode === "snack" && g.timer > 0) {
+          // Munching the corn dog, oblivious.
+          guard.speed = 0;
+          arms[1].rotation.x = -2.2 + Math.sin(t * 8) * 0.15; arms[0].rotation.x = -0.3; // corn dog in the hand, up to her mouth
+          guard.p.group.position.y = 0;
+          p.setFace((t * 3) % 1 < 0.5 ? "chew" : "happy");
+        } else if (g.mode === "snack") {
+          walkCycle(guard, dt, 12, 0.6);
+          p.setFace("happy");
+        } else if (g.mode === "chase") {
+          walkCycle(guard, dt, 16, 1.1);
+          arms[0].rotation.x = -0.4 + Math.sin(guard.phase) * 0.9; arms[1].rotation.x = -0.4 - Math.sin(guard.phase) * 0.9;
+          p.setFace("yell");
+        } else if (g.mode === "bag") {
+          // Holding up the sack, radioing for the van.
+          guard.speed = 0; guard.p.group.position.y = 0;
+          arms[0].rotation.x = -1.5; arms[1].rotation.x = -2.6 + Math.sin(t * 5) * 0.1;
+          p.setFace("happy");
+        } else {
+          walkCycle(guard, dt, 8.5, 0.45);
+          p.setFace(sus > 0.25 ? "squint" : (t + 1.3 + gi) % 3.7 < 0.13 ? "blink" : "normal");
+        }
+        setHeld(guard, g.mode === "snack" && g.timer > 0 ? "corndog" : null, food);
+        groundBlob(guard);
+        lift(guard);
+        if (p.parts.hat) { o.hatHop = Math.max(0, o.hatHop - dt); p.parts.hat.position.y = Math.sin((o.hatHop / 0.5) * Math.PI) * 0.25; }
+        o.cone.visible = o.rim.visible = g.mode !== "bag" && g.mode !== "slip" && !(g.mode === "snack" && g.timer > 0);
+        if (o.cone.visible) layCone(o, guard.x, guard.z, guard.facing + g.look - Math.PI / 2);
+        o.mat.color.copy(calm).lerp(alarm, g.mode === "chase" ? 1 : sus * 0.8);
+        o.mat.opacity = g.mode === "chase" ? 0.3 : 0.18 + sus * 0.12;
+        const level = g.mode === "chase" ? 11 : sus > 0.04 ? Math.round(sus * 10) : -1;
+        o.meter.visible = level >= 0;
+        if (level >= 0 && level !== o.meterLevel) { o.meter.material.map = meterTex(level); o.meterLevel = level; }
+        o.meter.position.set(guard.x, guard.p.group.position.y + p.height + 0.55 + Math.sin(t * 6) * 0.04, guard.z);
+        o.sack.visible = g.mode === "bag";
+        if (o.sack.visible) { const r = s.raccoons[g.target]; o.sack.position.set(r.x, r.y + groundAt(r.x, r.z) + 0.15 + Math.sin(t * 14) * 0.03, r.z); o.sack.rotation.z = Math.sin(t * 9) * 0.25; }
+      });
 
       // ---- Mr. Pembrook ----
       const o = w.owner;
@@ -363,6 +398,7 @@ export function createPeopleView(scene: THREE.Scene, style: Style, outline: Outl
           op.setFace(o.mode === "sulk" ? "squint" : (t + 2.1) % 4.4 < 0.13 ? "blink" : "normal");
         }
         groundBlob(owner);
+        lift(owner);
         inkLod(owner, cam);
       }
       // ---- the ride operator ----
@@ -375,6 +411,7 @@ export function createPeopleView(scene: THREE.Scene, style: Style, outline: Outl
         operator.p.group.position.y = 0;
         operator.p.setFace(busy && /RACCOON/.test(w.say.operator.text) ? "yell" : busy ? "happy" : (t + 0.7) % 3.9 < 0.13 ? "blink" : "normal");
         groundBlob(operator);
+        lift(operator);
         inkLod(operator, cam);
       }
       // ---- speech ----
@@ -382,9 +419,9 @@ export function createPeopleView(scene: THREE.Scene, style: Style, outline: Outl
         const line = w.say[who];
         if (line.until > s.tick && line.text) showLine(bubbles[who], line.text, x, y, z); else bubbles[who].visible = false;
       };
-      speak("owner", owner.x, owner.p.height + 0.75, owner.z);
-      speak("operator", OPERATOR.x, operator.p.height + 0.6, OPERATOR.z);
-      speak("clerk", TICKET_WINDOW.x, 2.1, TICKET_WINDOW.z - 0.2);
+      speak("owner", owner.x, groundAt(owner.x, owner.z) + owner.p.height + 0.75, owner.z);
+      speak("operator", OPERATOR.x, groundAt(OPERATOR.x, OPERATOR.z) + operator.p.height + 0.6, OPERATOR.z);
+      speak("clerk", TICKET_WINDOW.x, groundAt(TICKET_WINDOW.x, TICKET_WINDOW.z) + 2.1, TICKET_WINDOW.z - 0.2);
       // Kids point at the weird man in the coat (a joke with no effect).
       const coat = w.stack?.coat ? s.raccoons[w.stack.bottom] : null;
       let oneKid = false; // one remark at a time
@@ -396,7 +433,7 @@ export function createPeopleView(scene: THREE.Scene, style: Style, outline: Outl
         if (near && !b) { b = sprite(sayTex(gu.id % 2 ? "That man looks weird" : "Mommy, look at that man!", false).tex, 1, 0.3); const a = sayCache.get(gu.id % 2 ? "That man looks weird" : "Mommy, look at that man!")!.aspect; b.scale.set(0.45 * a, 0.45, 1); scene.add(b); weird.set(gu.id, b); }
         if (b) {
           b.visible = !!near;
-          if (near) { b.position.set(v.x, v.p.height + 0.6, v.z); const h = bubbleH(v.x, v.p.height, v.z, 0.45); b.scale.set(h * (b.scale.x / b.scale.y), h, 1); }
+          if (near) { b.position.set(v.x, groundAt(v.x, v.z) + v.p.height + 0.6, v.z); const h = bubbleH(v.x, v.p.height, v.z, 0.45); b.scale.set(h * (b.scale.x / b.scale.y), h, 1); }
         }
         if (near) { v.p.parts.arms[1].rotation.set(-1.55, 0, -0.12); v.p.group.rotation.y = Math.atan2(coat!.x - gu.x, coat!.z - gu.z); }
       }
@@ -410,7 +447,7 @@ export function createPeopleView(scene: THREE.Scene, style: Style, outline: Outl
         // The coat on its hook is drawn hanging, not lying about.
         if (it.kind === "coat" && !it.flying && Math.hypot(it.x - COAT_HOOK.x, it.z - COAT_HOOK.z) < 0.05 && it.y > 0.5) {
           coatOnHook = true;
-          hangingCoat.position.set(COAT_HOOK.x, COAT_HOOK.y + 0.3, COAT_HOOK.z);
+          hangingCoat.position.set(COAT_HOOK.x, groundAt(COAT_HOOK.x, COAT_HOOK.z) + COAT_HOOK.y + 0.3, COAT_HOOK.z);
           hangingCoat.rotation.z = Math.sin(t * 1.3) * 0.04;
           continue;
         }
@@ -419,11 +456,12 @@ export function createPeopleView(scene: THREE.Scene, style: Style, outline: Outl
         const fresh = !m;
         if (!m) { m = food(it.kind, it.kind === "hat" ? 1.8 : it.kind === "coat" ? 1.3 : 1.6); scene.add(m); items.set(it.id, m); }
         // On the guest phone items arrive 20 times a second: glide between snapshots.
-        if (fresh || !s.remoteWorld) m.position.set(it.x, it.y + (it.flying ? 0 : 0.06), it.z);
-        else m.position.lerp(new THREE.Vector3(it.x, it.y + (it.flying ? 0 : 0.06), it.z), Math.min(1, dt * 18));
+        const gy = groundAt(it.x, it.z);
+        if (fresh || !s.remoteWorld) m.position.set(it.x, gy + it.y + (it.flying ? 0 : 0.06), it.z);
+        else m.position.lerp(new THREE.Vector3(it.x, gy + it.y + (it.flying ? 0 : 0.06), it.z), Math.min(1, dt * 18));
         if (it.flying) { m.rotation.x += dt * 9; m.rotation.z += dt * 5; }
-        else if (it.kind === "hat" || it.kind === "coat") { m.rotation.set(0, Math.atan2(it.x - CAROUSEL.x, it.z - CAROUSEL.z), 0); m.position.y = it.y + 0.01; } // sits upright (the hat rides the carousel)
-        else { m.rotation.set(Math.PI / 2, 0, (it.id * 1.3) % 6); m.position.y = it.y + 0.07 + Math.abs(Math.sin(t * 3 + it.id)) * 0.04; } // lying down, with a little bob so it reads as a pickup
+        else if (it.kind === "hat" || it.kind === "coat") { m.rotation.set(0, Math.atan2(it.x - CAROUSEL.x, it.z - CAROUSEL.z), 0); m.position.y = gy + it.y + 0.01; } // sits upright (the hat rides the carousel)
+        else { m.rotation.set(Math.PI / 2, 0, (it.id * 1.3) % 6); m.position.y = gy + it.y + 0.07 + Math.abs(Math.sin(t * 3 + it.id)) * 0.04; } // lying down, with a little bob so it reads as a pickup
       }
       hangingCoat.visible = coatOnHook;
       for (const [id, m] of items) if (!alive.has(id)) { m.removeFromParent(); items.delete(id); }
@@ -434,7 +472,7 @@ export function createPeopleView(scene: THREE.Scene, style: Style, outline: Outl
         const who = s.raccoons[w.payBy] ?? s.raccoons.find((r) => r.holding) ?? s.raccoons[0];
         for (let i = 0; i < 12; i++) {
           const m = new THREE.Mesh(coinGeo, coinMat);
-          m.position.set(who.x, who.y + 0.6, who.z);
+          m.position.set(who.x, groundAt(who.x, who.z) + who.y + 0.6, who.z);
           scene.add(m);
           const a = (i / 12) * Math.PI * 2;
           coins.push({ m, vx: Math.cos(a) * 1.6, vy: 4 + (i % 3), vz: Math.sin(a) * 1.6, age: 0 });
@@ -481,7 +519,7 @@ export function createPeopleView(scene: THREE.Scene, style: Style, outline: Outl
     if (gu.pointing > 0 && gu.startled === 0) {
       if (!v.bubble) { v.bubble = sprite(raccoonBubble(), 1.5, 0.66); scene.add(v.bubble); }
       v.bubble.visible = true;
-      v.bubble.position.set(v.x, p.height + 0.55, v.z);
+      v.bubble.position.set(v.x, groundAt(v.x, v.z) + p.height + 0.55, v.z);
     } else if (v.bubble) v.bubble.visible = false;
   }
 }

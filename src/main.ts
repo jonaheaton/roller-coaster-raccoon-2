@@ -269,7 +269,7 @@ function sounds() {
     if (r.jumps > p.jumps) blip(520, 70);
     if (r.climbs > p.climbs) scrabble();
     if (r.chitters > p.chitters) chitterSound(i === 0 ? 1 : 0.85);
-    if (r.caught && !p.caught) toast(i === active || !session.friendHere ? "Officer Barb is carrying you to the front gate!" : "Officer Barb caught your partner!", 3200);
+    if (r.caught && !p.caught) toast(i === active || !session.friendHere ? "Bagged! The animal-control van is coming. (Partner: chitter at the officer to free you!)" : "Your partner's been bagged! Chitter at the officer to free them!", 3200);
     Object.assign(p, { jumps: r.jumps, climbs: r.climbs, chitters: r.chitters, caught: r.caught });
   });
   const ev = state.w.ev; // read fresh: on the guest phone the whole world is replaced by snapshots
@@ -287,7 +287,7 @@ function sounds() {
   if (ev.hatBack > seenEv.hatBack) { hmm(); toast("Mr. Pembrook got his hat back.", 2200); }
   if (ev.lured > seenEv.lured) hmm();
   if (ev.refused > seenEv.refused) yelp();
-  if (ev.slips > seenEv.slips) { bump(); yelp(); toast(state.w.guard.mode === "slip" ? "Barb slipped on the ice cream!" : "Splat! Someone slipped on the ice cream.", 2200); }
+  if (ev.slips > seenEv.slips) { bump(); yelp(); toast(state.w.guards.some((g) => g.mode === "slip") ? "An officer slipped on the ice cream!" : "Splat! Someone slipped on the ice cream.", 2200); }
   if (ev.barbSnacks > seenEv.barbSnacks) { gulp(); toast("Officer Barb can't resist a corn dog. She's busy for a bit!", 3000); }
   if (ev.sales > seenEv.sales) { coinsSound(); toast(`Sold! +${state.t.sell_coins} coins`, 1800); }
   if (ev.buys > seenEv.buys) { coinsSound(); toast("A ticket, please ✓  Now to the coaster!", 3000); }
@@ -295,7 +295,7 @@ function sounds() {
   if (ev.snags > seenEv.snags && state.w.pranks.lost >= 0 && state.raccoons.some((r) => r.holding === "coat") && !hinted.has("coat-held")) {
     hinted.add("coat-held"); toast("Lost property ✓  Stack up while holding the coat to wear it.", 3600);
   }
-  if (ev.notices > seenEv.notices) { whistle(); toast("Officer Barb spotted you. Run!", 2000); }
+  if (ev.notices > seenEv.notices) { whistle(); toast(`${state.w.guards.find((g) => g.mode === "chase")?.id === 1 ? "Officer Dale" : "Officer Barb"} spotted you. Run!`, 2000); }
   if (ev.heard > seenEv.heard) hmm();
   if (ev.caught > seenEv.caught) caughtSound();
   if (ev.released > seenEv.released) bump();
@@ -325,9 +325,9 @@ installDebug(() => state, {
       const go = (cmds: Command[], n = 1) => { step(state, cmds); for (let i = 1; i < n; i++) step(state); };
       const unstackFirst = () => { if (state.w.stack) go([{ type: "stack", who: state.w.stack.top as Who }], 40); };
       debugUsed = true;
-      const grace0 = [...state.w.guard.grace] as [number, number];
-      state.w.guard.grace = [600, 600]; // keep Barb from interrupting the shortcut
-      try { return run(); } finally { state.w.guard.grace = grace0; }
+      const grace0 = state.w.guards.map((g) => [...g.grace] as [number, number]);
+      for (const g of state.w.guards) g.grace = [600, 600]; // keep the officers from interrupting the shortcut
+      try { return run(); } finally { state.w.guards.forEach((g, i) => { g.grace = grace0[i]; }); }
       function run(this: void): boolean {
       if (id === "snack") {
         const gu = state.w.guests.find((g) => g.food);
@@ -338,7 +338,7 @@ installDebug(() => state, {
         go([{ type: "grab", who: A }]);
       } else if (id === "wish") {
         unstackFirst();
-        put(A, 1.3, 0.4, 0.6); put(B, 1.4, -0.3, 0.6);
+        put(A, FOUNTAIN.x + 1.3, FOUNTAIN.z + 0.4, 0.6); put(B, FOUNTAIN.x + 1.4, FOUNTAIN.z - 0.3, 0.6);
         go([{ type: "stack", who: A }]); go([{ type: "grab", who: A }]);
         go([{ type: "stack", who: A }], 40);
       } else if (id === "hat") {

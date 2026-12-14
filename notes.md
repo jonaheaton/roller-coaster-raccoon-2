@@ -198,5 +198,14 @@ Append a dated entry with every commit: what changed, why, what was tested, what
 - Tests: new prank tests for each; npm test, playtest full + progression, multiplayer all pass; fuzz 2 seeds x 8 min clean.
 
 ## 2026-12-14 — Park 2.0 map draft (for Jonah's review, nothing built)
-- docs/park2/layout.json holds the draft layout as data (fence outline, gate, outside alley/street, hills, lake, curving paths, rides, buildings, games, people, poles/wires/trees/ivy walls, bushes); scripts/park2_map.py draws docs/park2/map.svg from it. Shared with Jonah as a Design canvas, "Park 2.0 map draft".
+- src/sim/park-layout.json holds the draft layout as data (fence outline, gate, outside alley/street, hills, lake, curving paths, rides, buildings, games, people, poles/wires/trees/ivy walls, bushes); scripts/park2_map.py draws docs/park2/map.svg from it. Shared with Jonah as a Design canvas, "Park 2.0 map draft".
 - Open questions: size (~3x today's), ride placement, how dramatic the terrain should be, anything to add before building.
+
+## 2026-12-14 — Park 2.0 stage 1: new layout, hills, two officers, the van
+- Jonah approved the v2 map and asked for stage 1.
+- Layout from src/sim/park-layout.json (the map's source too): smooth fence (wall segments, new "seg" collision shape), front gate gap with posts, three climbable ivy patches, outer walls round the alley and street, the lake as a polygon nobody walks into (and can be seen across). Snack stand, fountain, carousel, booth, coaster entrance moved to the map's spots; prank constants now come from the layout.
+- Path network generated from the layout's paths (points every 4 m, links between paths within 4.5 m with nothing in the way): 91 points, all connected. People's walkability uses a 0.2 m grid built once (fast route finding).
+- Terrain is render-only: groundAt() (src/render/terrain.ts) from the ridge/slope/ripple/creek/lake formula, flattened under every building, ride and plaza; everything drawn is lifted by it. Officers' cones lie over the hills.
+- Two officers (w.guards): Barb on the west beat, Dale (new model) on the east. Catch = sack for 3 s (caught_bag_time) then the animal-control van (drawn at the nearest of 3 stops) drops you dazed in the alley; partner chitter within 2.5 m (rescue_radius) or ice cream frees you. Officers ignore anything outside the fence. Old carry-to-gate removed.
+- Tests: all suites rewritten for the new spots (+ checks: start/release outside, gate open, beats walkable, sack + van under 5 s, nearest van stop, rescue, outside ignored, two beats). Playtest full + progression PASS. Multiplayer PASS (one run had the usual slow-machine timing misses). Fuzz 3 seeds x 10 min per officer: no stuck officers; fixed guests clipping a bench on the fountain ring. Careless wandering bot: 11 catches / 10 min.
+- Open: bridges, tunnels, sewer, poles and wires, climbable trees, hiding in bushes (stage 2). Ride spots are empty grass until stage 3.

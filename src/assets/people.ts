@@ -190,6 +190,24 @@ export function makeGuard(style: Style): Person {
   });
 }
 
+/** Officer Dale, Barb's partner on the east beat: tall, lanky, a big moustache and a cap, same uniform. */
+export function makeGuard2(style: Style): Person {
+  return buildPerson(style, {
+    name: "Officer Dale", height: 1.9, wide: 0.95, skin: SKIN[0], top: 0x2c3e66, bottom: 0x243352, shoes: "dark",
+    hair: 0xc9702e, hairStyle: "short", hat: "police", hatColor: 0x243352,
+    extras: (k, b) => {
+      k.mesh(new THREE.SphereGeometry(0.035, 6, 4), "gold", -0.09, b.shoulderY - 0.12, 0.17, b.root).userData.noOutline = true; // badge
+      k.mesh(new THREE.TorusGeometry(0.2, 0.025, 4, 16), "dark", 0, b.shoulderY - 0.36, 0, b.root).rotation.x = Math.PI / 2; // belt
+      const r = 1.9 * 0.14;
+      for (const s of [-1, 1]) { const mo = k.mesh(new THREE.SphereGeometry(r * 0.28, 8, 4), 0xc9702e, s * r * 0.26, -r * 0.32, r * 0.92, b.head); mo.scale.set(1.5, 0.55, 0.6); mo.rotation.z = s * -0.25; }
+      b.armR.rotation.x = -0.9;
+      const fl = k.mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.22, 8), "dark", 0, -0.62, 0.08, b.armR);
+      fl.rotation.x = Math.PI / 2;
+      k.mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.02, 8), k.m("bulb", { emissive: true }), 0, -0.62, 0.2, b.armR).rotation.x = Math.PI / 2;
+    },
+  });
+}
+
 export function makeOwner(style: Style): Person {
   return buildPerson(style, {
     name: "Mr. Pembrook", height: 1.95, wide: 0.95, skin: SKIN[0], top: 0x6b3fa0, bottom: 0x2b2440, shoes: "dark",

@@ -17,7 +17,7 @@ const kindColor: Record<Kind, number> = {
   fence: 0x7a6a58, dumpster: 0x3f7f5b, crate: 0xb98a52, stand: 0xe86a5c, counter: 0xf2e2c4,
   awning: 0xf4b942, fountain: 0xb9c3cc, basin: 0x9fb0bf, carousel: 0xc76fae, pole: 0xf2d16b,
   roof: 0xe25f8f, booth: 0x5b8fd9, bench: 0x9b6b43, lamp: 0x2f3542, queue: 0xc9ccd1, station: 0x8d7bd1,
-  wall: 0xa8a29a,
+  wall: 0xa8a29a, ivy: 0x3f8f3a, gatepost: 0xe5303a, water: 0x5bb4e8, bound: 0xa08a78,
 };
 
 export const mat = (color: number, extra: THREE.MeshStandardMaterialParameters = {}) =>

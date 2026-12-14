@@ -1,7 +1,7 @@
 {
   "scenario": "progression",
   "seed": "42",
-  "url": "http://127.0.0.1:4176/",
+  "url": "http://127.0.0.1:4177/",
   "pass": true,
   "results": [
     {
