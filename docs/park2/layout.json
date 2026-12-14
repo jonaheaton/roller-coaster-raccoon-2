@@ -1,0 +1,59 @@
+{
+  "note": "Park 2.0 layout draft for Jonah's review. Units are metres. x runs west to east, z runs north (negative) to south (positive). Heights in metres above the plaza.",
+  "fence": [[-30,22],[-34,8],[-33,-8],[-28,-20],[-16,-27],[0,-29],[16,-27],[28,-21],[33,-8],[34,6],[30,18],[20,24],[6,25],[-6,25],[-18,24]],
+  "gate": [0,25],
+  "outside": {
+    "street": {"from": [-40,29], "to": [40,29]},
+    "alley": {"poly": [[-40,10],[-33,10],[-31,26],[-40,27]]},
+    "dumpsters": [[-37,15],[-37,19]],
+    "dropoff": [2,28]
+  },
+  "hills": [
+    {"name": "Coaster hill", "at": [0,-21], "rx": 12, "rz": 7, "h": 2.0},
+    {"name": "Carousel rise", "at": [15,4], "rx": 9, "rz": 8, "h": 0.8},
+    {"name": "Lookout knoll", "at": [-25,-15], "rx": 5, "rz": 4, "h": 1.5}
+  ],
+  "lake": [[-24,-5],[-19,-7],[-13,-5],[-12,0],[-15,4],[-21,4],[-25,1]],
+  "paths": [
+    {"name": "Gate to fountain", "pts": [[0,25],[0,18],[-1,11],[0,7]]},
+    {"name": "Lakeside loop", "pts": [[-6,4],[-11,8],[-18,7.5],[-25,5],[-28.5,-2],[-26,-9],[-21,-12],[-13,-11],[-7,-13],[-2,-15.5]]},
+    {"name": "Carousel garden loop", "pts": [[6,5],[10,10],[16,11.5],[22,10],[24,4],[22,-2],[16,-4],[9,-2],[5,1]]},
+    {"name": "Midway lane", "pts": [[22,10],[28,4],[29,-5],[25,-11],[19,-13],[12,-12],[6,-13],[2,-15.5]]},
+    {"name": "Fountain north", "pts": [[0,0],[3,-5],[7,-9],[12,-12]]},
+    {"name": "Snack spur", "pts": [[0,17],[-5,16],[-9,14.5]]},
+    {"name": "Coaster ramp", "pts": [[-2,-15.5],[0,-17],[2,-15.5]]}
+  ],
+  "rides": [
+    {"name": "The Raccoonator (coaster)", "at": [0,-23], "kind": "coaster", "note": "Station on Coaster hill; track loops outside the north fence"},
+    {"name": "Carousel", "at": [15,4], "kind": "carousel", "r": 3.5},
+    {"name": "Ferris wheel", "at": [-20,-16], "kind": "ferris", "r": 6, "note": "Ride to the top; hop off onto the Lookout knoll tree or drop onto the high striker"},
+    {"name": "Drop tower", "at": [27,-7], "kind": "drop", "note": "Coins, keys and wallets rain from riders' pockets at the drop"},
+    {"name": "Bumper cars", "at": [16,-17], "kind": "bumper", "w": 10, "d": 7, "note": "Pavilion roof is climbable (ivy on one wall)"}
+  ],
+  "buildings": [
+    {"name": "Ticket booth + Lost & Found", "at": [8,19], "w": 3, "d": 2.5},
+    {"name": "Snack stand", "at": [-10,13], "w": 5, "d": 2.5},
+    {"name": "Popcorn cart", "at": [11,-8], "w": 1.5, "d": 1},
+    {"name": "Fountain", "at": [0,5], "r": 3}
+  ],
+  "games": [
+    {"name": "Ring toss", "at": [23,14], "area": "Carousel gardens", "note": "Throwing (new verb)"},
+    {"name": "High striker", "at": [-13,-15], "area": "Lakeside", "note": "Drop onto the pad from the Ferris wheel to ring the bell"},
+    {"name": "Whack-a-mole", "at": [7,-16], "area": "Midway", "note": "A raccoon pops up from the holes underneath and cheats"},
+    {"name": "Duck pond", "at": [-6,20], "area": "Entry plaza", "note": "Fish out the prize ducks"}
+  ],
+  "people": [
+    {"name": "Ride operator", "at": [4,-17.5]},
+    {"name": "Mr. Pembrook (strolls the carousel gardens)", "at": [18,9]},
+    {"name": "Officer Barb (beat loops the whole park)", "at": [-3,10]}
+  ],
+  "climb": {
+    "poles_outside": [[-36,27],[-36,14],[-36,2],[-22,30],[-8,30],[6,30],[20,30]],
+    "poles_inside": [[-26,10],[-16,10],[-8,10]],
+    "wires": [[[-36,14],[-26,10]],[[-26,10],[-16,10]],[[-16,10],[-8,10]],[[-36,27],[-22,30]],[[-22,30],[-8,30]],[[-8,30],[6,30]],[[6,30],[20,30]],[[-36,14],[-36,27]],[[-36,2],[-36,14]]],
+    "trees": [[-27,8],[-29,-12],[-25,-15],[-9,-6],[-5,11],[24,-16],[30,12],[12,20],[-16,19]],
+    "ivy_walls": [{"a": [-33,-3], "b": [-33.3,3]}, {"a": [33.5,-1], "b": [33.8,5]}, {"a": [-22,24], "b": [-27,23]}],
+    "existing": ["lamp posts", "carousel roof", "booth roof", "snack stand awning", "bumper car pavilion roof"]
+  },
+  "bushes": [[-3,13],[4,13],[-14,15],[-22,10],[-30,4],[-28,-6],[-8,-16],[10,-19],[20,-20],[30,-12],[27,16],[18,18],[12,-4],[-7,-2]]
+}

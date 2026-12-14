@@ -196,3 +196,7 @@ Append a dated entry with every commit: what changed, why, what was tested, what
 - Sim: corn dog lures Barb (snack mode: walks to it, eats 10 s, sees nothing); ice cream slip trap (Barb drops a carried raccoon, Pembrook loses his hat, guests drop food); popcorn crowds guests; selling snacks in the coat (+3, not misbehaving); gentleman's ticket 10 coins; Pembrook double-take.
 - UI: notepad shows the next step under the current prank (Hat trick has four stages); Grab says Sell/Buy; toasts for slips, Barb eating, sales; Barb eating (corn dog in hand) and slipped (flat on her back) poses.
 - Tests: new prank tests for each; npm test, playtest full + progression, multiplayer all pass; fuzz 2 seeds x 8 min clean.
+
+## 2026-12-14 — Park 2.0 map draft (for Jonah's review, nothing built)
+- docs/park2/layout.json holds the draft layout as data (fence outline, gate, outside alley/street, hills, lake, curving paths, rides, buildings, games, people, poles/wires/trees/ivy walls, bushes); scripts/park2_map.py draws docs/park2/map.svg from it. Shared with Jonah as a Design canvas, "Park 2.0 map draft".
+- Open questions: size (~3x today's), ride placement, how dramatic the terrain should be, anything to add before building.
