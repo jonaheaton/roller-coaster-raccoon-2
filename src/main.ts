@@ -64,6 +64,7 @@ const session = createSession({
   relay: params.get("relay") ?? DEFAULT_RELAY,
   onStatus(st) {
     $("net").textContent = netLabel[st];
+    $("look-toggle").classList.toggle("hidden", st !== "offline"); // switching looks reloads the page, which would end a room
     $("net").classList.toggle("hidden", !netLabel[st] || state.phase !== "playing");
     if (session.role === "host") $("host-status").textContent = st === "connected" ? "Your friend is here! Tap Start." : netLabel[st];
     if (session.role === "guest") $("guest-status").textContent = st === "connected" ? "Joined! Waiting for your friend to start…" : netLabel[st];
@@ -126,6 +127,19 @@ function start() {
   showPlaying();
 }
 $("start").addEventListener("click", start);
+// Quick compare: one tap swaps between the original look and cel shading and drops you
+// straight back into play (solo only, since reloading would end an online session).
+const lookBtn = $("look-toggle");
+const otherLook: StyleId = styleId === "cel" ? "greybox" : "cel";
+lookBtn.textContent = otherLook === "cel" ? "🎨 Try cel" : "🎨 Original";
+if (session.online) lookBtn.classList.add("hidden");
+lookBtn.addEventListener("click", () => {
+  const u = new URL(location.href);
+  u.searchParams.set("style", otherLook);
+  if (state.phase === "playing") u.searchParams.set("autostart", "1"); else u.searchParams.delete("autostart");
+  location.href = u.toString();
+});
+if (params.get("autostart") && !session.online) start();
 window.addEventListener("keydown", (e) => { if (e.key === "Enter" && state.phase !== "playing" && !session.online) start(); });
 
 // Greybox checklist: things to try so the movement test covers everything.

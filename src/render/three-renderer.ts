@@ -7,6 +7,7 @@ import type { CameraControl } from "./camera-control";
 import { makeBox, makeCoaster, makeRaccoon, makeTree, mat, palette } from "../assets/models";
 import { dressBox, makeBalloons, makeBush, makeCoasterStyled, makeGround, makeTrashCan, makeTreeStyled } from "../assets/park";
 import { addOutlines, type Style } from "./styles";
+import { inkOutlines, makeCelRaccoon, makeCelSky, type CelActing } from "../assets/cel";
 import { lightAt } from "./timeofday";
 import { cast } from "../assets/people";
 import { hourOf } from "../sim/state";
@@ -17,8 +18,11 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = style.shadows;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const isCel = style.id === "cel";
+  renderer.shadowMap.type = isCel ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; // cel: hard-edged (unblurred) shadows
   parent.appendChild(renderer.domElement);
+  // Cel uses constant-width ink shells; the other looks use the original world-space hull.
+  const outlineFn = isCel ? (root: THREE.Object3D, c: number) => inkOutlines(root, c, 0.02) : addOutlines;
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 150);
@@ -70,7 +74,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
         const me = o as THREE.Mesh;
         if (me.isMesh && !me.userData.outline) me.material = (me.material as THREE.Material).clone();
       });
-      if (style.outline !== null) addOutlines(d.group, style.outline);
+      if (style.outline !== null) outlineFn(d.group, style.outline);
       scene.add(d.group);
       return d.group;
     });
@@ -95,13 +99,13 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     balloons.position.set(14.6, 0, 9.4);
     scene.add(balloons);
     animators.push((t) => { balloons.rotation.y = Math.sin(t * 0.7) * 0.2; });
-    if (style.outline !== null) for (const o of scene.children) if (!boxMeshes.includes(o) && o.type === "Group") addOutlines(o, style.outline, 0.03);
+    if (style.outline !== null) for (const o of scene.children) if (!boxMeshes.includes(o) && o.type === "Group") outlineFn(o, style.outline, 0.03);
     // Preview of the human cast (?cast=1): a row on the plaza facing the default camera.
     if (opts.cast) {
       cast.forEach((make, i) => {
         const p = make(style);
         p.group.position.set(-4.35 + i * 1.45, 0, 3.7);
-        if (style.outline !== null) addOutlines(p.group, style.outline, 0.018);
+        if (style.outline !== null) outlineFn(p.group, style.outline, 0.018);
         scene.add(p.group);
         animators.push(p.animate);
       });
@@ -143,8 +147,12 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
   const ray = new THREE.Raycaster();
   const clock = new THREE.Clock();
 
-  const raccoons = [makeRaccoon(0, style), makeRaccoon(1, style)];
-  if (style.outline !== null) raccoons.forEach((r) => addOutlines(r, style.outline!, 0.02));
+  const raccoons = isCel ? [makeCelRaccoon(0, style), makeCelRaccoon(1, style)] : [makeRaccoon(0, style), makeRaccoon(1, style)];
+  if (style.outline !== null && !isCel) raccoons.forEach((r) => addOutlines(r, style.outline!, 0.02));
+  const celSky = isCel ? makeCelSky() : null;
+  if (celSky) scene.add(celSky.group);
+  // Per-raccoon acting memory for the cel look (render only).
+  const wasGrounded = [true, true], landedAt = [-9, -9];
   raccoons.forEach((r) => { r.rotation.order = "YXZ"; scene.add(r); });
   const shownFacing = [0, 0];
   // A soft dark blob straight under each raccoon, so you can judge where a jump will land.
@@ -183,8 +191,10 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
   resize();
 
   const skyTo = style.grade.skyTo === null ? null : new THREE.Color(style.grade.skyTo);
+  let lastLight = lightAt(12);
   function applyTime(hour: number, follow: THREE.Vector3) {
     const L = lightAt(hour);
+    lastLight = L;
     const sky = new THREE.Color(L.sky), fog = new THREE.Color(L.fog);
     if (skyTo) { sky.lerp(skyTo, style.grade.skyAmt * (1 - L.lamps * 0.7)); fog.lerp(skyTo, style.grade.skyAmt * (1 - L.lamps * 0.7)); }
     (scene.background as THREE.Color).copy(sky);
@@ -217,10 +227,22 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
       blob.scale.setScalar(Math.max(0.45, 1 - above * 0.15));
       (blob.material as THREE.MeshBasicMaterial).opacity = Math.max(0.12, 0.38 - above * 0.06);
       const moving = Math.abs(r.dx) + Math.abs(r.dz) > 0.05 && r.grounded;
-      // Render-only bob and tail wag.
-      g.userData.tail.rotation.z = Math.sin(s.tick / (moving ? 4 : 14)) * (moving ? 0.5 : 0.2);
-      g.position.y += moving ? Math.abs(Math.sin(s.tick / (r.sprint ? 3 : 5))) * 0.06 : 0;
-      g.rotation.x = r.climb ? -1.1 : 0;
+      if (isCel) {
+        const now = clock.getElapsedTime();
+        if (r.grounded && !wasGrounded[i]) landedAt[i] = now;
+        wasGrounded[i] = r.grounded;
+        const acting: CelActing = {
+          t: now, speed: Math.min(1, Math.hypot(r.vx, r.vz) / s.t.raccoon_sprint_speed), sprint: r.sprint, grounded: r.grounded,
+          vy: r.vy, climbing: !!r.climb, turn: THREE.MathUtils.clamp(d * 8, -3, 3),
+          chitter: (s.tick - r.lastChitterTick) / tps, land: now - landedAt[i],
+        };
+        g.userData.animate(acting);
+      } else {
+        // Render-only bob and tail wag.
+        g.userData.tail.rotation.z = Math.sin(s.tick / (moving ? 4 : 14)) * (moving ? 0.5 : 0.2);
+        g.position.y += moving ? Math.abs(Math.sin(s.tick / (r.sprint ? 3 : 5))) * 0.06 : 0;
+        g.rotation.x = r.climb ? -1.1 : 0;
+      }
       const ring = rings[i];
       const age = (s.tick - r.lastChitterTick) / tps;
       ring.visible = age < 0.6;
@@ -243,6 +265,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
       camTarget.y + Math.sin(cam.pitch) * cam.dist,
       camTarget.z + Math.cos(cam.yaw) * cp * cam.dist);
     camera.lookAt(camTarget.x, camTarget.y + 0.6, camTarget.z);
+    if (celSky) celSky.update(lastLight, camera, clock.getElapsedTime());
 
     // Fade anything standing between the camera and your raccoon.
     const head = new THREE.Vector3(me.x, me.y + 0.4, me.z);

@@ -17,7 +17,7 @@ export type ColorName =
 
 export type MatOpts = { emissive?: boolean; transparent?: boolean; opacity?: number; smooth?: boolean; map?: THREE.Texture };
 
-export type StyleId = "greybox" | "toon" | "diorama" | "paper" | "poster" | "clay" | "comic";
+export type StyleId = "greybox" | "cel" | "toon" | "diorama" | "paper" | "poster" | "clay" | "comic";
 
 export type Style = {
   id: StyleId;
@@ -233,6 +233,16 @@ export function createStyle(id: StyleId | "night"): Style {
     return { ...s, palette: p, material: makeMaterialFactory(p, s.recipe, s.flat ?? true, tint) };
   };
   switch (id) {
+    case "cel": return mk({
+      // Classic cel shading (from the samples page): bright saturated colours, three hard light
+      // bands, hard shadows, navy ink outlines, a painted stepped sky and drawn raccoon faces.
+      id: "cel", name: "Classic Cel Shading", recipe: "toon", outline: 0x17142a, shadows: true,
+      grade: { skyTo: null, skyAmt: 0, light: 1.05, fogNear: 45, fogFar: 95, shadowSoft: 0 },
+      palette: { grass: 0x58d040, grass2: 0x46b93a, path: 0xffe08a, red: 0xf23d3d, cream: 0xfffaf0, blue: 0x2f7ff0, green: 0x2fae4a,
+        pink: 0xff6fa8, yellow: 0xffcc22, wood: 0xd68a3c, metal: 0x9aa8c0, dark: 0x2a2c3e, water: 0x1f8ce8, foliage: 0x3fc23a,
+        stone: 0xf0e2c0, sky: 0x55a0f4, fur: 0x9aa6bd, furLight: 0xfff2d8, mask: 0x2a2c3e, gold: 0xffcc22 } as Style["palette"],
+      post: (r, sc, cam) => composer(r, sc, cam),
+    });
     case "night": // Night Carnival became the night phase of every look.
     case "toon": return mk({
       id: "toon", name: "Golden-Hour Toon", recipe: "toon", outline: 0x2a2233, shadows: true,
@@ -313,7 +323,7 @@ export function createStyle(id: StyleId | "night"): Style {
   }
 }
 
-export const STYLE_IDS: StyleId[] = ["greybox", "toon", "diorama", "paper", "poster", "clay", "comic"];
+export const STYLE_IDS: StyleId[] = ["greybox", "cel", "toon", "diorama", "paper", "poster", "clay", "comic"];
 
 /** Ink outlines: a back-face shell pushed out along normals (the classic "inverted hull"). */
 export function addOutlines(root: THREE.Object3D, color: number, width = 0.035) {

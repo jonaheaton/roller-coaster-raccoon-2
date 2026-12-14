@@ -15,7 +15,7 @@ Live game: https://jonaheaton.github.io/roller-coaster-raccoon-2/
 5. **Camera vs. buttons:** does dragging the camera with your right thumb get in the way of Jump and Chitter?
 6. **Jumping:** is anything still off? Too floaty, landings hard to judge, or not jumping when you pressed?
 7. **Climbing:** does climbing still feel like sliding anywhere? Which object?
-8. **Animation style:** from the seven clips (samples.html) and the 20-style catalog on the animation styles page, which two or three (or mixes of a look and another style's motion) should become a playable scene next? Mixing a look with another style's motion is allowed.
+8. **Cel shading vs original:** play both (title screen Look menu, or the 🎨 button in play). Which feels better to play, and is cel shading the direction? Do the raccoons' drawn faces and squash on landing read at phone size?
 9. **Art style on your phone:** does your chosen look run smoothly, or does it stutter? Especially at night, when lamps and glow switch on.
 10. **Day cycle:** is 12 real minutes for a full day about right, and should a round start in the early morning? (Time menu on the title screen: "Cycles during play".)
 

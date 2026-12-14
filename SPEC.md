@@ -143,6 +143,7 @@ Online, host-authoritative. Player 1 taps "Play with a friend" and gets a link a
 3. **Pranks feel samey or confusing again.** Check: run the prank review table (verbs used, the locked thing you can see, the reaction) before building each prank, and get Jonah's "fun or not" verdict on each one from his phone before starting the next.
 
 ## Changelog
+- 2026-12-14: Classic cel shading added to the game as a playable look (`?style=cel`), ported from the samples: bright saturated palette, three-band toon shading, hard shadows, constant-width ink outlines, a stepped painted sky with clouds that follows the time of day, and a round-headed raccoon with drawn faces and squash-and-stretch acting driven by the sim state. The original look stays the default; a 🎨 button swaps looks in solo play. Choice still Open pending Jonah's playtest.
 - 2026-12-14: Added realism research (8 styles) and three realism clips (cinematic, CCTV footage, miniature diorama): 18 samples, 28 catalog styles. Choice still Open.
 - 2026-12-13: Built clips for all strong-fit and phone-cheap catalog styles (cel, anime on twos, paper cutouts, squishy physics, rubber hose, thick-line, low-res pixels, voxel): 15 samples total. Choice still Open.
 - 2026-12-13: Jonah asked for a much wider set (about 20) after comparing Gemini's list. Research agents produced a 20-style catalog with reference games, pros, cons, build effort and phone cost (docs/style-research/). Added a Toy park (Sneaky Sasquatch-like) clip. Choice still Open: Jonah picks four to six for clips next.

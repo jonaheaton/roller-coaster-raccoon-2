@@ -25,7 +25,7 @@ for (const st of styles) {
   await p.goto(`${base}?test&seed=11&style=${st}${process.env.CAST ? "&cast=1" : ""}`);
   await p.waitForFunction(() => window.__game?.ready, null, { timeout: 60000 });
   await p.evaluate(() => window.__game.start());
-  await p.addStyleTag({ content: "#hud,#controls,#btn-swap,#build,#mute,#net{display:none!important}" });
+  await p.addStyleTag({ content: "#hud,#controls,#btn-swap,#build,#mute,#look-toggle,#net{display:none!important}" });
   for (const v of views.filter((v) => !onlyViews.length || onlyViews.includes(v.name))) {
     for (const t of times.length ? times : [null]) {
       await p.evaluate((h) => window.__game.setHour(h), t ? HOURS[t] : null);

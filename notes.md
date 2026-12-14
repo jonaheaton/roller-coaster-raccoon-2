@@ -105,3 +105,11 @@ Append a dated entry with every commit: what changed, why, what was tested, what
 - Built three clips (agents were cut off overnight by a rate limit and resumed): `cinematic` (golden-hour sky-lit PBR, shell fur, 9k wind grass, planted-foot IK gaits, focus pull, grade), `cctv` (night CCTV at 12.5 fps with distortion, compression, REC and timestamp overlay), `miniature` (painted figurines on a model baseboard, flocked grass, tilt-shift, 15 fps stepping).
 - Tests: npm test and playtest pass; all three render with no console errors; page checked at 390 px.
 - Open: cinematic and miniature are slow to render in software GL and probably heavy on phones (unmeasured). Miniature's SNACKS sign is lost in the tilt-shift blur.
+
+## 2026-12-14: Classic cel shading in the game
+- Jonah is leaning toward classic cel shading and wanted to play it next to the current look.
+- New `src/assets/cel.ts`: constant-width ink outlines (welded hull, view-space push, no raycast), the sample's raccoon (drawn face and mouth decals swapped per state, 4 legs, ringed tail, player scarf with a flap), render-only acting from sim state (trot bob, squash on landing, stretch in the air, tucked legs, scrabbling climb, head into turns, sprung tail, faces: blink, glance, set jaw, shock when falling, grin on chitter), and a stepped-band sky dome with curly clouds recoloured from the time of day.
+- `styles.ts`: new `cel` look (toon recipe, saturated palette, navy ink). `three-renderer.ts`: cel uses PCF (hard, unblurred) shadows, ink outlines, cel raccoons and the sky.
+- UI: "Classic Cel Shading" in the title Look menu; a 🎨 button (solo only) swaps between original and cel and drops straight back into play (`autostart=1`). Hidden when online, since switching reloads.
+- Tests: npm test, playtest and check_stack pass; style shots of original vs cel at day and evening; a scripted walk/jump/land run and the swap button checked with no console errors.
+- Open: guests and staff (cast) use toon materials but not the drawn-face treatment; swapping looks restarts the checklist; phone frame rate unmeasured.
