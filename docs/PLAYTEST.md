@@ -10,11 +10,11 @@ Live game: https://jonaheaton.github.io/roller-coaster-raccoon-2/
 
 1. **Whole round:** did you get from the dumpsters to the coaster ride? Roughly how long, and where did you get stuck or need a hint? (The results card shows your time.)
 2. **Stacking:** is "the one who presses Stack climbs on top" clear? With two phones, does splitting legs (bottom) and hands (top) feel fun or frustrating? Solo: is "the stick drives the stack, the buttons act for the top" natural?
-3. **Hat trick:** did you work out luring Mr. Pembrook with a chitter and dropping on him from the carousel roof? Is getting the hat onto the merry-go-round (drop it on the platform) obvious? Is him chasing it round funny?
-4. **The coat:** can you tell when you're disguised, and when Barb saw you misbehave? Is the "weird man" (tail poking out, kids pointing) readable on your phone?
+3. **Hat trick:** with the new step-by-step notepad hints, can you get the hat now? Is the 2-second head start after snatching it enough?
+4. **The coat:** does the new coat (shuffling walk, paws out of the sleeves, tail out the back, Pembrook's hat on top) read as "two raccoons pretending to be a man" on your phone? Can you tell when Barb saw you misbehave?
 5. **Officer Barb:** too harsh, too easy, or about right? Can you always tell when she can see you? Should the dumpster yard be a safe zone?
 6. **Getting caught:** is being carried to the front gate funny or annoying? Too long?
-7. **Snag a snack and Make a wish:** did you find both without help? Did the hint toasts help or get in the way?
+7. **Stolen things:** did you try the corn dog on Barb, ice cream as a slip trap, popcorn for crowds, and selling snacks in the coat? Which ones were fun?
 8. **Finale:** is the front-row coaster ride and results card a satisfying ending, or should it be longer/shorter or show more (Barb's reaction, the coat flapping)?
 9. **Hiding:** does "Barb never looks up" (roofs, the awning, the lamp) feel fair and discoverable?
 10. **Guests and speech bubbles:** do the "RACCOON!" shouts, Pembrook's and the operator's lines read at phone size? Too few or too many guests?
