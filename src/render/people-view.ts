@@ -211,10 +211,14 @@ export function createPeopleView(scene: THREE.Scene, style: Style, outline: Outl
   // Speech bubbles: Pembrook, the operator, the ticket clerk, and kids remarking on the weird man.
   const bubble = () => { const b = sprite(sayTex("…", false).tex, 1, 0.3); b.visible = false; scene.add(b); return b; };
   const bubbles = { owner: bubble(), operator: bubble(), clerk: bubble() };
+  // Bubbles grow with distance from the camera so their text stays readable on a phone.
+  let camPos = new THREE.Vector3();
+  const bubbleH = (x: number, y: number, z: number, base: number) => Math.max(base, Math.hypot(x - camPos.x, y - camPos.y, z - camPos.z) * 0.055);
   const showLine = (b: THREE.Sprite, text: string, x: number, y: number, z: number, red = /RACCOON|HAT/.test(text)) => {
     const c = sayTex(text, red);
     if (b.material.map !== c.tex) { b.material.map = c.tex; b.material.needsUpdate = true; }
-    b.scale.set(0.55 * c.aspect, 0.55, 1);
+    const h = bubbleH(x, y, z, 0.55);
+    b.scale.set(h * c.aspect, h, 1);
     b.position.set(x, y, z);
     b.visible = true;
   };
@@ -274,6 +278,7 @@ export function createPeopleView(scene: THREE.Scene, style: Style, outline: Outl
   return {
     update(s: GameState, dt: number, t: number, cam: THREE.Vector3) {
       const w = s.w;
+      camPos = cam;
       // ---- guests ----
       for (const gu of w.guests) {
         let v = guests.get(gu.id);
@@ -366,12 +371,17 @@ export function createPeopleView(scene: THREE.Scene, style: Style, outline: Outl
       speak("clerk", TICKET_WINDOW.x, 2.1, TICKET_WINDOW.z - 0.2);
       // Kids point at the weird man in the coat (a joke with no effect).
       const coat = w.stack?.coat ? s.raccoons[w.stack.bottom] : null;
+      let oneKid = false; // one remark at a time
       for (const gu of w.guests) {
         const v = guests.get(gu.id)!;
         let b = weird.get(gu.id);
-        const near = coat && gu.look === 3 && gu.startled === 0 && Math.hypot(gu.x - coat.x, gu.z - coat.z) < 4;
+        const near = !oneKid && coat && gu.look === 3 && gu.startled === 0 && Math.hypot(gu.x - coat.x, gu.z - coat.z) < 4;
+        if (near) oneKid = true;
         if (near && !b) { b = sprite(sayTex(gu.id % 2 ? "That man looks weird" : "Mommy, look at that man!", false).tex, 1, 0.3); const a = sayCache.get(gu.id % 2 ? "That man looks weird" : "Mommy, look at that man!")!.aspect; b.scale.set(0.45 * a, 0.45, 1); scene.add(b); weird.set(gu.id, b); }
-        if (b) { b.visible = !!near; if (near) b.position.set(v.x, v.p.height + 0.6, v.z); }
+        if (b) {
+          b.visible = !!near;
+          if (near) { b.position.set(v.x, v.p.height + 0.6, v.z); const h = bubbleH(v.x, v.p.height, v.z, 0.45); b.scale.set(h * (b.scale.x / b.scale.y), h, 1); }
+        }
         if (near) { v.p.parts.arms[1].rotation.set(-1.55, 0, -0.12); v.p.group.rotation.y = Math.atan2(coat!.x - gu.x, coat!.z - gu.z); }
       }
       basinCoins.visible = w.pranks.wish < 0;

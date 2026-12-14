@@ -97,7 +97,7 @@ export function step(s: GameState, commands: Command[] = []): void {
     if (c.type === "grab") {
       if (host && (c.drop === undefined || c.drop === !!r.holding)) {
         // In the coat, grabbing where Barb can see blows the disguise (buying a ticket is fine).
-        if (!(w.stack?.coat && Math.hypot(r.x - TICKET_WINDOW.x, r.z - TICKET_WINDOW.z) <= s.t.window_reach && !r.holding) && misbehave(w, s.raccoons, s.t)) continue;
+        if (!(w.stack?.coat && w.stack.top === r.id && Math.hypot(r.x - TICKET_WINDOW.x, r.z - TICKET_WINDOW.z) <= s.t.window_reach) && misbehave(w, s.raccoons, s.t)) continue;
         grab(w, r, s.tick, s.t);
       }
       continue;
@@ -137,10 +137,10 @@ export function step(s: GameState, commands: Command[] = []): void {
   else {
     // Guest phone: keep people walking between snapshots, but events (sounds, toasts, coins),
     // the stack, the ticket and the ride only ever come from the host, so nothing plays twice.
-    const keep = JSON.stringify({ ev: w.ev, coins: w.coins, pranks: w.pranks, stack: w.stack, ticket: w.ticket, finale: w.finale, hat: w.owner.hat, payBy: w.payBy });
+    const keep = JSON.stringify({ ev: w.ev, coins: w.coins, pranks: w.pranks, stack: w.stack, ticket: w.ticket, finale: w.finale, payBy: w.payBy, say: w.say, lastPrank: w.lastPrank });
     const caught = s.raccoons.map((r) => [r.caught, r.holding, r.stun] as const);
-    stepWorld(w, s.raccoons, s.tick, s.t);
-    Object.assign(w, JSON.parse(keep)); w.owner.hat = JSON.parse(keep).hat;
+    stepWorld(w, s.raccoons, s.tick, s.t, true);
+    Object.assign(w, JSON.parse(keep));
     s.raccoons.forEach((r, i) => { [r.caught, r.holding, r.stun] = caught[i]; });
   }
 }
@@ -153,7 +153,7 @@ function tryStack(s: GameState, r: Raccoon) {
   const coat = r.holding === "coat" || p.holding === "coat";
   if (r.holding === "coat") r.holding = null;
   if (p.holding === "coat") p.holding = null;
-  s.w.stack = { bottom: p.id, top: r.id, coat, wobble: 0 };
+  s.w.stack = { bottom: p.id, top: r.id, coat, wobble: 0, armed: false };
   r.climbs++; // the scrabble sound
   s.w.ev.stacks++;
   stepStack(s, s.w.stack);
@@ -167,7 +167,8 @@ function stepStack(s: GameState, st: NonNullable<World["stack"]>) {
   const mt = Math.hypot(top.dx, top.dz), mb = Math.hypot(b.dx, b.dz);
   top.facing = mt > 0.3 ? fatan2(top.dx, top.dz) : b.facing; // the top looks where its stick points
   if (s.remoteWorld) return;
-  const opposed = mt > 0.5 && mb > 0.5 && (top.dx * b.dx + top.dz * b.dz) / (mt * mb) < -0.3;
+  if (mt < 0.3) st.armed = true; // a stick still held from walking up to the partner doesn't count
+  const opposed = st.armed && mt > 0.5 && mb > 0.5 && (top.dx * b.dx + top.dz * b.dz) / (mt * mb) < -0.3;
   st.wobble = opposed ? st.wobble + 1 : Math.max(0, st.wobble - 2);
   if (st.wobble > t.stack_wobble_time * t.ticksPerSecond) { if (!misbehave(s.w, s.raccoons, t)) unstack(s.w, s.raccoons, t, "topple"); }
 }
@@ -328,7 +329,8 @@ export function hourOf(s: GameState): number {
 export function hashState(s: GameState): string {
   const q = (v: number) => Math.round(v * 1000);
   const str = JSON.stringify({ tick: s.tick, r: s.raccoons.map((r) => [q(r.x), q(r.y), q(r.z), q(r.vy), r.climbs, r.chitters, r.holding, r.caught]),
-    w: [s.w.rng, s.w.coins, s.w.guests.map((g) => [q(g.x), q(g.z), g.food]), q(s.w.guard.x), q(s.w.guard.z), s.w.guard.mode, s.w.items.length] });
+    w: [s.w.rng, s.w.coins, s.w.guests.map((g) => [q(g.x), q(g.z), g.food]), q(s.w.guard.x), q(s.w.guard.z), s.w.guard.mode, s.w.items.map((it) => [it.kind, q(it.x), q(it.z)]),
+      q(s.w.owner.x), q(s.w.owner.z), s.w.owner.mode, s.w.owner.hat, s.w.stack, s.w.ticket, s.w.finale, s.w.pranks] });
   let h = 0x811c9dc5;
   for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); }
   return (h >>> 0).toString(16);

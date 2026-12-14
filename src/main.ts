@@ -160,7 +160,7 @@ const timeIcon: Record<TimeName, string> = { night: "🌙", morning: "🌅", day
 const HINTS: { id: PrankId; near: () => { x: number; z: number }; r: number; text: () => string }[] = [
   { id: "wish", near: () => FOUNTAIN, r: 5, text: () => "Coins in the top basin! Too high for one raccoon. Climb in together and Stack." },
   { id: "hat", near: () => state.w.owner, r: 5, text: () => "Mr. Pembrook's top hat… if only something dropped on him from above." },
-  { id: "lost", near: () => COAT_HOOK, r: 4, text: () => "A trench coat on the Lost & Found hook. Two stacked raccoons could fill it." },
+  { id: "lost", near: () => COAT_HOOK, r: 4, text: () => "Grab the trench coat off the Lost & Found hook. Two stacked raccoons could fill it." },
   { id: "ticket", near: () => TICKET_WINDOW, r: 4, text: () => `Coaster tickets: ${state.t.ticket_price} coins. Humans only.` },
   { id: "ride", near: () => OPERATOR, r: 5, text: () => "The ride operator only lets humans on. With a ticket." },
 ];
@@ -191,7 +191,8 @@ function hud() {
   $("btn-grab").classList.toggle("dim", !canGrab || st?.bottom === active && !!session.friendHere);
   // The Stack button shows when your partner is close enough to climb on, or to hop off.
   const mine = state.raccoons[active], other = state.raccoons[active === 0 ? 1 : 0];
-  const canStack = !st && !mine.caught && !other.caught && Math.hypot(mine.x - other.x, mine.z - other.z) <= state.t.stack_range + 0.15 && Math.abs(mine.y - other.y) < 0.35;
+  const ready = (q: typeof mine) => !q.caught && q.stun <= 0 && !q.climb && q.grounded; // same test as the sim's tryStack
+  const canStack = !st && ready(mine) && ready(other) && Math.hypot(mine.x - other.x, mine.z - other.z) <= state.t.stack_range && Math.abs(mine.y - other.y) <= 0.35;
   const label = st ? (session.friendHere && st.bottom === active ? "Unstack" : "Hop off") : canStack ? "Stack" : "";
   if (label !== stackShown) { $("btn-stack").textContent = label; $("btn-stack").classList.toggle("hidden", !label); stackShown = label; }
   // Nudges.
@@ -204,14 +205,14 @@ function hud() {
   if (state.phase === "done") showResults();
 }
 
-let resultsShown = false;
+let resultsShown = false, debugUsed = false; // shortcut runs (tests, completeGoal) don't set a best time
 function showResults() {
   if (resultsShown) return;
   resultsShown = true;
   const secs = Math.round(state.w.finale / state.t.ticksPerSecond);
   const fmt = (n: number) => `${Math.floor(n / 60)}:${String(n % 60).padStart(2, "0")}`;
   let best = Number(localStorage.getItem("rcr-best") ?? 0);
-  const record = !best || secs < best;
+  const record = !debugUsed && !testMode && (!best || secs < best);
   if (record) { best = secs; try { localStorage.setItem("rcr-best", String(secs)); } catch { /* private mode */ } }
   const done = PRANKS.filter((p) => prankDone(p.id)).length;
   $("res-text").innerHTML = `Two raccoons in a trench coat rode The Raccoonator, and Officer Barb is still scratching her head.<br>`
@@ -289,13 +290,17 @@ installDebug(() => state, {
   setHour: (h: number | null) => { frozenHour = h; },
   goals: {
     list: () => PRANKS.map((p) => ({ id: p.id, label: p.label, done: prankDone(p.id) })),
-    complete(id) {
+    complete(id: string): boolean {
       // Each prank played through the real sim rules (teleports only to skip the walking).
       const t = state.t, A = active, B: Who = active === 0 ? 1 : 0;
       const put = (who: Who, x: number, z: number, y = 0) => Object.assign(state.raccoons[who], { x, y, z, vx: 0, vy: 0, vz: 0, climb: null, grounded: true, caught: false, stun: 0 });
       const go = (cmds: Command[], n = 1) => { step(state, cmds); for (let i = 1; i < n; i++) step(state); };
       const unstackFirst = () => { if (state.w.stack) go([{ type: "stack", who: state.w.stack.top as Who }], 40); };
+      debugUsed = true;
+      const grace0 = [...state.w.guard.grace] as [number, number];
       state.w.guard.grace = [600, 600]; // keep Barb from interrupting the shortcut
+      try { return run(); } finally { state.w.guard.grace = grace0; }
+      function run(this: void): boolean {
       if (id === "snack") {
         const gu = state.w.guests.find((g) => g.food);
         if (!gu) return false;
@@ -323,8 +328,8 @@ installDebug(() => state, {
         put(A, COAT_HOOK.x, COAT_HOOK.z - 0.45);
         go([{ type: "grab", who: A }]);
       } else if (id === "ticket" || id === "ride") {
-        if (!prankDone("lost")) this.complete("lost");
-        if (state.w.coins < t.ticket_price && !state.w.ticket) { if (!prankDone("snack")) this.complete("snack"); if (!prankDone("wish")) this.complete("wish"); }
+        if (!prankDone("lost")) (window.__game.completeGoal as (g: string) => boolean)("lost");
+        if (state.w.coins < t.ticket_price && !state.w.ticket) { if (!prankDone("snack")) (window.__game.completeGoal as (g: string) => boolean)("snack"); if (!prankDone("wish")) (window.__game.completeGoal as (g: string) => boolean)("wish"); }
         if (!state.w.stack?.coat) {
           unstackFirst();
           const coat = state.w.items.find((it) => it.kind === "coat");
@@ -336,12 +341,13 @@ installDebug(() => state, {
         if (!st?.coat) return false;
         if (id === "ticket") { put(st.bottom as Who, TICKET_WINDOW.x, TICKET_WINDOW.z + 0.4); go([], 1); go([{ type: "grab", who: st.top as Who }]); }
         else {
-          if (!state.w.ticket) { this.complete("ticket"); }
+          if (!state.w.ticket) { (window.__game.completeGoal as (g: string) => boolean)("ticket"); }
           const s2 = state.w.stack!;
           put(s2.bottom as Who, OPERATOR.x, OPERATOR.z + 1.4); go([], 3);
         }
       } else return false;
       return prankDone(id as PrankId);
+      }
     },
   },
 });

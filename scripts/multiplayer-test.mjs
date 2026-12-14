@@ -89,7 +89,7 @@ check("coins and pranks reach the guest", gw.coins === 5, `guest coins ${gw.coin
 check("guest's notepad shows the prank done", (await guest.innerHTML("#note-text")).includes("<s>Snag a snack</s>"));
 
 // Stacking across two phones: the guest climbs onto the host's raccoon.
-await host.evaluate(() => { const g = window.__game; g.teleport(5, 8, 0, 0); g.teleport(5.6, 8, 0, 1); });
+await host.evaluate(() => { const g = window.__game; const w = g.getState().w; Object.assign(w.guard, { x: -18, z: -13, mode: "patrol", target: -1, grace: [1e6, 1e6], sus: [0, 0] }); g.setState({ w, raccoons: g.getState().raccoons.map((r) => ({ ...r, caught: false, stun: 0 })) }); g.teleport(5, 8, 0, 0); g.teleport(5.6, 8, 0, 1); }); // Barb elsewhere
 await guest.waitForTimeout(700);
 await guest.keyboard.press("r");
 await host.waitForFunction(() => window.__game.getState().w.stack !== null, null, { timeout: 4000 }).catch(() => {});

@@ -1,0 +1,46 @@
+{
+  "scenario": "progression",
+  "seed": "42",
+  "url": "http://127.0.0.1:4175/",
+  "pass": true,
+  "results": [
+    {
+      "viewport": "desktop",
+      "pass": true,
+      "errors": [],
+      "goals": [
+        {
+          "goal": "snack",
+          "reachable": true
+        },
+        {
+          "goal": "wish",
+          "reachable": true
+        },
+        {
+          "goal": "hat",
+          "reachable": true
+        },
+        {
+          "goal": "lost",
+          "reachable": true
+        },
+        {
+          "goal": "ticket",
+          "reachable": true
+        },
+        {
+          "goal": "ride",
+          "reachable": true
+        }
+      ]
+    }
+  ],
+  "shots": [
+    {
+      "file": "progression-desktop-end.png",
+      "viewport": "desktop",
+      "label": "end"
+    }
+  ]
+}

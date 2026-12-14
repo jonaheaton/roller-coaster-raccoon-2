@@ -86,7 +86,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
       scene.add(d.group);
       return d.group;
     });
-    const coaster = makeCoasterStyled(style);
+    const coaster = makeCoasterStyled(style, defaultTunables.finale_ride_time);
     scene.add(coaster.group);
     coasterFront = coaster.front;
     animators.push(coaster.animate);
@@ -236,6 +236,8 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
   });
 
   const camTarget = new THREE.Vector3(-14, 0, 10);
+  const rideTmp = { p: new THREE.Vector3(), f: new THREE.Vector3(), q: new THREE.Quaternion(), want: new THREE.Vector3(), look: new THREE.Vector3(), up: new THREE.Vector3(0, 2.2, 0) };
+  let rideCamOn = false;
 
   function resize() {
     const w = parent.clientWidth, h = parent.clientHeight;
@@ -270,6 +272,9 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     renderer.info.reset();
     const tps = s.t.ticksPerSecond;
     applyTime(hourOverride() ?? hourOf(s), new THREE.Vector3(s.raccoons[active].x * 0.3, 0, s.raccoons[active].z * 0.3));
+    // Animate the park first, so the raccoons ride the coaster car where it is this frame.
+    const sim: SimClock | undefined = s.phase !== "title" ? { carousel: carouselAngle(s), ride: s.w.finale >= 0 ? (s.tick - s.w.finale) / tps : undefined } : undefined;
+    { const t = clock.getElapsedTime(); for (const a of animators) a(t, sim); }
     const st = s.w.stack;
     const riding = s.w.finale >= 0 && !!coasterFront && (s.phase === "playing" || s.phase === "done");
     const wobble = st ? Math.min(1, st.wobble / (s.t.stack_wobble_time * tps)) : 0;
@@ -363,12 +368,22 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     // Orbit camera that follows the raccoon you control (or the coaster's front car in the finale).
     const follow = riding ? raccoons[active].position : new THREE.Vector3(me.x, me.y * 0.6, me.z);
     camTarget.lerp(riding ? new THREE.Vector3(follow.x, follow.y * 0.85, follow.z) : follow, riding ? 0.2 : 0.12);
-    const cp = Math.cos(cam.pitch);
-    camera.position.set(
-      camTarget.x + Math.sin(cam.yaw) * cp * cam.dist,
-      camTarget.y + Math.sin(cam.pitch) * cam.dist,
-      camTarget.z + Math.cos(cam.yaw) * cp * cam.dist);
-    camera.lookAt(camTarget.x, camTarget.y + 0.6, camTarget.z);
+    if (riding) {
+      // Chase camera behind and above the front car, looking down the track.
+      const car = coasterFront!, pos = car.getWorldPosition(rideTmp.p), fwd = rideTmp.f.set(0, 0, 1).applyQuaternion(car.getWorldQuaternion(rideTmp.q));
+      fwd.y *= 0.3; fwd.normalize();
+      rideTmp.want.copy(pos).addScaledVector(fwd, -4.2).add(rideTmp.up);
+      if (!rideCamOn) { camera.position.copy(rideTmp.want); rideCamOn = true; } else camera.position.lerp(rideTmp.want, 0.15);
+      camera.lookAt(rideTmp.look.copy(pos).addScaledVector(fwd, 3.5));
+    } else {
+      rideCamOn = false;
+      const cp = Math.cos(cam.pitch);
+      camera.position.set(
+        camTarget.x + Math.sin(cam.yaw) * cp * cam.dist,
+        camTarget.y + Math.sin(cam.pitch) * cam.dist,
+        camTarget.z + Math.cos(cam.yaw) * cp * cam.dist);
+      camera.lookAt(camTarget.x, camTarget.y + 0.6, camTarget.z);
+    }
     if (celSky) celSky.update(lastLight, camera, clock.getElapsedTime());
 
     // Fade anything standing between the camera and your raccoon.
@@ -391,8 +406,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     people.update(s, Math.min(0.1, t - lastT), t, camera.position);
     lastT = t;
     // In play the sim drives the carousel (riders move with it); on the title screen it just idles.
-    const sim: SimClock | undefined = s.phase !== "title" ? { carousel: carouselAngle(s), ride: s.w.finale >= 0 ? (s.tick - s.w.finale) / tps : undefined } : undefined;
-    for (const a of animators) a(t, sim);
+
     post.render();
   }
 

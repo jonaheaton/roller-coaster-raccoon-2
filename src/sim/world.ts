@@ -45,7 +45,7 @@ const NEIGHBOURS: number[][] = WAYPOINTS.map((_, i) => EDGES.flatMap(([a, b]) =>
 const GUEST_NEIGHBOURS: number[][] = NEIGHBOURS.map((ns) => ns.filter((n) => !GUARD_ONLY.has(n)));
 
 /** Officer Barb's beat, as waypoint indices in order (it loops). */
-export const PATROL = [15, 1, 15, 3, 4, 5, 6, 12, 9, 17, 11, 2];
+export const PATROL = [15, 1, 15, 3, 4, 5, 8, 7, 6, 12, 9, 17, 11, 2]; // 8: she pauses by the booth, right by the Lost & Found hook
 /** Where a caught raccoon is put out: just inside the front gate on the south fence. */
 export const GATE = { x: 2, z: 12.6 };
 
@@ -99,7 +99,7 @@ export type Owner = Nav & {
   stuck: number; px: number; pz: number;
 };
 
-export type Stack = { bottom: number; top: number; coat: boolean; wobble: number };
+export type Stack = { bottom: number; top: number; coat: boolean; wobble: number; armed: boolean }; // armed: the top's stick has been let go since stacking (wobble counts only after)
 export type Line = { text: string; until: number };
 
 export type GuardMode = "patrol" | "pause" | "investigate" | "search" | "chase" | "carry" | "return";
@@ -275,7 +275,8 @@ export function unstack(w: World, raccoons: Carrier[], t: Tunables, how: "hop" |
   const spot = tries.find(([dx, dz]) => roomFor(b.x + dx, b.z + dz, b.y, t)) ?? [0, 0];
   top.x = b.x + spot[0]; top.z = b.z + spot[1]; top.y = b.y + t.stack_height;
   top.vx = top.vz = 0; top.vy = how === "topple" ? 1 : 2.5; top.grounded = false;
-  if (st.coat) dropFood(w, "coat", b.x, b.y + 0.6, b.z, -spot[0], 1.5, -spot[1], true);
+  // The coat falls in a heap on the floor (not flying, so neither raccoon can catch it on the way down).
+  if (st.coat) { const cx = b.x - spot[0] * 0.6, cz = b.z - spot[1] * 0.6; dropFood(w, "coat", cx, supportAt(cx, cz, b.y + 0.1, t), cz, 0, 0, 0, false); }
   if (how === "topple") w.ev.topples++; else w.ev.unstacks++;
 }
 
@@ -286,7 +287,8 @@ export function unstack(w: World, raccoons: Carrier[], t: Tunables, how: "hop" |
 export function misbehave(w: World, raccoons: Carrier[], t: Tunables): boolean {
   const st = w.stack;
   if (!st || !st.coat) return false;
-  const seen = [st.bottom, st.top].some((i) => guardSees(w, raccoons[i], t));
+  const g0 = w.guard;
+  const seen = [st.bottom, st.top].some((i) => g0.grace[i] === 0 && guardSees(w, raccoons[i], t));
   if (!seen) return false;
   const g = w.guard;
   for (const i of [st.bottom, st.top]) g.sus[i] = Math.max(g.sus[i], t.disguise_blown_suspicion);
@@ -312,7 +314,8 @@ function alertGuard(w: World, x: number, z: number, t: Tunables) {
 export function chitterAt(w: World, r: Carrier, t: Tunables, tick = 0) {
   // Mr. Pembrook marches over to see who's making that racket (the Hat trick's lure).
   const o = w.owner;
-  if (o.hat && (o.mode === "stroll" || o.mode === "pause" || o.mode === "lured") && dist(o.x, o.z, r.x, r.z) <= t.chitter_radius) {
+  const inYard = r.x < -9 && r.z > 7.6; // he won't set foot in the dumpster yard
+  if (o.hat && !inYard && (o.mode === "stroll" || o.mode === "pause" || o.mode === "lured") && dist(o.x, o.z, r.x, r.z) <= t.chitter_radius) {
     const sp = standSpot(r.x, r.z);
     o.mode = "lured"; o.tx = sp.x; o.tz = sp.z; o.arrived = false; o.timer = Math.round(t.owner_lure_time * t.ticksPerSecond);
     o.path = []; o.navTick = 0; o.stuck = 0;
@@ -353,7 +356,8 @@ export function grab(w: World, r: Carrier, tick: number, t: Tunables) {
   if (r.caught) return;
   const top = stackRole(w, r.id) === "top";
   // Buying a ticket at the window, in the coat, is the one grab that isn't misbehaving.
-  if (dist(r.x, r.z, TICKET_WINDOW.x, TICKET_WINDOW.z) <= t.window_reach && !r.holding) {
+  const atWindow = dist(r.x, r.z, TICKET_WINDOW.x, TICKET_WINDOW.z) <= t.window_reach;
+  if (atWindow && (!r.holding || (disguised(w, r.id) && top))) {
     if (disguised(w, r.id) && top) {
       if (w.ticket) say(w, "clerk", "You've got your ticket, sir.", tick, 2, t);
       else if (w.coins < t.ticket_price) say(w, "clerk", `That's ${t.ticket_price} coins, sir.`, tick, 2.5, t);
@@ -412,12 +416,13 @@ export function grab(w: World, r: Carrier, tick: number, t: Tunables) {
 
 // ---------- per tick ----------
 
-export function stepWorld(w: World, raccoons: Carrier[], tick: number, t: Tunables) {
+/** remote: the guest phone's in-between steps. People keep moving, but nothing that changes
+ *  who holds what (catches, hat snatches, boarding) happens there: that only comes from the host. */
+export function stepWorld(w: World, raccoons: Carrier[], tick: number, t: Tunables, remote = false) {
   for (const gu of w.guests) stepGuest(w, gu, t);
-  stepItems(w, raccoons, tick, t);
+  stepItems(w, remote ? [] : raccoons, tick, t);
   stepGuard(w, raccoons, t);
-  stepOwner(w, raccoons, tick, t);
-  stepOperator(w, raccoons, tick, t);
+  if (!remote) { stepOwner(w, raccoons, tick, t); stepOperator(w, raccoons, tick, t); }
 }
 
 function stepGuest(w: World, gu: Guest, t: Tunables) {
@@ -455,7 +460,11 @@ function stepItems(w: World, raccoons: Carrier[], tick: number, t: Tunables) {
       it.x += it.vx / tps; it.z += it.vz / tps;
       const ny = it.y + it.vy / tps;
       const floor = supportAt(it.x, it.z, it.y, t);
-      if (ny <= floor) { it.y = floor; it.flying = false; it.vx = it.vz = it.vy = 0; } else it.y = ny;
+      if (ny <= floor) {
+        it.y = floor; it.flying = false; it.vx = it.vz = it.vy = 0;
+        // Landed inside something (things don't bounce off walls)? Pop it out to the nearest open floor.
+        if (boxes.some((bx) => bx.y1 > it.y + 0.05 && bx.y0 < it.y + 0.3 && overlapsXZ(it.x, it.z, 0.1, bx))) { const sp = standSpot(it.x, it.z); it.x = sp.x; it.z = sp.z; it.y = supportAt(sp.x, sp.z, 0.1, t); }
+      } else it.y = ny;
       // Catch it in the air: any raccoon with free paws close enough snaps it up.
       for (const r of raccoons) {
         if (r.holding || r.caught) continue;
@@ -706,6 +715,7 @@ function stepGuard(w: World, raccoons: Carrier[], t: Tunables) {
       const canReach = reachable(r, t);
       if (seen && canReach) g.lost = 0; else g.lost++;
       const d = dist(g.x, g.z, r.x, r.z);
+      if (disguised(w, g.target)) { g.mode = "search"; g.timer = Math.round(t.guard_search_time * tps); g.sus[g.target] = 0; g.target = -1; g.stuck = 0; g.path = []; break; } // "Sorry, sir. Did you see a raccoon?"
       if (canReach && d <= t.catch_distance) {
         // Caught! Whatever it was holding falls on the ground, and off to the gate it goes.
         if (stackRole(w, g.target)) unstack(w, raccoons, t, "caught");
@@ -775,12 +785,12 @@ function stepOwner(w: World, raccoons: Carrier[], tick: number, t: Tunables) {
   // Hat trick: a raccoon dropping past his head takes the hat.
   if (o.hat) {
     for (const r of raccoons) {
-      if (r.caught || r.grounded || r.climb || r.vy >= 0 || r.y < 1.3 || r.y > 3.15) continue; // falling past his head
+      if (r.caught || r.grounded || r.climb || r.vy >= 0 || r.y < 1.85 || r.y > 3.15) continue; // falling past his head (a jump from a bench doesn't get this high)
       if (dist(r.x, r.z, o.x, o.z) > t.hat_snatch_reach) continue;
       o.hat = false;
       if (!r.holding) { r.holding = "hat"; w.payBy = r.id; }
       else dropFood(w, "hat", o.x, 2.1, o.z, fsin(o.facing) * 1.5, 2, fcos(o.facing) * 1.5, true);
-      o.mode = "shocked"; o.timer = Math.round(1.3 * tps); o.path = []; o.navTick = 0;
+      o.mode = "shocked"; o.timer = Math.round(t.owner_shock_time * tps); o.path = []; o.navTick = 0;
       say(w, "owner", "MY HAT! Officer!", tick, 2.5, t);
       alertGuard(w, o.x, o.z, t);
       w.ev.hats++;
@@ -811,7 +821,7 @@ function stepOwner(w: World, raccoons: Carrier[], tick: number, t: Tunables) {
       }
       break;
     case "shocked":
-      if (--o.timer <= 0) o.mode = "follow";
+      if (--o.timer <= 0) { o.mode = "follow"; o.timer = Math.round(t.owner_follow_time * tps); }
       break;
     case "follow": {
       // After his hat: in a raccoon's mouth, on the ground, or riding the carousel.
@@ -836,15 +846,17 @@ function stepOwner(w: World, raccoons: Carrier[], tick: number, t: Tunables) {
           }
         }
       } else if (!item && !holder) { o.mode = "sulk"; } // gone (shouldn't happen)
+      // Can't get to it (up on a roof, behind something)? He gives up and sulks.
+      if (o.mode === "follow" && --o.timer <= 0) { o.mode = "sulk"; o.leg = nearestLoopLeg(o); o.path = []; o.navTick = 0; say(w, "owner", "Hmph. Keep it, then.", tick, 2.5, t); }
       break;
     }
     case "chasehat": {
       // Round and round the carousel after his hat.
       const item = w.items.find((it) => it.kind === "hat");
-      if (!item || !onCarousel(item)) { o.mode = "follow"; break; }
+      if (!item || !onCarousel(item)) { o.mode = "follow"; o.timer = Math.round(t.owner_follow_time * tps); break; }
       const a = fatan2(item.x - CAROUSEL.x, item.z - CAROUSEL.z) + 0.25; // aim a little ahead of it
       walk(o, CAROUSEL.x + fsin(a) * CAROUSEL.ring, CAROUSEL.z + fcos(a) * CAROUSEL.ring, speed * 1.8, tps);
-      if (o.timer % (4 * tps) === 0) say(w, "owner", ["Come back here!", "My hat!", "Stop this ride!"][(o.timer / (4 * tps)) % 3], tick, 2, t);
+      if (o.timer % (4 * tps) === 0 && o.timer < Math.round(t.owner_hat_chase_time * tps) - tps) say(w, "owner", ["Come back here!", "My hat!", "Stop this ride!"][(o.timer / (4 * tps)) % 3], tick, 2, t);
       if (--o.timer <= 0) { o.mode = "sulk"; o.leg = nearestLoopLeg(o); o.path = []; o.navTick = 0; say(w, "owner", "Hmph. Fine.", tick, 2.5, t); }
       break;
     }
@@ -856,7 +868,7 @@ function stepOwner(w: World, raccoons: Carrier[], tick: number, t: Tunables) {
 function stepOperator(w: World, raccoons: Carrier[], tick: number, t: Tunables) {
   if (w.finale >= 0) return;
   for (const r of raccoons) {
-    if (r.caught || dist(r.x, r.z, OPERATOR.x, OPERATOR.z) > t.operator_reach || r.y > 1.2) continue;
+    if (r.caught || dist(r.x, r.z, OPERATOR.x, OPERATOR.z) > t.operator_reach || r.y > 1.2 || !lineOfSight(r.x, r.z, OPERATOR.x, OPERATOR.z, 0.5, 1.6)) continue;
     if (disguised(w, r.id)) {
       if (w.ticket) {
         // All aboard: front row.

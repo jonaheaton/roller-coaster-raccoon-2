@@ -349,7 +349,7 @@ export function makeBalloons(style: Style): THREE.Group {
 }
 
 /** A proper coaster: twin rails, cross ties, white lattice supports and a train. */
-export function makeCoasterStyled(style: Style): { group: THREE.Group; animate: (t: number, sim?: SimClock) => void; front: THREE.Group } {
+export function makeCoasterStyled(style: Style, rideSecs = 14): { group: THREE.Group; animate: (t: number, sim?: SimClock) => void; front: THREE.Group } {
   const { mesh, m } = kit(style);
   const g = new THREE.Group();
   const pts: THREE.Vector3[] = [];
@@ -406,7 +406,7 @@ export function makeCoasterStyled(style: Style): { group: THREE.Group; animate: 
   // In the finale the train leaves from the point nearest the station (u = 0.25) with the raccoons in the front car.
   const animate = (t: number, sim?: SimClock) => {
     cars.forEach((car, i) => {
-      const base = sim?.ride !== undefined ? 0.25 + Math.min(1, sim.ride / 14) ** 1.15 : t * 0.045;
+      const base = sim?.ride !== undefined ? 0.25 + Math.min(1, sim.ride / rideSecs) ** 1.15 : t * 0.045;
       const u = ((base - i * 0.012) % 1 + 1) % 1;
       const p = curve.getPointAt(u);
       car.position.copy(p);

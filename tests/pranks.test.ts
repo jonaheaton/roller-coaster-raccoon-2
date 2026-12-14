@@ -130,11 +130,11 @@ const stackUp = (s: GameState, top: 0 | 1) => step(s, [{ type: "stack", who: top
 {
   const s = fresh(); blindBarb(s);
   const o = s.w.owner;
-  o.hat = false; o.mode = "follow";
+  o.hat = false; o.mode = "follow"; o.timer = 1500;
   park(s, 0, o.x + 0.4, o.z); s.raccoons[0].holding = "hat";
   run(s, 30);
   check("he snatches his hat back from a raccoon he reaches", o.hat && s.raccoons[0].holding === null);
-  o.hat = false; o.mode = "follow";
+  o.hat = false; o.mode = "follow"; o.timer = 1500;
   park(s, 0, o.x + 3, o.z); s.raccoons[0].holding = "hat";
   step(s, [{ type: "grab", who: 0, drop: true }]);
   park(s, 0, -16, 12.5);
@@ -186,7 +186,7 @@ const stackUp = (s: GameState, top: 0 | 1) => step(s, [{ type: "stack", who: top
   step(s, [{ type: "chitter", who: 0 }]);
   check("chittering where Barb can see blows the disguise", s.w.stack === null && s.w.ev.blown === 1 && Math.max(...g.sus) >= s.t.disguise_blown_suspicion);
   run(s, 60);
-  check("...and the coat falls on the ground", s.w.items.some((it) => it.kind === "coat" && !it.flying));
+  check("...and the coat falls on the ground (nobody catches it)", s.w.items.some((it) => it.kind === "coat" && !it.flying) && s.raccoons.every((r) => r.holding !== "coat"));
   // Out of her sight, hopping off just drops the coat.
   const s2 = fresh(); blindBarb(s2);
   park(s2, 0, 5, 8); park(s2, 1, 5.5, 8);
@@ -194,7 +194,7 @@ const stackUp = (s: GameState, top: 0 | 1) => step(s, [{ type: "stack", who: top
   stackUp(s2, 0);
   step(s2, [{ type: "stack", who: 1 }]);
   run(s2, 60);
-  check("unstacking out of sight drops the coat, no alarm", s2.w.stack === null && s2.w.ev.blown === 0 && s2.w.items.some((it) => it.kind === "coat"));
+  check("unstacking out of sight drops the coat, no alarm", s2.w.stack === null && s2.w.ev.blown === 0 && s2.w.items.some((it) => it.kind === "coat" && !it.flying) && s2.raccoons.every((r) => r.holding !== "coat"));
   // Undisguised at the window, and at the operator.
   const s3 = fresh(); blindBarb(s3);
   park(s3, 0, TICKET_WINDOW.x, TICKET_WINDOW.z + 0.4);
@@ -234,6 +234,40 @@ const stackUp = (s: GameState, top: 0 | 1) => step(s, [{ type: "stack", who: top
   };
   run(a, 60 * 120, script); run(b, 60 * 120, script);
   check("deterministic over 2 minutes with stacking", hashState(a) === hashState(b));
+}
+
+// Fixes from the gameplay review.
+{
+  const s = fresh(); blindBarb(s);
+  const o = s.w.owner; o.mode = "pause"; o.timer = 1e6; o.x = 6; o.z = 6.4;
+  park(s, 0, 6.3, 5.2, 0.5); // on bench 2, next to him
+  for (let i = 0; i < 90; i++) step(s, [i === 0 ? { type: "jump", who: 0 } : { type: "move", who: 0, dx: -0.2, dz: 0.9 }]);
+  check("a jump off a bench can't take the hat", o.hat && s.raccoons[0].holding !== "hat");
+}
+{
+  const s = fresh();
+  park(s, 0, 5, 8); park(s, 1, 5.5, 8);
+  s.raccoons[1].holding = "coat";
+  const g = s.w.guard;
+  Object.assign(g, { x: 5, z: 6.6, tx: 5, tz: 8, mode: "chase", target: 0, lost: 0, sus: [1, 1], grace: [0, 0], facing: 0 });
+  stackUp(s, 0);
+  run(s, 120);
+  check("Barb doesn't grab a man in a coat, even mid-chase", !s.raccoons[0].caught && !s.raccoons[1].caught && s.w.stack?.coat === true && g.mode !== "carry");
+}
+{
+  const s = fresh(); blindBarb(s);
+  s.w.items.push({ id: 999, kind: "hat", x: -11.8, y: 1.5, z: 1.13, vx: 0, vy: 0, vz: 0, flying: true, age: 0 });
+  run(s, 60);
+  const it = s.w.items.find((i) => i.id === 999)!;
+  check("something falling into the snack stand pops out to open floor", !it.flying && it.y < 0.1 && Math.hypot(it.x + 11.8, it.z - 1.13) > 0.5, `${it.x.toFixed(2)},${it.z.toFixed(2)}`);
+}
+{
+  const s = fresh(); blindBarb(s);
+  park(s, 0, 5, 8); park(s, 1, 5.6, 8);
+  step(s, [{ type: "move", who: 0, dx: 1, dz: 0 }]); // walking up to the partner, stick still held
+  stackUp(s, 0);
+  run(s, 120, () => [{ type: "move", who: 0, dx: 1, dz: 0 }, { type: "move", who: 1, dx: -1, dz: 0 }]);
+  check("a stick still held from walking up doesn't topple the stack", s.w.stack !== null);
 }
 
 if (fails) { console.log(`\n${fails} FAILED`); process.exit(1); }

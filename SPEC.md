@@ -139,7 +139,9 @@ Online, host-authoritative. Player 1 taps "Play with a friend" and gets a link a
 | owner_lure_time | 6 | s | He glares at the spot a chitter came from this long | 4 to 8 |
 | owner_hat_chase_time | 20 | s | He chases his hat round the carousel this long, then trudges off bareheaded | |
 | owner_reach | 0.7 | m | He snatches his hat back from a raccoon this close | |
-| hat_snatch_reach | 0.8 | m | A raccoon dropping past his head this close takes the hat | |
+| owner_shock_time | 2 | s | He stands aghast after losing his hat: your head start | |
+| owner_follow_time | 25 | s | He gives up looking for his hat (say, it's on a roof) and sulks | |
+| hat_snatch_reach | 0.8 | m | A raccoon dropping past his head (from 1.85 m or higher: a lamp or a roof, not a jump off a bench) this close takes the hat | |
 | window_reach / operator_reach | 1.5 / 1.8 | m | How close the stack must be to buy a ticket / to board | |
 | finale_ride_time | 14 | s | The coaster ride before the results card | |
 

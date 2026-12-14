@@ -76,6 +76,8 @@ export const defaultTunables = {
   owner_lure_time: 6,
   owner_hat_chase_time: 20,
   owner_reach: 0.7,
+  owner_shock_time: 2, // seconds he stands aghast after losing his hat (your head start)
+  owner_follow_time: 25, // he gives up looking for his hat after this long and sulks
   hat_snatch_reach: 0.8,
   window_reach: 1.5,
   operator_reach: 1.8,

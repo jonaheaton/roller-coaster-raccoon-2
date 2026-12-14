@@ -109,13 +109,16 @@ export function createSession(opts: { relay: string; onStatus: (s: NetStatus) =>
       if (!snap) return null;
       s.phase = snap.phase;
       s.tick = snap.tick;
+      // Climbing on, hopping off or toppling moves my raccoon on the host: take the host's position then.
+      const roleOf = (st: World["stack"] | undefined) => (!st ? "" : st.top === 1 ? "top" : st.bottom === 1 ? "bottom" : "");
+      const roleChanged = roleOf(snap.w?.stack) !== roleOf(s.w.stack);
       snap.r.forEach((hr, i) => {
         const lr = s.raccoons[i];
         const err = Math.hypot(hr.x - lr.x, hr.y - lr.y, hr.z - lr.z);
         if (i === 1) {
           // My own raccoon: trust my prediction unless the host disagrees a lot. What it holds,
           // and whether Officer Barb has it, always come from the host.
-          if (hr.caught || lr.caught || err > 1.5 || (!!hr.climb !== !!lr.climb && err > 0.6)) Object.assign(lr, hr, countersOf(lr));
+          if (roleChanged || hr.caught || lr.caught || err > 1.5 || (!!hr.climb !== !!lr.climb && err > 0.6)) Object.assign(lr, hr, countersOf(lr));
           lr.holding = hr.holding; lr.caught = hr.caught; lr.stun = hr.stun;
           return;
         }
