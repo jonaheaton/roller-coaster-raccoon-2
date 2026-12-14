@@ -1,0 +1,140 @@
+{
+ "meta": {
+  "verification": "Direct fetch of threejs.org was blocked (403 via proxy; WebFetch permission not granted). Pages were read through the Web_Research tool, which returned page titles for the 'confirmed' URLs below. Phone costs are estimates from general mobile-GPU reasoning plus that tool's summaries, NOT measured by us. Benchmark on a real mid-range phone before committing.",
+  "confirmedUrls": [
+   "https://threejs.org/examples/webgl_postprocessing_gtao.html",
+   "https://threejs.org/examples/webgl_tonemapping.html",
+   "https://threejs.org/examples/webgl_shadow_contact.html",
+   "https://threejs.org/examples/webgl_postprocessing_3dlut.html",
+   "https://threejs.org/examples/webgl_shaders_sky.html",
+   "https://threejs.org/examples/webgl_animation_skinning_ik.html"
+  ],
+  "unconfirmedUrls": [
+   "https://threejs.org/examples/webgl_shadowmap_pcss.html",
+   "https://threejs.org/examples/webgl_postprocessing_dof2.html",
+   "https://threejs.org/examples/webgl_postprocessing_dof.html",
+   "https://threejs.org/examples/webgl_postprocessing_film.html"
+  ],
+  "otherLinks": [
+   "https://www.youtube.com/watch?v=9dr-tRQzij4 (Acerola, How Do Games Render Fur)",
+   "https://github.com/GarrettGunnell/Shell-Texturing",
+   "https://hhoppe.com/fur.pdf",
+   "https://www.gdcvault.com/play/1020583/An-Indie-Approach-to-Procedural",
+   "https://blog.wolfire.com/2014/05/gdc-2014-procedural-animation-video/",
+   "https://www.shadertoy.com/view/4djSRW (Hash without Sine)",
+   "https://godotshaders.com/shader/tilt-shift-shader/",
+   "https://www.activision.com/cdn/research/PracticalRealtimeStrategiesTRfinal.pdf"
+  ]
+ },
+ "techniques": [
+  {
+   "id": "pbr-env-lighting",
+   "name": "PBR materials + procedural environment lighting (RoomEnvironment/PMREM, Sky shader)",
+   "phoneCost": "low",
+   "convincing": "high for ambient/specular feel, low-poly shapes still read as low-poly. Biggest realism per cost of anything here. Needs per-material roughness variation (procedural canvas noise maps) to avoid plastic look.",
+   "pointer": "pmrem = new THREE.PMREMGenerator(renderer); scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture (generate once at load). For outdoors, render the Sky addon (webgl_shaders_sky) into pmrem.fromScene once or when time-of-day changes, never per frame. Use MeshStandardMaterial, not Physical (clearcoat/transmission cost extra passes)."
+  },
+  {
+   "id": "tonemapping",
+   "name": "Filmic / AgX tone mapping",
+   "phoneCost": "low",
+   "convincing": "high; free. AgX or Neutral keeps saturated colors (raccoon fur, neon park lights) from hue-skewing; ACES is punchier but shifts hues.",
+   "pointer": "renderer.toneMapping = THREE.AgXToneMapping (or NeutralToneMapping); renderer.toneMappingExposure ~0.8-1.2. With EffectComposer, add OutputPass last so tone mapping applies after post. See webgl_tonemapping."
+  },
+  {
+   "id": "soft-shadows",
+   "name": "Real-time soft shadows and contact shadows",
+   "phoneCost": "low (PCFSoft/VSM single sun map 1024-2048, contact-shadow plane) / high (PCSS)",
+   "convincing": "medium-high. A single cascade-less sun shadow plus blurred contact blob under each character does most of the grounding. PCSS contact hardening is the realistic one but costs 16-32 taps per fragment, too heavy for phones.",
+   "pointer": "renderer.shadowMap.type = PCFSoftShadowMap; one DirectionalLight with a tight ortho frustum following the player (texel snapping to avoid shimmer). Add contact shadows per webgl_shadow_contact (ortho camera from below, low-res target 256-512, blur H+V, update only when things move) or cheaper: a radial-gradient canvas texture quad under each raccoon/guard."
+  },
+  {
+   "id": "ao",
+   "name": "SSAO / GTAO",
+   "phoneCost": "high at full res; medium at half res",
+   "convincing": "medium. Adds depth in crevices, but our world is low-poly with big flat surfaces, so most of the win can be baked as vertex-color AO (free). Noise/halo artifacts at low sample counts.",
+   "pointer": "GTAOPass (webgl_postprocessing_gtao) at half resolution via setSize(w/2,h/2), few samples, denoise on; cap pixel ratio at 1.5-2. Prefer baked vertex AO + contact shadows on phones; offer GTAO as a high-tier toggle only."
+  },
+  {
+   "id": "shell-fur",
+   "name": "Fur via shell texturing",
+   "phoneCost": "high (16+ shells) / medium (6-10 shells on small meshes only)",
+   "convincing": "medium-high at close range for a coat look with a hash-noise density mask (looks genuinely furry on a ball-like body), degrades at grazing angles (onion-skin layers) and in motion on thin limbs. Procedural striping (raccoon mask, tail rings) can be driven by the same shader. Heavy overdraw because alpha-test/discard kills early-z.",
+   "pointer": "InstancedMesh of the body mesh with instanceCount = shells; vertex shader offsets position += normal * (gl_InstanceID / N) * furLength; fragment shader hash(uv*density) vs layer height, discard if lower. Use LOD: full shells only for hero raccoons within a few meters, 2-3 shells or flat color beyond. Reference: Acerola video and GarrettGunnell/Shell-Texturing; Hoppe fur paper."
+  },
+  {
+   "id": "procedural-quadruped",
+   "name": "Procedural realistic quadruped locomotion (IK foot planting, gait timing, weight shift) vs keyframe",
+   "phoneCost": "low (4 two-bone IK solves + 1-2 raycasts/ground samples per frame is trivial on CPU)",
+   "convincing": "high for walking/trotting/galloping on varied ground, and it beats hand keyframes for responsiveness. Hard part is the raccoon-specific feel: plantigrade hind feet, shuffling gait, pivoting hips; and stylistic acting (sniffing, flinching) still needs authored layering. Without mocap the result is competent but a little mechanical unless damped springs and noise are added.",
+   "pointer": "Phase clock driven by ground speed; walk offsets BL 0, FL .25, BR .5, FR .75, trot pairs diagonals; parabolic swing y=4h t(1-t); plant foot world position during stance; analytic two-bone IK (law of cosines), THREE.CCDIKSolver exists in webgl_animation_skinning_ik; pelvis as damped spring over average foot height, tilt from front/back foot average, roll into turns. Rosen GDC 2014 Overgrowth talk is the canonical walkthrough."
+  },
+  {
+   "id": "human-secondary",
+   "name": "Mocap-like secondary motion for humans (head bob, weight shift, settling, breathing, fidgets)",
+   "phoneCost": "low",
+   "convincing": "medium-high. Layered cheap tricks sell 'alive': breathing (chest scale/spine rotation ~0.25 Hz), contrapposto weight shift on a slow timer, spring-damped head and arms lagging the torso, eye saccades and blinks on random intervals, idle fidget picked from a small set, landing settle via damped spring. Locomotion itself (human walk cycle) is the weak spot: a procedural biped walk with IK reads decent but stiff, and true mocap weight and hand detail cannot be faked.",
+   "pointer": "Per-bone critically damped spring helper (stiffness/damping, in sim fixed timestep) that follows a target rotation; add Perlin/simplex noise layers of different frequencies to spine, neck, shoulders; trigger 'surprised' reactions as impulses into the springs. Keep it in src/sim/ with the seeded RNG so replays/multiplayer stay deterministic."
+  },
+  {
+   "id": "camera-realism",
+   "name": "Camera realism: handheld shake, focus pulls, depth of field, motion blur, lens distortion, grain, chromatic aberration",
+   "phoneCost": "handheld shake: low (camera offset only); grain, CA, vignette, barrel distortion: low (one combined fullscreen pass); DoF (BokehPass): high, medium at half res; per-object motion blur: high, cheap radial/camera-only blur: medium",
+   "convincing": "high for documentary/found-footage feel. Handheld shake via layered noise on camera position and rotation (plus slight lag behind the target) is the single most convincing cheap trick. Grain + CA + vignette read as 'lens'. True DoF needs depth and is costly; fake it with tilt-shift-style screen-space blur or blur only far distance. Motion blur on phones is usually not worth it.",
+   "pointer": "Shake: camera.rotation += fbm(t*freq) * small amplitude, higher when sprinting, no shake at idle; add 1-frame whip on startle. One custom ShaderPass for grain, CA, vignette, distortion in a single pass, placed after OutputPass; grain via Dave Hoskins hash-without-sine (shadertoy 4djSRW), weighted to midtones. Focus pull: lerp a focus uniform to the distance of the interesting target. BokehPass (webgl_postprocessing_dof2) only if render target at half res."
+  },
+  {
+   "id": "tilt-shift",
+   "name": "Tilt-shift miniature realism",
+   "phoneCost": "low-medium (two separable blur passes, no depth needed; run at half res)",
+   "convincing": "high. A high, downward camera, saturated colors, a screen-space blur band and slight contrast boost make a low-poly amusement park read as a toy diorama, which suits the genre. Works best when the camera is high; it fights with a low third-person orbit camera.",
+   "pointer": "Use HorizontalTiltShiftShader and VerticalTiltShiftShader (three/addons/shaders) with the focus line `r` uniform tied to the player's screen y, or a custom CoC gradient pass; add saturation and S-curve in the same grade pass. Constraint: keep the camera elevation >40 degrees for the effect to read."
+  },
+  {
+   "id": "lut-grading",
+   "name": "Color grading LUTs",
+   "phoneCost": "low (one 3D texture fetch per pixel)",
+   "convincing": "high for mood (golden-hour warm, teal-orange, night-neon, desaturated documentary). We can generate LUTs in code (build a 32^3 Data3DTexture from a grading function) with no external files, so it respects the no-assets rule.",
+   "pointer": "LUTPass (webgl_postprocessing_3dlut) taking a Data3DTexture you fill procedurally from lift/gamma/gain, saturation, split-tone formulas; swap or lerp LUTs per level/time-of-day. Do the LUT after tone mapping on LDR values."
+  },
+  {
+   "id": "ground-foliage",
+   "name": "Procedural ground, grass and foliage realism",
+   "phoneCost": "medium (instanced grass blades 20-60k with wind in the vertex shader); low for noise-textured ground; high if grass is dense across the whole map",
+   "convincing": "medium-high near the camera, using instanced blade geometry, per-blade color gradient, wind noise, and ground texture from canvas fbm with a few detail scales plus macro-variation to hide tiling; distant grass fades into a textured ground color. Trees and bushes are the weakest: procedural L-system/blob trees look stylized, not real. Path edge wear, dirt and gravel decals made from noise help a lot.",
+   "pointer": "InstancedMesh of a 3-5 triangle blade, positions from seeded scatter, vertex shader sways by sin(time + worldPos.x*k) * heightFactor; fade/cull by distance and chunk the field for frustum culling; ground via CanvasTexture or onBeforeCompile triplanar fbm blended with vertex colors."
+  }
+ ],
+ "recommendedLooks": [
+  {
+   "rank": 1,
+   "name": "Handheld documentary / security-cam stealth footage",
+   "why": "Cheapest and most distinctive. Handheld shake, grain, CA, vignette, slight barrel distortion, desaturated LUT, optional timestamp/REC overlay. The raccoon prank framing (found footage, night-vision or CCTV) is itself funny, and all effects are one cheap post pass + camera noise. Pairs with PBR + AgX for credible lighting.",
+   "techniques": ["camera-realism", "lut-grading", "tonemapping", "pbr-env-lighting"],
+   "phoneCost": "low",
+   "realism": 3
+  },
+  {
+   "id": "tilt-shift-diorama",
+   "rank": 2,
+   "name": "Tilt-shift miniature diorama",
+   "why": "Most visually different from the other two (bright, toy-like, high camera) and a classic fit for an amusement park. Cost is two half-res blur passes plus a saturated LUT and contact shadows; low-poly art works in its favor rather than against it.",
+   "techniques": ["tilt-shift", "lut-grading", "soft-shadows", "tonemapping"],
+   "phoneCost": "low-medium",
+   "realism": 3
+  },
+  {
+   "rank": 3,
+   "name": "Grounded animal-behaviour realism (living raccoons in a lit park at golden hour)",
+   "why": "Where the investment goes into motion, not post: procedural quadruped gait with IK foot planting, damped-spring weight shift, sniffing/idle acting, plus a few-shell fur LOD on hero raccoons only, sky-lit PBR with soft sun shadow and instanced grass. It is the most distinct in motion and gives the biggest 'real animal' payoff, but has the highest build effort and the fur is the main performance risk.",
+   "techniques": ["procedural-quadruped", "shell-fur", "pbr-env-lighting", "soft-shadows", "ground-foliage", "human-secondary"],
+   "phoneCost": "medium-high",
+   "realism": 4
+  }
+ ],
+ "notes": [
+  "Skip on phones: PCSS, full-res GTAO, per-object motion blur, full-res Bokeh DoF, 32+ shell fur everywhere.",
+  "Order post chain: render -> (AA) -> OutputPass tone map -> LUT -> grain/CA/vignette last.",
+  "Honest limit: without scanned or artist assets nothing here reaches photoreal; best case is convincing lighting and motion on stylized low-poly forms."
+ ]
+}

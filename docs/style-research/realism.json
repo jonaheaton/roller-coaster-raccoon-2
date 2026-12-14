@@ -1,0 +1,348 @@
+[
+ {
+  "id": "gta6-photoreal-satire",
+  "name": "GTA 6 photoreal satirical open world",
+  "realism": 5,
+  "kind": "photoreal cinematic with phone-camera/social-media framing",
+  "looks": "Hyper-detailed sunny Florida-like Leonida: heavy bloom and haze, wet-look asphalt, dense signage and props, skin and cloth shaded for close-ups. Trailers lean on handheld, phone-footage and security-cam framings alongside cinematic shots, in harsh daylight and neon night.",
+  "moves": "Performance-captured characters with weighty physics-blended locomotion, cloth and hair simulation, and big crowds where individual NPCs seem to have their own errands and reactions. Camera is a third-person chase cam that cuts to cinematic and handheld angles in cutscenes.",
+  "references": [
+   {
+    "game": "Grand Theft Auto VI",
+    "year": 2026,
+    "url": null
+   },
+   {
+    "game": "Red Dead Redemption 2",
+    "year": 2018,
+    "url": "https://store.steampowered.com/app/1174180/"
+   }
+  ],
+  "howMade": [],
+  "threejs": "Not reachable. Only the vibe: warm sun, bloom, haze, heavy signage, plus a handheld-shake cutscene camera and a crowd of simple wandering agents with varied errands.",
+  "buildEffort": "high",
+  "phoneCost": "high",
+  "fakeable": "Fakeable: bloom, haze, color grading, handheld camera shake, busy crowd behaviours as state machines, phone-footage UI frame. Not fakeable: skin, cloth sim, mocap, ray-traced lighting, photoscanned detail.",
+  "pros": [
+   "Crowd-with-errands behaviour suits prank targets that react to chaos",
+   "Phone-footage/security-cam framing is a cheap comedic replay hook",
+   "Strong 'wanted level' style escalation fits guard chases"
+  ],
+  "cons": [
+   "True look needs scanned assets and a huge budget",
+   "Photoreal bodies make raccoon slapstick uncanny and costly",
+   "Heavy lighting will not hold 60 fps on mid-range phones"
+  ],
+  "status": "Release date and sales: search headlines (Take-Two earnings coverage, GameSpot, Variety, TechRadar) show the date was locked at November 19, 2026 after earlier delays, and later headlines (Yahoo live blog, VideoGamer, Make Tech Easier) report it launched with about $3.79B day-one sales. So it appears OUT as of Dec 2026, on PS5 and Xbox Series X|S (consoles only, to my knowledge). I could not open Rockstar's own page (fetch approval was not granted), so this is from headlines only and style details are from Trailer 2 coverage (Digital Foundry, GamesRadar cloth animation, Creative Bloq, in-engine PS5 capture)."
+ },
+ {
+  "id": "rdr2-cinematic-realism",
+  "name": "Red Dead Redemption 2 cinematic realism",
+  "realism": 5,
+  "kind": "photoreal cinematic, slow and weighty",
+  "looks": "Soft volumetric light, atmospheric fog, rich foliage and weathered props graded like a period film, with a muted earthy palette.",
+  "moves": "Deliberately heavy, layered animation: every action has wind-up, hands and gear animate individually, horses and animals have believable gaits, camera is a slow cinematic follow.",
+  "references": [
+   {
+    "game": "Red Dead Redemption 2",
+    "year": 2018,
+    "url": "https://store.steampowered.com/app/1174180/"
+   }
+  ],
+  "howMade": [],
+  "threejs": "Fog, soft shadow, filmic tone mapping and color grade; slow-in slow-out animation with lazy follow camera. Detail and foliage density will not match.",
+  "buildEffort": "high",
+  "phoneCost": "high",
+  "fakeable": "Fakeable: fog, god-ray-ish light shafts, tone mapping, slow weighty easing, procedural gait cycles. Not fakeable: scanned textures, dense foliage, fur and skin quality.",
+  "pros": [
+   "Slow weighty timing can make raccoon heists feel tense",
+   "Atmospheric fog hides low poly counts",
+   "Layered idle animation reads as lifelike cheaply"
+  ],
+  "cons": [
+   "Weight fights fast prank gameplay",
+   "Looks cheap if textures are flat",
+   "Needs long shadow and fog passes on phones"
+  ]
+ },
+ {
+  "id": "tlou2-mocap-performance",
+  "name": "The Last of Us Part II mocap performance realism",
+  "realism": 5,
+  "kind": "mocap-driven performance realism",
+  "looks": "Detailed, grounded, desaturated environments with soft bounce light and very close character cameras that show faces.",
+  "moves": "Mocap with motion matching style blending, procedural contact IK, per-weapon and per-surface reactions, and facial acting driving emotion.",
+  "references": [
+   {
+    "game": "The Last of Us Part II Remastered",
+    "year": 2025,
+    "url": null
+   }
+  ],
+  "howMade": [],
+  "threejs": "We have no mocap. Approximate with layered procedural IK (feet to ground, head look-at, hand reach) and reaction clips as blended poses.",
+  "buildEffort": "high",
+  "phoneCost": "medium",
+  "fakeable": "Fakeable: foot IK, look-at, hit reactions, contact-aware hands. Not fakeable: mocap acting, facial performance, real cloth.",
+  "pros": [
+   "Look-at and reach IK makes raccoons feel alive",
+   "Reactive guard flinches sell pranks",
+   "Contextual interaction poses suit grab-and-carry gags"
+  ],
+  "cons": [
+   "Quality depends on mocap we cannot have",
+   "Faces are unreadable at 390 px",
+   "Tone is grim, clashes with comedy"
+  ]
+ },
+ {
+  "id": "ghost-grounded-stylized",
+  "name": "Ghost of Tsushima / Horizon grounded stylized realism",
+  "realism": 4,
+  "kind": "grounded stylized (painterly film look)",
+  "looks": "Realistic proportions and materials pushed by art direction: saturated skies, wind-swept grass and foliage as a hero effect, strong silhouettes, film-inspired grade.",
+  "moves": "Realistic but readable animation with strong anticipation, crisp poses and exaggerated sword/impact timing, plus constant ambient motion in grass and cloth.",
+  "references": [
+   {
+    "game": "Ghost of Tsushima Director's Cut",
+    "year": 2024,
+    "url": "https://store.steampowered.com/app/2215430/"
+   },
+   {
+    "game": "Horizon Zero Dawn",
+    "year": 2017,
+    "url": null
+   }
+  ],
+  "howMade": [],
+  "threejs": "Instanced grass swaying via vertex shader wind, big painterly sky gradient, rim light, filmic grade, exaggerated anticipation on key actions.",
+  "buildEffort": "medium",
+  "phoneCost": "medium",
+  "fakeable": "Fakeable: wind-driven instanced grass, sky, rim light, silhouettes, anticipation timing. Not fakeable: hand-painted terrain detail and mocap duels.",
+  "pros": [
+   "Wind-swept grass is a strong, cheap-ish look",
+   "Readable silhouettes help phone play",
+   "Mix of real and exaggerated suits comedy"
+  ],
+  "cons": [
+   "Grass instancing costs fillrate on phones",
+   "Still wants good terrain art",
+   "Needs consistent palette discipline"
+  ]
+ },
+ {
+  "id": "stray-realistic-animal",
+  "name": "Stray realistic animal behaviour",
+  "realism": 3,
+  "kind": "realistic animal behaviour in a stylized world",
+  "looks": "A believable cat in a neon-soaked, dense, lived-in city with volumetric light, grime and many small props, near-real fur shading.",
+  "moves": "Cat locomotion built from reference: sneaking, leaps, squeezes, rubbing, knocking things over; camera sits low to emphasise scale.",
+  "references": [
+   {
+    "game": "Stray",
+    "year": 2022,
+    "url": "https://store.steampowered.com/app/1332010/"
+   }
+  ],
+  "howMade": [],
+  "threejs": "Procedural quadruped gait with spine bending, tail lag, and ears reacting; low camera, emissive neon and fog. Fur as shell layers or fake rim fuzz.",
+  "buildEffort": "medium",
+  "phoneCost": "medium",
+  "fakeable": "Fakeable: gait cycles, tail and ear secondary motion, shell fur, low camera, neon fog. Not fakeable: detailed fur grooming, true cat reference animation.",
+  "pros": [
+   "Closest realistic match to our raccoon protagonist",
+   "Knock-things-over behaviour is exactly our prank loop",
+   "Low camera makes small park props feel huge"
+  ],
+  "cons": [
+   "Realistic gaits are fiddly to author in code",
+   "Fur shells cost GPU on phones",
+   "Low camera hurts visibility of co-op partner"
+  ]
+ },
+ {
+  "id": "planet-zoo-management-realism",
+  "name": "Planet Zoo / Planet Coaster management-sim realism",
+  "realism": 4,
+  "kind": "management-sim realism (accurate animals, rides, crowds)",
+  "looks": "Clean, sunny, detailed models with real-looking animals and fur shading, believable rides with moving parts, and readable top-down-friendly colour. Planet Coaster is the theme-park game; Planet Zoo is the animal one.",
+  "moves": "Animals and guests run on need-driven behaviour with believable cycles; rides animate mechanically with physical track motion and many small moving parts.",
+  "references": [
+   {
+    "game": "Planet Zoo",
+    "year": 2019,
+    "url": "https://store.steampowered.com/app/703080/"
+   },
+   {
+    "game": "Planet Coaster",
+    "year": 2016,
+    "url": null
+   }
+  ],
+  "howMade": [],
+  "threejs": "Mechanical ride animation (rotating parts, track following) is easy; guests as simple walkers with need states. Animal and guest detail stays low-poly.",
+  "buildEffort": "medium",
+  "phoneCost": "medium",
+  "fakeable": "Fakeable: ride mechanics, guest behaviour loops, sunny theme-park colour. Not fakeable: detailed animal and guest models, fur.",
+  "pros": [
+   "Moving ride parts directly serve our coaster setting",
+   "Need-driven guests are easy prank targets",
+   "Sunny readable palette fits phones"
+  ],
+  "cons": [
+   "Variety of guest models costs build time",
+   "Realistic animals tough in code",
+   "Management UI is out of scope"
+  ]
+ },
+ {
+  "id": "disco-elysium-painterly",
+  "name": "Disco Elysium / Arcane hand-painted realism",
+  "realism": 3,
+  "kind": "painterly realism",
+  "looks": "Brush-stroke surfaces and oil-paint texture over realistic proportions, moody colour fields, and visible canvas grain. Arcane is a show, so its look is a reference for the painted-3D idea, not a game.",
+  "moves": "Sparse, mostly static posing and portrait-driven acting in Disco Elysium; Arcane is hand-polished at lowered frame rate with painterly smears.",
+  "references": [
+   {
+    "game": "Disco Elysium - The Final Cut",
+    "year": 2019,
+    "url": "https://store.steampowered.com/app/632470/"
+   }
+  ],
+  "howMade": [],
+  "threejs": "Post-process painterly filter (Kuwahara-like), paper/canvas overlay, banded lighting. Brush-stroke textures would need to be generated by code.",
+  "buildEffort": "high",
+  "phoneCost": "medium",
+  "fakeable": "Fakeable: Kuwahara filter, canvas grain, color banding. Not fakeable: hand-painted textures and portraits.",
+  "pros": [
+   "Filter is a one-pass post effect",
+   "Distinct, memorable look",
+   "Hides low poly shapes"
+  ],
+  "cons": [
+   "Kuwahara costs fillrate on phones",
+   "Loses small-detail readability at 390 px",
+   "Static animation style is wrong for slapstick"
+  ]
+ },
+ {
+  "id": "unrecord-bodycam",
+  "name": "Unrecord bodycam / found-footage realism",
+  "realism": 5,
+  "kind": "documentary / bodycam / found footage",
+  "looks": "First-person camera with lens distortion, compression artifacts, auto-exposure pumping, motion blur and a timestamp overlay, imitating real recorded video.",
+  "moves": "Camera is the animation: handheld sway, head-bob, whip-turns and focus hunting, with characters moving as in raw footage.",
+  "references": [
+   {
+    "game": "Unrecord",
+    "year": 2024,
+    "url": null
+   }
+  ],
+  "howMade": [],
+  "threejs": "Camera shake, barrel distortion, chromatic aberration, noise, compression-style blocking, timestamp HUD. Works on cheap geometry.",
+  "buildEffort": "low",
+  "phoneCost": "low",
+  "fakeable": "Fakeable: nearly all of the camera treatment is post-processing. Not fakeable: the photoreal environments underneath.",
+  "pros": [
+   "Cheap post effects give a strong look",
+   "Fits a security-camera or replay mode for pranks",
+   "Hides low-poly detail behind noise"
+  ],
+  "cons": [
+   "First-person bodycam conflicts with third-person co-op",
+   "Shaky video hurts phone readability",
+   "Real-crime tone is wrong for comedy"
+  ]
+ },
+ {
+  "id": "tiny-glade-miniature",
+  "name": "Tiny Glade / tilt-shift miniature realism",
+  "realism": 3,
+  "kind": "miniature / diorama",
+  "looks": "Warm, soft, toy-like scenes with shallow depth of field, soft shadows and plausible materials, so the world reads as a physical model.",
+  "moves": "Gentle procedural responses (ivy growth, ripples, birds) and slow, calm camera moves; everything feels handmade.",
+  "references": [
+   {
+    "game": "Tiny Glade",
+    "year": 2024,
+    "url": "https://store.steampowered.com/app/2198150/"
+   }
+  ],
+  "howMade": [],
+  "threejs": "Tilt-shift blur pass (two-band DOF), warm hemisphere lighting, soft shadows, slightly saturated palette, subtle vignette.",
+  "buildEffort": "low",
+  "phoneCost": "medium",
+  "fakeable": "Fakeable: tilt-shift blur, soft light, saturation, procedural ivy-like growth. Not fakeable: authored handmade detail.",
+  "pros": [
+   "Tilt-shift makes the theme park look like a toy model, which is on-brand",
+   "Cheap, one post pass",
+   "Hides low poly and makes scale feel cute"
+  ],
+  "cons": [
+   "Blur hurts reading far-away co-op partner",
+   "DOF pass costs on phones",
+   "Low realism ceiling"
+  ]
+ },
+ {
+  "id": "inside-muted-minimal",
+  "name": "INSIDE muted minimalist realism",
+  "realism": 3,
+  "kind": "muted minimalist",
+  "looks": "Desaturated palette, strong silhouettes, heavy fog and depth layering with one accent colour, plain geometry lit with dramatic fog.",
+  "moves": "Weighty, readable human animation with believable stumbles and contact; physics-driven props; no UI.",
+  "references": [
+   {
+    "game": "INSIDE",
+    "year": 2016,
+    "url": "https://store.steampowered.com/app/304430/"
+   }
+  ],
+  "howMade": [],
+  "threejs": "Fog, flat-ish lit low-poly shapes, a single accent colour, silhouette lighting, soft depth layers.",
+  "buildEffort": "low",
+  "phoneCost": "low",
+  "fakeable": "Fakeable: nearly everything, because it rests on fog, palette and silhouette. Not fakeable: polished animation sets.",
+  "pros": [
+   "Cheapest realism to hit on a phone",
+   "Accent colour makes raccoon masks and pranks pop",
+   "Fog hides distance"
+  ],
+  "cons": [
+   "Grim mood clashes with comedy",
+   "Muted park is less fun looking",
+   "Needs strong silhouettes"
+  ]
+ },
+ {
+  "id": "ratchet-fur-cartoon",
+  "name": "Ratchet & Clank realistic fur on cartoon proportions",
+  "realism": 3,
+  "kind": "cartoon proportions with realistic materials",
+  "looks": "Exaggerated characters with real-looking fur, glossy materials, particles and lighting, like a computer-animated film in a game.",
+  "moves": "Cartoon squash and stretch with film-grade follow-through; fur and secondary motion react to every move.",
+  "references": [
+   {
+    "game": "Ratchet & Clank: Rift Apart",
+    "year": 2023,
+    "url": "https://store.steampowered.com/app/1895880/"
+   }
+  ],
+  "howMade": [],
+  "threejs": "Shell-based fur with rim light on the raccoon, squash and stretch on a cartoon rig, glossy materials and particles. Limit shells to a few layers.",
+  "buildEffort": "medium",
+  "phoneCost": "high",
+  "fakeable": "Fakeable: shell fur, squash and stretch, particles. Not fakeable: groomed fur quality and film-grade rigs.",
+  "pros": [
+   "Fits a cartoon raccoon with a realistic coat",
+   "Squash and stretch suits slapstick",
+   "Fur on hero characters only is a bounded cost"
+  ],
+  "cons": [
+   "Shell fur is expensive on phones",
+   "Two characters with fur doubles cost",
+   "Film polish is out of reach"
+  ]
+ }
+]

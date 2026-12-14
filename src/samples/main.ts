@@ -17,8 +17,11 @@ import { hose } from "./hose";
 import { thick } from "./thick";
 import { lowres } from "./lowres";
 import { voxel } from "./voxel";
+import { cinematic } from "./cinematic";
+import { cctv } from "./cctv";
+import { miniature } from "./miniature";
 
-const styles: SampleStyle[] = [current, toy, pixar, stopmo, ghibli, flatStyle, sketch, cel, twos, paper, squishy, hose, thick, lowres, voxel];
+const styles: SampleStyle[] = [current, toy, pixar, stopmo, ghibli, flatStyle, sketch, cel, twos, paper, squishy, hose, thick, lowres, voxel, cinematic, cctv, miniature];
 const params = new URLSearchParams(location.search);
 const style = styles.find((s) => s.id === params.get("style")) ?? styles[0];
 document.getElementById("name")!.textContent = style.name;

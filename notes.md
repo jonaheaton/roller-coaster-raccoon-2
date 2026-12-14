@@ -98,3 +98,10 @@ Append a dated entry with every commit: what changed, why, what was tested, what
 - My fixes after review: voxel and twos SNACKS signs were clipped at the top of frame (shrunk/lowered, and moved to the counter front for twos); squishy hid the floating "!" after the faceplant.
 - Tests: npm test and playtest pass; every new sample renders with no console errors; clips recorded at 15 fps.
 - Open: motion can only be judged by watching or playing; Jonah to pick favourites (or mixes) for a playable round. Portrait framing of the samples page is only partly checked (the style bar now has 15 links and covers part of the scene on a phone).
+
+## 2026-12-14: Realism side of the style catalog
+- Jonah asked to explore more realistic styles (e.g. GTA 6) at different gradations before committing. Two Sonnet agents researched realism in games (docs/style-research/realism.json) and what realism tricks three.js can do on a phone (realism-tech.json). GTA 6 launched Nov 19, 2026 (checked by web search).
+- Catalog grew from 20 to 28 with 8 realism styles (realism.js): cinematic, found footage, miniature diorama, grounded stylized, real animal in a stylized world, theme-park sim, painted realism, muted minimal.
+- Built three clips (agents were cut off overnight by a rate limit and resumed): `cinematic` (golden-hour sky-lit PBR, shell fur, 9k wind grass, planted-foot IK gaits, focus pull, grade), `cctv` (night CCTV at 12.5 fps with distortion, compression, REC and timestamp overlay), `miniature` (painted figurines on a model baseboard, flocked grass, tilt-shift, 15 fps stepping).
+- Tests: npm test and playtest pass; all three render with no console errors; page checked at 390 px.
+- Open: cinematic and miniature are slow to render in software GL and probably heavy on phones (unmeasured). Miniature's SNACKS sign is lost in the tilt-shift blur.
