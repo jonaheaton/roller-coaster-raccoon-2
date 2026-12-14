@@ -189,7 +189,9 @@ export function dressBox(bx: Box, style: Style): Dressing {
     case "carousel": {
       const r = bx.w / 2;
       cyl(r, r, h, "pink", 0, 0, 0, g, 24);
-      cyl(r + 0.05, r + 0.05, 0.08, "gold", 0, h - 0.08, 0, g, 24);
+      // Gold trim: an open band round the edge only. (A capped one shared the floor's top face and z-fought into streaks.)
+      const trim = mesh(new THREE.CylinderGeometry(r + 0.05, r + 0.05, 0.1, 32, 1, true), "gold", 0, h - 0.05, 0, g);
+      trim.castShadow = false;
       // Horses on golden poles, bobbing and turning (render only).
       const ride = new THREE.Group();
       ride.position.y = h;

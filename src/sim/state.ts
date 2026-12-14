@@ -88,6 +88,7 @@ export function step(s: GameState, commands: Command[] = []): void {
 // ---------- movement and collision ----------
 
 function overlapsXZ(x: number, z: number, rad: number, bx: Box): boolean {
+  if (bx.round) { const ex = x - bx.x, ez = z - bx.z, R = bx.w / 2 + rad; return ex * ex + ez * ez < R * R; }
   const cx = clamp(x, bx.x - bx.w / 2, bx.x + bx.w / 2);
   const cz = clamp(z, bx.z - bx.d / 2, bx.z + bx.d / 2);
   const ex = x - cx, ez = z - cz;
@@ -169,19 +170,22 @@ function stepRaccoon(s: GameState, r: Raccoon) {
   r.edgeTicks = atEdge && mag > 0.3 ? r.edgeTicks + 1 : 0;
 
   // Auto-climb: jump at a climbable edge, or keep pushing into it briefly.
-  // Jump-only ledges (the carousel roof) can't be walked up: you must be in the air.
+  // Jump-only ledges (the carousel roof) can't be walked up: you must jump at them.
   if (climbTarget && mag > 0.3) {
     r.pushTicks++;
-    const pushOk = !(climbTarget as Box).jumpOnly || !r.grounded;
+    // Rising from a jump counts; stepping or falling off something does not.
+    const pushOk = !(climbTarget as Box).jumpOnly || (!r.grounded && r.vy > 0);
     if (wantsJump || (pushOk && r.pushTicks >= t.climb_hold_time * tps)) {
       const bx = climbTarget as Box;
       const dirX = r.dx * norm, dirZ = r.dz * norm;
       const ix = Math.min(t.raccoon_radius, bx.w / 2), iz = Math.min(t.raccoon_radius, bx.d / 2);
-      r.climb = {
-        top: bx.y1, boxId: bx.id, dirX, dirZ, phase: "up", overTicks: 0,
-        tx: clamp(r.x + dirX * t.climb_over_distance, bx.x - bx.w / 2 + ix, bx.x + bx.w / 2 - ix),
-        tz: clamp(r.z + dirZ * t.climb_over_distance, bx.z - bx.d / 2 + iz, bx.z + bx.d / 2 - iz),
-      };
+      let tx = clamp(r.x + dirX * t.climb_over_distance, bx.x - bx.w / 2 + ix, bx.x + bx.w / 2 - ix);
+      let tz = clamp(r.z + dirZ * t.climb_over_distance, bx.z - bx.d / 2 + iz, bx.z + bx.d / 2 - iz);
+      if (bx.round) { // pull the landing spot inside the circle
+        const ex = tx - bx.x, ez = tz - bx.z, d = fsqrt(ex * ex + ez * ez), lim = bx.w / 2 - ix;
+        if (d > lim) { tx = bx.x + (ex / d) * lim; tz = bx.z + (ez / d) * lim; }
+      }
+      r.climb = { top: bx.y1, boxId: bx.id, dirX, dirZ, phase: "up", overTicks: 0, tx, tz };
       r.facing = fatan2(dirX, dirZ);
       r.pushTicks = 0;
       r.jumpBuffer = 0;

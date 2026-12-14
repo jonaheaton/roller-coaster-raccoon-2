@@ -51,7 +51,7 @@ hold(s, 0, 1, 2);
 check("then onto the awning", r(s).y >= 3.14, `y=${r(s).y.toFixed(2)} z=${r(s).z.toFixed(2)}`);
 
 // Lamp post -> carousel roof.
-s = fresh(5.6, 1.6);
+s = fresh(5.3, -2);
 hold(s, 1, 0, 1.5);
 check("climb lamp", r(s).y >= 2.39, `y=${r(s).y.toFixed(2)}`);
 // The carousel roof is jump-only: walking into it from the lamp must not climb it...

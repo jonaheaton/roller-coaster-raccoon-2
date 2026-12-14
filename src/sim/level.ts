@@ -14,6 +14,7 @@ export type Box = {
   y0: number; y1: number; // bottom and top
   climbable: boolean;
   jumpOnly?: boolean; // climbable only by jumping at it, not by walking into it
+  round?: boolean; // a cylinder of diameter w (w = d), not a box: the carousel parts
 };
 
 const b = (id: string, kind: Kind, x: number, z: number, w: number, d: number, y1: number, climbable = true, y0 = 0): Box =>
@@ -46,10 +47,10 @@ export const boxes: Box[] = [
   b("basin", "basin", 0, 0, 2.6, 2.6, 2.2, true, 1.9),
 
   // Carousel (east): round platform (approximated), centre pole, roof on top.
-  b("carousel", "carousel", 11, -2, 7, 7, 0.5),
-  b("carousel-pole", "pole", 11, -2, 1.2, 1.2, 2.8, false),
-  { ...b("carousel-roof", "roof", 11, -2, 8, 8, 3.2, true, 2.8), jumpOnly: true }, // from the lamp post you have to jump for it
-  b("lamp-1", "lamp", 6.6, 1.6, 0.4, 0.4, 2.4), // the way up to the carousel roof
+  { ...b("carousel", "carousel", 11, -2, 7, 7, 0.5), round: true },
+  { ...b("carousel-pole", "pole", 11, -2, 1.2, 1.2, 2.8, false), round: true },
+  { ...b("carousel-roof", "roof", 11, -2, 8, 8, 3.2, true, 2.8), jumpOnly: true, round: true }, // from the lamp post you have to jump for it
+  b("lamp-1", "lamp", 6.35, -2, 0.4, 0.4, 2.4), // the way up to the carousel roof: jump from its top
 
   // Ticket booth (south-east).
   b("booth", "booth", 12, 9, 3, 2.5, 2.4),
