@@ -5,6 +5,9 @@ import { createRng, type Rng } from "./rng";
 import { fatan2, fcos, fsin, fsqrt } from "./fmath";
 import { type Tunables, withOverrides } from "./tunables";
 import { type Box, boxes, spawns } from "./level";
+import { clamp, overlapsXZ, supportAt } from "./geom";
+import { type Food, type World, chitterAt, createWorld, grab, stepWorld } from "./world";
+export { supportAt };
 
 export type Who = 0 | 1;
 
@@ -12,7 +15,8 @@ export type Command =
   | { type: "start" }
   | { type: "move"; who: Who; dx: number; dz: number; sprint?: boolean } // dx, dz in -1..1, screen-relative
   | { type: "jump"; who: Who }
-  | { type: "chitter"; who: Who };
+  | { type: "chitter"; who: Who }
+  | { type: "grab"; who: Who };
 
 export type Climb = {
   top: number; boxId: string; dirX: number; dirZ: number;
@@ -36,6 +40,9 @@ export type Raccoon = {
   // Counters the renderer diffs to play sounds and effects.
   jumps: number; climbs: number; chitters: number; lands: number;
   maxY: number;
+  holding: Food | null; // food in its mouth
+  caught: boolean; // being carried to the gate by Officer Barb
+  stun: number; // ticks dazed after being put out at the gate
 };
 
 export type GameState = {
@@ -43,6 +50,7 @@ export type GameState = {
   tick: number;
   phase: "title" | "playing";
   raccoons: [Raccoon, Raccoon];
+  w: World; // guests, the guard, food, coins and pranks
   t: Tunables;
 };
 
@@ -56,12 +64,13 @@ function makeRaccoon(id: Who): Raccoon {
     airTicks: 0, jumpBuffer: 0, edgeTicks: 0,
     dx: 0, dz: 0, sprint: false, lastChitterTick: -1e9,
     jumps: 0, climbs: 0, chitters: 0, lands: 0, maxY: 0,
+    holding: null, caught: false, stun: 0,
   };
 }
 
 export function createState(seed: number, overrides: Partial<Record<keyof Tunables, number>> = {}): GameState {
   const t = withOverrides(overrides);
-  const s: GameState = { seed, tick: 0, phase: "title", raccoons: [makeRaccoon(0), makeRaccoon(1)], t };
+  const s: GameState = { seed, tick: 0, phase: "title", raccoons: [makeRaccoon(0), makeRaccoon(1)], w: createWorld(seed, t), t };
   rngs.set(s, createRng(seed));
   return s;
 }
@@ -70,44 +79,36 @@ export function step(s: GameState, commands: Command[] = []): void {
   for (const c of commands) {
     if (c.type === "start") { if (s.phase !== "playing") s.phase = "playing"; continue; }
     const r = s.raccoons[c.who];
-    if (!r) continue;
+    if (!r || (r.caught && c.type !== "move")) continue;
+    if (c.type === "grab") { if (s.phase === "playing") grab(s.w, r, s.tick, s.t); continue; }
     if (c.type === "move") { r.dx = clamp(c.dx, -1, 1); r.dz = clamp(c.dz, -1, 1); r.sprint = !!c.sprint; }
     else if (c.type === "jump") r.jumpBuffer = Math.round(s.t.jump_buffer_time * s.t.ticksPerSecond);
     else if (c.type === "chitter") {
       if (s.tick - r.lastChitterTick >= s.t.chitter_cooldown * s.t.ticksPerSecond) {
         r.lastChitterTick = s.tick;
         r.chitters++;
+        if (s.phase === "playing") chitterAt(s.w, r, s.t);
       }
     }
   }
   if (s.phase !== "playing") return;
   s.tick++;
-  for (const r of s.raccoons) stepRaccoon(s, r);
+  for (const r of s.raccoons) {
+    if (r.caught) continue; // Officer Barb is carrying it (the world moves it)
+    // Dazed after being put out at the gate: no control for a moment.
+    const dx = r.dx, dz = r.dz, stunned = r.stun > 0;
+    if (stunned) { r.stun--; r.dx = r.dz = 0; }
+    stepRaccoon(s, r);
+    if (stunned) { r.dx = dx; r.dz = dz; } // keep the stick input for when the daze ends
+  }
+  stepWorld(s.w, s.raccoons, s.tick, s.t);
 }
 
 // ---------- movement and collision ----------
 
-function overlapsXZ(x: number, z: number, rad: number, bx: Box): boolean {
-  if (bx.round) { const ex = x - bx.x, ez = z - bx.z, R = bx.w / 2 + rad; return ex * ex + ez * ez < R * R; }
-  const cx = clamp(x, bx.x - bx.w / 2, bx.x + bx.w / 2);
-  const cz = clamp(z, bx.z - bx.d / 2, bx.z + bx.d / 2);
-  const ex = x - cx, ez = z - cz;
-  return ex * ex + ez * ez < rad * rad;
-}
-
 /** A box that blocks sideways movement for a raccoon whose feet are at y. */
 function isWall(bx: Box, y: number, t: Tunables): boolean {
   return bx.y1 > y + t.step_height && bx.y0 < y + t.raccoon_height;
-}
-
-/** Highest surface under a point that the raccoon could be standing on from height y. */
-export function supportAt(x: number, z: number, y: number, t: Tunables): number {
-  let support = 0;
-  const footR = t.raccoon_radius * 0.5;
-  for (const bx of boxes) {
-    if (bx.y1 <= y + t.step_height + 1e-9 && overlapsXZ(x, z, footR, bx)) support = Math.max(support, bx.y1);
-  }
-  return support;
 }
 
 function stepRaccoon(s: GameState, r: Raccoon) {
@@ -257,10 +258,10 @@ export function hourOf(s: GameState): number {
 
 export function hashState(s: GameState): string {
   const q = (v: number) => Math.round(v * 1000);
-  const str = JSON.stringify({ tick: s.tick, r: s.raccoons.map((r) => [q(r.x), q(r.y), q(r.z), q(r.vy), r.climbs, r.chitters]) });
+  const str = JSON.stringify({ tick: s.tick, r: s.raccoons.map((r) => [q(r.x), q(r.y), q(r.z), q(r.vy), r.climbs, r.chitters, r.holding, r.caught]),
+    w: [s.w.rng, s.w.coins, s.w.guests.map((g) => [q(g.x), q(g.z), g.food]), q(s.w.guard.x), q(s.w.guard.z), s.w.guard.mode, s.w.items.length] });
   let h = 0x811c9dc5;
   for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); }
   return (h >>> 0).toString(16);
 }
 
-const clamp = (v: number, lo: number, hi: number) => (v < lo ? lo : v > hi ? hi : v);

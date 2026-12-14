@@ -4,11 +4,12 @@
 // commands to the host, and blends toward the host's snapshots.
 import { connect, newRoomCode, type RelayMessage } from "./client";
 import type { Command, GameState, Raccoon } from "../sim/state";
+import type { World } from "../sim/world";
 
 export type Role = "solo" | "host" | "guest";
 export type NetStatus = "offline" | "connecting" | "unreachable" | "disconnected" | "waiting" | "connected" | "full" | "host-left" | "friend-left";
 
-type Snap = { t: "snap"; tick: number; phase: GameState["phase"]; r: Raccoon[] };
+type Snap = { t: "snap"; tick: number; phase: GameState["phase"]; r: Raccoon[]; w: World };
 type Msg = Snap | { t: "cmd"; cmds: Command[] } | { t: "assign" } | { t: "full" };
 
 export const DEFAULT_RELAY = (import.meta as { env?: Record<string, string> }).env?.VITE_RELAY_URL || "wss://roller-coaster-raccoon-relay.fly.dev";
@@ -84,7 +85,8 @@ export function createSession(opts: { relay: string; onStatus: (s: NetStatus) =>
     /** Host: send the world to the guest (call net_tick_rate times a second). */
     sendSnapshot(s: GameState) {
       if (role !== "host" || !guestSeat) return;
-      link?.send({ t: "snap", tick: s.tick, phase: s.phase, r: s.raccoons } satisfies Snap);
+      // The world (guests, guard, food) rides along, rounded to keep the message small.
+      link?.send({ t: "snap", tick: s.tick, phase: s.phase, r: s.raccoons, w: rounded(s.w) } satisfies Snap);
     },
 
     /** Guest: forward this tick's commands. Moves are sent when they change, or 10 times a second. */
@@ -111,8 +113,10 @@ export function createSession(opts: { relay: string; onStatus: (s: NetStatus) =>
         const lr = s.raccoons[i];
         const err = Math.hypot(hr.x - lr.x, hr.y - lr.y, hr.z - lr.z);
         if (i === 1) {
-          // My own raccoon: trust my prediction unless the host disagrees a lot.
-          if (err > 1.5 || (!!hr.climb !== !!lr.climb && err > 0.6)) Object.assign(lr, hr, countersOf(lr));
+          // My own raccoon: trust my prediction unless the host disagrees a lot. What it holds,
+          // and whether Officer Barb has it, always come from the host.
+          if (hr.caught || lr.caught || err > 1.5 || (!!hr.climb !== !!lr.climb && err > 0.6)) Object.assign(lr, hr, countersOf(lr));
+          lr.holding = hr.holding; lr.caught = hr.caught; lr.stun = hr.stun;
           return;
         }
         // The host's raccoon: take its inputs and state, ease position to hide the 20 Hz steps.
@@ -123,12 +127,18 @@ export function createSession(opts: { relay: string; onStatus: (s: NetStatus) =>
         lr.y = y + (hr.y - y) * 0.35;
         lr.z = z + (hr.z - z) * 0.35;
       });
+      // The world is the host's: take it whole. The guest keeps stepping it between snapshots,
+      // so people keep walking smoothly, and the renderer eases out the small corrections.
+      if (snap.w) s.w = snap.w;
       return snap.phase;
     },
 
     leave() { role = "solo"; link?.close(); link = null; setStatus("offline"); },
   };
 }
+
+/** A copy of the world with numbers rounded to millimetres (about half the bytes). */
+const rounded = (w: World): World => JSON.parse(JSON.stringify(w, (_k, v) => (typeof v === "number" && !Number.isInteger(v) ? Math.round(v * 1000) / 1000 : v)));
 
 // Keep my own sound counters so a correction doesn't replay my jumps and chitters.
 const countersOf = (r: Raccoon) => ({ jumps: r.jumps, climbs: r.climbs, chitters: r.chitters, lands: r.lands, lastChitterTick: r.lastChitterTick });

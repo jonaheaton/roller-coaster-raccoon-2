@@ -25,7 +25,7 @@ export const defaultTunables = {
   guard_chase_speed: 4.2,
   guard_sight_range: 8,
   guard_sight_angle: 70,
-  notice_fill_time: 0.8,
+  notice_fill_time: 1.0, // seconds of being seen (at mid range) before Officer Barb gives chase
   disguise_misbehave_fill_time: 1.5,
   chase_give_up_time: 5,
   catch_distance: 0.8,
@@ -39,6 +39,29 @@ export const defaultTunables = {
   day_length_minutes: 12, // one full day-night cycle, in real minutes
   start_hour: 7, // the clock when a round starts (24 h)
   carousel_spin: 0.35, // radians per second; anything standing on the platform rides along
+  // Guests and food
+  guest_walk_speed: 1.1,
+  first_guest_wait: 14, // the corn-dog guest outside the yard waits this long before wandering off
+  food_eat_time: 40, // seconds a guest takes to finish their food
+  startle_time: 0.8, // seconds a startled guest freezes
+  startle_cooldown: 4, // seconds before the same guest can be startled again
+  point_time: 2.5, // seconds a startled guest points at the raccoon
+  fling_speed: 3.5, // m/s sideways: startled food flies toward the noise...
+  fling_up: 5.5, // ...and up
+  item_gravity: 16,
+  catch_reach: 0.85, // a flying item this close to a raccoon with free paws is caught
+  grab_reach: 0.9,
+  ground_food_time: 45, // seconds dropped food lies around before it's gone
+  snack_coins: 5,
+  // Officer Barb
+  guard_hear_radius: 13, // she comes to look at a chitter or a pointing guest this close
+  guard_look_up_height: 1.6, // she never looks up: raccoons higher than this are invisible to her
+  guard_reach_height: 1.0, // and she can't grab raccoons standing higher than this
+  suspicion_fade_time: 3, // seconds for a full "?" to fade once you're out of sight
+  guard_pause_time: 2.2,
+  guard_search_time: 3,
+  guard_ignore_time: 12, // after giving up on a raccoon she can't reach, she ignores it this long unless it comes down
+  release_stun_time: 1, // seconds dazed after being dropped at the gate
 };
 export type Tunables = typeof defaultTunables;
 
