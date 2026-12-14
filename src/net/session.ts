@@ -130,6 +130,7 @@ export function createSession(opts: { relay: string; onStatus: (s: NetStatus) =>
       // The world is the host's: take it whole. The guest keeps stepping it between snapshots,
       // so people keep walking smoothly, and the renderer eases out the small corrections.
       if (snap.w) s.w = snap.w;
+      s.remoteWorld = true;
       return snap.phase;
     },
 

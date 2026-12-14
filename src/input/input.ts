@@ -8,7 +8,7 @@ export type Input = { poll(active: Who): Command[]; onSwap(cb: () => void): void
 const STICK_ZONE = 0.5; // left half of the screen moves; right half turns the camera
 const YAW_PER_PX = 0.009, PITCH_PER_PX = 0.006, KEY_YAW_PER_SEC = 2.2;
 
-export function createInput(target: HTMLElement, cam: CameraControl): Input {
+export function createInput(target: HTMLElement, cam: CameraControl, holding: () => boolean = () => false): Input {
   const keys = new Set<string>();
   const pressed: ("jump" | "chitter" | "grab")[] = [];
   let paused = false; // while the feedback note is open, typing must not move the raccoon
@@ -124,7 +124,8 @@ export function createInput(target: HTMLElement, cam: CameraControl): Input {
       // The stick is relative to the camera, so "up" always means "away from me".
       const { dx, dz } = cam.toWorld(sx, sy);
       const out: Command[] = [{ type: "move", who: active, dx, dz, sprint }];
-      for (const p of pressed.splice(0)) out.push({ type: p, who: active });
+      // Grab carries what the button said when it was tapped, so lag can't turn a pick-up into a drop.
+      for (const p of pressed.splice(0)) out.push(p === "grab" ? { type: p, who: active, drop: holding() } : { type: p, who: active });
       return out;
     },
   };

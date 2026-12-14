@@ -16,7 +16,7 @@ export type Command =
   | { type: "move"; who: Who; dx: number; dz: number; sprint?: boolean } // dx, dz in -1..1, screen-relative
   | { type: "jump"; who: Who }
   | { type: "chitter"; who: Who }
-  | { type: "grab"; who: Who };
+  | { type: "grab"; who: Who; drop?: boolean }; // drop: what the player meant (so lag can't turn a pick-up into a drop)
 
 export type Climb = {
   top: number; boxId: string; dirX: number; dirZ: number;
@@ -52,6 +52,8 @@ export type GameState = {
   raccoons: [Raccoon, Raccoon];
   w: World; // guests, the guard, food, coins and pranks
   t: Tunables;
+  /** On the guest phone the world belongs to the host: people keep walking locally, but no grabs, chitters or events. */
+  remoteWorld?: boolean;
 };
 
 const rngs = new WeakMap<GameState, Rng>();
@@ -79,15 +81,18 @@ export function step(s: GameState, commands: Command[] = []): void {
   for (const c of commands) {
     if (c.type === "start") { if (s.phase !== "playing") s.phase = "playing"; continue; }
     const r = s.raccoons[c.who];
-    if (!r || (r.caught && c.type !== "move")) continue;
-    if (c.type === "grab") { if (s.phase === "playing") grab(s.w, r, s.tick, s.t); continue; }
+    if (!r || ((r.caught || r.stun > 0) && c.type !== "move")) continue; // carried or dazed: no actions
+    if (c.type === "grab") {
+      if (s.phase === "playing" && !s.remoteWorld && (c.drop === undefined || c.drop === !!r.holding)) grab(s.w, r, s.tick, s.t);
+      continue;
+    }
     if (c.type === "move") { r.dx = clamp(c.dx, -1, 1); r.dz = clamp(c.dz, -1, 1); r.sprint = !!c.sprint; }
     else if (c.type === "jump") r.jumpBuffer = Math.round(s.t.jump_buffer_time * s.t.ticksPerSecond);
     else if (c.type === "chitter") {
       if (s.tick - r.lastChitterTick >= s.t.chitter_cooldown * s.t.ticksPerSecond) {
         r.lastChitterTick = s.tick;
         r.chitters++;
-        if (s.phase === "playing") chitterAt(s.w, r, s.t);
+        if (s.phase === "playing" && !s.remoteWorld) chitterAt(s.w, r, s.t);
       }
     }
   }
@@ -101,7 +106,15 @@ export function step(s: GameState, commands: Command[] = []): void {
     stepRaccoon(s, r);
     if (stunned) { r.dx = dx; r.dz = dz; } // keep the stick input for when the daze ends
   }
-  stepWorld(s.w, s.raccoons, s.tick, s.t);
+  if (!s.remoteWorld) stepWorld(s.w, s.raccoons, s.tick, s.t);
+  else {
+    // Guest phone: keep people walking between snapshots, but events (sounds, toasts, coins)
+    // only ever come from the host, so nothing plays twice.
+    const ev = { ...s.w.ev }, coins = s.w.coins, pranks = { ...s.w.pranks }, caught = s.raccoons.map((r) => [r.caught, r.holding, r.stun] as const);
+    stepWorld(s.w, s.raccoons, s.tick, s.t);
+    Object.assign(s.w.ev, ev); s.w.coins = coins; s.w.pranks = pranks;
+    s.raccoons.forEach((r, i) => { [r.caught, r.holding, r.stun] = caught[i]; });
+  }
 }
 
 // ---------- movement and collision ----------

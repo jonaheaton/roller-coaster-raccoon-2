@@ -170,6 +170,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
   const people = createPeopleView(scene, style, outlineRoot, defaultTunables.guard_sight_range, defaultTunables.guard_sight_angle);
   // Food in each raccoon's mouth, and dizzy stars after being put out at the gate.
   const held: { kind: Food | null; mesh: THREE.Group | null }[] = [{ kind: null, mesh: null }, { kind: null, mesh: null }];
+  const heldProtos = new Map<Food, THREE.Group>();
   const starTex = (() => {
     const c = document.createElement("canvas"); c.width = c.height = 64;
     const g = c.getContext("2d")!; g.fillStyle = "#ffe14a"; g.strokeStyle = "#16142a"; g.lineWidth = 4; g.beginPath();
@@ -281,8 +282,9 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
         held[i].mesh = null;
         held[i].kind = r.holding;
         if (r.holding) {
-          const m = makeFood(style, r.holding);
-          outlineRoot(m);
+          let pr = heldProtos.get(r.holding);
+          if (!pr) { pr = makeFood(style, r.holding); mergeStatic(pr); pr.scale.setScalar(1.8); outlineRoot(pr); heldProtos.set(r.holding, pr); }
+          const m = pr.clone(); // shares geometry, so picking food up again and again leaks nothing
           (g.userData.mouth ?? g.userData.head ?? g).add(m);
           if (!g.userData.mouth) m.position.set(0, -0.08, 0.3);
           held[i].mesh = m;

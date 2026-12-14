@@ -1,6 +1,6 @@
 // Headless checks for guests, food, the first prank and Officer Barb. Run: npx tsx tests/world.test.ts
 import { createState, step, hashState, type GameState, type Command } from "../src/sim/state";
-import { EDGES, GATE, PATROL, WAYPOINTS, guardSees } from "../src/sim/world";
+import { EDGES, GATE, GUARD_ONLY, PATROL, WAYPOINTS, guardSees } from "../src/sim/world";
 import { walkerClear } from "../src/sim/geom";
 
 let fails = 0;
@@ -24,7 +24,9 @@ const shelve = (s: GameState, who: 0 | 1) => park(s, who, -12, 1.5, 2.8);
   for (const [a, b] of EDGES) {
     const A = WAYPOINTS[a], B = WAYPOINTS[b];
     // Guests aim up to 0.35 m off each waypoint; check the worst-case offset lines too.
-    for (const ox of [-0.35, 0, 0.35]) for (const oz of [-0.35, 0, 0.35]) {
+    // Barb-only paths (inside the dumpster yard) are walked exactly on the line.
+    const offs = GUARD_ONLY.has(a) || GUARD_ONLY.has(b) ? [0] : [-0.35, 0, 0.35];
+    for (const ox of offs) for (const oz of offs) {
       for (let k = 0; k <= 40; k++) {
         const x = A.x + ox + ((B.x - A.x) * k) / 40, z = A.z + oz + ((B.z - A.z) * k) / 40;
         if (!walkerClear(x, z, 0.28)) { bad.push(`${a}-${b}`); k = 99; ox; }

@@ -40,7 +40,7 @@ timeSelect.addEventListener("change", () => {
   history.replaceState(null, "", u.toString());
   frozenHour = timeSelect.value === "cycle" ? null : TIME_HOURS[timeSelect.value as TimeName];
 });
-const input = createInput(container, cam);
+const input = createInput(container, cam, () => !!state.raccoons[active].holding);
 const queue: Command[] = [];
 
 const $ = (id: string) => document.getElementById(id)!;
@@ -123,7 +123,11 @@ function start() {
 }
 $("start").addEventListener("click", start);
 if (params.get("autostart") && !session.online) start(); // used by tests and direct links
-window.addEventListener("keydown", (e) => { if (e.key === "Enter" && state.phase !== "playing" && !session.online) start(); });
+window.addEventListener("keydown", (e) => {
+  const tag = (e.target as HTMLElement | null)?.tagName;
+  if (tag === "TEXTAREA" || tag === "INPUT" || tag === "SELECT") return; // typing a note, not starting
+  if (e.key === "Enter" && state.phase !== "playing" && !session.online) start();
+});
 
 // The notepad: the round's pranks. Only the first is in the park so far; the rest are listed
 // so playtesters can see where the round is heading.
@@ -141,7 +145,7 @@ function hud() {
   const hr = frozenHour ?? hourOf(state);
   const c = `${timeIcon[timeNameOf(hr)]} ${clockText(hr)}`;
   if (c !== clockShown) { $("clock").textContent = c; clockShown = c; }
-  const html = PRANKS.map((p) => (prankDone(p.id) ? `<s>${p.label}</s>` : p.live ? p.label : `<span class="later">${p.label} (coming soon)</span>`)).join("<br>");
+  const html = PRANKS.map((p) => (prankDone(p.id) ? `<div><s>${p.label}</s></div>` : p.live ? `<div>${p.label}</div>` : `<div class="later">${p.label} (coming soon)</div>`)).join("");
   if (html !== noteHtml) { $("note-text").innerHTML = html; noteHtml = html; }
   if (state.w.coins !== coinsShown) {
     $("coins").textContent = `🪙 ${state.w.coins}`;
@@ -152,6 +156,10 @@ function hud() {
   const me = state.raccoons[active];
   const g = me.holding ? "Drop" : "Grab";
   if (g !== grabShown) { $("btn-grab").textContent = g; grabShown = g; }
+  // Dim Grab when there is nothing within reach to grab.
+  const canGrab = !!me.holding || state.w.items.some((it) => Math.hypot(it.x - me.x, it.z - me.z) < state.t.grab_reach + 0.3 && Math.abs(it.y - me.y) < 1.2)
+    || state.w.guests.some((gu) => gu.food && Math.hypot(gu.x - me.x, gu.z - me.z) < state.t.grab_reach + 0.4);
+  $("btn-grab").classList.toggle("dim", !canGrab);
 }
 
 let toastTimer = 0;
@@ -187,6 +195,7 @@ function sounds() {
   Object.assign(seenEv, ev);
 }
 
+const uprightPhone = matchMedia("(orientation: portrait) and (pointer: coarse)");
 let noteOpen = false; // solo play pauses while a playtest note is being written
 const feedback = setupFeedback({
   state: () => state, active: () => active, role: () => session.role, room: () => session.room, build: __BUILD__,
@@ -219,7 +228,7 @@ let acc = 0, last = performance.now();
 // Frames per second, averaged over about two seconds (for feedback notes and ?fps).
 let fpsAvg = 60, fpsShownAt = 0;
 const fpsEl = params.has("fps") ? document.body.appendChild(Object.assign(document.createElement("div"), { id: "fps" })) : null;
-// Adaptive quality: if the frame rate stays under 40 for a few seconds of play, step down
+// Adaptive quality: if the frame rate stays under 27 (iPhones in Low Power Mode cap at 30) for a few seconds of play, step down
 // (lower resolution, then fewer outlines, then no shadows). ?quality=N forces a level.
 let quality = Number(params.get("quality") ?? 0), slowFor = 0;
 if (quality) renderer.setQuality(quality);
@@ -227,7 +236,7 @@ function frame(now: number) {
   const dt = Math.min(250, now - last);
   if (dt > 0) fpsAvg += (1000 / dt - fpsAvg) * 0.03;
   if (state.phase === "playing" && !testMode && !params.has("quality") && quality < 3 && !document.hidden) {
-    slowFor = fpsAvg < 40 ? slowFor + dt : 0;
+    slowFor = fpsAvg < 27 ? slowFor + dt : 0;
     if (slowFor > 4000) { quality++; renderer.setQuality(quality); slowFor = 0; fpsAvg = 50; }
   }
   if (fpsEl && now - fpsShownAt > 500) { fpsEl.textContent = `${fpsAvg.toFixed(0)} fps · ${renderer.info().calls} draws`; fpsShownAt = now; }
@@ -240,7 +249,7 @@ function frame(now: number) {
     if (!wasPlaying && state.phase === "playing") showPlaying();
   }
   const snapEvery = Math.round(state.t.ticksPerSecond / state.t.net_tick_rate);
-  if (noteOpen && !session.online) acc = 0; // the world waits while you write
+  if ((noteOpen || uprightPhone.matches) && !session.online) acc = 0; // the world waits while you write, or while the phone is upright
   while (acc >= TICK_MS) {
     const mine = input.poll(active);
     if (session.role === "guest") session.sendCommands(mine, now);

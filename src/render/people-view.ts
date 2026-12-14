@@ -114,11 +114,11 @@ function walkCycle(v: PersonView, dt: number, rate: number, armSwing: number) {
   return k;
 }
 
-function setHeld(v: PersonView, food: Food | null, style: Style, outline: Outline) {
+function setHeld(v: PersonView, food: Food | null, make: (k: Food, scale: number) => THREE.Group) {
   if (food === v.held) return;
   if (v.food) { v.food.removeFromParent(); v.food = undefined; }
   v.held = food;
-  if (food) { v.food = makeFood(style, food); mergeStatic(v.food); v.food.scale.setScalar(1.3); outline(v.food); v.p.parts.hand.add(v.food); }
+  if (food) { v.food = make(food, 1.3); v.p.parts.hand.add(v.food); }
 }
 
 /** Ink outlines only on people near the camera: far away they're a few pixels and cost draw calls. */
@@ -160,12 +160,28 @@ export function createPeopleView(scene: THREE.Scene, style: Style, outline: Outl
   const cone = new THREE.Mesh(coneGeo, coneMat);
   cone.renderOrder = 2;
   scene.add(cone);
+  // A bright rim so the cone's edge reads on the yellow plaza too.
+  const rimPts: THREE.Vector3[] = [new THREE.Vector3(0, 0, 0)];
+  for (let i = 0; i <= 28; i++) { const a = -half + (i / 28) * half * 2; rimPts.push(new THREE.Vector3(Math.cos(a) * sightRange, 0, -Math.sin(a) * sightRange)); }
+  rimPts.push(new THREE.Vector3(0, 0, 0));
+  const rimMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, depthWrite: false });
+  const rim = new THREE.Line(new THREE.BufferGeometry().setFromPoints(rimPts), rimMat);
+  rim.renderOrder = 3;
+  cone.add(rim);
   const meter = sprite(meterTex(0), 0.9, 0.9);
   scene.add(meter);
   let meterLevel = -1, lastNotices = 0, hatHop = 0;
 
   // Food lying around or flying, by item id.
   const items = new Map<number, THREE.Group>();
+  // One built model per food kind; every copy shares its geometry and materials, so nothing leaks.
+  const protos = new Map<string, THREE.Group>();
+  const food = (kind: Food, scale: number) => {
+    const key = kind + scale;
+    let pr = protos.get(key);
+    if (!pr) { pr = makeFood(style, kind); mergeStatic(pr); pr.scale.setScalar(scale); outline(pr); protos.set(key, pr); }
+    return pr.clone();
+  };
   // Coin bursts.
   const coins: { m: THREE.Mesh; vx: number; vy: number; vz: number; age: number }[] = [];
   const coinGeo = new THREE.CylinderGeometry(0.09, 0.09, 0.02, 12);
@@ -185,7 +201,7 @@ export function createPeopleView(scene: THREE.Scene, style: Style, outline: Outl
         drawGuest(v, gu, dt, t, s.t.ticksPerSecond);
         groundBlob(v);
         inkLod(v, cam);
-        setHeld(v, gu.food, style, outline);
+        setHeld(v, gu.food, food);
       }
       // ---- Officer Barb ----
       const g = w.guard;
@@ -224,8 +240,11 @@ export function createPeopleView(scene: THREE.Scene, style: Style, outline: Outl
       for (const it of w.items) {
         alive.add(it.id);
         let m = items.get(it.id);
-        if (!m) { m = makeFood(style, it.kind); mergeStatic(m); m.scale.setScalar(1.6); outline(m); scene.add(m); items.set(it.id, m); }
-        m.position.set(it.x, it.y + (it.flying ? 0 : 0.06), it.z);
+        const fresh = !m;
+        if (!m) { m = food(it.kind, 1.6); scene.add(m); items.set(it.id, m); }
+        // On the guest phone items arrive 20 times a second: glide between snapshots.
+        if (fresh || !s.remoteWorld) m.position.set(it.x, it.y + (it.flying ? 0 : 0.06), it.z);
+        else m.position.lerp(new THREE.Vector3(it.x, it.y + (it.flying ? 0 : 0.06), it.z), Math.min(1, dt * 18));
         if (it.flying) { m.rotation.x += dt * 9; m.rotation.z += dt * 5; }
         else { m.rotation.set(Math.PI / 2, 0, (it.id * 1.3) % 6); m.position.y = it.y + 0.07 + Math.abs(Math.sin(t * 3 + it.id)) * 0.04; } // lying down, with a little bob so it reads as a pickup
       }
@@ -234,7 +253,7 @@ export function createPeopleView(scene: THREE.Scene, style: Style, outline: Outl
       // ---- coin bursts when a prank pays out ----
       if (w.ev.coinPops > lastCoinPops) {
         lastCoinPops = w.ev.coinPops;
-        const who = s.raccoons.find((r) => r.holding) ?? s.raccoons[0];
+        const who = s.raccoons[w.snackBy] ?? s.raccoons.find((r) => r.holding) ?? s.raccoons[0];
         for (let i = 0; i < 12; i++) {
           const m = new THREE.Mesh(coinGeo, coinMat);
           m.position.set(who.x, who.y + 0.6, who.z);

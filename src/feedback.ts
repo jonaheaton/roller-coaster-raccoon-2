@@ -47,7 +47,7 @@ export function setupFeedback(c: Ctx) {
     box.classList.remove("hidden");
     status.textContent = "";
     c.onOpen();
-    setTimeout(() => text.focus(), 50);
+    if (!matchMedia("(pointer: coarse)").matches) setTimeout(() => text.focus(), 50); // on phones, let them tap the box (no keyboard jumping up over the buttons)
   }
   function close() {
     box.classList.add("hidden");
@@ -76,5 +76,6 @@ export function setupFeedback(c: Ctx) {
     } catch { status.textContent = "Not shared. Your note is still in the box (and saved on this phone)."; }
   });
   box.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
+  box.addEventListener("click", (e) => { if (e.target === box) close(); }); // tap outside the card to go back (the note stays saved)
   return { open, close, context };
 }
