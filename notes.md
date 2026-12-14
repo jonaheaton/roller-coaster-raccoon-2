@@ -82,3 +82,11 @@ Append a dated entry with every commit: what changed, why, what was tested, what
 - Jonah noticed the original style was missing from the comparison. Added `src/samples/current.ts`: the same scene built from the game's own factories (makeRaccoon, makeGuard, dressBox, trees) in the original flat-shaded look, moving only as the game does now (bob, tail wag, head turn, small hop; no leg cycle, squash or facial acting). Listed first as the baseline on samples.html and on the comparison page.
 - `Person` from people.ts now also exposes its head, arms and legs so samples can pose them.
 - Tests: npm test and playtest pass; sample renders with no console errors.
+
+## 2026-12-13: Toy park sample and a 20-style catalog
+- Jonah asked how Sneaky Sasquatch's style would be classified (toy-like stylized low-poly), wanted it added as a sample, and wanted ~20 distinct styles researched with references and pros/cons (he shared Gemini's list of 20).
+- New `src/samples/toy.ts`: chunky rounded toy shapes, solid colours, no textures or outlines, soft bright light; dot-eyed blocky guard; lumbering bob and waddle, small squash, surprise hop. Second in the samples menu.
+- Four Sonnet research agents (2D-led, 3D shader, tactile/motion-led, comparable prank games) produced JSON in `docs/style-research/`. Merged into 20 styles (`catalog-20.js`) plus 7 "also looked at". Corrections to Gemini's list: Banner Saga is hand-drawn, not rotoscoped; Cuphead runs at 24 fps with every frame drawn; Shredder's Revenge is pixel art; Child of Light's Steam ID was wrong.
+- Reference images: agents could only fetch page text, not view screenshots. The page links to official store pages and sites (where the screenshots are) instead of copying studio images.
+- Tests: npm test, playtest pass; toy sample renders with no console errors; catalog page checked at 390 px.
+- Open: Jonah picks which catalog styles get clips next. Reference links were fetched by agents but not eyeballed; Dishonored and Borderlands Steam pages sit behind age gates.

@@ -1,0 +1,482 @@
+[
+ {
+  "id": "classic-cel-wind-waker",
+  "name": "Classic cel shading (Wind Waker)",
+  "looks": "Two or three flat tone bands per surface, simple unlit-looking colors, thick-ish clean contours and big readable shapes with painted-feeling skies and water.",
+  "moves": "Animated at full frame rate with strong anticipation and follow-through, rubbery squash on faces and cloth, and exaggerated eye and head leads. Smooth eased motion, not stepped.",
+  "references": [
+   {
+    "game": "The Legend of Zelda: The Wind Waker HD",
+    "year": 2013,
+    "url": "https://www.nintendo.com/en-gb/Games/Wii-U-games/The-Legend-of-Zelda-The-Wind-Waker-HD-765386.html"
+   },
+   {
+    "game": "Okami HD",
+    "year": 2017,
+    "url": "https://store.steampowered.com/app/587620/OKAMI_HD__/"
+   }
+  ],
+  "howMade": [
+   {
+    "title": "Simon Schreibt: Zelda Wind Waker Hyrule Travel Guide (GameCube rendering tricks)",
+    "url": "https://simonschreibt.de/gat/zelda-wind-waker-hyrule-travel-guide/"
+   }
+  ],
+  "threejs": "MeshToonMaterial or a custom ShaderMaterial that quantizes N.L into 2-3 bands with a gradient map, plus an inverted-hull outline mesh. Vertex-color shading for variation, no post pass needed.",
+  "buildEffort": "low",
+  "phoneCost": "low",
+  "pros": [
+   "Cheapest good-looking option; one extra mesh pass for outlines",
+   "Raccoon silhouettes and prop colors stay readable at 390 px",
+   "Smooth full-rate animation is easy to author with procedural rigs"
+  ],
+  "cons": [
+   "Looks generic unless palette and outline weight are tuned carefully",
+   "Outline pass doubles draw calls on crowded park scenes",
+   "Needs good normals on low-poly meshes or bands look blotchy"
+  ]
+ },
+ {
+  "id": "anime-on-twos-guilty-gear",
+  "name": "2.5D anime on twos (Guilty Gear Strive)",
+  "looks": "3D models forced to read as hand-drawn 2D: hand-edited normals for clean shadow shapes, thresholded shadow bands, and variable-width ink lines that thin out in the right places.",
+  "moves": "Characters are posed on twos or threes (roughly 12 or 8 poses per second) while the camera and effects stay smooth. Poses are key-art like, with deliberate smear and extreme frames, and the hold timing carries the acting.",
+  "references": [
+   {
+    "game": "Guilty Gear -Strive-",
+    "year": 2021,
+    "url": "https://store.steampowered.com/app/1384160/GUILTY_GEAR_STRIVE/"
+   }
+  ],
+  "howMade": [
+   {
+    "title": "GDC 2015: GuiltyGearXrd's Art Style, The X Factor Between 2D and 3D (Junya Motomura)",
+    "url": "https://www.gdcvault.com/play/1022031/GuiltyGearXrd-s-Art-Style-The"
+   },
+   {
+    "title": "Arc System Works: Guilty Gear Toon Line Control Techniques (slides)",
+    "url": "https://docswell.com/s/ASW_Academy/5LVY67-GG-Toonline-Eng"
+   }
+  ],
+  "threejs": "Step animation time per character (floor(t*12)/12, optionally with irregular hold lengths) so the rig updates on twos while the camera runs at full rate. Toon shader with a threshold ramp driven by vertex-color or authored normals, plus inverted-hull outlines with width in a vertex attribute.",
+  "buildEffort": "medium",
+  "phoneCost": "low",
+  "pros": [
+   "Stepped animation is nearly free in code and instantly gives a distinct motion identity",
+   "Pairs well with squash and smear poses for slapstick pranks",
+   "Cheap on the GPU, same cost class as plain cel shading"
+  ],
+  "cons": [
+   "The hand-tuned normals and line weights that sell the look are artist work we cannot replicate procedurally",
+   "Stepped motion can feel laggy during precise co-op platforming and touch input",
+   "Camera orbit exposes the flat faked shadows"
+  ]
+ },
+ {
+  "id": "ghibli-pastoral-ni-no-kuni",
+  "name": "Ghibli-esque pastoral anime (Ni no Kuni)",
+  "looks": "Soft watercolor-like backgrounds, warm gradient skies, hand-painted looking textures, gentle toon shading with little outline, and lush rounded foliage.",
+  "moves": "Characters move like hand-animated TV anime: readable key poses, expressive faces, and gentle secondary motion on hair, clothes and leaves. Timing is relaxed, with a touch of whimsy.",
+  "references": [
+   {
+    "game": "Ni no Kuni Wrath of the White Witch Remastered",
+    "year": 2019,
+    "url": "https://store.steampowered.com/app/798460/Ni_no_Kuni_Wrath_of_the_White_Witch_Remastered/"
+   }
+  ],
+  "howMade": [
+   {
+    "title": "Engadget: Behind the scenes of Ni No Kuni's art style (thin on technique)",
+    "url": "https://www.engadget.com/2012/12/29/behind-the-scenes-of-ni-no-kunis-art-style/"
+   }
+  ],
+  "threejs": "Gradient-ramp toon shading with soft bands, hemisphere light for warm ambient, vertex-color painted variation, noise-based paper or brush grain in the sky and ground shaders, billboarded clustered foliage, and soft fog. Skip outlines.",
+  "buildEffort": "high",
+  "phoneCost": "medium",
+  "pros": [
+   "Warm, friendly look suits a prank game in a sunny amusement park",
+   "Wind and foliage sway add life cheaply via vertex shaders",
+   "Low-contrast palette reads as wholesome even when raccoons misbehave"
+  ],
+  "cons": [
+   "The painted texture quality that defines it needs artists; procedural grain only gets partway",
+   "Soft low-contrast shading hurts readability of guards and snack stands on small phone screens",
+   "Foliage and sky layers add overdraw on mid-range GPUs"
+  ]
+ },
+ {
+  "id": "painterly-dishonored",
+  "name": "Painterly concept-art 3D (Dishonored)",
+  "looks": "Hand-painted textures with visible brush strokes, chunky exaggerated proportions, muted gritty palette and moody lighting, so the world reads like an oil painting.",
+  "moves": "Grounded and weighty with restrained acting and slightly caricatured poses. Mostly mocap-style naturalistic timing at full frame rate, not stylized snap.",
+  "references": [
+   {
+    "game": "Dishonored",
+    "year": 2012,
+    "url": "https://store.steampowered.com/app/205100/Dishonored/"
+   },
+   {
+    "game": "Dishonored 2",
+    "year": 2016,
+    "url": "https://store.steampowered.com/app/403640/Dishonored_2/"
+   }
+  ],
+  "howMade": [],
+  "threejs": "Procedural brush-stroke normal and albedo noise in the material, triplanar painterly textures, exaggerated proportions in the geometry, a Kuwahara-style filter post pass, and heavy vignette and fog for mood.",
+  "buildEffort": "high",
+  "phoneCost": "high",
+  "pros": [
+   "Strongly distinct from all the toon options",
+   "Exaggerated chunky proportions suit raccoon and guard caricatures",
+   "Moody lighting could make night-time park pranks atmospheric"
+  ],
+  "cons": [
+   "Tone is dark and gritty, which clashes with a comedic co-op prank game",
+   "Kuwahara or painterly filters are expensive on phones and blur small UI-critical details",
+   "Needs hand-painted textures; procedural versions tend to look like a blur filter"
+  ]
+ },
+ {
+  "id": "pixar-stylized-cg-rift-apart",
+  "name": "Pixar/DreamWorks stylized CG (Ratchet & Clank: Rift Apart)",
+  "looks": "Smooth, rounded, glossy shapes with soft global-illumination-style lighting, rich saturated color, subsurface-looking fur and skin, and film-quality materials.",
+  "moves": "Feature-film acting: big personality, facial pose libraries, strong squash and stretch and overlap, with procedural locomotion layered on keyframes. Full frame rate and heavy secondary motion.",
+  "references": [
+   {
+    "game": "Ratchet & Clank: Rift Apart",
+    "year": 2023,
+    "url": "https://store.steampowered.com/app/1895880/Ratchet__Clank_Rift_Apart/"
+   }
+  ],
+  "howMade": [
+   {
+    "title": "PlayStation Blog: Deconstructing the impeccable animation of Ratchet & Clank: Rift Apart",
+    "url": "https://blog.playstation.com/?p=352844"
+   }
+  ],
+  "threejs": "MeshStandardMaterial with a good environment map, baked or faked AO, hemisphere plus one soft shadowed key light, rim light, rounded geometry with bevels, and fake fur via shell layers on the raccoons if budget allows. Procedural squash/stretch on the rig.",
+  "buildEffort": "high",
+  "phoneCost": "high",
+  "pros": [
+   "Raccoon fur and expressive faces could be a strong selling point",
+   "Squash and stretch acting fits slapstick pranks",
+   "Appeals to families and kids"
+  ],
+  "cons": [
+   "Lighting and material quality is what carries it, and that is the hardest part on a mid-range phone",
+   "Shell fur and soft shadows are costly on mobile",
+   "Without animators, acting quality will fall far short of the reference, so it risks the uncanny middle"
+  ]
+ },
+ {
+  "id": "inked-comic-borderlands",
+  "name": "Inked comic 3D (Borderlands)",
+  "looks": "Hand-textured surfaces with sketchy cross-hatch detail, thick dark ink outlines and sharpened shadows, gritty saturated palette like a graphic novel. It is not strict cel shading.",
+  "moves": "Full frame rate with punchy, exaggerated combat-style animation. Little squash and stretch, with attitude and snappy timing over softness.",
+  "references": [
+   {
+    "game": "Borderlands 3",
+    "year": 2019,
+    "url": "https://store.steampowered.com/app/397540/Borderlands_3/"
+   }
+  ],
+  "howMade": [
+   {
+    "title": "Destructoid: Borderlands explains its 'not cel-shaded actually' art style",
+    "url": "https://www.destructoid.com/borderlands-explains-its-not-cel-shaded-actually-art-style/"
+   }
+  ],
+  "threejs": "Post-process edge detection on depth and normal buffers (Sobel) for ink lines, noise-based hatching in shadow areas, a procedural canvas texture for gritty surface detail, and a high-contrast saturated palette. A cheaper variant is inverted-hull outlines only.",
+  "buildEffort": "medium",
+  "phoneCost": "medium",
+  "pros": [
+   "Strong ink outlines keep silhouettes readable on a 390 px screen",
+   "Procedural hatching gives a handmade feel without textures",
+   "Scales down: outline-only is a cheap fallback"
+  ],
+  "cons": [
+   "Edge-detection post pass adds a full-screen cost and can shimmer on busy geometry",
+   "Gritty tone is a mismatch with a goofy prank game unless the palette is brightened",
+   "Tiny low-poly details produce noisy lines"
+  ]
+ },
+ {
+  "id": "flat-lowpoly-goose",
+  "name": "Low-poly flat-shaded storybook (Untitled Goose Game)",
+  "looks": "Simple chunky geometry in a restrained pastel palette, soft gradient lighting, minimal texture and clean silhouettes so interactive props pop from the scenery.",
+  "moves": "Puppet-like characters with highly expressive necks, wings and waddle, made with simple Blender rigs. Smooth full-rate motion where the body language does the comedy.",
+  "references": [
+   {
+    "game": "Untitled Goose Game",
+    "year": 2019,
+    "url": "https://store.steampowered.com/app/837470/Untitled_Goose_Game/"
+   }
+  ],
+  "howMade": [
+   {
+    "title": "Game Developer: Road to the IGF, House House's Untitled Goose Game",
+    "url": "https://www.gamedeveloper.com/game-platforms/road-to-the-igf-house-house-s-i-untitled-goose-game-i-"
+   }
+  ],
+  "threejs": "MeshLambert or custom flat-ish shading with vertex colors, one directional light with a soft shadow, hemisphere ambient, light fog, and a procedural expressive rig (neck chain, tail and ear follow-through) driven by springs.",
+  "buildEffort": "low",
+  "phoneCost": "low",
+  "pros": [
+   "Closest match to our stated goal (Goose-style pranks) and our low-poly pipeline",
+   "Very cheap on phones, so leaves budget for gameplay and co-op networking",
+   "Highlighting interactable props with color is easy and aids gameplay"
+  ],
+  "cons": [
+   "Hard to stand out visually from the reference game",
+   "Looks bland if the palette and lighting are not carefully chosen",
+   "Comedy depends on rig acting quality, which we must code by hand"
+  ]
+ },
+ {
+  "id": "pixelated-3d-short-hike",
+  "name": "Low-res pixelated 3D (A Short Hike)",
+  "looks": "Whole 3D scene rendered to a tiny buffer and upscaled with point filtering, giving chunky pixels, strong silhouettes, flat colors and lightly dithered shading and fog.",
+  "moves": "Small, bouncy, charming animation with simple poses; the low resolution hides detail so motion is carried by big shape changes. Smooth rate, simple eased keyframes.",
+  "references": [
+   {
+    "game": "A Short Hike",
+    "year": 2019,
+    "url": "https://store.steampowered.com/app/1055540/A_Short_Hike/"
+   }
+  ],
+  "howMade": [
+   {
+    "title": "GDC: Crafting A Tiny Open World, A Short Hike Postmortem (Adam Robinson-Yu)",
+    "url": "https://www.youtube.com/watch?v=ZW8gWgpptI8"
+   }
+  ],
+  "threejs": "Render to a WebGLRenderTarget at around 1/3 resolution with NearestFilter, upscale to screen, optionally a pixel-snapped outline and ordered dither. Palette-limited toon shading.",
+  "buildEffort": "low",
+  "phoneCost": "low",
+  "pros": [
+   "Low internal resolution makes it faster than normal rendering on phones",
+   "Hides low-poly and procedural-model roughness",
+   "Pixel look is highly distinct in screenshots"
+  ],
+  "cons": [
+   "Small details like guards' faces and snack stand text can vanish at 390 px wide",
+   "Needs sub-pixel camera snapping to avoid shimmering while the orbit camera moves",
+   "Touch targets must be bigger than the pixel scale suggests"
+  ]
+ },
+ {
+  "id": "hd2d-octopath",
+  "name": "HD-2D diorama (Octopath Traveler)",
+  "looks": "Pixel-art sprites standing in a 3D tilt-shift diorama with depth of field, bloom, volumetric fog and dynamic lighting that makes the sprites glow against the scenery.",
+  "moves": "Sprites animate with a few hand-drawn frames (low frame count, around 6-12 fps feel), with camera and light motion adding the smoothness. Acting is minimal poses and hold frames.",
+  "references": [
+   {
+    "game": "Octopath Traveler",
+    "year": 2018,
+    "url": "https://store.steampowered.com/app/921570/OCTOPATH_TRAVELER/"
+   },
+   {
+    "game": "Octopath Traveler II",
+    "year": 2023,
+    "url": "https://store.steampowered.com/app/1971650/OCTOPATH_TRAVELER_II/"
+   }
+  ],
+  "howMade": [
+   {
+    "title": "Unreal Engine spotlight: Octopath Traveler's HD-2D art style",
+    "url": "https://www.unrealengine.com/en-US/spotlights/octopath-traveler-s-hd-2d-art-style-and-story-make-for-a-jrpg-dream-come-true"
+   }
+  ],
+  "threejs": "Billboard sprites generated in code on canvas (procedural pixel art), over a low-poly world with tilt-shift DOF, bloom and fog post passes. Sprite frames stepped at 8-12 fps with nearest-neighbor filtering.",
+  "buildEffort": "high",
+  "phoneCost": "high",
+  "pros": [
+   "Distinctive and pretty with camera tilt-shift and bloom",
+   "Sprite frames are cheap to animate once drawn",
+   "Handy for a sneak game since sprite facing and poses are easy to read"
+  ],
+  "cons": [
+   "Procedural pixel-art raccoons are hard to make appealing without an artist",
+   "Depth of field and bloom are costly on mid-range phones",
+   "Billboard sprites clash with a free third-person orbit camera"
+  ]
+ },
+ {
+  "id": "voxel-teardown",
+  "name": "Voxel world (Crossy Road, Teardown)",
+  "looks": "Everything is built from uniform cubes; bold primary colors, hard edges, blocky characters, plus optional lighting and destructible-looking debris.",
+  "moves": "Hop-based, rigid-part animation with snappy squash on cubes, and chunky debris and physics particles. Frame rate is full, but characters use few moving parts.",
+  "references": [
+   {
+    "game": "Teardown",
+    "year": 2022,
+    "url": "https://store.steampowered.com/app/1167630/Teardown/"
+   },
+   {
+    "game": "Minecraft",
+    "year": 2011,
+    "url": "https://www.minecraft.net/en-us"
+   },
+   {
+    "game": "Unrailed!",
+    "year": 2020,
+    "url": "https://store.steampowered.com/app/1016920/Mundaun/"
+   }
+  ],
+  "howMade": [
+   {
+    "title": "Acko.net: Teardown Frame Teardown (render breakdown)",
+    "url": "https://acko.net/blog/teardown-frame-teardown/"
+   },
+   {
+    "title": "Game Developer: Breaking down the making of Teardown (Dennis Gustafsson)",
+    "url": "https://www.gamedeveloper.com/console/video-breaking-down-the-making-of-i-teardown-i-"
+   }
+  ],
+  "threejs": "InstancedMesh of cubes built from procedural voxel models, flat colors with baked per-face shading and cheap AO. Part-based rigs and bursts of cube debris for pranks. Skip raymarched volumes.",
+  "buildEffort": "medium",
+  "phoneCost": "low",
+  "pros": [
+   "Code-built voxel models are easy to generate and tweak",
+   "Gags that break things into cubes (snack stands, balloons) are cheap with instancing",
+   "Reads clearly on small screens"
+  ],
+  "cons": [
+   "Teardown's look depends on volumetric raytracing that is not feasible on phones",
+   "Blocky look is common and may feel like a Minecraft clone",
+   "Rotating cube limbs gives limited expressive acting"
+  ]
+ },
+ {
+  "id": "ps1-lofi-retro",
+  "name": "PS1 low-fi retro (Crow Country, Signalis)",
+  "looks": "Low polygon counts, vertex snapping so geometry wobbles, affine-warped textures, low-res dithered color, heavy fog and limited draw distance.",
+  "moves": "Intentionally janky: lower frame rates (about 15-20 fps feel) with stiff, few-keyframe animation. Vertex wobble adds motion even when still.",
+  "references": [
+   {
+    "game": "Crow Country",
+    "year": 2024,
+    "url": "https://store.steampowered.com/app/1996010/Crow_Country/"
+   },
+   {
+    "game": "SIGNALIS",
+    "year": 2022,
+    "url": "https://store.steampowered.com/app/1262350/SIGNALIS/"
+   }
+  ],
+  "howMade": [
+   {
+    "title": "Rodrigo Copetti: PlayStation Architecture (affine texturing and vertex jitter causes)",
+    "url": "https://www.copetti.org/writings/consoles/playstation/"
+   }
+  ],
+  "threejs": "Vertex shader that snaps clip-space positions to a coarse grid; affine UVs by multiplying UV by w and dividing in the fragment shader; low-res render target with dither; strong fog; step animation at 15 fps.",
+  "buildEffort": "low",
+  "phoneCost": "low",
+  "pros": [
+   "Hides rough procedural models; roughness becomes charm",
+   "Very cheap on GPU, and low internal resolution helps phones",
+   "Strongly distinct"
+  ],
+  "cons": [
+   "Vertex wobble causes motion sickness and hurts platforming accuracy",
+   "Mostly associated with horror; comedic tone needs careful palette",
+   "Low frame rate feel conflicts with responsive touch controls"
+  ]
+ },
+ {
+  "id": "one-bit-dither-obra-dinn",
+  "name": "1-bit dither (Return of the Obra Dinn)",
+  "looks": "Pure black and white pixels with dither patterns for tone, crisp outlines and a stable world-anchored dither that sticks to surfaces when the camera moves.",
+  "moves": "Stable realistic motion with restrained acting; the look carries style, and animation is simple walk and idle cycles at full frame rate.",
+  "references": [
+   {
+    "game": "Return of the Obra Dinn",
+    "year": 2018,
+    "url": "https://store.steampowered.com/app/653530/Return_of_the_Obra_Dinn/"
+   }
+  ],
+  "howMade": [
+   {
+    "title": "PlayStation Blog: How Lucas Pope created the 1-bit art style of Return of the Obra Dinn",
+    "url": "https://blog.playstation.com/archive/2019/10/17/lucas-pope-on-return-of-the-obra-dinns-art-style"
+   },
+   {
+    "title": "Game Developer: Lucas Pope and the rise of the 1-bit dither-punk aesthetic",
+    "url": "https://www.gamedeveloper.com/design/lucas-pope-and-the-rise-of-the-1-bit-dither-punk-aesthetic"
+   }
+  ],
+  "threejs": "Post pass thresholding luminance against a Bayer or blue-noise matrix (screen-space for the cheap version), plus depth/normal edge outlines. Stable world-space dither is much harder.",
+  "buildEffort": "medium",
+  "phoneCost": "low",
+  "pros": [
+   "Extremely distinctive and cheap shader cost",
+   "Color-free scene makes colored interactive props pop",
+   "Tiny palette simplifies art"
+  ],
+  "cons": [
+   "Fine dither on a 390 px screen reads as noise and can shimmer",
+   "Prank gags and guard alert states lose color cues",
+   "Co-op players must be told apart without color"
+  ]
+ },
+ {
+  "id": "jet-set-radio-graffiti",
+  "name": "Jet Set Radio graffiti cel",
+  "looks": "Bold black outlines, flat saturated colors, graffiti textures, halftone-like highlights and punchy pop-art palette with hard shadow shapes.",
+  "moves": "Energetic, snappy, slightly stiff-limbed pose changes with strong attitude, fast spins and trick poses; full frame rate with stylized timing and speed lines.",
+  "references": [
+   {
+    "game": "Jet Set Radio",
+    "year": 2012,
+    "url": "https://store.steampowered.com/app/205950/Jet_Set_Radio/"
+   }
+  ],
+  "howMade": [
+   {
+    "title": "Time Extension: The story of Jet Set Radio's journey to Game Boy Advance (outline technique rebuilt there)",
+    "url": "https://www.timeextension.com/features/the-story-of-jet-set-radios-unexpected-journey-from-dreamcast-to-game-boy-advance"
+   }
+  ],
+  "threejs": "Inverted-hull thick outlines, two-tone toon shading, procedurally drawn graffiti decals on canvas textures, halftone dot pattern in a post pass, high-saturation palette, and snappy trick-pose animation.",
+  "buildEffort": "medium",
+  "phoneCost": "low",
+  "pros": [
+   "Great fit for pranks and a rebellious tone; graffiti can be a gameplay hook",
+   "Thick outlines read well on small screens",
+   "Mostly shader-level work, so cheap"
+  ],
+  "cons": [
+   "Near-duplicate of classic cel shading in rendering, differing mostly in palette and attitude",
+   "Strong color saturation can clutter busy park scenes",
+   "Needs careful pose design to avoid looking merely stiff"
+  ]
+ },
+ {
+  "id": "toy-diorama-tunic",
+  "name": "Soft toy diorama (Tunic)",
+  "looks": "Soft low-poly forms with gentle gradients, painterly matte color, isometric-ish fixed camera, light fog and atmospheric lighting like a handcrafted toy set.",
+  "moves": "Small, cute, deliberate animation with simple loops and quick snappy action; playful but compact.",
+  "references": [
+   {
+    "game": "TUNIC",
+    "year": 2022,
+    "url": "https://store.steampowered.com/app/553420/TUNIC/"
+   }
+  ],
+  "howMade": [],
+  "threejs": "Hemisphere plus directional light, vertex-color gradients, soft baked-looking AO, tilt-shift-style fog and subtle depth fade; mostly standard materials with careful palette.",
+  "buildEffort": "low",
+  "phoneCost": "low",
+  "pros": [
+   "Soft, cozy look suits a family-friendly co-op game",
+   "Cheap on phones",
+   "Easy to read with a high orbit camera"
+  ],
+  "cons": [
+   "Near-duplicate of the Goose-style low-poly option",
+   "Reads blurry on small screens if too soft",
+   "Less shader identity to compare against others"
+  ]
+ }
+]

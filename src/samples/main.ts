@@ -1,5 +1,5 @@
 // Animation-style samples: the same little scene played in each style.
-// samples.html?style=current|pixar|stopmo|ghibli|flat|sketch   (&t=3.2 freezes time for screenshots)
+// samples.html?style=current|toy|pixar|stopmo|ghibli|flat|sketch   (&t=3.2 freezes time for screenshots)
 import { createStage } from "./stage";
 import type { SampleStyle } from "./types";
 import { pixar } from "./pixar";
@@ -8,8 +8,9 @@ import { ghibli } from "./ghibli";
 import { flatStyle } from "./flat";
 import { sketch } from "./sketch";
 import { current } from "./current";
+import { toy } from "./toy";
 
-const styles: SampleStyle[] = [current, pixar, stopmo, ghibli, flatStyle, sketch];
+const styles: SampleStyle[] = [current, toy, pixar, stopmo, ghibli, flatStyle, sketch];
 const params = new URLSearchParams(location.search);
 const style = styles.find((s) => s.id === params.get("style")) ?? styles[0];
 document.getElementById("name")!.textContent = style.name;
