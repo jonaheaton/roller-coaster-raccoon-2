@@ -10,7 +10,7 @@ const YAW_PER_PX = 0.009, PITCH_PER_PX = 0.006, KEY_YAW_PER_SEC = 2.2;
 
 export function createInput(target: HTMLElement, cam: CameraControl, holding: () => boolean = () => false): Input {
   const keys = new Set<string>();
-  const pressed: ("jump" | "chitter" | "grab")[] = [];
+  const pressed: ("jump" | "chitter" | "grab" | "stack")[] = [];
   let paused = false; // while the feedback note is open, typing must not move the raccoon
   let swapCb = () => {};
 
@@ -21,6 +21,7 @@ export function createInput(target: HTMLElement, cam: CameraControl, holding: ()
     if (k === " ") { pressed.push("jump"); e.preventDefault(); }
     if (k === "x") pressed.push("chitter");
     if (k === "f") pressed.push("grab");
+    if (k === "r") pressed.push("stack");
     if (k === "tab") { swapCb(); e.preventDefault(); }
     if (k === "c") cam.reset();
   });
@@ -95,6 +96,7 @@ export function createInput(target: HTMLElement, cam: CameraControl, holding: ()
   bind("btn-jump", () => pressed.push("jump"));
   bind("btn-chitter", () => pressed.push("chitter"));
   bind("btn-grab", () => pressed.push("grab"));
+  bind("btn-stack", () => pressed.push("stack"));
   bind("btn-swap", () => swapCb());
 
   return {

@@ -103,7 +103,7 @@ const calmGuests = (s: GameState) => s.w.guests.forEach((g) => Object.assign(g, 
   check("then she gives chase", s.w.guard.mode === "chase" && s.w.guard.target === 0 && s.w.ev.notices === 1, s.w.guard.mode);
   run(s, 150);
   check("catches a raccoon that stays put", s.raccoons[0].caught && s.w.guard.mode === "carry");
-  check("dropped its food", s.raccoons[0].holding === null && s.w.items.length === 1);
+  check("dropped its food", s.raccoons[0].holding === null && s.w.items.filter((it) => it.kind !== "coat").length === 1);
   let held = true;
   for (let i = 0; i < 60 * 30 && s.raccoons[0].caught; i++) { step(s, [{ type: "move", who: 0, dx: 1, dz: 0 }]); if (s.raccoons[0].caught && Math.hypot(s.raccoons[0].x - s.w.guard.x, s.raccoons[0].z - s.w.guard.z) > 0.6) held = false; }
   check("carried (no escaping)", held);

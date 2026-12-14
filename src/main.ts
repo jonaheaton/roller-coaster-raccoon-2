@@ -11,6 +11,7 @@ import { createSession, DEFAULT_RELAY, type NetStatus } from "./net/session";
 import { joinUrl } from "./net/client";
 import qrcode from "qrcode-generator";
 import { blip, bump, caughtSound, chitterSound, coinsSound, gulp, hmm, isMuted, scrabble, toggleMute, unlockAudio, whistle, whoosh, yelp } from "./assets/audio";
+import { CAROUSEL, COAT_HOOK, FOUNTAIN, OPERATOR, TICKET_WINDOW, type PrankId, disguised } from "./sim/world";
 import { setupFeedback } from "./feedback";
 
 declare const __BUILD__: string;
@@ -40,7 +41,21 @@ timeSelect.addEventListener("change", () => {
   history.replaceState(null, "", u.toString());
   frozenHour = timeSelect.value === "cycle" ? null : TIME_HOURS[timeSelect.value as TimeName];
 });
-const input = createInput(container, cam, () => !!state.raccoons[active].holding);
+/** In solo play a stack is driven as one: the stick moves the bottom raccoon, the buttons act for the top one. */
+const soloStack = () => (state.w.stack && !session.friendHere ? state.w.stack : null);
+const hands = (): Who => (soloStack()?.top as Who | undefined) ?? active;
+const input = createInput(container, cam, () => !!state.raccoons[hands()].holding);
+function remap(cmds: Command[]): Command[] {
+  const st = soloStack();
+  if (!st) return cmds;
+  const out: Command[] = [];
+  for (const c of cmds) {
+    if (c.type === "move") out.push({ ...c, who: st.bottom as Who }, { type: "move", who: st.top as Who, dx: 0, dz: 0 });
+    else if (c.type === "grab" || c.type === "chitter" || c.type === "jump") out.push({ ...c, who: st.top as Who });
+    else out.push(c);
+  }
+  return out;
+}
 const queue: Command[] = [];
 
 const $ = (id: string) => document.getElementById(id)!;
@@ -129,38 +144,86 @@ window.addEventListener("keydown", (e) => {
   if (e.key === "Enter" && state.phase !== "playing" && !session.online) start();
 });
 
-// The notepad: the round's pranks. Only the first is in the park so far; the rest are listed
-// so playtesters can see where the round is heading.
-const PRANKS: { id: string; label: string; live: boolean }[] = [
-  { id: "snack", label: "Snag a snack", live: true },
-  { id: "wish", label: "Make a wish", live: false },
-  { id: "hat", label: "Hat trick", live: false },
-  { id: "lost", label: "Lost property", live: false },
-  { id: "ticket", label: "A ticket, please", live: false },
+// The notepad: the round's pranks, in order. The first one not done yet is bold.
+const PRANKS: { id: PrankId; label: string }[] = [
+  { id: "snack", label: "Snag a snack" },
+  { id: "wish", label: "Make a wish" },
+  { id: "hat", label: "Hat trick" },
+  { id: "lost", label: "Lost property" },
+  { id: "ticket", label: "A ticket, please" },
+  { id: "ride", label: "Ride in the front row" },
 ];
-const prankDone = (id: string) => id === "snack" && state.w.pranks.snack >= 0;
-let noteHtml = "", clockShown = "", coinsShown = -1, grabShown = "";
+const prankDone = (id: PrankId) => state.w.pranks[id] >= 0;
+let noteHtml = "", clockShown = "", coinsShown = -1, grabShown = "", stackShown = "";
 const timeIcon: Record<TimeName, string> = { night: "🌙", morning: "🌅", day: "☀️", afternoon: "🌤️", evening: "🌇" };
+// One-time nudges when you first get near each prank's locked thing (client only).
+const HINTS: { id: PrankId; near: () => { x: number; z: number }; r: number; text: () => string }[] = [
+  { id: "wish", near: () => FOUNTAIN, r: 5, text: () => "Coins in the top basin! Too high for one raccoon. Climb in together and Stack." },
+  { id: "hat", near: () => state.w.owner, r: 5, text: () => "Mr. Pembrook's top hat… if only something dropped on him from above." },
+  { id: "lost", near: () => COAT_HOOK, r: 4, text: () => "A trench coat on the Lost & Found hook. Two stacked raccoons could fill it." },
+  { id: "ticket", near: () => TICKET_WINDOW, r: 4, text: () => `Coaster tickets: ${state.t.ticket_price} coins. Humans only.` },
+  { id: "ride", near: () => OPERATOR, r: 5, text: () => "The ride operator only lets humans on. With a ticket." },
+];
+const hinted = new Set<string>();
 function hud() {
   const hr = frozenHour ?? hourOf(state);
   const c = `${timeIcon[timeNameOf(hr)]} ${clockText(hr)}`;
   if (c !== clockShown) { $("clock").textContent = c; clockShown = c; }
-  const html = PRANKS.map((p) => (prankDone(p.id) ? `<div><s>${p.label}</s></div>` : p.live ? `<div>${p.label}</div>` : `<div class="later">${p.label} (coming soon)</div>`)).join("");
+  const next = PRANKS.find((p) => !prankDone(p.id))?.id;
+  const html = PRANKS.map((p) => (prankDone(p.id) ? `<div><s>${p.label}</s></div>` : `<div class="${p.id === next ? "next" : ""}">${p.label}</div>`)).join("");
   if (html !== noteHtml) { $("note-text").innerHTML = html; noteHtml = html; }
   if (state.w.coins !== coinsShown) {
-    $("coins").textContent = `🪙 ${state.w.coins}`;
+    $("coins").textContent = `🪙 ${state.w.coins}` + (state.w.ticket ? " 🎟️" : "");
     if (coinsShown >= 0) { $("coins").classList.add("pop"); setTimeout(() => $("coins").classList.remove("pop"), 180); }
     coinsShown = state.w.coins;
   }
-  // The Grab button says what it will do.
-  const me = state.raccoons[active];
-  const g = me.holding ? "Drop" : "Grab";
+  // The Grab button says what it will do (for the top raccoon when you drive a stack).
+  const me = state.raccoons[hands()];
+  const st = state.w.stack;
+  const atWindow = Math.hypot(me.x - TICKET_WINDOW.x, me.z - TICKET_WINDOW.z) <= state.t.window_reach;
+  const g = me.holding ? "Drop" : atWindow && disguised(state.w, me.id) && !state.w.ticket ? "Buy" : "Grab";
   if (g !== grabShown) { $("btn-grab").textContent = g; grabShown = g; }
   // Dim Grab when there is nothing within reach to grab.
-  const canGrab = !!me.holding || state.w.items.some((it) => Math.hypot(it.x - me.x, it.z - me.z) < state.t.grab_reach + 0.3 && Math.abs(it.y - me.y) < 1.2)
+  const top = st?.top === me.id;
+  const canGrab = !!me.holding || atWindow || (top && Math.hypot(me.x - FOUNTAIN.x, me.z - FOUNTAIN.z) <= FOUNTAIN.reach && !prankDone("wish"))
+    || state.w.items.some((it) => Math.hypot(it.x - me.x, it.z - me.z) < state.t.grab_reach + 0.3 && it.y - me.y < (top ? 2.2 : 1.2) && it.y - me.y > -1)
     || state.w.guests.some((gu) => gu.food && Math.hypot(gu.x - me.x, gu.z - me.z) < state.t.grab_reach + 0.4);
-  $("btn-grab").classList.toggle("dim", !canGrab);
+  $("btn-grab").classList.toggle("dim", !canGrab || st?.bottom === active && !!session.friendHere);
+  // The Stack button shows when your partner is close enough to climb on, or to hop off.
+  const mine = state.raccoons[active], other = state.raccoons[active === 0 ? 1 : 0];
+  const canStack = !st && !mine.caught && !other.caught && Math.hypot(mine.x - other.x, mine.z - other.z) <= state.t.stack_range + 0.15 && Math.abs(mine.y - other.y) < 0.35;
+  const label = st ? (session.friendHere && st.bottom === active ? "Unstack" : "Hop off") : canStack ? "Stack" : "";
+  if (label !== stackShown) { $("btn-stack").textContent = label; $("btn-stack").classList.toggle("hidden", !label); stackShown = label; }
+  // Nudges.
+  for (const h of HINTS) {
+    if (hinted.has(h.id) || prankDone(h.id)) continue;
+    const p = h.near();
+    if (Math.hypot(mine.x - p.x, mine.z - p.z) < h.r) { hinted.add(h.id); toast(h.text(), 4200); break; }
+  }
+  document.body.classList.toggle("riding", state.w.finale >= 0);
+  if (state.phase === "done") showResults();
 }
+
+let resultsShown = false;
+function showResults() {
+  if (resultsShown) return;
+  resultsShown = true;
+  const secs = Math.round(state.w.finale / state.t.ticksPerSecond);
+  const fmt = (n: number) => `${Math.floor(n / 60)}:${String(n % 60).padStart(2, "0")}`;
+  let best = Number(localStorage.getItem("rcr-best") ?? 0);
+  const record = !best || secs < best;
+  if (record) { best = secs; try { localStorage.setItem("rcr-best", String(secs)); } catch { /* private mode */ } }
+  const done = PRANKS.filter((p) => prankDone(p.id)).length;
+  $("res-text").innerHTML = `Two raccoons in a trench coat rode The Raccoonator, and Officer Barb is still scratching her head.<br>`
+    + `Time: <b>${fmt(secs)}</b>${record ? " (best yet!)" : ` · Best: ${fmt(best)}`}<br>Pranks: ${done} of ${PRANKS.length} · Coins left: ${state.w.coins}`;
+  $("results").classList.remove("hidden");
+  coinsSound();
+}
+$("res-again").addEventListener("click", () => {
+  const u = new URL(location.href);
+  for (const k of ["seed", "room", "autostart"]) u.searchParams.delete(k);
+  location.href = u.toString();
+});
 
 let toastTimer = 0;
 function toast(text: string, ms = 2600) {
@@ -187,7 +250,22 @@ function sounds() {
   if (ev.startles > seenEv.startles) yelp();
   if (ev.flings > seenEv.flings) whoosh();
   if (ev.catches > seenEv.catches || ev.snags > seenEv.snags) gulp();
-  if (ev.coinPops > seenEv.coinPops) { coinsSound(); toast("Snag a snack ✓  +" + state.t.snack_coins + " coins"); }
+  const label = (id: string) => PRANKS.find((p) => p.id === id)?.label ?? id;
+  const paid: Record<string, number> = { snack: state.t.snack_coins, wish: state.t.wish_coins, hat: state.t.hat_coins };
+  if (ev.coinPops > seenEv.coinPops) { coinsSound(); toast(`${label(state.w.lastPrank)} ✓  +${paid[state.w.lastPrank] ?? 0} coins`); }
+  if (ev.stacks > seenEv.stacks) { scrabble(); if (state.w.stack?.coat) toast("Two raccoons in a trench coat. Totally a human.", 2600); }
+  if (ev.unstacks > seenEv.unstacks) blip(330, 80);
+  if (ev.topples > seenEv.topples) { bump(); if (ev.blown === seenEv.blown) toast(state.w.items.some((it) => it.kind === "coat" && it.flying) ? "The stack toppled! The coat fell off." : "The stack toppled!", 2200); }
+  if (ev.blown > seenEv.blown) { whistle(); toast("Disguise blown! Barb saw that.", 2400); }
+  if (ev.hats > seenEv.hats) { yelp(); if (state.raccoons.some((r) => r.holding === "hat")) toast("Got the hat! Now drop it on the merry-go-round.", 3200); }
+  if (ev.hatBack > seenEv.hatBack) { hmm(); toast("Mr. Pembrook got his hat back.", 2200); }
+  if (ev.lured > seenEv.lured) hmm();
+  if (ev.refused > seenEv.refused) yelp();
+  if (ev.buys > seenEv.buys) { coinsSound(); toast("A ticket, please ✓  Now to the coaster!", 3000); }
+  if (ev.boards > seenEv.boards) { whistle(); toast("All aboard! Front row. 🎢", 3000); }
+  if (ev.snags > seenEv.snags && state.w.pranks.lost >= 0 && state.raccoons.some((r) => r.holding === "coat") && !hinted.has("coat-held")) {
+    hinted.add("coat-held"); toast("Lost property ✓  Stack up while holding the coat to wear it.", 3600);
+  }
   if (ev.notices > seenEv.notices) { whistle(); toast("Officer Barb spotted you. Run!", 2000); }
   if (ev.heard > seenEv.heard) hmm();
   if (ev.caught > seenEv.caught) caughtSound();
@@ -210,15 +288,60 @@ installDebug(() => state, {
   net: () => ({ role: session.role, room: session.room, status: session.status }),
   setHour: (h: number | null) => { frozenHour = h; },
   goals: {
-    list: () => PRANKS.filter((p) => p.live).map((p) => ({ id: p.id, label: p.label, done: prankDone(p.id) })),
+    list: () => PRANKS.map((p) => ({ id: p.id, label: p.label, done: prankDone(p.id) })),
     complete(id) {
-      if (id !== "snack") return false;
-      // Walk up behind a guest with food and snatch it (grab), using the real sim rules.
-      const gu = state.w.guests.find((g) => g.food);
-      if (!gu) return false;
-      Object.assign(state.raccoons[active], { x: gu.x - Math.sin(gu.facing) * 0.6, y: 0, z: gu.z - Math.cos(gu.facing) * 0.6, vx: 0, vy: 0, vz: 0, climb: null, grounded: true });
-      step(state, [{ type: "grab", who: active }]);
-      return prankDone("snack");
+      // Each prank played through the real sim rules (teleports only to skip the walking).
+      const t = state.t, A = active, B: Who = active === 0 ? 1 : 0;
+      const put = (who: Who, x: number, z: number, y = 0) => Object.assign(state.raccoons[who], { x, y, z, vx: 0, vy: 0, vz: 0, climb: null, grounded: true, caught: false, stun: 0 });
+      const go = (cmds: Command[], n = 1) => { step(state, cmds); for (let i = 1; i < n; i++) step(state); };
+      const unstackFirst = () => { if (state.w.stack) go([{ type: "stack", who: state.w.stack.top as Who }], 40); };
+      state.w.guard.grace = [600, 600]; // keep Barb from interrupting the shortcut
+      if (id === "snack") {
+        const gu = state.w.guests.find((g) => g.food);
+        if (!gu) return false;
+        unstackFirst();
+        state.raccoons[A].holding = null;
+        put(A, gu.x - Math.sin(gu.facing) * 0.6, gu.z - Math.cos(gu.facing) * 0.6);
+        go([{ type: "grab", who: A }]);
+      } else if (id === "wish") {
+        unstackFirst();
+        put(A, 1.3, 0.4, 0.6); put(B, 1.4, -0.3, 0.6);
+        go([{ type: "stack", who: A }]); go([{ type: "grab", who: A }]);
+        go([{ type: "stack", who: A }], 40);
+      } else if (id === "hat") {
+        unstackFirst();
+        const o = state.w.owner;
+        state.raccoons[A].holding = null;
+        put(A, o.x, o.z, 2.4); Object.assign(state.raccoons[A], { grounded: false, vy: -1 });
+        go([], 2);
+        if (state.raccoons[A].holding !== "hat") return false;
+        put(A, CAROUSEL.x + 2, CAROUSEL.z, CAROUSEL.y);
+        go([{ type: "grab", who: A, drop: true }], 5);
+      } else if (id === "lost") {
+        unstackFirst();
+        state.raccoons[A].holding = null;
+        put(A, COAT_HOOK.x, COAT_HOOK.z - 0.45);
+        go([{ type: "grab", who: A }]);
+      } else if (id === "ticket" || id === "ride") {
+        if (!prankDone("lost")) this.complete("lost");
+        if (state.w.coins < t.ticket_price && !state.w.ticket) { if (!prankDone("snack")) this.complete("snack"); if (!prankDone("wish")) this.complete("wish"); }
+        if (!state.w.stack?.coat) {
+          unstackFirst();
+          const coat = state.w.items.find((it) => it.kind === "coat");
+          if (coat && state.raccoons[A].holding !== "coat") { state.raccoons[A].holding = null; put(A, coat.x, coat.z, coat.y > 0.5 ? 0 : coat.y); go([{ type: "grab", who: A }]); }
+          put(B, state.raccoons[A].x + 0.5, state.raccoons[A].z, state.raccoons[A].y);
+          go([{ type: "stack", who: B }]);
+        }
+        const st = state.w.stack;
+        if (!st?.coat) return false;
+        if (id === "ticket") { put(st.bottom as Who, TICKET_WINDOW.x, TICKET_WINDOW.z + 0.4); go([], 1); go([{ type: "grab", who: st.top as Who }]); }
+        else {
+          if (!state.w.ticket) { this.complete("ticket"); }
+          const s2 = state.w.stack!;
+          put(s2.bottom as Who, OPERATOR.x, OPERATOR.z + 1.4); go([], 3);
+        }
+      } else return false;
+      return prankDone(id as PrankId);
     },
   },
 });
@@ -230,7 +353,7 @@ let fpsAvg = 60, fpsShownAt = 0;
 const fpsEl = params.has("fps") ? document.body.appendChild(Object.assign(document.createElement("div"), { id: "fps" })) : null;
 // Adaptive quality: if the frame rate stays under 27 (iPhones in Low Power Mode cap at 30) for a few seconds of play, step down
 // (lower resolution, then fewer outlines, then no shadows). ?quality=N forces a level.
-let quality = Number(params.get("quality") ?? 0), slowFor = 0;
+let quality = Number(params.get("quality") ?? 0), slowFor = 0, hostSteps = 0;
 if (quality) renderer.setQuality(quality);
 function frame(now: number) {
   const dt = Math.min(250, now - last);
@@ -251,15 +374,15 @@ function frame(now: number) {
   const snapEvery = Math.round(state.t.ticksPerSecond / state.t.net_tick_rate);
   if ((noteOpen || uprightPhone.matches) && !session.online) acc = 0; // the world waits while you write, or while the phone is upright
   while (acc >= TICK_MS) {
-    const mine = input.poll(active);
+    const mine = remap(input.poll(active));
     if (session.role === "guest") session.sendCommands(mine, now);
     step(state, [...queue.splice(0), ...mine, ...(session.role === "host" ? session.takeRemote() : [])]);
-    if (session.role === "host" && state.tick % snapEvery === 0) session.sendSnapshot(state);
+    if (session.role === "host" && ++hostSteps % snapEvery === 0) session.sendSnapshot(state); // counted in steps, so the "done" phase (tick frozen) still goes out
     acc -= TICK_MS;
   }
   sounds();
   renderer.render(state, active);
-  if (state.phase === "playing") hud();
+  if (state.phase !== "title") hud();
   window.__game.ready = true;
   requestAnimationFrame(frame);
 }

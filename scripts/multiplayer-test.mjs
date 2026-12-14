@@ -88,6 +88,28 @@ gw = await worldOf(guest);
 check("coins and pranks reach the guest", gw.coins === 5, `guest coins ${gw.coins}`);
 check("guest's notepad shows the prank done", (await guest.innerHTML("#note-text")).includes("<s>Snag a snack</s>"));
 
+// Stacking across two phones: the guest climbs onto the host's raccoon.
+await host.evaluate(() => { const g = window.__game; g.teleport(5, 8, 0, 0); g.teleport(5.6, 8, 0, 1); });
+await guest.waitForTimeout(700);
+await guest.keyboard.press("r");
+await host.waitForFunction(() => window.__game.getState().w.stack !== null, null, { timeout: 4000 }).catch(() => {});
+const hs = await host.evaluate(() => window.__game.getState().w.stack);
+check("guest's Stack reaches the host (guest on top)", hs?.top === 1 && hs?.bottom === 0, JSON.stringify(hs));
+await guest.waitForFunction(() => window.__game.getState().w.stack !== null, null, { timeout: 4000 }).catch(() => {});
+check("guest sees the stack", (await guest.evaluate(() => window.__game.getState().w.stack?.top)) === 1);
+// The host's raccoon carries the guest's around.
+await host.keyboard.down("d"); await host.waitForTimeout(1000); await host.keyboard.up("d");
+await guest.waitForTimeout(700);
+const pair = await guest.evaluate(() => window.__game.getState().raccoons.map((r) => [r.x, r.y]));
+check("on the guest phone, its raccoon rides on the host's", Math.abs(pair[0][0] - pair[1][0]) < 0.3 && pair[1][1] - pair[0][1] > 0.4, JSON.stringify(pair));
+// The whole round to the coaster ride, then the results card on both phones.
+await host.evaluate(() => window.__game.completeGoal("ride"));
+await host.evaluate(() => window.__game.step(15 * 60));
+await guest.waitForFunction(() => window.__game.getState().phase === "done", null, { timeout: 8000 }).catch(() => {});
+check("the ride ends the round on both phones", (await guest.evaluate(() => window.__game.getState().phase)) === "done" && (await host.evaluate(() => window.__game.getState().phase)) === "done");
+await guest.waitForTimeout(300);
+check("guest sees the results card", await guest.isVisible("#results"));
+
 await host.screenshot({ path: `${out}/mp-host-playing.png` });
 await guest.screenshot({ path: `${out}/mp-guest-playing.png` });
 
@@ -95,7 +117,7 @@ await guest.screenshot({ path: `${out}/mp-guest-playing.png` });
 await guest.close();
 await host.waitForFunction(() => window.__game.net().status === "friend-left", null, { timeout: 8000 });
 check("host told when friend leaves", true);
-check("swap back after friend leaves", await host.isVisible("#btn-swap"));
+check("swap back after friend leaves", await host.evaluate(() => !document.getElementById("btn-swap").classList.contains("hidden"))); // (the round is over here, so the whole control set is hidden)
 
 check("no console errors", errors.length === 0, errors.join(" | "));
 await browser.close();

@@ -58,7 +58,14 @@
     #btn-grab.dim { opacity: .45; }
     #coins { background: #2b2d33cc; color: #ffd84a; border-radius: 999px; padding: 4px 10px; font-size: 13px; font-weight: 800; white-space: nowrap; align-self: flex-start; transition: transform .15s; }
     #coins.pop { transform: scale(1.35); }
-    #notepad .later { display: none; } /* coming-soon pranks: listed in docs, hidden in play to keep the corner clear */
+    #notepad .next { font-weight: 800; }
+    body.riding #controls, body.riding #btn-stack, body.riding #btn-swap, body.riding #stick { display: none !important; }
+    #btn-stack { position: fixed; right: calc(max(14px, env(safe-area-inset-right)) + 4px); bottom: calc(max(14px, env(safe-area-inset-bottom)) + 168px);
+      width: auto; min-width: 72px; height: 44px; border-radius: 22px; padding: 0 14px; z-index: 5; background: #ff8a3dcc; border-color: #fff8ec; }
+    #results { position: fixed; inset: 0; z-index: 25; background: #2b2d33aa; display: grid; place-items: center; padding: 12px; }
+    #results .card { background: #fff8ec; color: #2b2d33; border-radius: 18px; padding: 18px 22px; width: min(440px, 92vw); text-align: center; max-height: 92vh; overflow: auto; }
+    #results h2 { margin: 0 0 6px; font-size: 24px; }
+    #results p { margin: 0 0 12px; line-height: 1.5; }
     #toast { max-width: 60vw; white-space: normal; text-align: center; }
     #feedback-btn, #mute { opacity: .7; }
     @media (max-height: 450px) {
@@ -72,7 +79,7 @@
       #title h1 { font-size: clamp(26px, 6vw, 40px); }
     }
     #toast { position: fixed; left: 50%; top: max(54px, calc(env(safe-area-inset-top) + 44px)); transform: translateX(-50%); z-index: 7; pointer-events: none;
-      background: #fff8ecf2; color: #2b2d33; font-weight: 800; font-size: 15px; padding: 8px 16px; border-radius: 999px; box-shadow: 0 3px 0 #0005; transition: opacity .3s; white-space: nowrap; }
+      background: #fff8ecf2; color: #2b2d33; font-weight: 800; font-size: 15px; padding: 8px 16px; border-radius: 999px; box-shadow: 0 3px 0 #0005; transition: opacity .3s; border-radius: 18px; white-space: normal; max-width: min(560px, 62vw); text-align: center; }
     #toast.hidden { display: block; opacity: 0; }
     #feedback-btn { position: fixed; top: max(10px, env(safe-area-inset-top)); right: calc(max(10px, env(safe-area-inset-right)) + 54px);
       min-width: 44px; min-height: 44px; border: 0; border-radius: 50%; background: #2b2d33bb; color: inherit; font-size: 20px; z-index: 6; }
@@ -114,6 +121,14 @@
     <div class="btn" id="btn-grab">Grab</div>
   </div>
   <div class="btn hidden" id="btn-swap">Swap 🦝</div>
+  <div class="btn hidden" id="btn-stack">Stack</div>
+  <div id="results" class="hidden" role="dialog" aria-labelledby="res-title">
+    <div class="card">
+      <h2 id="res-title">🎢 Front row!</h2>
+      <p id="res-text"></p>
+      <button id="res-again" class="big">Play again</button>
+    </div>
+  </div>
   <div id="title">
     <h1>Roller Coaster<br>Raccoon</h1>
     <p>Two raccoons. One theme park. Absolutely no tickets.</p>

@@ -6,7 +6,7 @@ import { fatan2, fcos, fsin, fsqrt } from "./fmath";
 import { type Tunables, withOverrides } from "./tunables";
 import { type Box, boxes, spawns } from "./level";
 import { clamp, overlapsXZ, supportAt } from "./geom";
-import { type Food, type World, chitterAt, createWorld, grab, stepWorld } from "./world";
+import { TICKET_WINDOW, type Thing, type World, chitterAt, createWorld, grab, misbehave, stackRole, stepWorld, unstack } from "./world";
 export { supportAt };
 
 export type Who = 0 | 1;
@@ -16,7 +16,8 @@ export type Command =
   | { type: "move"; who: Who; dx: number; dz: number; sprint?: boolean } // dx, dz in -1..1, screen-relative
   | { type: "jump"; who: Who }
   | { type: "chitter"; who: Who }
-  | { type: "grab"; who: Who; drop?: boolean }; // drop: what the player meant (so lag can't turn a pick-up into a drop)
+  | { type: "grab"; who: Who; drop?: boolean } // drop: what the player meant (so lag can't turn a pick-up into a drop)
+  | { type: "stack"; who: Who }; // climb onto your partner, or hop off
 
 export type Climb = {
   top: number; boxId: string; dirX: number; dirZ: number;
@@ -40,7 +41,7 @@ export type Raccoon = {
   // Counters the renderer diffs to play sounds and effects.
   jumps: number; climbs: number; chitters: number; lands: number;
   maxY: number;
-  holding: Food | null; // food in its mouth
+  holding: Thing | null; // food, the hat or the coat, in its mouth
   caught: boolean; // being carried to the gate by Officer Barb
   stun: number; // ticks dazed after being put out at the gate
 };
@@ -48,7 +49,7 @@ export type Raccoon = {
 export type GameState = {
   seed: number;
   tick: number;
-  phase: "title" | "playing";
+  phase: "title" | "playing" | "done"; // done: the coaster ride is over and the results card is up
   raccoons: [Raccoon, Raccoon];
   w: World; // guests, the guard, food, coins and pranks
   t: Tunables;
@@ -78,43 +79,97 @@ export function createState(seed: number, overrides: Partial<Record<keyof Tunabl
 }
 
 export function step(s: GameState, commands: Command[] = []): void {
+  const w = s.w, host = s.phase === "playing" && !s.remoteWorld && w.finale < 0;
   for (const c of commands) {
-    if (c.type === "start") { if (s.phase !== "playing") s.phase = "playing"; continue; }
+    if (c.type === "start") { if (s.phase === "title") s.phase = "playing"; continue; }
     const r = s.raccoons[c.who];
     if (!r || ((r.caught || r.stun > 0) && c.type !== "move")) continue; // carried or dazed: no actions
-    if (c.type === "grab") {
-      if (s.phase === "playing" && !s.remoteWorld && (c.drop === undefined || c.drop === !!r.holding)) grab(s.w, r, s.tick, s.t);
+    const role = stackRole(w, r.id);
+    if (c.type === "move") { r.dx = clamp(c.dx, -1, 1); r.dz = clamp(c.dz, -1, 1); r.sprint = !!c.sprint; continue; }
+    if (c.type === "stack") {
+      if (!host) continue;
+      if (role) { const blown = misbehave(w, s.raccoons, s.t); if (!blown) unstack(w, s.raccoons, s.t, "hop"); }
+      else tryStack(s, r);
       continue;
     }
-    if (c.type === "move") { r.dx = clamp(c.dx, -1, 1); r.dz = clamp(c.dz, -1, 1); r.sprint = !!c.sprint; }
-    else if (c.type === "jump") r.jumpBuffer = Math.round(s.t.jump_buffer_time * s.t.ticksPerSecond);
-    else if (c.type === "chitter") {
+    // In a stack the bottom raccoon is the legs: it can't grab, jump or chitter (its paws are full).
+    if (role === "bottom") continue;
+    if (c.type === "grab") {
+      if (host && (c.drop === undefined || c.drop === !!r.holding)) {
+        // In the coat, grabbing where Barb can see blows the disguise (buying a ticket is fine).
+        if (!(w.stack?.coat && Math.hypot(r.x - TICKET_WINDOW.x, r.z - TICKET_WINDOW.z) <= s.t.window_reach && !r.holding) && misbehave(w, s.raccoons, s.t)) continue;
+        grab(w, r, s.tick, s.t);
+      }
+      continue;
+    }
+    if (c.type === "jump") {
+      if (role === "top") { if (host && !misbehave(w, s.raccoons, s.t)) unstack(w, s.raccoons, s.t, "hop"); continue; } // jumping off the top
+      r.jumpBuffer = Math.round(s.t.jump_buffer_time * s.t.ticksPerSecond);
+    } else if (c.type === "chitter") {
       if (s.tick - r.lastChitterTick >= s.t.chitter_cooldown * s.t.ticksPerSecond) {
         r.lastChitterTick = s.tick;
         r.chitters++;
-        if (s.phase === "playing" && !s.remoteWorld) chitterAt(s.w, r, s.t);
+        if (host) { misbehave(w, s.raccoons, s.t); chitterAt(w, r, s.t, s.tick); }
       }
     }
   }
   if (s.phase !== "playing") return;
   s.tick++;
+  // The coaster ride: both raccoons are on the train; the round ends when it pulls back in.
+  if (w.finale >= 0) {
+    for (const r of s.raccoons) { r.dx = r.dz = 0; r.vx = r.vy = r.vz = 0; }
+    if (!s.remoteWorld) stepWorld(w, s.raccoons, s.tick, s.t);
+    if (s.tick - w.finale >= s.t.finale_ride_time * s.t.ticksPerSecond && !s.remoteWorld) s.phase = "done";
+    return;
+  }
+  const st = w.stack;
   for (const r of s.raccoons) {
     if (r.caught) continue; // Officer Barb is carrying it (the world moves it)
+    if (st && st.top === r.id) continue; // riding on its partner's shoulders (placed below)
     // Dazed after being put out at the gate: no control for a moment.
     const dx = r.dx, dz = r.dz, stunned = r.stun > 0;
     if (stunned) { r.stun--; r.dx = r.dz = 0; }
-    stepRaccoon(s, r);
+    stepRaccoon(s, r, !!st && st.bottom === r.id);
     if (stunned) { r.dx = dx; r.dz = dz; } // keep the stick input for when the daze ends
   }
-  if (!s.remoteWorld) stepWorld(s.w, s.raccoons, s.tick, s.t);
+  if (st) stepStack(s, st);
+  if (!s.remoteWorld) stepWorld(w, s.raccoons, s.tick, s.t);
   else {
-    // Guest phone: keep people walking between snapshots, but events (sounds, toasts, coins)
-    // only ever come from the host, so nothing plays twice.
-    const ev = { ...s.w.ev }, coins = s.w.coins, pranks = { ...s.w.pranks }, caught = s.raccoons.map((r) => [r.caught, r.holding, r.stun] as const);
-    stepWorld(s.w, s.raccoons, s.tick, s.t);
-    Object.assign(s.w.ev, ev); s.w.coins = coins; s.w.pranks = pranks;
+    // Guest phone: keep people walking between snapshots, but events (sounds, toasts, coins),
+    // the stack, the ticket and the ride only ever come from the host, so nothing plays twice.
+    const keep = JSON.stringify({ ev: w.ev, coins: w.coins, pranks: w.pranks, stack: w.stack, ticket: w.ticket, finale: w.finale, hat: w.owner.hat, payBy: w.payBy });
+    const caught = s.raccoons.map((r) => [r.caught, r.holding, r.stun] as const);
+    stepWorld(w, s.raccoons, s.tick, s.t);
+    Object.assign(w, JSON.parse(keep)); w.owner.hat = JSON.parse(keep).hat;
     s.raccoons.forEach((r, i) => { [r.caught, r.holding, r.stun] = caught[i]; });
   }
+}
+
+/** Climb onto your partner's shoulders, if it's right there on the same level. A held coat goes on. */
+function tryStack(s: GameState, r: Raccoon) {
+  const p = s.raccoons[r.id === 0 ? 1 : 0], t = s.t;
+  const ok = (q: Raccoon) => !q.caught && q.stun <= 0 && !q.climb && q.grounded;
+  if (!ok(r) || !ok(p) || Math.hypot(r.x - p.x, r.z - p.z) > t.stack_range || Math.abs(r.y - p.y) > 0.35) return;
+  const coat = r.holding === "coat" || p.holding === "coat";
+  if (r.holding === "coat") r.holding = null;
+  if (p.holding === "coat") p.holding = null;
+  s.w.stack = { bottom: p.id, top: r.id, coat, wobble: 0 };
+  r.climbs++; // the scrabble sound
+  s.w.ev.stacks++;
+  stepStack(s, s.w.stack);
+}
+
+/** Keep the top raccoon on its partner's shoulders. Opposite sticks for a while topple it. */
+function stepStack(s: GameState, st: NonNullable<World["stack"]>) {
+  const b = s.raccoons[st.bottom], top = s.raccoons[st.top], t = s.t;
+  top.x = b.x; top.z = b.z; top.y = b.y + t.stack_height;
+  top.vx = b.vx; top.vz = b.vz; top.vy = 0; top.grounded = true; top.airTicks = 0; top.climb = null; top.jumpBuffer = 0;
+  const mt = Math.hypot(top.dx, top.dz), mb = Math.hypot(b.dx, b.dz);
+  top.facing = mt > 0.3 ? fatan2(top.dx, top.dz) : b.facing; // the top looks where its stick points
+  if (s.remoteWorld) return;
+  const opposed = mt > 0.5 && mb > 0.5 && (top.dx * b.dx + top.dz * b.dz) / (mt * mb) < -0.3;
+  st.wobble = opposed ? st.wobble + 1 : Math.max(0, st.wobble - 2);
+  if (st.wobble > t.stack_wobble_time * t.ticksPerSecond) { if (!misbehave(s.w, s.raccoons, t)) unstack(s.w, s.raccoons, t, "topple"); }
 }
 
 // ---------- movement and collision ----------
@@ -124,8 +179,9 @@ function isWall(bx: Box, y: number, t: Tunables): boolean {
   return bx.y1 > y + t.step_height && bx.y0 < y + t.raccoon_height;
 }
 
-function stepRaccoon(s: GameState, r: Raccoon) {
+function stepRaccoon(s: GameState, r: Raccoon, carrying = false) {
   const t = s.t, tps = t.ticksPerSecond;
+  if (carrying) { r.jumpBuffer = 0; r.sprint = false; } // a raccoon with a partner on its shoulders can't jump or run
   const wantsJump = r.jumpBuffer > 0;
   if (r.jumpBuffer > 0) r.jumpBuffer--;
 
@@ -157,7 +213,7 @@ function stepRaccoon(s: GameState, r: Raccoon) {
   // Horizontal velocity eases toward the stick direction (quick, but not instant).
   const mag = fsqrt(r.dx * r.dx + r.dz * r.dz);
   const norm = mag > 1 ? 1 / mag : 1;
-  const speed = (r.sprint ? t.raccoon_sprint_speed : t.raccoon_walk_speed) / tps;
+  const speed = (carrying ? t.stacked_walk_speed : r.sprint ? t.raccoon_sprint_speed : t.raccoon_walk_speed) / tps;
   const a = Math.min(1, 1 / Math.max(1, t.move_accel_time * tps));
   r.vx += (r.dx * norm * speed - r.vx) * a;
   r.vz += (r.dz * norm * speed - r.vz) * a;
@@ -185,7 +241,7 @@ function stepRaccoon(s: GameState, r: Raccoon) {
 
   // Auto-climb: jump at a climbable edge, or keep pushing into it briefly.
   // Jump-only ledges (the carousel roof) can't be walked up: you must jump at them.
-  if (climbTarget && mag > 0.3) {
+  if (climbTarget && mag > 0.3 && !carrying) {
     r.pushTicks++;
     // Rising from a jump counts; stepping or falling off something does not.
     const pushOk = !(climbTarget as Box).jumpOnly || (!r.grounded && r.vy > 0);

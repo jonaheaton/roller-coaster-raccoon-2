@@ -3,9 +3,9 @@
 // Render only: reads GameState, never changes it.
 import * as THREE from "three";
 import type { GameState } from "../sim/state";
-import type { Food, Guest } from "../sim/world";
+import { CAROUSEL, COAT_HOOK, OPERATOR, TICKET_WINDOW, type Food, type Guest, type Thing } from "../sim/world";
 import type { Style } from "./styles";
-import { makeGuard, makeGuestLook, type Person } from "../assets/people";
+import { makeGuard, makeGuestLook, makeOperator, makeOwner, type Person } from "../assets/people";
 import { mergeStatic } from "./merge";
 
 type Outline = (root: THREE.Object3D) => void;
@@ -31,6 +31,37 @@ export function makeFood(style: Style, kind: Food): THREE.Group {
     box.userData.noOutline = false;
     for (let i = 0; i < 6; i++) add(new THREE.IcosahedronGeometry(0.035, 0), m(0xfff1b0), Math.cos(i) * 0.04, 0.12 + (i % 2) * 0.02, Math.sin(i * 1.7) * 0.04);
   }
+  return g;
+}
+
+/** Food, Mr. Pembrook's top hat, or the trench coat (folded, for carrying and lying about). */
+export function makeThing(style: Style, kind: Thing): THREE.Group {
+  if (kind !== "hat" && kind !== "coat") return makeFood(style, kind);
+  const g = new THREE.Group();
+  const m = (c: Parameters<Style["material"]>[0]) => style.material(c);
+  const add = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number) => {
+    const me = new THREE.Mesh(geo, mat); me.position.set(x, y, z); me.castShadow = true; g.add(me); return me;
+  };
+  if (kind === "hat") {
+    add(new THREE.CylinderGeometry(0.17, 0.17, 0.02, 16), m(0x23202a), 0, 0, 0);
+    add(new THREE.CylinderGeometry(0.11, 0.115, 0.24, 14), m(0x23202a), 0, 0.12, 0);
+    add(new THREE.CylinderGeometry(0.117, 0.117, 0.05, 14), m(0x6b3fa0), 0, 0.04, 0);
+  } else {
+    // A tan trench coat, folded over: body, collar and belt.
+    add(new THREE.BoxGeometry(0.42, 0.1, 0.5), m(0xc8a165), 0, 0.05, 0);
+    add(new THREE.BoxGeometry(0.44, 0.04, 0.08), m(0x7a5a32), 0, 0.1, 0.05);
+    add(new THREE.BoxGeometry(0.3, 0.06, 0.12), m(0xd8b47a), 0, 0.12, -0.2);
+  }
+  return g;
+}
+
+/** The trench coat hanging on its hook: long, with sleeves. */
+function makeHangingCoat(style: Style): THREE.Group {
+  const g = new THREE.Group();
+  const m = (c: number) => style.material(c);
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.28, 0.9, 10), m(0xc8a165)); body.position.y = -0.45; body.scale.z = 0.45; g.add(body);
+  for (const sx of [-1, 1]) { const sl = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 0.55, 6), m(0xc8a165)); sl.position.set(sx * 0.19, -0.33, 0); sl.rotation.z = sx * 0.12; g.add(sl); }
+  const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.05, 10), m(0x7a5a32)); belt.position.y = -0.5; belt.scale.z = 0.45; g.add(belt);
   return g;
 }
 
@@ -73,6 +104,28 @@ function raccoonBubble() {
   });
   return bubbleTex;
 }
+/** A speech bubble with any short line in it (cached per line). */
+const sayCache = new Map<string, { tex: THREE.Texture; aspect: number }>();
+function sayTex(text: string, red: boolean) {
+  const key = (red ? "!" : "") + text;
+  let c = sayCache.get(key);
+  if (c) return c;
+  const font = "800 34px system-ui, sans-serif";
+  const probe = document.createElement("canvas").getContext("2d")!; probe.font = font;
+  const w = Math.min(640, Math.ceil(probe.measureText(text).width) + 48), h = 100;
+  const tex = spriteTex(w, h, (g) => {
+    g.fillStyle = "#ffffff"; g.strokeStyle = "#16142a"; g.lineWidth = 5;
+    g.beginPath(); g.roundRect(4, 4, w - 8, 66, 26); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(w / 2 - 14, 68); g.lineTo(w / 2, 94); g.lineTo(w / 2 + 12, 68); g.closePath(); g.fill(); g.stroke();
+    g.fillRect(w / 2 - 16, 62, 30, 9);
+    g.fillStyle = red ? "#e5303a" : "#2b2d33"; g.font = font; g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillText(text, w / 2, 38);
+  });
+  c = { tex, aspect: w / h };
+  sayCache.set(key, c);
+  return c;
+}
+
 const sprite = (tex: THREE.Texture, w: number, h: number) => {
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: false }));
   s.scale.set(w, h, 1);
@@ -151,6 +204,34 @@ export function createPeopleView(scene: THREE.Scene, style: Style, outline: Outl
   };
   const guard = make(makeGuard(style));
   guard.p.parts.arms[1].rotation.x = 0; // the cast pose holds the flashlight up; she swings it now
+  // Mr. Pembrook (with or without his hat) and the ride operator at the coaster entrance.
+  const owner = make(makeOwner(style));
+  const operator = make(makeOperator(style));
+  operator.x = OPERATOR.x; operator.z = OPERATOR.z;
+  // Speech bubbles: Pembrook, the operator, the ticket clerk, and kids remarking on the weird man.
+  const bubble = () => { const b = sprite(sayTex("…", false).tex, 1, 0.3); b.visible = false; scene.add(b); return b; };
+  const bubbles = { owner: bubble(), operator: bubble(), clerk: bubble() };
+  const showLine = (b: THREE.Sprite, text: string, x: number, y: number, z: number, red = /RACCOON|HAT/.test(text)) => {
+    const c = sayTex(text, red);
+    if (b.material.map !== c.tex) { b.material.map = c.tex; b.material.needsUpdate = true; }
+    b.scale.set(0.55 * c.aspect, 0.55, 1);
+    b.position.set(x, y, z);
+    b.visible = true;
+  };
+  const weird = new Map<number, THREE.Sprite>();
+  // Coins glinting in the fountain's top basin until someone makes a wish.
+  const basinCoins = new THREE.Group();
+  for (let i = 0; i < 7; i++) {
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.02, 10), style.material("gold"));
+    c.position.set(Math.cos(i * 2.3) * 0.55, 2.17, Math.sin(i * 1.7) * 0.55);
+    c.rotation.x = (i % 3) * 0.2;
+    basinCoins.add(c);
+  }
+  scene.add(basinCoins);
+  const hangingCoat = makeHangingCoat(style);
+  outline(hangingCoat);
+  hangingCoat.visible = false;
+  scene.add(hangingCoat);
 
   // Vision cone on the ground: yellow when calm, orange as she gets suspicious, red in a chase.
   const half = (sightAngle * Math.PI) / 360;
@@ -176,10 +257,10 @@ export function createPeopleView(scene: THREE.Scene, style: Style, outline: Outl
   const items = new Map<number, THREE.Group>();
   // One built model per food kind; every copy shares its geometry and materials, so nothing leaks.
   const protos = new Map<string, THREE.Group>();
-  const food = (kind: Food, scale: number) => {
+  const food = (kind: Thing, scale: number) => {
     const key = kind + scale;
     let pr = protos.get(key);
-    if (!pr) { pr = makeFood(style, kind); mergeStatic(pr); pr.scale.setScalar(scale); outline(pr); protos.set(key, pr); }
+    if (!pr) { pr = makeThing(style, kind); mergeStatic(pr); pr.scale.setScalar(scale); outline(pr); protos.set(key, pr); }
     return pr.clone();
   };
   // Coin bursts.
@@ -235,25 +316,96 @@ export function createPeopleView(scene: THREE.Scene, style: Style, outline: Outl
       if (level >= 0 && level !== meterLevel) { meter.material.map = meterTex(level); meterLevel = level; }
       meter.position.set(guard.x, p.height + 0.55 + Math.sin(t * 6) * 0.04, guard.z);
 
+      // ---- Mr. Pembrook ----
+      const o = w.owner;
+      place(owner, o.x, o.z, o.facing, dt);
+      {
+        const op = owner.p, { arms } = op.parts;
+        if (op.parts.hat) op.parts.hat.visible = o.hat;
+        arms[0].rotation.z = 0.12; arms[1].rotation.z = -0.12;
+        if (o.mode === "shocked") {
+          owner.p.group.position.y = 0.1;
+          arms[0].rotation.x = arms[1].rotation.x = -2.6; // hands to his (bare) head
+          op.setFace("shock");
+        } else if (o.mode === "chasehat" || o.mode === "follow") {
+          walkCycle(owner, dt, 13, 0.9);
+          arms[0].rotation.x = -1.2 + Math.sin(owner.phase) * 0.5; // reaching for it
+          op.setFace("yell");
+        } else if (o.mode === "lured" && Math.hypot(o.x - o.tx, o.z - o.tz) < 0.3) {
+          owner.speed *= 0.8; walkCycle(owner, dt, 8, 0.3);
+          arms[1].rotation.x = -0.25; arms[0].rotation.x = -1.0; // shaking a fist
+          arms[0].rotation.z = 0.4 + Math.sin(t * 12) * 0.15;
+          op.setFace("squint");
+        } else {
+          walkCycle(owner, dt, 7, 0.35);
+          arms[1].rotation.x = -0.25; // cane
+          op.setFace(o.mode === "sulk" ? "squint" : (t + 2.1) % 4.4 < 0.13 ? "blink" : "normal");
+        }
+        groundBlob(owner);
+        inkLod(owner, cam);
+      }
+      // ---- the ride operator ----
+      {
+        place(operator, OPERATOR.x, OPERATOR.z, w.finale >= 0 ? Math.PI : 0, dt);
+        const { arms } = operator.p.parts;
+        const busy = w.say.operator.until > s.tick;
+        arms[1].rotation.x = w.finale >= 0 ? -2.6 + Math.sin(t * 10) * 0.3 : busy ? -1.4 : 0; // waves them off, or points at the sign
+        arms[1].rotation.z = w.finale >= 0 ? -0.3 : -0.12;
+        operator.p.group.position.y = 0;
+        operator.p.setFace(busy && /RACCOON/.test(w.say.operator.text) ? "yell" : busy ? "happy" : (t + 0.7) % 3.9 < 0.13 ? "blink" : "normal");
+        groundBlob(operator);
+        inkLod(operator, cam);
+      }
+      // ---- speech ----
+      const speak = (who: keyof typeof bubbles, x: number, y: number, z: number) => {
+        const line = w.say[who];
+        if (line.until > s.tick && line.text) showLine(bubbles[who], line.text, x, y, z); else bubbles[who].visible = false;
+      };
+      speak("owner", owner.x, owner.p.height + 0.75, owner.z);
+      speak("operator", OPERATOR.x, operator.p.height + 0.6, OPERATOR.z);
+      speak("clerk", TICKET_WINDOW.x, 2.1, TICKET_WINDOW.z - 0.2);
+      // Kids point at the weird man in the coat (a joke with no effect).
+      const coat = w.stack?.coat ? s.raccoons[w.stack.bottom] : null;
+      for (const gu of w.guests) {
+        const v = guests.get(gu.id)!;
+        let b = weird.get(gu.id);
+        const near = coat && gu.look === 3 && gu.startled === 0 && Math.hypot(gu.x - coat.x, gu.z - coat.z) < 4;
+        if (near && !b) { b = sprite(sayTex(gu.id % 2 ? "That man looks weird" : "Mommy, look at that man!", false).tex, 1, 0.3); const a = sayCache.get(gu.id % 2 ? "That man looks weird" : "Mommy, look at that man!")!.aspect; b.scale.set(0.45 * a, 0.45, 1); scene.add(b); weird.set(gu.id, b); }
+        if (b) { b.visible = !!near; if (near) b.position.set(v.x, v.p.height + 0.6, v.z); }
+        if (near) { v.p.parts.arms[1].rotation.set(-1.55, 0, -0.12); v.p.group.rotation.y = Math.atan2(coat!.x - gu.x, coat!.z - gu.z); }
+      }
+      basinCoins.visible = w.pranks.wish < 0;
+      if (basinCoins.visible) basinCoins.rotation.y = Math.sin(t * 0.5) * 0.1;
+
       // ---- food in the world ----
       const alive = new Set<number>();
+      let coatOnHook = false;
       for (const it of w.items) {
+        // The coat on its hook is drawn hanging, not lying about.
+        if (it.kind === "coat" && !it.flying && Math.hypot(it.x - COAT_HOOK.x, it.z - COAT_HOOK.z) < 0.05 && it.y > 0.5) {
+          coatOnHook = true;
+          hangingCoat.position.set(COAT_HOOK.x, COAT_HOOK.y + 0.3, COAT_HOOK.z);
+          hangingCoat.rotation.z = Math.sin(t * 1.3) * 0.04;
+          continue;
+        }
         alive.add(it.id);
         let m = items.get(it.id);
         const fresh = !m;
-        if (!m) { m = food(it.kind, 1.6); scene.add(m); items.set(it.id, m); }
+        if (!m) { m = food(it.kind, it.kind === "hat" ? 1.8 : it.kind === "coat" ? 1.3 : 1.6); scene.add(m); items.set(it.id, m); }
         // On the guest phone items arrive 20 times a second: glide between snapshots.
         if (fresh || !s.remoteWorld) m.position.set(it.x, it.y + (it.flying ? 0 : 0.06), it.z);
         else m.position.lerp(new THREE.Vector3(it.x, it.y + (it.flying ? 0 : 0.06), it.z), Math.min(1, dt * 18));
         if (it.flying) { m.rotation.x += dt * 9; m.rotation.z += dt * 5; }
+        else if (it.kind === "hat" || it.kind === "coat") { m.rotation.set(0, Math.atan2(it.x - CAROUSEL.x, it.z - CAROUSEL.z), 0); m.position.y = it.y + 0.01; } // sits upright (the hat rides the carousel)
         else { m.rotation.set(Math.PI / 2, 0, (it.id * 1.3) % 6); m.position.y = it.y + 0.07 + Math.abs(Math.sin(t * 3 + it.id)) * 0.04; } // lying down, with a little bob so it reads as a pickup
       }
+      hangingCoat.visible = coatOnHook;
       for (const [id, m] of items) if (!alive.has(id)) { m.removeFromParent(); items.delete(id); }
 
       // ---- coin bursts when a prank pays out ----
       if (w.ev.coinPops > lastCoinPops) {
         lastCoinPops = w.ev.coinPops;
-        const who = s.raccoons[w.snackBy] ?? s.raccoons.find((r) => r.holding) ?? s.raccoons[0];
+        const who = s.raccoons[w.payBy] ?? s.raccoons.find((r) => r.holding) ?? s.raccoons[0];
         for (let i = 0; i < 12; i++) {
           const m = new THREE.Mesh(coinGeo, coinMat);
           m.position.set(who.x, who.y + 0.6, who.z);

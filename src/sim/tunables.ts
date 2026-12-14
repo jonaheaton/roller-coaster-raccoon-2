@@ -26,7 +26,7 @@ export const defaultTunables = {
   guard_sight_range: 8,
   guard_sight_angle: 70,
   notice_fill_time: 1.5, // seconds of being seen (at mid range) before Officer Barb gives chase
-  disguise_misbehave_fill_time: 1.5,
+  disguise_blown_suspicion: 0.75, // Barb's "?" jumps to this when she sees the coat misbehave
   chase_give_up_time: 5,
   catch_distance: 0.8,
   caught_penalty_time: 12,
@@ -64,6 +64,22 @@ export const defaultTunables = {
   release_stun_time: 1, // seconds dazed after being dropped at the gate
   guard_stare_time: 4, // seconds she glares at a raccoon she can't reach before ignoring it
   guard_release_grace: 6, // seconds after being put out at the gate when Barb won't notice that raccoon
+  // Stacking and the trench coat
+  stack_range: 1.3,
+  stack_height: 0.5, // the top raccoon's feet sit this far above the bottom one's
+  stack_wobble_time: 1.2, // opposite sticks this long topple the stack
+  // Pranks 2 to 5 and the finale
+  wish_coins: 10,
+  hat_coins: 5,
+  ticket_price: 15,
+  owner_walk_speed: 1.0,
+  owner_lure_time: 6,
+  owner_hat_chase_time: 20,
+  owner_reach: 0.7,
+  hat_snatch_reach: 0.8,
+  window_reach: 1.5,
+  operator_reach: 1.8,
+  finale_ride_time: 14,
 };
 export type Tunables = typeof defaultTunables;
 

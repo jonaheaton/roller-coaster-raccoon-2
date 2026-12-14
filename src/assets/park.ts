@@ -5,7 +5,7 @@ import * as THREE from "three";
 import type { Box } from "../sim/level";
 
 /** Sim-driven values the renderer hands to animated props (so the drawing matches the rules). */
-export type SimClock = { carousel: number };
+export type SimClock = { carousel: number; ride?: number }; // ride: seconds since the finale's coaster ride began
 import type { ColorName, Style } from "../render/styles";
 
 type M = (c: ColorName, o?: Parameters<Style["material"]>[1]) => THREE.Material;
@@ -181,8 +181,7 @@ export function dressBox(bx: Box, style: Style): Dressing {
       const spray = mesh(new THREE.ConeGeometry(0.35, 0.6, 10, 1, true), m("water", { transparent: true, opacity: 0.45, smooth: true }), 0, h + 0.55, 0, g);
       spray.rotation.x = Math.PI;
       spray.userData.noOutline = true;
-      // Glinting coins in the bowl (the prank's prize).
-      for (let i = 0; i < 6; i++) mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.02, 8), "gold", Math.cos(i) * 0.6, h - 0.02, Math.sin(i * 1.7) * 0.6, g);
+      // (The glinting coins in the bowl are drawn by people-view, so they can vanish when wished for.)
       animate = (t) => { spray.scale.y = 1 + Math.sin(t * 6) * 0.08; };
       break;
     }
@@ -261,6 +260,13 @@ export function dressBox(bx: Box, style: Style): Dressing {
       box(bx.w * 0.7, 0.08, 0.3, "cream", 0, 0.95, bx.d / 2 + 0.12, g); // ledge
       const sign = mesh(new THREE.PlaneGeometry(bx.w * 0.9, 0.38), new THREE.MeshBasicMaterial({ map: signTexture("TICKETS", hex(P.cream), hex(P.blue)) }), 0, h - 0.5, bx.d / 2 + 0.02, g);
       sign.userData.noOutline = true;
+      // Back door on the plaza side, with the lost-property hook beside it (the coat hangs there).
+      box(0.8, 1.7, 0.05, "wood", -0.4, 0, -bx.d / 2 - 0.01, g);
+      mesh(new THREE.SphereGeometry(0.04, 6, 4), "gold", -0.1, 0.85, -bx.d / 2 - 0.05, g);
+      const lf = mesh(new THREE.PlaneGeometry(0.9, 0.22), new THREE.MeshBasicMaterial({ map: signTexture("LOST & FOUND", hex(P.cream), hex(P.red), 256, 64) }), 0.8, 1.45, -bx.d / 2 - 0.02, g);
+      lf.rotation.y = Math.PI;
+      lf.userData.noOutline = true;
+      box(0.06, 0.06, 0.12, "dark", 0.8, 1.15, -bx.d / 2 - 0.06, g); // the hook
       lights.push(new THREE.Vector3(bx.x, 2, bx.z + 1.6));
       break;
     }
@@ -343,7 +349,7 @@ export function makeBalloons(style: Style): THREE.Group {
 }
 
 /** A proper coaster: twin rails, cross ties, white lattice supports and a train. */
-export function makeCoasterStyled(style: Style): { group: THREE.Group; animate: (t: number) => void } {
+export function makeCoasterStyled(style: Style): { group: THREE.Group; animate: (t: number, sim?: SimClock) => void; front: THREE.Group } {
   const { mesh, m } = kit(style);
   const g = new THREE.Group();
   const pts: THREE.Vector3[] = [];
@@ -397,15 +403,17 @@ export function makeCoasterStyled(style: Style): { group: THREE.Group; animate: 
     g.add(car);
     cars.push(car);
   }
-  const animate = (t: number) => {
+  // In the finale the train leaves from the point nearest the station (u = 0.25) with the raccoons in the front car.
+  const animate = (t: number, sim?: SimClock) => {
     cars.forEach((car, i) => {
-      const u = ((t * 0.045 - i * 0.012) % 1 + 1) % 1;
+      const base = sim?.ride !== undefined ? 0.25 + Math.min(1, sim.ride / 14) ** 1.15 : t * 0.045;
+      const u = ((base - i * 0.012) % 1 + 1) % 1;
       const p = curve.getPointAt(u);
       car.position.copy(p);
       car.lookAt(p.clone().add(curve.getTangentAt(u)));
     });
   };
-  return { group: g, animate };
+  return { group: g, animate, front: cars[0] };
 }
 
 /** Grass with gentle colour variation, and paved paths with a tile pattern. */

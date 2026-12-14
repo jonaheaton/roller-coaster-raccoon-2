@@ -8,10 +8,10 @@ import { makeBox, makeCoaster, makeRaccoon, makeTree, mat, palette } from "../as
 import { type SimClock, dressBox, makeBalloons, makeBush, makeCoasterStyled, makeGround, makeTrashCan, makeTreeStyled } from "../assets/park";
 import { addOutlines, type Style } from "./styles";
 import { inkOutlines, makeCelRaccoon, makeCelSky, type CelActing } from "../assets/cel";
-import { createPeopleView, makeFood, setPeopleInkDistance } from "./people-view";
+import { createPeopleView, makeThing, setPeopleInkDistance } from "./people-view";
 import { mergeFlatten, mergeStatic } from "./merge";
 import { defaultTunables } from "../sim/tunables";
-import type { Food } from "../sim/world";
+import type { Thing } from "../sim/world";
 import { lightAt } from "./timeofday";
 import { cast } from "../assets/people";
 import { carouselAngle, hourOf } from "../sim/state";
@@ -56,6 +56,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
   const glowSpots: THREE.Vector3[] = [];
 
   let boxMeshes: THREE.Object3D[];
+  let coasterFront: THREE.Group | null = null; // the front car, for the finale ride
   if (style.id === "greybox") {
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), mat(palette.grass));
     ground.rotation.x = -Math.PI / 2;
@@ -87,6 +88,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     });
     const coaster = makeCoasterStyled(style);
     scene.add(coaster.group);
+    coasterFront = coaster.front;
     animators.push(coaster.animate);
     // Scenery outside the play area and a few props inside it (no collision). None of it moves,
     // so it is all fused into a handful of meshes (one per material type) for speed.
@@ -169,8 +171,32 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
   const outlineRoot = style.outline === null ? () => {} : isCel ? (o: THREE.Object3D) => inkOutlines(o, style.outline!, 0.02) : (o: THREE.Object3D) => addOutlines(o, style.outline!, 0.018);
   const people = createPeopleView(scene, style, outlineRoot, defaultTunables.guard_sight_range, defaultTunables.guard_sight_angle);
   // Food in each raccoon's mouth, and dizzy stars after being put out at the gate.
-  const held: { kind: Food | null; mesh: THREE.Group | null }[] = [{ kind: null, mesh: null }, { kind: null, mesh: null }];
-  const heldProtos = new Map<Food, THREE.Group>();
+  const held: { kind: Thing | null; mesh: THREE.Group | null }[] = [{ kind: null, mesh: null }, { kind: null, mesh: null }];
+  const heldProtos = new Map<Thing, THREE.Group>();
+  // The trench coat, worn by a stack: a long tan coat from the bottom raccoon's ankles to the top one's chin.
+  const coatWorn = (() => {
+    const g = new THREE.Group();
+    const tan = style.material(0xc8a165), dark = style.material(0x7a5a32), btn = style.material("dark");
+    const add = (geo: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number) => { const me = new THREE.Mesh(geo, m); me.position.set(x, y, z); me.castShadow = style.shadows; g.add(me); return me; };
+    add(new THREE.CylinderGeometry(0.27, 0.42, 0.88, 14), tan, 0, 0.55, 0);
+    add(new THREE.CylinderGeometry(0.33, 0.27, 0.14, 14, 1, true), tan, 0, 1.03, 0).material = style.material(0xd8b47a); // turned-up collar
+    add(new THREE.CylinderGeometry(0.35, 0.35, 0.06, 14), dark, 0, 0.62, 0); // belt
+    add(new THREE.BoxGeometry(0.1, 0.08, 0.03), style.material("gold"), 0, 0.62, 0.35);
+    for (let i = 0; i < 3; i++) for (const sx of [-1, 1]) add(new THREE.SphereGeometry(0.025, 6, 4), btn, sx * 0.09, 0.85 - i * 0.17 - (i > 0 ? 0.1 : 0), 0.3 + i * 0.03 + (i > 0 ? 0.04 : 0));
+    for (const sx of [-1, 1]) { const sl = add(new THREE.CylinderGeometry(0.07, 0.09, 0.5, 8), tan, sx * 0.33, 0.68, 0.04); sl.rotation.z = sx * 0.15; }
+    // The bottom raccoon is hidden inside: only its feet and its striped tail poke out (the giveaway).
+    const grey = style.material(0x8a8f99), ring = style.material(0x2b2d33);
+    for (const sx of [-1, 1]) add(new THREE.SphereGeometry(0.07, 8, 6), ring, sx * 0.12, 0.05, 0.16).scale.set(1, 0.6, 1.4);
+    for (let k = 0; k < 4; k++) {
+      const seg = add(new THREE.CylinderGeometry(0.075 - k * 0.008, 0.08 - k * 0.008, 0.12, 8), k % 2 ? ring : grey, 0, 0.16 + k * 0.03, -0.42 - k * 0.1);
+      seg.rotation.x = -1.2;
+    }
+    mergeStatic(g);
+    outlineRoot(g);
+    g.visible = false;
+    scene.add(g);
+    return g;
+  })();
   const starTex = (() => {
     const c = document.createElement("canvas"); c.width = c.height = 64;
     const g = c.getContext("2d")!; g.fillStyle = "#ffe14a"; g.strokeStyle = "#16142a"; g.lineWidth = 4; g.beginPath();
@@ -244,6 +270,11 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     renderer.info.reset();
     const tps = s.t.ticksPerSecond;
     applyTime(hourOverride() ?? hourOf(s), new THREE.Vector3(s.raccoons[active].x * 0.3, 0, s.raccoons[active].z * 0.3));
+    const st = s.w.stack;
+    const riding = s.w.finale >= 0 && !!coasterFront && (s.phase === "playing" || s.phase === "done");
+    const wobble = st ? Math.min(1, st.wobble / (s.t.stack_wobble_time * tps)) : 0;
+    const lean = Math.sin(clock.getElapsedTime() * 16) * wobble * 0.3;
+    if (riding) coasterFront!.updateWorldMatrix(true, false);
     s.raccoons.forEach((r, i) => {
       const g = raccoons[i];
       g.position.set(r.x, r.y, r.z);
@@ -251,9 +282,19 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
       let d = r.facing - shownFacing[i];
       d -= Math.PI * 2 * Math.round(d / (Math.PI * 2));
       shownFacing[i] += d * 0.3;
-      g.rotation.y = shownFacing[i];
+      g.rotation.set(0, shownFacing[i], 0);
+      const isTop = !!st && st.top === i;
+      g.visible = !(st?.coat && st.bottom === i); // inside the coat
+      if (isTop) { g.rotation.z = lean; g.position.x += Math.sin(shownFacing[i] + Math.PI / 2) * lean * 0.4; }
+      if (riding) {
+        // Front row of the coaster: the bottom raccoon in the seat, the top one on its shoulders (still in the coat).
+        const seat = new THREE.Vector3(0, i === (st?.top ?? 0) && st ? 0.75 : 0.25, 0.05);
+        g.position.copy(coasterFront!.localToWorld(seat));
+        g.quaternion.copy(coasterFront!.getWorldQuaternion(new THREE.Quaternion()));
+      }
       const ground = supportAt(r.x, r.z, r.y, s.t);
       const blob = blobs[i];
+      blob.visible = !isTop && !riding;
       blob.position.set(r.x, ground + 0.02, r.z);
       const above = Math.max(0, r.y - ground);
       blob.scale.setScalar(Math.max(0.45, 1 - above * 0.15));
@@ -283,18 +324,18 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
         held[i].kind = r.holding;
         if (r.holding) {
           let pr = heldProtos.get(r.holding);
-          if (!pr) { pr = makeFood(style, r.holding); mergeStatic(pr); pr.scale.setScalar(1.8); outlineRoot(pr); heldProtos.set(r.holding, pr); }
+          if (!pr) { pr = makeThing(style, r.holding); mergeStatic(pr); pr.scale.setScalar(r.holding === "coat" ? 1.1 : r.holding === "hat" ? 1.2 : 1.8); outlineRoot(pr); heldProtos.set(r.holding, pr); }
           const m = pr.clone(); // shares geometry, so picking food up again and again leaks nothing
           (g.userData.mouth ?? g.userData.head ?? g).add(m);
           if (!g.userData.mouth) m.position.set(0, -0.08, 0.3);
           held[i].mesh = m;
         }
       }
-      const st = stars[i];
-      st.visible = r.stun > 0;
-      if (st.visible) {
-        st.position.set(r.x, r.y + 1.05, r.z);
-        st.children.forEach((c, k) => { const a = clock.getElapsedTime() * 4 + (k * Math.PI * 2) / 3; c.position.set(Math.cos(a) * 0.32, Math.sin(a * 2) * 0.05, Math.sin(a) * 0.32); });
+      const dizzy = stars[i];
+      dizzy.visible = r.stun > 0;
+      if (dizzy.visible) {
+        dizzy.position.set(r.x, r.y + 1.05, r.z);
+        dizzy.children.forEach((c, k) => { const a = clock.getElapsedTime() * 4 + (k * Math.PI * 2) / 3; c.position.set(Math.cos(a) * 0.32, Math.sin(a * 2) * 0.05, Math.sin(a) * 0.32); });
       }
       const ring = rings[i];
       const age = (s.tick - r.lastChitterTick) / tps;
@@ -307,11 +348,21 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
       }
     });
     const me = s.raccoons[active];
-    marker.position.set(me.x, me.y + 1.25 + Math.sin(s.tick / 12) * 0.08, me.z);
+    marker.position.set(me.x, me.y + (st && st.bottom === active ? 1.95 : 1.25) + Math.sin(s.tick / 12) * 0.08, me.z);
     marker.rotation.y = s.tick / 40;
+    marker.visible = !riding;
+    // The trench coat on a stack (it rides the coaster too).
+    coatWorn.visible = !!st?.coat;
+    if (st?.coat) {
+      const b = raccoons[st.bottom];
+      coatWorn.position.copy(b.position);
+      if (riding) coatWorn.quaternion.copy(b.quaternion);
+      else coatWorn.rotation.set(0, shownFacing[st.bottom], lean * 0.5);
+    }
 
-    // Orbit camera that follows the raccoon you control.
-    camTarget.lerp(new THREE.Vector3(me.x, me.y * 0.6, me.z), 0.12);
+    // Orbit camera that follows the raccoon you control (or the coaster's front car in the finale).
+    const follow = riding ? raccoons[active].position : new THREE.Vector3(me.x, me.y * 0.6, me.z);
+    camTarget.lerp(riding ? new THREE.Vector3(follow.x, follow.y * 0.85, follow.z) : follow, riding ? 0.2 : 0.12);
     const cp = Math.cos(cam.pitch);
     camera.position.set(
       camTarget.x + Math.sin(cam.yaw) * cp * cam.dist,
@@ -340,7 +391,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     people.update(s, Math.min(0.1, t - lastT), t, camera.position);
     lastT = t;
     // In play the sim drives the carousel (riders move with it); on the title screen it just idles.
-    const sim: SimClock | undefined = s.phase === "playing" ? { carousel: carouselAngle(s) } : undefined;
+    const sim: SimClock | undefined = s.phase !== "title" ? { carousel: carouselAngle(s), ride: s.w.finale >= 0 ? (s.tick - s.w.finale) / tps : undefined } : undefined;
     for (const a of animators) a(t, sim);
     post.render();
   }
