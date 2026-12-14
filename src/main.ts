@@ -10,7 +10,8 @@ import { installDebug } from "./debug";
 import { createSession, DEFAULT_RELAY, type NetStatus } from "./net/session";
 import { joinUrl } from "./net/client";
 import qrcode from "qrcode-generator";
-import { blip, chitterSound, isMuted, scrabble, toggleMute, unlockAudio } from "./assets/audio";
+import { blip, bump, caughtSound, chitterSound, coinsSound, gulp, hmm, isMuted, scrabble, toggleMute, unlockAudio, whistle, whoosh, yelp } from "./assets/audio";
+import { setupFeedback } from "./feedback";
 
 declare const __BUILD__: string;
 
@@ -103,7 +104,6 @@ function swap() {
   if (state.phase !== "playing" || session.friendHere) return;
   queue.push({ type: "move", who: active, dx: 0, dz: 0 }); // the one you leave behind stops
   active = active === 0 ? 1 : 0;
-  goals.swapped = true;
   blip(440, 60);
 }
 input.onSwap(swap);
@@ -125,57 +125,112 @@ $("start").addEventListener("click", start);
 if (params.get("autostart") && !session.online) start(); // used by tests and direct links
 window.addEventListener("keydown", (e) => { if (e.key === "Enter" && state.phase !== "playing" && !session.online) start(); });
 
-// Greybox checklist: things to try so the movement test covers everything.
-const goals = { dumpster: false, awning: false, carousel: false, chitter: false, swapped: false, camera: false };
-const labels: Record<keyof typeof goals, string> = {
-  dumpster: "Hop onto a dumpster",
-  awning: "Get on top of the snack stand awning",
-  carousel: "Reach the carousel roof (jump from the lamp post)",
-  chitter: "Chitter",
-  swapped: "Swap to the other raccoon",
-  camera: "Turn the camera (drag the right side)",
-};
-let noteHtml = "", clockShown = "";
+// The notepad: the round's pranks. Only the first is in the park so far; the rest are listed
+// so playtesters can see where the round is heading.
+const PRANKS: { id: string; label: string; live: boolean }[] = [
+  { id: "snack", label: "Snag a snack", live: true },
+  { id: "wish", label: "Make a wish", live: false },
+  { id: "hat", label: "Hat trick", live: false },
+  { id: "lost", label: "Lost property", live: false },
+  { id: "ticket", label: "A ticket, please", live: false },
+];
+const prankDone = (id: string) => id === "snack" && state.w.pranks.snack >= 0;
+let noteHtml = "", clockShown = "", coinsShown = -1, grabShown = "";
 const timeIcon: Record<TimeName, string> = { night: "🌙", morning: "🌅", day: "☀️", afternoon: "🌤️", evening: "🌇" };
 function hud() {
   const hr = frozenHour ?? hourOf(state);
   const c = `${timeIcon[timeNameOf(hr)]} ${clockText(hr)}`;
   if (c !== clockShown) { $("clock").textContent = c; clockShown = c; }
-  for (const r of state.raccoons) {
-    if (r.y >= 1.29 && r.x < -10 && r.z > 9) goals.dumpster = true;
-    if (r.y >= 3.1 && r.x < -9 && r.z > 2) goals.awning = true;
-    if (r.y >= 3.15 && r.x > 6) goals.carousel = true;
-    if (r.chitters > 0) goals.chitter = true;
-  }
-  if (Math.abs(cam.yaw) > 0.5) goals.camera = true;
-  const html = (Object.keys(goals) as (keyof typeof goals)[]).filter((k) => !(k === "swapped" && session.friendHere))
-    .map((k) => (goals[k] ? `<s>${labels[k]}</s>` : labels[k])).join("<br>");
+  const html = PRANKS.map((p) => (prankDone(p.id) ? `<s>${p.label}</s>` : p.live ? p.label : `<span class="later">${p.label} (coming soon)</span>`)).join("<br>");
   if (html !== noteHtml) { $("note-text").innerHTML = html; noteHtml = html; }
+  if (state.w.coins !== coinsShown) {
+    $("coins").textContent = `🪙 ${state.w.coins}`;
+    if (coinsShown >= 0) { $("coins").classList.add("pop"); setTimeout(() => $("coins").classList.remove("pop"), 180); }
+    coinsShown = state.w.coins;
+  }
+  // The Grab button says what it will do.
+  const me = state.raccoons[active];
+  const g = me.holding ? "Drop" : "Grab";
+  if (g !== grabShown) { $("btn-grab").textContent = g; grabShown = g; }
 }
 
-// Sounds come from diffing counters in state, never from the sim itself.
-const seen = state.raccoons.map((r) => ({ jumps: r.jumps, climbs: r.climbs, chitters: r.chitters }));
+let toastTimer = 0;
+function toast(text: string, ms = 2600) {
+  const el = $("toast");
+  el.textContent = text;
+  el.classList.remove("hidden");
+  clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => el.classList.add("hidden"), ms);
+}
+
+// Sounds and messages come from diffing counters in state, never from the sim itself.
+const seen = state.raccoons.map((r) => ({ jumps: r.jumps, climbs: r.climbs, chitters: r.chitters, caught: r.caught }));
+const seenEv = { ...state.w.ev };
 function sounds() {
   state.raccoons.forEach((r, i) => {
     const p = seen[i];
     if (r.jumps > p.jumps) blip(520, 70);
     if (r.climbs > p.climbs) scrabble();
     if (r.chitters > p.chitters) chitterSound(i === 0 ? 1 : 0.85);
-    Object.assign(p, { jumps: r.jumps, climbs: r.climbs, chitters: r.chitters });
+    if (r.caught && !p.caught) toast(i === active || !session.friendHere ? "Officer Barb is carrying you to the front gate!" : "Officer Barb caught your partner!", 3200);
+    Object.assign(p, { jumps: r.jumps, climbs: r.climbs, chitters: r.chitters, caught: r.caught });
   });
+  const ev = state.w.ev; // read fresh: on the guest phone the whole world is replaced by snapshots
+  if (ev.startles > seenEv.startles) yelp();
+  if (ev.flings > seenEv.flings) whoosh();
+  if (ev.catches > seenEv.catches || ev.snags > seenEv.snags) gulp();
+  if (ev.coinPops > seenEv.coinPops) { coinsSound(); toast("Snag a snack ✓  +" + state.t.snack_coins + " coins"); }
+  if (ev.notices > seenEv.notices) { whistle(); toast("Officer Barb spotted you. Run!", 2000); }
+  if (ev.heard > seenEv.heard) hmm();
+  if (ev.caught > seenEv.caught) caughtSound();
+  if (ev.released > seenEv.released) bump();
+  Object.assign(seenEv, ev);
 }
+
+let noteOpen = false; // solo play pauses while a playtest note is being written
+const feedback = setupFeedback({
+  state: () => state, active: () => active, role: () => session.role, room: () => session.room, build: __BUILD__,
+  style: styleId, hour: () => frozenHour ?? hourOf(state), fps: () => fpsAvg, drawCalls: () => renderer.info().calls, quality: () => quality,
+  onOpen: () => { input.pause(true); noteOpen = true; }, onClose: () => { input.pause(false); noteOpen = false; },
+});
+void feedback;
 
 installDebug(() => state, {
   start, queue: (c) => queue.push(c), redraw: () => { renderer.render(state, active); hud(); },
   getActive: () => active, swap, cam,
   net: () => ({ role: session.role, room: session.room, status: session.status }),
   setHour: (h: number | null) => { frozenHour = h; },
+  goals: {
+    list: () => PRANKS.filter((p) => p.live).map((p) => ({ id: p.id, label: p.label, done: prankDone(p.id) })),
+    complete(id) {
+      if (id !== "snack") return false;
+      // Walk up behind a guest with food and snatch it (grab), using the real sim rules.
+      const gu = state.w.guests.find((g) => g.food);
+      if (!gu) return false;
+      Object.assign(state.raccoons[active], { x: gu.x - Math.sin(gu.facing) * 0.6, y: 0, z: gu.z - Math.cos(gu.facing) * 0.6, vx: 0, vy: 0, vz: 0, climb: null, grounded: true });
+      step(state, [{ type: "grab", who: active }]);
+      return prankDone("snack");
+    },
+  },
 });
 
 const TICK_MS = 1000 / state.t.ticksPerSecond;
 let acc = 0, last = performance.now();
+// Frames per second, averaged over about two seconds (for feedback notes and ?fps).
+let fpsAvg = 60, fpsShownAt = 0;
+const fpsEl = params.has("fps") ? document.body.appendChild(Object.assign(document.createElement("div"), { id: "fps" })) : null;
+// Adaptive quality: if the frame rate stays under 40 for a few seconds of play, step down
+// (lower resolution, then fewer outlines, then no shadows). ?quality=N forces a level.
+let quality = Number(params.get("quality") ?? 0), slowFor = 0;
+if (quality) renderer.setQuality(quality);
 function frame(now: number) {
   const dt = Math.min(250, now - last);
+  if (dt > 0) fpsAvg += (1000 / dt - fpsAvg) * 0.03;
+  if (state.phase === "playing" && !testMode && !params.has("quality") && quality < 3 && !document.hidden) {
+    slowFor = fpsAvg < 40 ? slowFor + dt : 0;
+    if (slowFor > 4000) { quality++; renderer.setQuality(quality); slowFor = 0; fpsAvg = 50; }
+  }
+  if (fpsEl && now - fpsShownAt > 500) { fpsEl.textContent = `${fpsAvg.toFixed(0)} fps · ${renderer.info().calls} draws`; fpsShownAt = now; }
   acc += dt;
   last = now;
   input.frame(dt / 1000);
@@ -185,6 +240,7 @@ function frame(now: number) {
     if (!wasPlaying && state.phase === "playing") showPlaying();
   }
   const snapEvery = Math.round(state.t.ticksPerSecond / state.t.net_tick_rate);
+  if (noteOpen && !session.online) acc = 0; // the world waits while you write
   while (acc >= TICK_MS) {
     const mine = input.poll(active);
     if (session.role === "guest") session.sendCommands(mine, now);

@@ -115,7 +115,8 @@ export function createWorld(seed: number, t: Tunables): World {
     rng: (seed * 2654435761) >>> 0, nextId: 1, guests: [], items: [], coins: 0, pranks: { snack: -1 },
     ev: { startles: 0, flings: 0, catches: 0, snags: 0, notices: 0, caught: 0, released: 0, coinPops: 0, heard: 0 },
     guard: {
-      x: WAYPOINTS[PATROL[3]].x, z: WAYPOINTS[PATROL[3]].z, facing: 0, look: 0, mode: "patrol", wp: 4, timer: 0, tx: 0, tz: 0,
+      // She starts across the plaza: near enough to hear your first chitter, far enough for a head start.
+      x: WAYPOINTS[PATROL[4]].x, z: WAYPOINTS[PATROL[4]].z, facing: Math.PI / 2, look: 0, mode: "patrol", wp: 5, timer: 0, tx: 0, tz: 0,
       sus: [0, 0], ignore: [0, 0], target: -1, lost: 0, stuck: 0, px: 0, pz: 0,
     },
   };

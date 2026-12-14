@@ -3,22 +3,24 @@
 import type { Command, Who } from "../sim/state";
 import type { CameraControl } from "../render/camera-control";
 
-export type Input = { poll(active: Who): Command[]; onSwap(cb: () => void): void; frame(dtSec: number): void };
+export type Input = { poll(active: Who): Command[]; onSwap(cb: () => void): void; frame(dtSec: number): void; pause(on: boolean): void };
 
 const STICK_ZONE = 0.5; // left half of the screen moves; right half turns the camera
 const YAW_PER_PX = 0.009, PITCH_PER_PX = 0.006, KEY_YAW_PER_SEC = 2.2;
 
 export function createInput(target: HTMLElement, cam: CameraControl): Input {
   const keys = new Set<string>();
-  const pressed: ("jump" | "chitter")[] = [];
+  const pressed: ("jump" | "chitter" | "grab")[] = [];
+  let paused = false; // while the feedback note is open, typing must not move the raccoon
   let swapCb = () => {};
 
   window.addEventListener("keydown", (e) => {
     const k = e.key.toLowerCase();
-    if (e.repeat) return;
+    if (e.repeat || paused || (e.target as HTMLElement)?.closest?.("textarea, input, select")) return;
     keys.add(k);
     if (k === " ") { pressed.push("jump"); e.preventDefault(); }
     if (k === "x") pressed.push("chitter");
+    if (k === "f") pressed.push("grab");
     if (k === "tab") { swapCb(); e.preventDefault(); }
     if (k === "c") cam.reset();
   });
@@ -92,15 +94,18 @@ export function createInput(target: HTMLElement, cam: CameraControl): Input {
   };
   bind("btn-jump", () => pressed.push("jump"));
   bind("btn-chitter", () => pressed.push("chitter"));
+  bind("btn-grab", () => pressed.push("grab"));
   bind("btn-swap", () => swapCb());
 
   return {
     onSwap(cb) { swapCb = cb; },
+    pause(on) { paused = on; keys.clear(); pressed.length = 0; },
     frame(dt) {
       if (keys.has("q")) cam.rotate(KEY_YAW_PER_SEC * dt, 0);
       if (keys.has("e")) cam.rotate(-KEY_YAW_PER_SEC * dt, 0);
     },
     poll(active: Who): Command[] {
+      if (paused) return [{ type: "move", who: active, dx: 0, dz: 0 }];
       let sx = 0, sy = 0, sprint = keys.has("shift");
       if (keys.has("arrowleft") || keys.has("a")) sx -= 1;
       if (keys.has("arrowright") || keys.has("d")) sx += 1;

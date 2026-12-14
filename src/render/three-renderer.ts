@@ -8,14 +8,19 @@ import { makeBox, makeCoaster, makeRaccoon, makeTree, mat, palette } from "../as
 import { type SimClock, dressBox, makeBalloons, makeBush, makeCoasterStyled, makeGround, makeTrashCan, makeTreeStyled } from "../assets/park";
 import { addOutlines, type Style } from "./styles";
 import { inkOutlines, makeCelRaccoon, makeCelSky, type CelActing } from "../assets/cel";
+import { createPeopleView, makeFood, setPeopleInkDistance } from "./people-view";
+import { mergeFlatten, mergeStatic } from "./merge";
+import { defaultTunables } from "../sim/tunables";
+import type { Food } from "../sim/world";
 import { lightAt } from "./timeofday";
 import { cast } from "../assets/people";
 import { carouselAngle, hourOf } from "../sim/state";
 
-export type Renderer = { render(s: GameState, active: Who): void; resize(): void };
+export type Renderer = { render(s: GameState, active: Who): void; resize(): void; info(): { calls: number; triangles: number }; setQuality(level: number): void };
 
 export function createRenderer(parent: HTMLElement, cam: CameraControl, style: Style, hourOverride: () => number | null = () => null, opts: { cast?: boolean } = {}): Renderer {
   const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.info.autoReset = false; // count draw calls across all post-processing passes; reset once per frame
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = style.shadows;
   const isCel = style.id === "cel";
@@ -25,6 +30,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
   const outlineFn = isCel ? (root: THREE.Object3D, c: number) => inkOutlines(root, c, 0.02) : addOutlines;
 
   const scene = new THREE.Scene();
+  if (location.search.includes("test")) (window as unknown as { __scene: THREE.Scene }).__scene = scene; // for draw-call audits in tests
   const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 150);
   // Time-of-day rig: a hemisphere fill and one directional light that is the sun by day
   // and the moon by night. Values are set every frame from the park clock.
@@ -69,6 +75,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
       const d = dressBox(bx, style);
       if (d.animate) animators.push(d.animate);
       if (d.lights) glowSpots.push(...d.lights);
+      mergeStatic(d.group); // fewer draw calls (see merge.ts)
       // Own copies of materials, so fading one object never fades its twins.
       d.group.traverse((o) => {
         const me = o as THREE.Mesh;
@@ -81,24 +88,29 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     const coaster = makeCoasterStyled(style);
     scene.add(coaster.group);
     animators.push(coaster.animate);
-    // Scenery outside the play area and a few props inside it (no collision).
+    // Scenery outside the play area and a few props inside it (no collision). None of it moves,
+    // so it is all fused into a handful of meshes (one per material type) for speed.
+    const scenery = new THREE.Group();
+    scene.add(scenery);
     for (let i = 0; i < 22; i++) {
       const tree = makeTreeStyled(style, i);
       const a = (i / 22) * Math.PI * 2;
       tree.position.set(Math.cos(a) * (27 + (i % 3) * 3), 0, 1 + Math.sin(a) * (21 + (i % 2) * 3));
       tree.scale.setScalar(1.1 + (i % 3) * 0.25);
-      scene.add(tree);
+      scenery.add(tree);
     }
     for (const [x, z, k] of [[-6, 7, 1], [6, 7.5, 2], [-17, 4, 3], [17, 3, 4], [-4, -6.5, 5], [4.5, -6, 6], [16, -9, 7], [-16, -9, 8]]) {
       const bush = makeBush(style, k);
       bush.position.set(x, 0, z);
-      scene.add(bush);
+      scenery.add(bush);
     }
-    for (const [x, z] of [[-7.5, 6], [7.4, 6.2], [3, -7]]) { const c = makeTrashCan(style); c.position.set(x, 0, z); scene.add(c); }
+    for (const [x, z] of [[-7.5, 6], [7.4, 6.2], [3, -7]]) { const c = makeTrashCan(style); c.position.set(x, 0, z); scenery.add(c); }
+    mergeFlatten(scenery);
     const balloons = makeBalloons(style);
     balloons.position.set(14.6, 0, 9.4);
     scene.add(balloons);
     animators.push((t) => { balloons.rotation.y = Math.sin(t * 0.7) * 0.2; });
+    for (const o of scene.children) if (!boxMeshes.includes(o) && o.type === "Group") mergeStatic(o);
     if (style.outline !== null) for (const o of scene.children) if (!boxMeshes.includes(o) && o.type === "Group") outlineFn(o, style.outline, 0.03);
     // Preview of the human cast (?cast=1): a row on the plaza facing the default camera.
     if (opts.cast) {
@@ -153,6 +165,24 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
   if (celSky) scene.add(celSky.group);
   // Per-raccoon acting memory for the cel look (render only).
   const wasGrounded = [true, true], landedAt = [-9, -9];
+  // Guests, Officer Barb, food and coins.
+  const outlineRoot = style.outline === null ? () => {} : isCel ? (o: THREE.Object3D) => inkOutlines(o, style.outline!, 0.02) : (o: THREE.Object3D) => addOutlines(o, style.outline!, 0.018);
+  const people = createPeopleView(scene, style, outlineRoot, defaultTunables.guard_sight_range, defaultTunables.guard_sight_angle);
+  // Food in each raccoon's mouth, and dizzy stars after being put out at the gate.
+  const held: { kind: Food | null; mesh: THREE.Group | null }[] = [{ kind: null, mesh: null }, { kind: null, mesh: null }];
+  const starTex = (() => {
+    const c = document.createElement("canvas"); c.width = c.height = 64;
+    const g = c.getContext("2d")!; g.fillStyle = "#ffe14a"; g.strokeStyle = "#16142a"; g.lineWidth = 4; g.beginPath();
+    for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2 - Math.PI / 2, rr = i % 2 ? 12 : 28; g.lineTo(32 + Math.cos(a) * rr, 32 + Math.sin(a) * rr); }
+    g.closePath(); g.fill(); g.stroke();
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  })();
+  const stars = [0, 1].map(() => {
+    const grp = new THREE.Group();
+    for (let k = 0; k < 3; k++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: starTex, transparent: true, depthWrite: false })); sp.scale.setScalar(0.22); grp.add(sp); }
+    grp.visible = false; scene.add(grp); return grp;
+  });
+  let lastT = 0;
   raccoons.forEach((r) => { r.rotation.order = "YXZ"; scene.add(r); });
   const shownFacing = [0, 0];
   // A soft dark blob straight under each raccoon, so you can judge where a jump will land.
@@ -210,6 +240,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
   }
 
   function render(s: GameState, active: Who) {
+    renderer.info.reset();
     const tps = s.t.ticksPerSecond;
     applyTime(hourOverride() ?? hourOf(s), new THREE.Vector3(s.raccoons[active].x * 0.3, 0, s.raccoons[active].z * 0.3));
     s.raccoons.forEach((r, i) => {
@@ -235,6 +266,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
           t: now, speed: Math.min(1, Math.hypot(r.vx, r.vz) / s.t.raccoon_sprint_speed), sprint: r.sprint, grounded: r.grounded,
           vy: r.vy, climbing: !!r.climb, turn: THREE.MathUtils.clamp(d * 8, -3, 3),
           chitter: (s.tick - r.lastChitterTick) / tps, land: now - landedAt[i],
+          caught: r.caught, stun: r.stun > 0, holding: !!r.holding,
         };
         g.userData.animate(acting);
       } else {
@@ -242,6 +274,25 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
         g.userData.tail.rotation.z = Math.sin(s.tick / (moving ? 4 : 14)) * (moving ? 0.5 : 0.2);
         g.position.y += moving ? Math.abs(Math.sin(s.tick / (r.sprint ? 3 : 5))) * 0.06 : 0;
         g.rotation.x = r.climb ? -1.1 : 0;
+      }
+      // Food in the mouth.
+      if (held[i].kind !== r.holding) {
+        held[i].mesh?.removeFromParent();
+        held[i].mesh = null;
+        held[i].kind = r.holding;
+        if (r.holding) {
+          const m = makeFood(style, r.holding);
+          outlineRoot(m);
+          (g.userData.mouth ?? g.userData.head ?? g).add(m);
+          if (!g.userData.mouth) m.position.set(0, -0.08, 0.3);
+          held[i].mesh = m;
+        }
+      }
+      const st = stars[i];
+      st.visible = r.stun > 0;
+      if (st.visible) {
+        st.position.set(r.x, r.y + 1.05, r.z);
+        st.children.forEach((c, k) => { const a = clock.getElapsedTime() * 4 + (k * Math.PI * 2) / 3; c.position.set(Math.cos(a) * 0.32, Math.sin(a * 2) * 0.05, Math.sin(a) * 0.32); });
       }
       const ring = rings[i];
       const age = (s.tick - r.lastChitterTick) / tps;
@@ -284,11 +335,21 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
       for (const o of outlinesOf[i]) o.visible = faded[i] > 0.9;
     });
     const t = clock.getElapsedTime();
+    people.update(s, Math.min(0.1, t - lastT), t, camera.position);
+    lastT = t;
     // In play the sim drives the carousel (riders move with it); on the title screen it just idles.
     const sim: SimClock | undefined = s.phase === "playing" ? { carousel: carouselAngle(s) } : undefined;
     for (const a of animators) a(t, sim);
     post.render();
   }
 
-  return { render, resize };
+  /** Quality steps for slower phones: 0 full, 1 lower resolution, 2 fewer outlines, 3 no shadows. */
+  function setQuality(level: number) {
+    const dpr = Math.min(window.devicePixelRatio, 2);
+    renderer.setPixelRatio(level >= 3 ? 1 : level >= 2 ? Math.min(dpr, 1.25) : level >= 1 ? Math.min(dpr, 1.5) : dpr);
+    setPeopleInkDistance(level >= 2 ? 6 : 11);
+    if (level >= 3) { sunLight.castShadow = false; }
+    resize();
+  }
+  return { render, resize, setQuality, info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }) };
 }

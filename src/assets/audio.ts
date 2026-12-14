@@ -51,3 +51,34 @@ export function scrabble() {
   if (!ctx || muted) return;
   for (let i = 0; i < 4; i++) setTimeout(() => blip(300 + i * 60, 40), i * 70);
 }
+
+/** A sweep from one pitch to another; the building block for the effects below. */
+function sweep(from: number, to: number, ms: number, type: OscillatorType = "triangle", vol = 0.12, delay = 0) {
+  if (!ctx || muted) return;
+  const t0 = ctx.currentTime + delay / 1000, t1 = t0 + ms / 1000;
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(from, t0);
+  o.frequency.exponentialRampToValueAtTime(to, t1);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(vol, t0 + 0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001, t1);
+  o.connect(g).connect(ctx.destination);
+  o.start(t0); o.stop(t1 + 0.02);
+}
+/** A guest's startled yelp. */
+export function yelp() { sweep(500, 1300, 160, "sawtooth", 0.06); sweep(1300, 900, 120, "sawtooth", 0.05, 150); }
+/** Food flying through the air. */
+export function whoosh() { sweep(300, 900, 260, "sine", 0.08); }
+/** Snapping up food. */
+export function gulp() { sweep(700, 260, 110, "square", 0.07); sweep(500, 900, 90, "triangle", 0.08, 110); }
+/** Coins! */
+export function coinsSound() { [988, 1319, 1568, 1976].forEach((f, i) => sweep(f, f * 1.01, 140, "square", 0.05, i * 70)); }
+/** Officer Barb spots you: two sharp whistle blasts. */
+export function whistle() { sweep(2400, 2600, 160, "sine", 0.1); sweep(2400, 2700, 260, "sine", 0.1, 230); }
+/** Caught: a sad slide down. */
+export function caughtSound() { sweep(700, 180, 700, "sawtooth", 0.06); }
+/** Put out at the gate: a soft bump. */
+export function bump() { sweep(220, 90, 180, "sine", 0.15); }
+/** Barb hears something and comes to look. */
+export function hmm() { sweep(330, 300, 200, "triangle", 0.07); sweep(300, 380, 220, "triangle", 0.07, 220); }

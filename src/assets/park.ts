@@ -240,6 +240,7 @@ export function dressBox(bx: Box, style: Style): Dressing {
       mesh(new THREE.SphereGeometry(0.16, 8, 6), "gold", 0, h + 1.35, 0, g);
       // Flag on top.
       const flag = box(0.5, 0.3, 0.02, "red", 0.25, h + 1.6, 0, g);
+      flag.userData.noMerge = true; // it waves on its own
       box(0.03, 0.6, 0.03, "dark", 0, h + 1.35, 0, g);
       animate = (t) => { flag.rotation.y = Math.sin(t * 3) * 0.3; };
       break;

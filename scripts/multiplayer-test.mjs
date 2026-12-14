@@ -75,6 +75,19 @@ await host.waitForTimeout(500);
 check("guest chitter reaches host", (await host.evaluate(() => window.__game.getState().raccoons[1].chitters)) === c0 + 1);
 check("swap hidden while a friend is here", await host.isHidden("#btn-swap"));
 
+// The park's people and pranks are the host's, and the guest sees the same world.
+await guest.waitForTimeout(400);
+const worldOf = (pg) => pg.evaluate(() => { const w = window.__game.getState().w; return { guard: [w.guard.x, w.guard.z], g3: [w.guests[3].x, w.guests[3].z], n: w.guests.length, coins: w.coins }; });
+let hw = await worldOf(host), gw = await worldOf(guest);
+check("guest sees the same guests", gw.n === hw.n && Math.hypot(hw.g3[0] - gw.g3[0], hw.g3[1] - gw.g3[1]) < 1.0, `host ${hw.g3.map((v) => v.toFixed(1))} guest ${gw.g3.map((v) => v.toFixed(1))}`);
+check("guest sees Officer Barb where the host has her", Math.hypot(hw.guard[0] - gw.guard[0], hw.guard[1] - gw.guard[1]) < 1.0, `host ${hw.guard.map((v) => v.toFixed(1))} guest ${gw.guard.map((v) => v.toFixed(1))}`);
+// The host completes Snag a snack: the guest's notepad and coins follow.
+await host.evaluate(() => window.__game.completeGoal("snack"));
+await guest.waitForFunction(() => window.__game.getState().w.coins > 0, null, { timeout: 5000 }).catch(() => {});
+gw = await worldOf(guest);
+check("coins and pranks reach the guest", gw.coins === 5, `guest coins ${gw.coins}`);
+check("guest's notepad shows the prank done", (await guest.innerHTML("#note-text")).includes("<s>Snag a snack</s>"));
+
 await host.screenshot({ path: `${out}/mp-host-playing.png` });
 await guest.screenshot({ path: `${out}/mp-guest-playing.png` });
 

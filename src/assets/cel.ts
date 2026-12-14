@@ -7,6 +7,7 @@ import * as THREE from "three";
 import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { Style } from "../render/styles";
 import type { Light } from "../render/timeofday";
+import { mergeStatic } from "../render/merge";
 
 // ---------- ink outlines ----------
 
@@ -159,6 +160,9 @@ export type CelActing = {
   turn: number; // signed turn rate, for the sideways glance
   chitter: number; // seconds since the last chitter (large = none)
   land: number; // seconds since the last landing (large = none)
+  caught: boolean; // dangling from Officer Barb's arms
+  stun: boolean; // dazed at the gate
+  holding: boolean; // food in its mouth
 };
 
 export function makeCelRaccoon(player: 0 | 1, style: Style): THREE.Group {
@@ -224,10 +228,15 @@ export function makeCelRaccoon(player: 0 | 1, style: Style): THREE.Group {
     tail.push(sg);
     parent = sg;
   }
+  mergeStatic(root); // fewer draw calls; animated pivots stay separate
   inkOutlines(root, style.outline ?? 0x17142a, 0.02);
 
   // Springy follow-through state for the tail (render only).
   let sway = 0, swayV = 0;
+  // Where held food goes: in the mouth, sticking out sideways.
+  const carry = pivot(head, 0.05, -0.2, 0.44);
+  carry.rotation.z = Math.PI / 2;
+  root.userData.mouth = carry;
   root.userData.tail = tail[0];
   root.userData.head = head;
   root.userData.animate = (a: CelActing) => {
@@ -267,10 +276,18 @@ export function makeCelRaccoon(player: 0 | 1, style: Style): THREE.Group {
     else if (!a.grounded && a.vy < -3) { face = "shock"; mouth = "o"; }
     else if (!a.grounded) { face = "set"; mouth = "o"; }
     else if (a.land < 0.2) { face = "shock"; mouth = "o"; }
+    else if (a.holding) { face = "happy"; mouth = "smirk"; }
     else if (a.sprint && a.speed > 0.3) { face = "set"; mouth = "grin"; }
     else if (Math.abs(a.turn) > 1) face = a.turn > 0 ? "lookL" : "lookR";
     else if (a.speed > 0.05) mouth = "smirk";
     else if ((t + player * 1.3) % 3.4 < 0.12) face = "blink";
+    if (a.caught) {
+      // Dangling: legs hang, tail droops, a little wriggle.
+      legs.forEach((l, i) => (l.rotation.x = 0.5 + Math.sin(t * 14 + i) * 0.25));
+      body.rotation.x = 0.3; body.rotation.z = Math.sin(t * 9) * 0.15;
+      face = "shock"; mouth = "o";
+    } else body.rotation.z = 0;
+    if (a.stun) { face = "blink"; mouth = "w"; body.rotation.z = Math.sin(t * 5) * 0.12; }
     faceMat.map = faceTex![face];
     mouthMat.map = mouthTex![mouth];
   };
@@ -336,4 +353,71 @@ export function makeCelSky() {
       group.rotation.y = t * 0.004; // clouds drift slowly
     },
   };
+}
+
+// ---------- human faces (guests and Officer Barb) ----------
+
+export type HumanFace = "normal" | "blink" | "squint" | "shock" | "yell" | "happy" | "chew";
+const humanFaceCache = new Map<number, Record<HumanFace, THREE.Texture>>();
+
+function humanFaces(browHex: number): Record<HumanFace, THREE.Texture> {
+  const hit = humanFaceCache.get(browHex);
+  if (hit) return hit;
+  const browCol = `#${new THREE.Color(browHex).multiplyScalar(0.8).getHexString()}`;
+  const ink = "#15152a", mouthCol = "#6a2a1a", inside = "#3a0f1a";
+  const E = (g: CanvasRenderingContext2D, x: number, y: number, rx: number, ry: number, pr: number, px = 0, py = 0) => {
+    ell(g, x, y, rx, ry, "#ffffff");
+    g.save(); g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); g.clip();
+    ell(g, x + px, y + py, pr * 0.85, pr, ink); ell(g, x + px - pr * 0.3, y + py - pr * 0.35, pr * 0.3, pr * 0.3, "#fff");
+    g.restore();
+    g.strokeStyle = ink; g.lineWidth = 5; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); g.stroke();
+  };
+  const brow = (g: CanvasRenderingContext2D, x: number, y: number, rot: number, w = 58) => {
+    g.save(); g.translate(x, y); g.rotate(rot); g.fillStyle = browCol; g.beginPath(); g.roundRect(-w / 2, -8, w, 16, 8); g.fill(); g.restore();
+  };
+  const L = 128, R = 256, Y = 128;
+  const smile = (g: CanvasRenderingContext2D) => curve(g, 9, mouthCol, [160, 214, 192, 236, 224, 214]);
+  const draws: Record<HumanFace, (g: CanvasRenderingContext2D) => void> = {
+    normal: (g) => { E(g, L, Y, 24, 32, 14, 2, 4); E(g, R, Y, 24, 32, 14, 2, 4); brow(g, L, 78, 0.1); brow(g, R, 78, -0.1); smile(g); },
+    blink: (g) => { curve(g, 8, ink, [L - 24, Y + 4, L, Y + 14, L + 24, Y + 4]); curve(g, 8, ink, [R - 24, Y + 4, R, Y + 14, R + 24, Y + 4]); brow(g, L, 84, 0.1); brow(g, R, 84, -0.1); smile(g); },
+    squint: (g) => {
+      ell(g, L, Y + 6, 26, 8, "#ffffff"); ell(g, L + 8, Y + 6, 7, 7, ink);
+      g.strokeStyle = ink; g.lineWidth = 5; g.beginPath(); g.ellipse(L, Y + 6, 26, 8, 0, 0, Math.PI * 2); g.stroke();
+      E(g, R, Y - 2, 26, 34, 12, 8, 2);
+      brow(g, L, 96, 0.3, 62); brow(g, R, 58, -0.35, 58);
+      curve(g, 9, mouthCol, [156, 226, 200, 222, 236, 210]);
+    },
+    shock: (g) => {
+      E(g, L - 6, Y - 8, 40, 54, 8); E(g, R + 6, Y - 8, 40, 54, 8);
+      brow(g, L - 6, 34, 0.25, 54); brow(g, R + 6, 34, -0.25, 54);
+      ell(g, 192, 238, 28, 34, inside); g.strokeStyle = ink; g.lineWidth = 5; g.beginPath(); g.ellipse(192, 238, 28, 34, 0, 0, Math.PI * 2); g.stroke();
+    },
+    yell: (g) => {
+      E(g, L, Y + 2, 26, 28, 12, 6, 2); E(g, R, Y + 2, 26, 28, 12, -6, 2);
+      brow(g, L + 4, 88, 0.5, 66); brow(g, R - 4, 88, -0.5, 66);
+      g.fillStyle = inside; g.beginPath(); g.roundRect(140, 200, 104, 60, 24); g.fill();
+      g.fillStyle = "#ffffff"; g.fillRect(152, 200, 80, 12);
+      g.strokeStyle = ink; g.lineWidth = 5; g.beginPath(); g.roundRect(140, 200, 104, 60, 24); g.stroke();
+    },
+    happy: (g) => {
+      curve(g, 9, ink, [L - 24, Y + 8, L, Y - 12, L + 24, Y + 8]); curve(g, 9, ink, [R - 24, Y + 8, R, Y - 12, R + 24, Y + 8]);
+      brow(g, L, 76, 0.05); brow(g, R, 76, -0.05);
+      g.fillStyle = inside; g.beginPath(); g.moveTo(150, 206); g.quadraticCurveTo(192, 270, 234, 206); g.closePath(); g.fill();
+    },
+    chew: (g) => { E(g, L, Y, 24, 30, 13, 0, 6); E(g, R, Y, 24, 30, 13, 0, 6); brow(g, L, 80, 0.1); brow(g, R, 80, -0.1); ell(g, 192, 226, 30, 14, inside); },
+  };
+  const out = {} as Record<HumanFace, THREE.Texture>;
+  for (const k of Object.keys(draws) as HumanFace[]) out[k] = canvasTex(384, 288, draws[k]);
+  humanFaceCache.set(browHex, out);
+  return out;
+}
+
+/** A face decal for a person's head sphere of radius r; set() swaps the expression. */
+export function humanFaceDecal(r: number, browHex: number) {
+  const faces = humanFaces(browHex);
+  const mat = decalMat(faces.normal);
+  const mesh = new THREE.Mesh(decalGeo(r * 1.01, 2.0, 0.95, 2.35), mat);
+  mesh.userData.noOutline = true;
+  let cur: HumanFace = "normal";
+  return { mesh, set(f: HumanFace) { if (f !== cur) { cur = f; mat.map = faces[f]; } } };
 }

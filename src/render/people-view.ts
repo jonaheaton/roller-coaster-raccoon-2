@@ -1,0 +1,290 @@
+// Draws the park's people and things from the sim: guests, Officer Barb (with her vision
+// cone and her "?" meter), food in hands, in the air and on the ground, and coin bursts.
+// Render only: reads GameState, never changes it.
+import * as THREE from "three";
+import type { GameState } from "../sim/state";
+import type { Food, Guest } from "../sim/world";
+import type { Style } from "./styles";
+import { makeGuard, makeGuestLook, type Person } from "../assets/people";
+import { mergeStatic } from "./merge";
+
+type Outline = (root: THREE.Object3D) => void;
+
+// ---------- food ----------
+
+export function makeFood(style: Style, kind: Food): THREE.Group {
+  const g = new THREE.Group();
+  const m = (c: Parameters<Style["material"]>[0]) => style.material(c);
+  const add = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number) => {
+    const me = new THREE.Mesh(geo, mat); me.position.set(x, y, z); me.castShadow = true; g.add(me); return me;
+  };
+  if (kind === "corndog") {
+    add(new THREE.CapsuleGeometry(0.055, 0.16, 4, 10), m(0xe0a030), 0, 0.14, 0);
+    add(new THREE.CylinderGeometry(0.012, 0.012, 0.16, 5), m("wood"), 0, -0.02, 0);
+    add(new THREE.CylinderGeometry(0.012, 0.012, 0.18, 5), m("red"), 0.03, 0.15, 0.045).rotation.z = 0.2; // ketchup squiggle
+  } else if (kind === "icecream") {
+    add(new THREE.ConeGeometry(0.06, 0.18, 10), m(0xd9a05a), 0, 0, 0).rotation.x = Math.PI;
+    add(new THREE.SphereGeometry(0.075, 12, 8), m("pink"), 0, 0.11, 0);
+    add(new THREE.SphereGeometry(0.02, 6, 4), m("red"), 0, 0.19, 0);
+  } else {
+    const box = add(new THREE.CylinderGeometry(0.075, 0.055, 0.16, 8), m("red"), 0, 0.02, 0);
+    box.userData.noOutline = false;
+    for (let i = 0; i < 6; i++) add(new THREE.IcosahedronGeometry(0.035, 0), m(0xfff1b0), Math.cos(i) * 0.04, 0.12 + (i % 2) * 0.02, Math.sin(i * 1.7) * 0.04);
+  }
+  return g;
+}
+
+// ---------- canvas sprites ----------
+
+function spriteTex(w: number, h: number, draw: (g: CanvasRenderingContext2D) => void) {
+  const c = document.createElement("canvas");
+  c.width = w; c.height = h;
+  draw(c.getContext("2d")!);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+const meterCache = new Map<number, THREE.Texture>();
+/** Barb's "?" filling up from the bottom; level 0..10. Level 11 is the red "!". */
+function meterTex(level: number) {
+  let t = meterCache.get(level);
+  if (t) return t;
+  t = spriteTex(128, 128, (g) => {
+    const ch = level > 10 ? "!" : "?";
+    g.font = "900 104px 'Arial Black', Impact, system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+    g.lineJoin = "round"; g.lineWidth = 16; g.strokeStyle = "#16142a"; g.strokeText(ch, 64, 70);
+    if (level > 10) { g.fillStyle = "#f23d3d"; g.fillText(ch, 64, 70); return; }
+    g.fillStyle = "#ffffff"; g.fillText(ch, 64, 70);
+    g.save(); g.beginPath(); const top = 120 - (level / 10) * 100; g.rect(0, top, 128, 128); g.clip();
+    g.fillStyle = "#ffb020"; g.fillText(ch, 64, 70); g.restore();
+  });
+  meterCache.set(level, t);
+  return t;
+}
+let bubbleTex: THREE.Texture | null = null;
+function raccoonBubble() {
+  bubbleTex ??= spriteTex(256, 112, (g) => {
+    g.fillStyle = "#ffffff"; g.strokeStyle = "#16142a"; g.lineWidth = 6;
+    g.beginPath(); g.roundRect(8, 8, 240, 72, 30); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(108, 78); g.lineTo(128, 106); g.lineTo(140, 78); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = "#ffffff"; g.fillRect(104, 72, 42, 10);
+    g.fillStyle = "#e5303a"; g.font = "900 40px 'Arial Black', Impact, system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
+    g.fillText("RACCOON!", 128, 46);
+  });
+  return bubbleTex;
+}
+const sprite = (tex: THREE.Texture, w: number, h: number) => {
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: false }));
+  s.scale.set(w, h, 1);
+  s.renderOrder = 20;
+  return s;
+};
+
+// ---------- people ----------
+
+type PersonView = {
+  p: Person; x: number; z: number; facing: number; phase: number; speed: number; held: Food | null; food?: THREE.Group;
+  bubble?: THREE.Sprite; blinkAt: number; shells: THREE.Object3D[]; inked: boolean;
+};
+
+const lerpAngle = (a: number, b: number, k: number) => { let d = b - a; d -= Math.PI * 2 * Math.round(d / (Math.PI * 2)); return a + d * k; };
+
+function place(v: PersonView, x: number, z: number, facing: number, dt: number) {
+  const nx = v.x + (x - v.x) * 0.35, nz = v.z + (z - v.z) * 0.35;
+  const moved = Math.hypot(nx - v.x, nz - v.z);
+  v.speed += ((dt > 0 ? moved / dt : 0) - v.speed) * 0.3;
+  v.x = nx; v.z = nz;
+  v.facing = lerpAngle(v.facing, facing, 0.3);
+  v.p.group.position.set(v.x, 0, v.z);
+  v.p.group.rotation.y = v.facing;
+}
+/** Keep the blob shadow on the ground while the body hops. */
+function groundBlob(v: PersonView) { const b = v.p.group.userData.blob as THREE.Object3D | undefined; if (b) b.position.y = 0.03 - v.p.group.position.y; }
+
+/** Walking legs and arms; returns the walk phase. */
+function walkCycle(v: PersonView, dt: number, rate: number, armSwing: number) {
+  const k = Math.min(1, v.speed / 1.2);
+  v.phase += dt * rate * Math.max(0.2, k);
+  const { legs, arms } = v.p.parts;
+  legs[0].rotation.x = Math.sin(v.phase) * 0.6 * k;
+  legs[1].rotation.x = -Math.sin(v.phase) * 0.6 * k;
+  arms[0].rotation.x = -Math.sin(v.phase) * armSwing * k;
+  arms[1].rotation.x = Math.sin(v.phase) * armSwing * k;
+  v.p.group.position.y = Math.abs(Math.sin(v.phase)) * 0.05 * k;
+  return k;
+}
+
+function setHeld(v: PersonView, food: Food | null, style: Style, outline: Outline) {
+  if (food === v.held) return;
+  if (v.food) { v.food.removeFromParent(); v.food = undefined; }
+  v.held = food;
+  if (food) { v.food = makeFood(style, food); mergeStatic(v.food); v.food.scale.setScalar(1.3); outline(v.food); v.p.parts.hand.add(v.food); }
+}
+
+/** Ink outlines only on people near the camera: far away they're a few pixels and cost draw calls. */
+let INK_DISTANCE = 11;
+/** Lower quality: outlines on people only very close (0 turns them off). */
+export function setPeopleInkDistance(d: number) { INK_DISTANCE = d; }
+function inkLod(v: PersonView, cam: THREE.Vector3) {
+  const near = Math.hypot(v.x - cam.x, v.z - cam.z) < INK_DISTANCE;
+  if (near !== v.inked) { v.inked = near; for (const sh of v.shells) sh.visible = near; }
+}
+
+export function createPeopleView(scene: THREE.Scene, style: Style, outline: Outline, sightRange: number, sightAngle: number) {
+  const guests = new Map<number, PersonView>();
+  // People get a soft blob shadow instead of real-time shadows: one draw each, instead of
+  // drawing every limb a second time into the shadow map.
+  const blobGeo = new THREE.CircleGeometry(0.38, 18).rotateX(-Math.PI / 2);
+  const blobMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false });
+  const make = (p: Person): PersonView => {
+    mergeStatic(p.group);
+    p.group.traverse((o) => { o.castShadow = false; });
+    outline(p.group);
+    const blob = new THREE.Mesh(blobGeo, blobMat);
+    blob.position.y = 0.03; blob.renderOrder = 1;
+    p.group.add(blob);
+    p.group.userData.blob = blob;
+    scene.add(p.group);
+    const shells: THREE.Object3D[] = [];
+    p.group.traverse((o) => { if (o.userData.outline) shells.push(o); });
+    return { p, x: 0, z: 0, facing: 0, phase: Math.random() * 6, speed: 0, held: null, blinkAt: Math.random() * 4, shells, inked: true };
+  };
+  const guard = make(makeGuard(style));
+  guard.p.parts.arms[1].rotation.x = 0; // the cast pose holds the flashlight up; she swings it now
+
+  // Vision cone on the ground: yellow when calm, orange as she gets suspicious, red in a chase.
+  const half = (sightAngle * Math.PI) / 360;
+  const coneGeo = new THREE.CircleGeometry(sightRange, 28, -half, half * 2);
+  coneGeo.rotateX(-Math.PI / 2);
+  const coneMat = new THREE.MeshBasicMaterial({ color: 0xffe14a, transparent: true, opacity: 0.22, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 });
+  const cone = new THREE.Mesh(coneGeo, coneMat);
+  cone.renderOrder = 2;
+  scene.add(cone);
+  const meter = sprite(meterTex(0), 0.9, 0.9);
+  scene.add(meter);
+  let meterLevel = -1, lastNotices = 0, hatHop = 0;
+
+  // Food lying around or flying, by item id.
+  const items = new Map<number, THREE.Group>();
+  // Coin bursts.
+  const coins: { m: THREE.Mesh; vx: number; vy: number; vz: number; age: number }[] = [];
+  const coinGeo = new THREE.CylinderGeometry(0.09, 0.09, 0.02, 12);
+  const coinMat = style.material("gold");
+  let lastCoinPops = 0;
+
+  const calm = new THREE.Color(0xffe14a), alarm = new THREE.Color(0xff3b2a);
+
+  return {
+    update(s: GameState, dt: number, t: number, cam: THREE.Vector3) {
+      const w = s.w;
+      // ---- guests ----
+      for (const gu of w.guests) {
+        let v = guests.get(gu.id);
+        if (!v) { v = make(makeGuestLook(style, gu.look)); v.x = gu.x; v.z = gu.z; v.facing = gu.facing; guests.set(gu.id, v); }
+        place(v, gu.x, gu.z, gu.facing, dt);
+        drawGuest(v, gu, dt, t, s.t.ticksPerSecond);
+        groundBlob(v);
+        inkLod(v, cam);
+        setHeld(v, gu.food, style, outline);
+      }
+      // ---- Officer Barb ----
+      const g = w.guard;
+      place(guard, g.x, g.z, g.facing, dt);
+      const p = guard.p, { arms, head } = p.parts;
+      const sus = Math.max(g.sus[0], g.sus[1]);
+      if (w.ev.notices > lastNotices) { hatHop = 0.5; lastNotices = w.ev.notices; }
+      head.rotation.y = g.look;
+      head.rotation.x = 0;
+      if (g.mode === "chase") {
+        walkCycle(guard, dt, 16, 1.1);
+        arms[0].rotation.x = -0.4 + Math.sin(guard.phase) * 0.9; arms[1].rotation.x = -0.4 - Math.sin(guard.phase) * 0.9;
+        p.setFace("yell");
+      } else if (g.mode === "carry") {
+        walkCycle(guard, dt, 9, 0);
+        arms[0].rotation.x = arms[1].rotation.x = -1.35;
+        p.setFace("happy");
+      } else {
+        walkCycle(guard, dt, 8.5, 0.45);
+        p.setFace(sus > 0.25 ? "squint" : (t + 1.3) % 3.7 < 0.13 ? "blink" : "normal");
+      }
+      groundBlob(guard);
+      if (p.parts.hat) { hatHop = Math.max(0, hatHop - dt); p.parts.hat.position.y = Math.sin((hatHop / 0.5) * Math.PI) * 0.25; }
+      cone.visible = g.mode !== "carry";
+      cone.position.set(guard.x, 0.04, guard.z);
+      cone.rotation.y = guard.facing + g.look - Math.PI / 2;
+      coneMat.color.copy(calm).lerp(alarm, g.mode === "chase" ? 1 : sus * 0.8);
+      coneMat.opacity = g.mode === "chase" ? 0.3 : 0.18 + sus * 0.12;
+      const level = g.mode === "chase" ? 11 : sus > 0.04 ? Math.round(sus * 10) : -1;
+      meter.visible = level >= 0;
+      if (level >= 0 && level !== meterLevel) { meter.material.map = meterTex(level); meterLevel = level; }
+      meter.position.set(guard.x, p.height + 0.55 + Math.sin(t * 6) * 0.04, guard.z);
+
+      // ---- food in the world ----
+      const alive = new Set<number>();
+      for (const it of w.items) {
+        alive.add(it.id);
+        let m = items.get(it.id);
+        if (!m) { m = makeFood(style, it.kind); mergeStatic(m); m.scale.setScalar(1.6); outline(m); scene.add(m); items.set(it.id, m); }
+        m.position.set(it.x, it.y + (it.flying ? 0 : 0.06), it.z);
+        if (it.flying) { m.rotation.x += dt * 9; m.rotation.z += dt * 5; }
+        else { m.rotation.set(Math.PI / 2, 0, (it.id * 1.3) % 6); m.position.y = it.y + 0.07 + Math.abs(Math.sin(t * 3 + it.id)) * 0.04; } // lying down, with a little bob so it reads as a pickup
+      }
+      for (const [id, m] of items) if (!alive.has(id)) { m.removeFromParent(); items.delete(id); }
+
+      // ---- coin bursts when a prank pays out ----
+      if (w.ev.coinPops > lastCoinPops) {
+        lastCoinPops = w.ev.coinPops;
+        const who = s.raccoons.find((r) => r.holding) ?? s.raccoons[0];
+        for (let i = 0; i < 12; i++) {
+          const m = new THREE.Mesh(coinGeo, coinMat);
+          m.position.set(who.x, who.y + 0.6, who.z);
+          scene.add(m);
+          const a = (i / 12) * Math.PI * 2;
+          coins.push({ m, vx: Math.cos(a) * 1.6, vy: 4 + (i % 3), vz: Math.sin(a) * 1.6, age: 0 });
+        }
+      }
+      for (let i = coins.length - 1; i >= 0; i--) {
+        const c = coins[i];
+        c.age += dt; c.vy -= 12 * dt;
+        c.m.position.x += c.vx * dt; c.m.position.y += c.vy * dt; c.m.position.z += c.vz * dt;
+        c.m.rotation.x += dt * 10;
+        if (c.age > 1.1) { c.m.removeFromParent(); coins.splice(i, 1); }
+      }
+    },
+  };
+
+  function drawGuest(v: PersonView, gu: Guest, dt: number, t: number, tps: number) {
+    const p = v.p, { arms, head } = p.parts;
+    head.rotation.set(0, 0, 0);
+    if (gu.startled > 0) {
+      // Jump with arms up, face frozen in horror.
+      const k = 1 - gu.startled / (0.8 * tps);
+      p.group.position.y = Math.sin(Math.min(1, k * 1.6) * Math.PI) * 0.35;
+      arms[0].rotation.x = arms[1].rotation.x = -2.7;
+      arms[0].rotation.z = 0.5; arms[1].rotation.z = -0.5;
+      p.parts.legs.forEach((l) => (l.rotation.x = 0));
+      p.setFace("shock");
+    } else if (gu.pointing > 0) {
+      arms[0].rotation.set(0.2, 0, 0.12);
+      arms[1].rotation.set(-1.55, 0, -0.12);
+      p.parts.legs.forEach((l) => (l.rotation.x = 0));
+      p.group.position.y = Math.abs(Math.sin(t * 9)) * 0.03;
+      p.setFace("yell");
+    } else {
+      arms[0].rotation.z = 0.12; arms[1].rotation.z = -0.12;
+      walkCycle(v, dt, 8, 0.5);
+      if (gu.food) {
+        // Food up near the mouth now and then for a bite.
+        const bite = (t + gu.id * 0.9) % 4 < 0.6;
+        arms[1].rotation.x = bite ? -2.3 : -1.1;
+        p.setFace(bite ? "chew" : "happy");
+      } else p.setFace((t + v.blinkAt) % 4.2 < 0.13 ? "blink" : "normal");
+    }
+    // "RACCOON!" bubble while pointing.
+    if (gu.pointing > 0 && gu.startled === 0) {
+      if (!v.bubble) { v.bubble = sprite(raccoonBubble(), 1.5, 0.66); scene.add(v.bubble); }
+      v.bubble.visible = true;
+      v.bubble.position.set(v.x, p.height + 0.55, v.z);
+    } else if (v.bubble) v.bubble.visible = false;
+  }
+}

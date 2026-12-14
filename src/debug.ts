@@ -8,6 +8,7 @@ declare global {
 
 export function installDebug(get: () => GameState, opts: {
   start: () => void; queue: (c: Command) => void; redraw: () => void; getActive: () => Who; swap: () => void; cam: CameraControl; net: () => unknown; setHour: (h: number | null) => void;
+  goals: { list: () => { id: string; label: string; done: boolean }[]; complete: (id: string) => boolean };
 }) {
   window.__game = {
     ready: false,
@@ -37,6 +38,8 @@ export function installDebug(get: () => GameState, opts: {
     /** Freeze the time of day at an hour (0 to 24) for screenshots; null follows the clock again. */
     setHour: (h: number | null) => { opts.setHour(h); opts.redraw(); },
     stateHash: () => hashState(get()),
-    listGoals: () => [],
+    /** The round's live pranks. completeGoal plays one through the real rules (a reachability check). */
+    listGoals: () => opts.goals.list(),
+    completeGoal: (id: string) => { const ok = opts.goals.complete(id); opts.redraw(); return ok; },
   };
 }

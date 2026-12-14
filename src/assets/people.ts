@@ -3,8 +3,16 @@
 // Render only for now. Guards and guests become sim entities when their systems land.
 import * as THREE from "three";
 import type { ColorName, Style } from "../render/styles";
+import { type HumanFace, humanFaceDecal } from "./cel";
+export type { HumanFace };
 
-export type Person = { group: THREE.Group; animate(t: number): void; name: string; parts: { head: THREE.Group; arms: THREE.Group[]; legs: THREE.Object3D[] } };
+export type Person = {
+  group: THREE.Group; animate(t: number): void; name: string;
+  parts: { head: THREE.Group; arms: THREE.Group[]; legs: THREE.Object3D[]; hand: THREE.Group; hat?: THREE.Object3D };
+  /** Drawn-face looks only (cel): swap the expression. */
+  setFace(f: HumanFace): void;
+  height: number;
+};
 
 const SKIN = [0xf1c8a8, 0xd9a27a, 0xa86f4c, 0x7a4b31, 0xe8b894, 0x5c3a26];
 
@@ -82,7 +90,9 @@ function buildPerson(style: Style, o: Outfit): Person {
   root.add(head);
   mesh(new THREE.SphereGeometry(headR, seg + 4, seg), o.skin, 0, 0, 0, head);
   const eye = k.m("dark");
-  for (const s of [-1, 1]) {
+  const drawn = style.id === "cel" ? humanFaceDecal(headR, o.hair ?? 0x3a2a20) : null;
+  if (drawn) head.add(drawn.mesh);
+  if (!drawn) for (const s of [-1, 1]) {
     const e = mesh(new THREE.SphereGeometry(headR * 0.11, 6, 4), eye, s * headR * 0.36, headR * 0.12, headR * 0.92, head);
     e.scale.set(1, 1.3, 0.6);
     e.castShadow = false;
@@ -105,6 +115,7 @@ function buildPerson(style: Style, o: Outfit): Person {
 
   // Hats.
   const hc = o.hatColor ?? "red";
+  const hatAt = head.children.length;
   if (o.hat === "cap" || o.hat === "police" || o.hat === "visor") {
     if (o.hat !== "visor") mesh(new THREE.SphereGeometry(headR * 1.08, seg + 4, seg, 0, Math.PI * 2, 0, Math.PI * 0.42), hc, 0, headR * 0.12, 0, head);
     if (o.hat === "visor") { const band = mesh(new THREE.TorusGeometry(headR * 1.02, headR * 0.12, 4, seg + 4), hc, 0, headR * 0.45, 0, head); band.rotation.x = Math.PI / 2; }
@@ -131,6 +142,16 @@ function buildPerson(style: Style, o: Outfit): Person {
     root.userData.prop = prop;
   }
 
+  // Group everything the hat added, so it can fly off in a double-take.
+  let hat: THREE.Group | undefined;
+  if (head.children.length > hatAt) {
+    hat = new THREE.Group();
+    for (const c of head.children.slice(hatAt)) hat.add(c);
+    head.add(hat);
+  }
+  const hand = new THREE.Group();
+  hand.position.set(0, -torsoH * 0.95, 0.06);
+  arms[1].add(hand);
   const body: Body = { root, torso, head, armL: arms[0], armR: arms[1], legL: legs[0], legR: legs[1], headY, shoulderY };
   o.extras?.(k, body);
 
@@ -138,7 +159,9 @@ function buildPerson(style: Style, o: Outfit): Person {
   return {
     group: root,
     name: o.name,
-    parts: { head, arms, legs },
+    parts: { head, arms, legs, hand, hat },
+    height: H,
+    setFace(f) { drawn?.set(f); },
     animate(t) {
       // Idle: gentle breathing bob, a little head turn, propeller spins.
       root.position.y = Math.abs(Math.sin(t * 1.6 + phase)) * 0.015;
@@ -265,3 +288,16 @@ export function makeTeen(style: Style): Person {
 }
 
 export const cast = [makeGuard, makeOwner, makeOperator, makeGuestDad, makeGuestMom, makeTeen, makeKid];
+
+/** Park guests for the sim: six plain outfits (what they hold is drawn separately). */
+const GUEST_LOOKS: Outfit[] = [
+  { name: "Dad", height: 1.82, wide: 1.15, skin: SKIN[1], top: 0x3ec7c2, bottom: 0xc9b48a, shorts: true, hair: 0x2a1c14, hairStyle: "short", hat: "cap", hatColor: "red", shoes: 0xf2f2f2 },
+  { name: "Mom", height: 1.68, skin: SKIN[3], top: 0xffc53d, bottom: 0x4f8fe0, skirt: true, hair: 0x1a1410, hairStyle: "long", shoes: 0xe8524a },
+  { name: "Teen", height: 1.7, skin: SKIN[0], top: 0x7fae5a, bottom: 0x2f2f3a, hair: 0xd9b04a, hairStyle: "bun", shoes: 0xf2f2f2 },
+  { name: "Kid", height: 1.15, skin: SKIN[5], top: 0xf27fb4, bottom: 0x3a4a6a, shorts: true, hairStyle: "short", hair: 0x1a1410, hat: "propeller", hatColor: "green", shoes: "yellow" },
+  { name: "Grandpa", height: 1.72, wide: 1.1, skin: SKIN[4], top: 0xb07ad9, bottom: 0x5a4a3a, hair: 0xe8e4dc, hairStyle: "short", hat: "visor", hatColor: "blue", shoes: "dark" },
+  { name: "Tourist", height: 1.78, skin: SKIN[2], top: 0xff8a3d, bottom: 0x2f6f8f, shorts: true, hair: 0x3a2214, hairStyle: "none", hat: "cap", hatColor: "yellow", shoes: 0xf2f2f2 },
+];
+export function makeGuestLook(style: Style, look: number): Person {
+  return buildPerson(style, GUEST_LOOKS[look % GUEST_LOOKS.length]);
+}

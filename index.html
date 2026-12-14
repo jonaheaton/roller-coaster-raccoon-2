@@ -55,7 +55,26 @@
       font: 700 13px system-ui, sans-serif; display: grid; place-items: center; touch-action: none; }
     .btn:active { background: #ff8a3dcc; }
     #btn-jump { width: 84px; height: 84px; font-size: 15px; grid-row: span 2; }
-    #btn-grab { opacity: .35; }
+    #btn-grab.dim { opacity: .45; }
+    #coins { background: #2b2d33cc; color: #ffd84a; border-radius: 999px; padding: 4px 10px; font-size: 13px; font-weight: 800; white-space: nowrap; align-self: flex-start; transition: transform .15s; }
+    #coins.pop { transform: scale(1.35); }
+    #notepad .later { opacity: .45; font-style: italic; }
+    #toast { position: fixed; left: 50%; top: max(54px, calc(env(safe-area-inset-top) + 44px)); transform: translateX(-50%); z-index: 7; pointer-events: none;
+      background: #fff8ecf2; color: #2b2d33; font-weight: 800; font-size: 15px; padding: 8px 16px; border-radius: 999px; box-shadow: 0 3px 0 #0005; transition: opacity .3s; white-space: nowrap; }
+    #toast.hidden { display: block; opacity: 0; }
+    #feedback-btn { position: fixed; top: max(10px, env(safe-area-inset-top)); right: calc(max(10px, env(safe-area-inset-right)) + 54px);
+      min-width: 44px; min-height: 44px; border: 0; border-radius: 50%; background: #2b2d33bb; color: inherit; font-size: 20px; z-index: 6; }
+    #feedback { position: fixed; inset: 0; z-index: 30; background: #2b2d33cc; display: grid; place-items: center; padding: 12px; }
+    #feedback.hidden { display: none; }
+    #feedback .card { background: #fff8ec; color: #2b2d33; border-radius: 16px; padding: 14px; width: min(520px, 94vw); max-height: 92vh; overflow: auto; }
+    #feedback h2 { margin: 0 0 4px; font-size: 18px; }
+    #feedback p { margin: 4px 0 8px; font-size: 13px; opacity: .8; }
+    #feedback textarea { width: 100%; box-sizing: border-box; min-height: 90px; font: 16px system-ui, sans-serif; border-radius: 10px; border: 2px solid #2b2d3355; padding: 8px; }
+    #feedback .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+    #feedback button { min-height: 44px; border: 0; border-radius: 10px; padding: 0 14px; font: 700 15px system-ui, sans-serif; background: #2b2d33; color: #fff8ec; }
+    #feedback button.secondary { background: #e3dccf; color: #2b2d33; }
+    #feedback-status { font-size: 13px; margin-top: 8px; min-height: 1em; }
+    #fps { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); font: 11px ui-monospace, monospace; background: #0008; color: #fff; padding: 2px 6px; border-radius: 4px; z-index: 6; pointer-events: none; }
     #btn-swap { position: fixed; left: max(10px, env(safe-area-inset-left)); bottom: max(14px, env(safe-area-inset-bottom));
       width: auto; height: 44px; border-radius: 22px; padding: 0 14px; z-index: 5; }
     #stick { position: fixed; width: 110px; height: 110px; margin: -55px 0 0 -55px; border-radius: 50%;
@@ -73,7 +92,9 @@
   <div id="hud" class="hidden">
     <div id="notepad"><b>Notepad</b><span id="note-text"></span></div>
     <div id="clock"></div>
+    <div id="coins">🪙 0</div>
   </div>
+  <div id="toast" class="hidden"></div>
   <div id="stick"><div id="knob"></div></div>
   <div id="controls" class="hidden">
     <div class="btn" id="btn-chitter">Chitter</div>
@@ -105,6 +126,20 @@
     </div>
   </div>
   <div id="rotate">Turn your phone sideways 🦝</div>
+  <button id="feedback-btn" aria-label="Leave a playtest note">📝</button>
+  <div id="feedback" class="hidden" role="dialog" aria-modal="true" aria-labelledby="fb-title">
+    <div class="card">
+      <h2 id="fb-title">Playtest note</h2>
+      <p>What happened, what felt good or bad? The game adds where you are, the time and the build automatically.</p>
+      <textarea id="fb-text" placeholder="e.g. Barb caught me through the wall by the snack stand"></textarea>
+      <div class="row">
+        <button id="fb-github">Post to GitHub</button>
+        <button id="fb-share" class="secondary">Share…</button>
+        <button id="fb-cancel" class="secondary">Back to the game</button>
+      </div>
+      <div id="feedback-status"></div>
+    </div>
+  </div>
   <button id="mute" aria-label="Toggle sound">🔊</button>
   <div id="build"></div>
   <div id="net" class="hidden"></div>
