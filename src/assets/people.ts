@@ -4,7 +4,7 @@
 import * as THREE from "three";
 import type { ColorName, Style } from "../render/styles";
 
-export type Person = { group: THREE.Group; animate(t: number): void; name: string };
+export type Person = { group: THREE.Group; animate(t: number): void; name: string; parts: { head: THREE.Group; arms: THREE.Group[]; legs: THREE.Object3D[] } };
 
 const SKIN = [0xf1c8a8, 0xd9a27a, 0xa86f4c, 0x7a4b31, 0xe8b894, 0x5c3a26];
 
@@ -138,6 +138,7 @@ function buildPerson(style: Style, o: Outfit): Person {
   return {
     group: root,
     name: o.name,
+    parts: { head, arms, legs },
     animate(t) {
       // Idle: gentle breathing bob, a little head turn, propeller spins.
       root.position.y = Math.abs(Math.sin(t * 1.6 + phase)) * 0.015;

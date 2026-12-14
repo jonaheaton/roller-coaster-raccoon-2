@@ -77,3 +77,8 @@ Append a dated entry with every commit: what changed, why, what was tested, what
   - Hand-drawn: watercolour washes on paper, sepia ink outlines and creases that redraw 8 times a second, pencil hatching in shadows.
 - `scripts/sample-shots.mjs` takes stills and 15 fps frame sequences; clips encoded with ffmpeg.
 - Tests: npm test and playtest pass (game unchanged); all five samples render with no console errors. Fixed from screenshots: Pixar awning facing the wrong way, flat style framed too tight, hand-drawn hatching everywhere with faint ink.
+
+## 2026-12-13: Current game style added to the animation comparison
+- Jonah noticed the original style was missing from the comparison. Added `src/samples/current.ts`: the same scene built from the game's own factories (makeRaccoon, makeGuard, dressBox, trees) in the original flat-shaded look, moving only as the game does now (bob, tail wag, head turn, small hop; no leg cycle, squash or facial acting). Listed first as the baseline on samples.html and on the comparison page.
+- `Person` from people.ts now also exposes its head, arms and legs so samples can pose them.
+- Tests: npm test and playtest pass; sample renders with no console errors.
