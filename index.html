@@ -63,8 +63,6 @@
     #knob { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; border-radius: 50%; background: #fff8eccc; }
     #mute { position: fixed; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right));
       min-width: 44px; min-height: 44px; border: 0; border-radius: 50%; background: #2b2d33bb; color: inherit; font-size: 20px; z-index: 6; }
-    #look-toggle { position: fixed; top: max(10px, env(safe-area-inset-top)); right: calc(max(10px, env(safe-area-inset-right)) + 54px);
-      min-height: 44px; padding: 0 14px; border: 0; border-radius: 22px; background: #2b2d33bb; color: #fff8ec; font: 700 14px system-ui, sans-serif; z-index: 6; }
     #build { position: fixed; bottom: 2px; left: 50%; transform: translateX(-50%); font-size: 10px; opacity: .5; pointer-events: none; z-index: 6; }
     #rotate { position: fixed; inset: 0; display: none; place-content: center; text-align: center; background: #2b2d33f2; z-index: 20; font-size: 20px; padding: 30px; }
     @media (orientation: portrait) and (pointer: coarse) { body.playing #rotate { display: grid; } }
@@ -90,11 +88,7 @@
       <button id="start" class="big" autofocus>Start</button><br><br>
       <button id="host" class="big secondary">Play with a friend</button>
     </div>
-    <label id="style-pick">Look: <select id="style-select">
-      <option value="cel">Classic Cel Shading</option><option value="greybox">Greybox (original)</option><option value="toon">Golden-Hour Toon</option>
-      <option value="diorama">Toy Diorama</option><option value="paper">Paper Craft</option>
-      <option value="poster">Attraction Poster</option><option value="clay">Claymation</option><option value="comic">Funny Pages</option></select>
-      Time: <select id="time-select"><option value="cycle">Cycles during play</option><option value="morning">Early morning</option>
+    <label id="style-pick">Time: <select id="time-select"><option value="cycle">Cycles during play</option><option value="morning">Early morning</option>
       <option value="day">Daytime</option><option value="afternoon">Afternoon</option><option value="evening">Early evening</option>
       <option value="night">Night</option></select></label>
     <div id="menu-host" class="hidden lobby">
@@ -111,7 +105,6 @@
     </div>
   </div>
   <div id="rotate">Turn your phone sideways 🦝</div>
-  <button id="look-toggle" aria-label="Switch between the original look and cel shading"></button>
   <button id="mute" aria-label="Toggle sound">🔊</button>
   <div id="build"></div>
   <div id="net" class="hidden"></div>

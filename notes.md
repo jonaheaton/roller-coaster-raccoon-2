@@ -126,3 +126,7 @@ Append a dated entry with every commit: what changed, why, what was tested, what
 - No jump needed: walking diagonally off the lamp counted as "in the air", which my jump-only rule allowed. Jump-only ledges now need a buffered jump or upward motion (vy > 0); falling or stepping off something doesn't count. The lamp moved from (6.6, 1.6) (next to the old invisible corner) to (6.35, -2), just outside the round roof's edge.
 - Streaks: z-fighting, not shadows. The gold trim was a capped cylinder whose top face sat exactly on the floor's top face; now it's an open band.
 - Tests: walking off the lamp in 14 directions never reaches the roof; jumping toward it from -40 to +40 degrees does; movement tests updated; npm test and playtest pass.
+
+## 2026-12-14: One look
+- Jonah: keep cel shading, no other styles for a while; controls feel pretty good. Removed the 🎨 look button and the title Look menu (Time menu stays). `?style=` still works for comparisons.
+- Tests: npm test and playtest pass; title and play screens checked.

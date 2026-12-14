@@ -22,7 +22,8 @@ const state = createState(seed);
 let active: Who = 0;
 const container = document.getElementById("game")!;
 const cam = createCameraControl();
-// Looks: ?style=cel (default)|greybox (the original)|toon|diorama|paper|poster|clay|comic. ?style=night is the
+// Looks: cel shading is the game's look. Other looks stay reachable for comparison by URL only:
+// ?style=greybox (the original)|toon|diorama|paper|poster|clay|comic. ?style=night is the
 // old Night Carnival mock-up, now just the toon look at night.
 // Time of day: ?time=night|morning|day|afternoon|evening or an hour freezes the clock;
 // otherwise it follows the park clock and cycles through the day as the round goes on.
@@ -30,8 +31,6 @@ const styleParam = params.get("style");
 const styleId: StyleId = styleParam === "night" ? "toon" : styleParam && (STYLE_IDS as string[]).includes(styleParam) ? styleParam as StyleId : "cel"; // cel shading is the default look (Jonah, 2026-12-14)
 let frozenHour: number | null = parseTime(params.get("time") ?? (styleParam === "night" ? "night" : null));
 const renderer = createRenderer(container, cam, createStyle(styleId), () => frozenHour, { cast: params.has("cast") });
-const styleSelect = document.getElementById("style-select") as HTMLSelectElement;
-styleSelect.value = styleId;
 const timeSelect = document.getElementById("time-select") as HTMLSelectElement;
 timeSelect.value = params.get("time") && params.get("time")! in TIME_HOURS ? params.get("time")! : "cycle";
 timeSelect.addEventListener("change", () => {
@@ -39,11 +38,6 @@ timeSelect.addEventListener("change", () => {
   if (timeSelect.value === "cycle") u.searchParams.delete("time"); else u.searchParams.set("time", timeSelect.value);
   history.replaceState(null, "", u.toString());
   frozenHour = timeSelect.value === "cycle" ? null : TIME_HOURS[timeSelect.value as TimeName];
-});
-styleSelect.addEventListener("change", () => {
-  const u = new URL(location.href);
-  u.searchParams.set("style", styleSelect.value);
-  location.href = u.toString();
 });
 const input = createInput(container, cam);
 const queue: Command[] = [];
@@ -64,7 +58,6 @@ const session = createSession({
   relay: params.get("relay") ?? DEFAULT_RELAY,
   onStatus(st) {
     $("net").textContent = netLabel[st];
-    $("look-toggle").classList.toggle("hidden", st !== "offline"); // switching looks reloads the page, which would end a room
     $("net").classList.toggle("hidden", !netLabel[st] || state.phase !== "playing");
     if (session.role === "host") $("host-status").textContent = st === "connected" ? "Your friend is here! Tap Start." : netLabel[st];
     if (session.role === "guest") $("guest-status").textContent = st === "connected" ? "Joined! Waiting for your friend to start…" : netLabel[st];
@@ -129,19 +122,7 @@ function start() {
   showPlaying();
 }
 $("start").addEventListener("click", start);
-// Quick compare: one tap swaps between the original look and cel shading and drops you
-// straight back into play (solo only, since reloading would end an online session).
-const lookBtn = $("look-toggle");
-const otherLook: StyleId = styleId === "cel" ? "greybox" : "cel";
-lookBtn.textContent = otherLook === "cel" ? "🎨 Try cel" : "🎨 Original";
-if (session.online) lookBtn.classList.add("hidden");
-lookBtn.addEventListener("click", () => {
-  const u = new URL(location.href);
-  u.searchParams.set("style", otherLook);
-  if (state.phase === "playing") u.searchParams.set("autostart", "1"); else u.searchParams.delete("autostart");
-  location.href = u.toString();
-});
-if (params.get("autostart") && !session.online) start();
+if (params.get("autostart") && !session.online) start(); // used by tests and direct links
 window.addEventListener("keydown", (e) => { if (e.key === "Enter" && state.phase !== "playing" && !session.online) start(); });
 
 // Greybox checklist: things to try so the movement test covers everything.

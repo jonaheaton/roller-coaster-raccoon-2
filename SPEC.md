@@ -4,7 +4,7 @@
 **Genre:** other (co-op stealth-mischief puzzle; mixes puzzle and party-multiplayer)
 **Renderer:** three.js (3D), TypeScript, static site
 **Time of day:** the park clock cycles through night, early morning, daytime, afternoon and early evening during a round (Decided, Jonah 2026-12-13). Every look has all five lightings, blended smoothly. Lamps and bulbs come on toward evening.
-**Art direction:** Low-poly toy-like park in warm late-afternoon colors, chunky readable shapes, three-quarter overhead camera that follows your raccoon; you can turn and zoom it (anything blocking the view fades out).
+**Art direction:** Classic cel shading (Decided, Jonah 2026-12-14): bright saturated colours, three hard light bands, ink outlines, a painted stepped sky, round characters with drawn faces and squash-and-stretch acting; chunky readable shapes, three-quarter overhead camera that follows your raccoon; you can turn and zoom it (anything blocking the view fades out).
 **Platforms:** Phone first, landscape. Desktop works too (keyboard or gamepad). Every build must be playable from a link on Jonah's phone.
 
 ## Player fantasy
@@ -144,6 +144,7 @@ Online, host-authoritative. Player 1 taps "Play with a friend" and gets a link a
 3. **Pranks feel samey or confusing again.** Check: run the prank review table (verbs used, the locked thing you can see, the reaction) before building each prank, and get Jonah's "fun or not" verdict on each one from his phone before starting the next.
 
 ## Changelog
+- 2026-12-14: Cel shading is the only look in the game UI (look button and title Look menu removed; other looks stay reachable by `?style=` for comparison). Jonah: controls feel pretty good, so risk 1 (touch movement and climbing) is largely retired pending friends' playtests.
 - 2026-12-14: Classic cel shading is now the default look (Decided by Jonah); invite links carry the host's look so a friend joins in the same style. The merry-go-round now turns in the sim (carousel_spin) and carries raccoons standing on it.
 - 2026-12-14: Classic cel shading added to the game as a playable look (`?style=cel`), ported from the samples: bright saturated palette, three-band toon shading, hard shadows, constant-width ink outlines, a stepped painted sky with clouds that follows the time of day, and a round-headed raccoon with drawn faces and squash-and-stretch acting driven by the sim state. The original look stays the default; a 🎨 button swaps looks in solo play. Choice still Open pending Jonah's playtest.
 - 2026-12-14: Added realism research (8 styles) and three realism clips (cinematic, CCTV footage, miniature diorama): 18 samples, 28 catalog styles. Choice still Open.
