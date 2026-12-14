@@ -3,11 +3,14 @@
 // surface at the box's top so raccoons stand where they appear to stand.
 import * as THREE from "three";
 import type { Box } from "../sim/level";
+
+/** Sim-driven values the renderer hands to animated props (so the drawing matches the rules). */
+export type SimClock = { carousel: number };
 import type { ColorName, Style } from "../render/styles";
 
 type M = (c: ColorName, o?: Parameters<Style["material"]>[1]) => THREE.Material;
 
-export type Dressing = { group: THREE.Group; animate?: (t: number) => void; lights?: THREE.Vector3[] };
+export type Dressing = { group: THREE.Group; animate?: (t: number, sim?: SimClock) => void; lights?: THREE.Vector3[] };
 
 function kit(style: Style) {
   const m: M = (c, o) => style.material(c, o);
@@ -65,7 +68,7 @@ export function dressBox(bx: Box, style: Style): Dressing {
   g.position.set(bx.x, bx.y0, bx.z);
   const h = bx.y1 - bx.y0;
   const lights: THREE.Vector3[] = [];
-  let animate: ((t: number) => void) | undefined;
+  let animate: ((t: number, sim?: SimClock) => void) | undefined;
 
   switch (bx.kind) {
     case "fence": {
@@ -209,8 +212,8 @@ export function dressBox(bx: Box, style: Style): Dressing {
         ride.add(horse);
         horses.push(horse);
       }
-      animate = (t) => {
-        ride.rotation.y = t * 0.35;
+      animate = (t, sim) => {
+        ride.rotation.y = sim ? sim.carousel : t * 0.35; // the sim turns it, so riders and horses stay in step
         horses.forEach((hh, i) => { hh.position.y = 0.95 + Math.sin(t * 2.2 + i * 1.3) * 0.18; });
       };
       lights.push(new THREE.Vector3(bx.x, 2.4, bx.z));

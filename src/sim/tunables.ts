@@ -38,6 +38,7 @@ export const defaultTunables = {
   net_tick_rate: 20,
   day_length_minutes: 12, // one full day-night cycle, in real minutes
   start_hour: 7, // the clock when a round starts (24 h)
+  carousel_spin: 0.35, // radians per second; anything standing on the platform rides along
 };
 export type Tunables = typeof defaultTunables;
 

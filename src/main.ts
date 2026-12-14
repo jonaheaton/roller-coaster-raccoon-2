@@ -22,12 +22,12 @@ const state = createState(seed);
 let active: Who = 0;
 const container = document.getElementById("game")!;
 const cam = createCameraControl();
-// Looks: ?style=toon|diorama|paper|retro (greybox is the original). ?style=night is the
+// Looks: ?style=cel (default)|greybox (the original)|toon|diorama|paper|poster|clay|comic. ?style=night is the
 // old Night Carnival mock-up, now just the toon look at night.
 // Time of day: ?time=night|morning|day|afternoon|evening or an hour freezes the clock;
 // otherwise it follows the park clock and cycles through the day as the round goes on.
 const styleParam = params.get("style");
-const styleId: StyleId = styleParam === "night" ? "toon" : styleParam && (STYLE_IDS as string[]).includes(styleParam) ? styleParam as StyleId : "greybox";
+const styleId: StyleId = styleParam === "night" ? "toon" : styleParam && (STYLE_IDS as string[]).includes(styleParam) ? styleParam as StyleId : "cel"; // cel shading is the default look (Jonah, 2026-12-14)
 let frozenHour: number | null = parseTime(params.get("time") ?? (styleParam === "night" ? "night" : null));
 const renderer = createRenderer(container, cam, createStyle(styleId), () => frozenHour, { cast: params.has("cast") });
 const styleSelect = document.getElementById("style-select") as HTMLSelectElement;
@@ -87,7 +87,9 @@ if (session.role === "solo" && params.get("room")) {
 }
 $("host").addEventListener("click", () => {
   const code = session.host();
-  const url = joinUrl(code) + (params.get("relay") ? `&relay=${encodeURIComponent(params.get("relay")!)}` : "");
+  // The link carries the host's look (and frozen time, if any) so the friend sees the same park.
+  const url = joinUrl(code) + `&style=${styleId}` + (params.get("time") ? `&time=${encodeURIComponent(params.get("time")!)}` : "")
+    + (params.get("relay") ? `&relay=${encodeURIComponent(params.get("relay")!)}` : "");
   $("menu-solo").classList.add("hidden");
   $("menu-host").classList.remove("hidden");
   $("title").classList.add("in-lobby");
@@ -147,7 +149,7 @@ const goals = { dumpster: false, awning: false, carousel: false, chitter: false,
 const labels: Record<keyof typeof goals, string> = {
   dumpster: "Hop onto a dumpster",
   awning: "Get on top of the snack stand awning",
-  carousel: "Reach the carousel roof (try the lamp post)",
+  carousel: "Reach the carousel roof (jump from the lamp post)",
   chitter: "Chitter",
   swapped: "Swap to the other raccoon",
   camera: "Turn the camera (drag the right side)",

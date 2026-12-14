@@ -113,3 +113,9 @@ Append a dated entry with every commit: what changed, why, what was tested, what
 - UI: "Classic Cel Shading" in the title Look menu; a 🎨 button (solo only) swaps between original and cel and drops straight back into play (`autostart=1`). Hidden when online, since switching reloads.
 - Tests: npm test, playtest and check_stack pass; style shots of original vs cel at day and evening; a scripted walk/jump/land run and the swap button checked with no console errors.
 - Open: guests and staff (cast) use toon materials but not the drawn-face treatment; swapping looks restarts the checklist; phone frame rate unmeasured.
+
+## 2026-12-14: Cel by default, shared look online, a turning merry-go-round
+- Jonah liked cel shading: it's now the default (`?style=greybox` for the original). He noticed a friend joined his cel game in the original look; invite links now carry `style` (and `time` if frozen), and the multiplayer test checks the link.
+- The merry-go-round only spun in the drawing. Now the sim turns it (`carousel_spin` 0.35 rad/s, `carouselAngle(s)` from the tick): a grounded raccoon on the platform is rotated round the centre and turns with it, and the renderer draws the ride at the same angle during play (idles on the title screen).
+- Jonah could walk from the lamp post onto the carousel roof. Boxes can now be `jumpOnly`; the carousel roof is, so from the lamp you must jump for it (push-climbing still works mid-air). Checklist hint now says "jump from the lamp post".
+- Tests: movement tests updated (lamp to roof needs a jump; jump works; carousel carries a rider 0.7 rad in 2 s at constant radius and facing; ground does not spin); npm test and playtest pass. Multiplayer test: link, join, control, chitter, swap and disconnect pass; its distance and agreement checks are timing-sensitive on this 2-core software-GL box (cel renders slowly so the real-time loop runs fewer ticks), worth rechecking on real phones.

@@ -54,8 +54,26 @@ check("then onto the awning", r(s).y >= 3.14, `y=${r(s).y.toFixed(2)} z=${r(s).z
 s = fresh(5.6, 1.6);
 hold(s, 1, 0, 1.5);
 check("climb lamp", r(s).y >= 2.39, `y=${r(s).y.toFixed(2)}`);
+// The carousel roof is jump-only: walking into it from the lamp must not climb it...
 hold(s, 1, 0, 1.5);
-check("lamp to carousel roof", r(s).y >= 3.19, `y=${r(s).y.toFixed(2)} x=${r(s).x.toFixed(2)}`);
+check("lamp to roof needs a jump", r(s).y < 2.41, `y=${r(s).y.toFixed(2)} x=${r(s).x.toFixed(2)}`);
+// ...but jumping at it does.
+hold(s, 1, 0, 1.5, (i) => (i === 2 ? [{ type: "jump", who: 0 }] : []));
+check("jump from lamp to carousel roof", r(s).y >= 3.19, `y=${r(s).y.toFixed(2)} x=${r(s).x.toFixed(2)}`);
+
+// The merry-go-round carries a raccoon standing on it round the centre pole.
+s = fresh(13.5, -2, 0.5);
+{
+  const a0 = Math.atan2(r(s).x - 11, r(s).z + 2), rad0 = Math.hypot(r(s).x - 11, r(s).z + 2), f0 = r(s).facing;
+  for (let i = 0; i < 120; i++) step(s, [{ type: "move", who: 0, dx: 0, dz: 0 }]);
+  const a1 = Math.atan2(r(s).x - 11, r(s).z + 2), rad1 = Math.hypot(r(s).x - 11, r(s).z + 2);
+  const turned = ((a1 - a0 + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+  check("carousel carries a rider", Math.abs(turned - 0.7) < 0.03 && Math.abs(rad1 - rad0) < 1e-6 && Math.abs(r(s).y - 0.5) < 1e-6, `turned=${turned.toFixed(3)} rad=${rad0.toFixed(2)}->${rad1.toFixed(2)}`);
+  check("rider turns with the carousel", Math.abs(r(s).facing - f0 - 0.7) < 0.03, `dfacing=${(r(s).facing - f0).toFixed(3)}`);
+}
+// Off the platform, nothing moves.
+s = fresh(11, 5);
+{ const x0 = r(s).x, z0 = r(s).z; for (let i = 0; i < 120; i++) step(s); check("ground does not spin", r(s).x === x0 && r(s).z === z0); }
 
 // Fountain top basin is out of reach alone (needs stacking later).
 s = fresh(0, 4);

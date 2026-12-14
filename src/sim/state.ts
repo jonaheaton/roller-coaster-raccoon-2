@@ -2,7 +2,7 @@
 // Milestone 1 (greybox): two raccoons that walk, sprint, jump, auto-climb and chitter
 // around the park block. Guards, guests and pranks come next.
 import { createRng, type Rng } from "./rng";
-import { fatan2, fsqrt } from "./fmath";
+import { fatan2, fcos, fsin, fsqrt } from "./fmath";
 import { type Tunables, withOverrides } from "./tunables";
 import { type Box, boxes, spawns } from "./level";
 
@@ -169,9 +169,11 @@ function stepRaccoon(s: GameState, r: Raccoon) {
   r.edgeTicks = atEdge && mag > 0.3 ? r.edgeTicks + 1 : 0;
 
   // Auto-climb: jump at a climbable edge, or keep pushing into it briefly.
+  // Jump-only ledges (the carousel roof) can't be walked up: you must be in the air.
   if (climbTarget && mag > 0.3) {
     r.pushTicks++;
-    if (wantsJump || r.pushTicks >= t.climb_hold_time * tps) {
+    const pushOk = !(climbTarget as Box).jumpOnly || !r.grounded;
+    if (wantsJump || (pushOk && r.pushTicks >= t.climb_hold_time * tps)) {
       const bx = climbTarget as Box;
       const dirX = r.dx * norm, dirZ = r.dz * norm;
       const ix = Math.min(t.raccoon_radius, bx.w / 2), iz = Math.min(t.raccoon_radius, bx.d / 2);
@@ -222,6 +224,24 @@ function stepRaccoon(s: GameState, r: Raccoon) {
   }
   r.y = ny;
   r.maxY = Math.max(r.maxY, r.y);
+  rideCarousel(s, r);
+}
+
+const carousel = boxes.find((bx) => bx.kind === "carousel")!;
+/** Angle of the merry-go-round, derived from the tick so the render and every player agree. */
+export function carouselAngle(s: GameState): number {
+  return (s.tick / s.t.ticksPerSecond) * s.t.carousel_spin;
+}
+/** A raccoon standing on the turning platform is carried round with it, and turns with it. */
+function rideCarousel(s: GameState, r: Raccoon): void {
+  if (!r.grounded || r.climb || Math.abs(r.y - carousel.y1) > 1e-6) return;
+  const ex = r.x - carousel.x, ez = r.z - carousel.z;
+  if (ex * ex + ez * ez > (carousel.w / 2) * (carousel.w / 2)) return;
+  const a = s.t.carousel_spin / s.t.ticksPerSecond, c = fcos(a), sn = fsin(a);
+  // Same sense as three.js rotation.y: x' = x cos a + z sin a, z' = -x sin a + z cos a.
+  r.x = carousel.x + ex * c + ez * sn;
+  r.z = carousel.z - ex * sn + ez * c;
+  r.facing += a;
 }
 
 /** The park clock, 0 to 24, derived from the tick so every player sees the same time. */

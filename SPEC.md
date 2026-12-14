@@ -98,6 +98,7 @@ Online, host-authoritative. Player 1 taps "Play with a friend" and gets a link a
 | net_tick_rate | 20 | Hz | Host state updates | 15 to 30 |
 | day_length_minutes | 12 | min | Real minutes for one full day-night cycle | Open: ask Jonah |
 | start_hour | 7 | h | Park clock when a round starts (early morning) | Open: ask Jonah |
+| carousel_spin | 0.35 | rad/s | How fast the merry-go-round turns; raccoons on the platform are carried round | Decided |
 
 ## Balance goals
 - Time to first prank: under 60 s.
@@ -143,6 +144,7 @@ Online, host-authoritative. Player 1 taps "Play with a friend" and gets a link a
 3. **Pranks feel samey or confusing again.** Check: run the prank review table (verbs used, the locked thing you can see, the reaction) before building each prank, and get Jonah's "fun or not" verdict on each one from his phone before starting the next.
 
 ## Changelog
+- 2026-12-14: Classic cel shading is now the default look (Decided by Jonah); invite links carry the host's look so a friend joins in the same style. The merry-go-round now turns in the sim (carousel_spin) and carries raccoons standing on it.
 - 2026-12-14: Classic cel shading added to the game as a playable look (`?style=cel`), ported from the samples: bright saturated palette, three-band toon shading, hard shadows, constant-width ink outlines, a stepped painted sky with clouds that follows the time of day, and a round-headed raccoon with drawn faces and squash-and-stretch acting driven by the sim state. The original look stays the default; a 🎨 button swaps looks in solo play. Choice still Open pending Jonah's playtest.
 - 2026-12-14: Added realism research (8 styles) and three realism clips (cinematic, CCTV footage, miniature diorama): 18 samples, 28 catalog styles. Choice still Open.
 - 2026-12-13: Built clips for all strong-fit and phone-cheap catalog styles (cel, anime on twos, paper cutouts, squishy physics, rubber hose, thick-line, low-res pixels, voxel): 15 samples total. Choice still Open.

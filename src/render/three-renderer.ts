@@ -5,12 +5,12 @@ import { boxes } from "../sim/level";
 import { supportAt } from "../sim/state";
 import type { CameraControl } from "./camera-control";
 import { makeBox, makeCoaster, makeRaccoon, makeTree, mat, palette } from "../assets/models";
-import { dressBox, makeBalloons, makeBush, makeCoasterStyled, makeGround, makeTrashCan, makeTreeStyled } from "../assets/park";
+import { type SimClock, dressBox, makeBalloons, makeBush, makeCoasterStyled, makeGround, makeTrashCan, makeTreeStyled } from "../assets/park";
 import { addOutlines, type Style } from "./styles";
 import { inkOutlines, makeCelRaccoon, makeCelSky, type CelActing } from "../assets/cel";
 import { lightAt } from "./timeofday";
 import { cast } from "../assets/people";
-import { hourOf } from "../sim/state";
+import { carouselAngle, hourOf } from "../sim/state";
 
 export type Renderer = { render(s: GameState, active: Who): void; resize(): void };
 
@@ -46,7 +46,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
   const bulbMats: THREE.MeshBasicMaterial[] = [];
   const bulbOn = new THREE.Color(style.palette.bulb), bulbOff = new THREE.Color(0x8c877c);
   const post = style.post(renderer, scene, camera);
-  const animators: ((t: number) => void)[] = [];
+  const animators: ((t: number, sim?: SimClock) => void)[] = [];
   const glowSpots: THREE.Vector3[] = [];
 
   let boxMeshes: THREE.Object3D[];
@@ -284,7 +284,9 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
       for (const o of outlinesOf[i]) o.visible = faded[i] > 0.9;
     });
     const t = clock.getElapsedTime();
-    for (const a of animators) a(t);
+    // In play the sim drives the carousel (riders move with it); on the title screen it just idles.
+    const sim: SimClock | undefined = s.phase === "playing" ? { carousel: carouselAngle(s) } : undefined;
+    for (const a of animators) a(t, sim);
     post.render();
   }
 
