@@ -165,12 +165,35 @@ const HINTS: { id: PrankId; near: () => { x: number; z: number }; r: number; tex
   { id: "ride", near: () => OPERATOR, r: 5, text: () => "The ride operator only lets humans on. With a ticket." },
 ];
 const hinted = new Set<string>();
+/** The next thing to try for a prank, from what's happening right now (shown under it on the notepad). */
+function nextStep(id: PrankId): string {
+  const w = state.w, rs = state.raccoons, o = w.owner, st = w.stack;
+  const holding = (k: string) => rs.some((r) => r.holding === k);
+  const price = st?.coat && rs[st.top].holding === "hat" ? state.t.ticket_price_gentleman : state.t.ticket_price;
+  switch (id) {
+    case "snack": return "Chitter near a guest with food. It flies: catch it, or grab it off the ground.";
+    case "wish": return st ? "Under the top basin? The top raccoon grabs the coins." : "Climb into the fountain together, then Stack. The top one can reach the top basin.";
+    case "hat":
+      if (holding("hat")) return "Got it! Drop the hat on the merry-go-round's spinning platform.";
+      if (w.items.some((it) => it.kind === "hat")) return "His hat's loose! Grab it before he does.";
+      if (o.mode === "lured") return "He's glaring at the spot. Get above him (lamp post, then jump to the carousel roof) and walk off the edge onto him!";
+      return "Chitter near Mr. Pembrook and he marches over to the noise. Tip: chitter from up on the carousel roof (climb the lamp post, then jump).";
+    case "lost": return "The trench coat hangs on the ticket booth's back door, on Barb's beat. Barb can't resist a corn dog: drop one where she'll see it.";
+    case "ticket":
+      if (!st?.coat) return holding("coat") ? "Stack with your partner while holding the coat to wear it." : "Get the coat back on: grab it, then Stack.";
+      if (w.coins < price) return `Tickets cost ${price} coins (you have ${w.coins}). In the coat, sell snacks to guests with empty hands.` + (holding("hat") ? "" : " Wearing Pembrook's hat gets a gentleman's discount.");
+      return `Walk the coat to the TICKETS window (front of the booth) and Buy: ${price} coins.`;
+    case "ride": return "Walk the coat to the ride operator at the coaster entrance. Don't misbehave where Barb can see!";
+  }
+  return "";
+}
 function hud() {
   const hr = frozenHour ?? hourOf(state);
   const c = `${timeIcon[timeNameOf(hr)]} ${clockText(hr)}`;
   if (c !== clockShown) { $("clock").textContent = c; clockShown = c; }
   const next = PRANKS.find((p) => !prankDone(p.id))?.id;
-  const html = PRANKS.map((p) => (prankDone(p.id) ? `<div><s>${p.label}</s></div>` : `<div class="${p.id === next ? "next" : ""}">${p.label}</div>`)).join("");
+  const step = next ? nextStep(next) : "";
+  const html = PRANKS.map((p) => (prankDone(p.id) ? `<div><s>${p.label}</s></div>` : p.id === next ? `<div class="next">${p.label}</div><div class="step">${step}</div>` : `<div>${p.label}</div>`)).join("");
   if (html !== noteHtml) { $("note-text").innerHTML = html; noteHtml = html; }
   if (state.w.coins !== coinsShown) {
     $("coins").textContent = `🪙 ${state.w.coins}` + (state.w.ticket ? " 🎟️" : "");
@@ -181,7 +204,9 @@ function hud() {
   const me = state.raccoons[hands()];
   const st = state.w.stack;
   const atWindow = Math.hypot(me.x - TICKET_WINDOW.x, me.z - TICKET_WINDOW.z) <= state.t.window_reach;
-  const g = me.holding ? "Drop" : atWindow && disguised(state.w, me.id) && !state.w.ticket ? "Buy" : "Grab";
+  const inCoatTop = disguised(state.w, me.id) && st?.top === me.id;
+  const buyer = inCoatTop && me.holding && me.holding !== "hat" && me.holding !== "coat" && state.w.guests.some((gu) => !gu.food && Math.hypot(gu.x - me.x, gu.z - me.z) <= 1.4);
+  const g = atWindow && inCoatTop && !state.w.ticket ? "Buy" : buyer ? "Sell" : me.holding ? "Drop" : "Grab";
   if (g !== grabShown) { $("btn-grab").textContent = g; grabShown = g; }
   // Dim Grab when there is nothing within reach to grab.
   const top = st?.top === me.id;
@@ -262,6 +287,9 @@ function sounds() {
   if (ev.hatBack > seenEv.hatBack) { hmm(); toast("Mr. Pembrook got his hat back.", 2200); }
   if (ev.lured > seenEv.lured) hmm();
   if (ev.refused > seenEv.refused) yelp();
+  if (ev.slips > seenEv.slips) { bump(); yelp(); toast(state.w.guard.mode === "slip" ? "Barb slipped on the ice cream!" : "Splat! Someone slipped on the ice cream.", 2200); }
+  if (ev.barbSnacks > seenEv.barbSnacks) { gulp(); toast("Officer Barb can't resist a corn dog. She's busy for a bit!", 3000); }
+  if (ev.sales > seenEv.sales) { coinsSound(); toast(`Sold! +${state.t.sell_coins} coins`, 1800); }
   if (ev.buys > seenEv.buys) { coinsSound(); toast("A ticket, please ✓  Now to the coaster!", 3000); }
   if (ev.boards > seenEv.boards) { whistle(); toast("All aboard! Front row. 🎢", 3000); }
   if (ev.snags > seenEv.snags && state.w.pranks.lost >= 0 && state.raccoons.some((r) => r.holding === "coat") && !hinted.has("coat-held")) {

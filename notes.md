@@ -189,3 +189,10 @@ Append a dated entry with every commit: what changed, why, what was tested, what
 - Barb bots after the patrol change: path-fleeing bot 6.9 catches/10 min (8/10 runs in 3–8), careless walker 10.3.
 - Tests: npm test all pass (new checks for each fix), playtest full + progression PASS, multiplayer PASS.
 - Open: SPEC's "shuffled guard route each round" isn't built (seeds barely vary the round); throwing isn't built; notepad can cover bubbles on the left.
+
+## 2026-12-14 — Step A: disguise look, what stolen things are for, better hints
+- Jonah's playtest feedback: trouble stealing Pembrook's hat (needs better hints); saw himself standing on thin air (the fountain was a 6 m square under a round model; now a cylinder, as are the pillar and basin).
+- Coat: lathe-turned shape with shoulders, lapels, turned-up collar, belt and buckle, double-breasted buttons, sleeves with paws out of the cuffs, tail out of the back vent; shuffling feet, sway and bob when walking; the top raccoon sways with it. Pembrook's hat is worn on the head when the top raccoon holds it in the coat.
+- Sim: corn dog lures Barb (snack mode: walks to it, eats 10 s, sees nothing); ice cream slip trap (Barb drops a carried raccoon, Pembrook loses his hat, guests drop food); popcorn crowds guests; selling snacks in the coat (+3, not misbehaving); gentleman's ticket 10 coins; Pembrook double-take.
+- UI: notepad shows the next step under the current prank (Hat trick has four stages); Grab says Sell/Buy; toasts for slips, Barb eating, sales; Barb eating (corn dog in hand) and slipped (flat on her back) poses.
+- Tests: new prank tests for each; npm test, playtest full + progression, multiplayer all pass; fuzz 2 seeds x 8 min clean.

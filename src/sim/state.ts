@@ -6,7 +6,7 @@ import { fatan2, fcos, fsin, fsqrt } from "./fmath";
 import { type Tunables, withOverrides } from "./tunables";
 import { type Box, boxes, spawns } from "./level";
 import { clamp, overlapsXZ, supportAt } from "./geom";
-import { TICKET_WINDOW, type Thing, type World, chitterAt, createWorld, grab, misbehave, stackRole, stepWorld, unstack } from "./world";
+import { honestDeal, type Thing, type World, chitterAt, createWorld, grab, misbehave, stackRole, stepWorld, unstack } from "./world";
 export { supportAt };
 
 export type Who = 0 | 1;
@@ -97,7 +97,7 @@ export function step(s: GameState, commands: Command[] = []): void {
     if (c.type === "grab") {
       if (host && (c.drop === undefined || c.drop === !!r.holding)) {
         // In the coat, grabbing where Barb can see blows the disguise (buying a ticket is fine).
-        if (!(w.stack?.coat && w.stack.top === r.id && Math.hypot(r.x - TICKET_WINDOW.x, r.z - TICKET_WINDOW.z) <= s.t.window_reach) && misbehave(w, s.raccoons, s.t)) continue;
+        if (!honestDeal(w, r, s.t) && misbehave(w, s.raccoons, s.t)) continue; // buying a ticket or selling a snack in the coat is fine
         grab(w, r, s.tick, s.t);
       }
       continue;

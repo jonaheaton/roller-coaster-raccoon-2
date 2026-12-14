@@ -82,6 +82,14 @@ export const defaultTunables = {
   window_reach: 1.5,
   operator_reach: 1.8,
   finale_ride_time: 14,
+  // Things to do with what you steal
+  ticket_price_gentleman: 10, // in the coat AND Mr. Pembrook's hat: "for a gentleman such as yourself"
+  corndog_lure_range: 7, // Barb smells a corn dog on the ground this close (with a clear line to it)
+  barb_snack_time: 10, // seconds she spends eating it, eyes on nothing else
+  slip_time: 2.5, // seconds anyone who steps on dropped ice cream is down
+  popcorn_lure_radius: 6, // guests this close (with a clear path) wander over to dropped popcorn
+  popcorn_gather_time: 8, // seconds they crowd round it before it's gone
+  sell_coins: 3, // the man in the coat sells a snack to a guest
 };
 export type Tunables = typeof defaultTunables;
 

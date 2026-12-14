@@ -171,31 +171,41 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
   const outlineRoot = style.outline === null ? () => {} : isCel ? (o: THREE.Object3D) => inkOutlines(o, style.outline!, 0.02) : (o: THREE.Object3D) => addOutlines(o, style.outline!, 0.018);
   const people = createPeopleView(scene, style, outlineRoot, defaultTunables.guard_sight_range, defaultTunables.guard_sight_angle);
   // Food in each raccoon's mouth, and dizzy stars after being put out at the gate.
-  const held: { kind: Thing | null; mesh: THREE.Group | null }[] = [{ kind: null, mesh: null }, { kind: null, mesh: null }];
+  const held: { kind: Thing | null; mesh: THREE.Group | null; onHead?: boolean }[] = [{ kind: null, mesh: null }, { kind: null, mesh: null }];
   const heldProtos = new Map<Thing, THREE.Group>();
-  // The trench coat, worn by a stack: a long tan coat from the bottom raccoon's ankles to the top one's chin.
+  // The trench coat, worn by a stack: shoulders, lapels, a turned-up collar, belt and flared hem,
+  // with the bottom raccoon's paws out of the sleeves and its feet and striped tail poking out below.
   const coatWorn = (() => {
-    const g = new THREE.Group();
-    const tan = style.material(0xc8a165), dark = style.material(0x7a5a32), btn = style.material("dark");
-    const add = (geo: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number) => { const me = new THREE.Mesh(geo, m); me.position.set(x, y, z); me.castShadow = style.shadows; g.add(me); return me; };
-    add(new THREE.CylinderGeometry(0.27, 0.42, 0.88, 14), tan, 0, 0.55, 0);
-    add(new THREE.CylinderGeometry(0.33, 0.27, 0.14, 14, 1, true), tan, 0, 1.03, 0).material = style.material(0xd8b47a); // turned-up collar
-    add(new THREE.CylinderGeometry(0.35, 0.35, 0.06, 14), dark, 0, 0.62, 0); // belt
-    add(new THREE.BoxGeometry(0.1, 0.08, 0.03), style.material("gold"), 0, 0.62, 0.35);
-    for (let i = 0; i < 3; i++) for (const sx of [-1, 1]) add(new THREE.SphereGeometry(0.025, 6, 4), btn, sx * 0.09, 0.85 - i * 0.17 - (i > 0 ? 0.1 : 0), 0.3 + i * 0.03 + (i > 0 ? 0.04 : 0));
-    for (const sx of [-1, 1]) { const sl = add(new THREE.CylinderGeometry(0.07, 0.09, 0.5, 8), tan, sx * 0.33, 0.68, 0.04); sl.rotation.z = sx * 0.15; }
-    // The bottom raccoon is hidden inside: only its feet and its striped tail poke out (the giveaway).
-    const grey = style.material(0x8a8f99), ring = style.material(0x2b2d33);
-    for (const sx of [-1, 1]) add(new THREE.SphereGeometry(0.07, 8, 6), ring, sx * 0.12, 0.05, 0.16).scale.set(1, 0.6, 1.4);
-    for (let k = 0; k < 4; k++) {
-      const seg = add(new THREE.CylinderGeometry(0.075 - k * 0.008, 0.08 - k * 0.008, 0.12, 8), k % 2 ? ring : grey, 0, 0.16 + k * 0.03, -0.42 - k * 0.1);
+    const g = new THREE.Group(), body = new THREE.Group();
+    g.add(body);
+    const tan = style.material(0xc49a5c), light = style.material(0xdcb67a), dark = style.material(0x6e4f2c), fur = style.material(0x8a8f99), ink = style.material(0x2b2d33);
+    const add = (parent: THREE.Object3D, geo: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number) => { const me = new THREE.Mesh(geo, m); me.position.set(x, y, z); me.castShadow = style.shadows; parent.add(me); return me; };
+    const prof = [[0.47, 0.1], [0.45, 0.16], [0.37, 0.42], [0.3, 0.62], [0.33, 0.78], [0.37, 0.9], [0.3, 0.97], [0.17, 1.0]].map(([r, y]) => new THREE.Vector2(r, y));
+    add(body, new THREE.LatheGeometry(prof, 18), tan, 0, 0, 0).scale.z = 0.86;
+    const collar = add(body, new THREE.CylinderGeometry(0.26, 0.2, 0.17, 14, 1, true), light, 0, 1.06, -0.01);
+    (collar.material as THREE.Material).side = THREE.DoubleSide;
+    for (const sx of [-1, 1]) {
+      const lapel = add(body, new THREE.BoxGeometry(0.1, 0.3, 0.03), light, sx * 0.09, 0.86, 0.29);
+      lapel.rotation.set(-0.25, 0, sx * 0.38);
+      add(body, new THREE.SphereGeometry(0.11, 8, 6), tan, sx * 0.33, 0.9, 0).scale.set(1, 0.6, 1); // shoulder
+      const sleeve = add(body, new THREE.CylinderGeometry(0.075, 0.1, 0.46, 8), tan, sx * 0.39, 0.68, 0.06);
+      sleeve.rotation.z = sx * 0.16; sleeve.rotation.x = -0.15;
+      add(body, new THREE.CylinderGeometry(0.105, 0.105, 0.05, 8), dark, sx * 0.43, 0.46, 0.09); // cuff
+      add(body, new THREE.SphereGeometry(0.06, 8, 6), fur, sx * 0.44, 0.41, 0.1); // paw out of the sleeve
+      for (const y of [0.42, 0.52]) add(body, new THREE.SphereGeometry(0.024, 6, 4), ink, sx * 0.075, y, 0.335 - (y - 0.42) * 0.3);
+    }
+    add(body, new THREE.CylinderGeometry(0.315, 0.315, 0.06, 16), dark, 0, 0.62, 0).scale.z = 0.86;
+    add(body, new THREE.BoxGeometry(0.09, 0.07, 0.03), style.material("gold"), 0, 0.62, 0.275);
+    for (let k = 0; k < 4; k++) { // the tail, sticking out of the back vent
+      const seg = add(body, new THREE.CylinderGeometry(0.075 - k * 0.008, 0.08 - k * 0.008, 0.12, 8), k % 2 ? ink : fur, 0, 0.16 + k * 0.035, -0.4 - k * 0.1);
       seg.rotation.x = -1.2;
     }
-    mergeStatic(g);
+    mergeStatic(body);
+    const feet = [-1, 1].map((sx) => { const f = add(g, new THREE.SphereGeometry(0.07, 8, 6), ink, sx * 0.12, 0.05, 0.16); f.scale.set(1, 0.6, 1.4); return f; });
     outlineRoot(g);
     g.visible = false;
     scene.add(g);
-    return g;
+    return { g, body, feet, phase: 0 };
   })();
   const starTex = (() => {
     const c = document.createElement("canvas"); c.width = c.height = 64;
@@ -209,7 +219,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     for (let k = 0; k < 3; k++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: starTex, transparent: true, depthWrite: false })); sp.scale.setScalar(0.22); grp.add(sp); }
     grp.visible = false; scene.add(grp); return grp;
   });
-  let lastT = 0;
+  let lastT = 0, lastFrameT = 0;
   raccoons.forEach((r) => { r.rotation.order = "YXZ"; scene.add(r); });
   const shownFacing = [0, 0];
   // A soft dark blob straight under each raccoon, so you can judge where a jump will land.
@@ -271,6 +281,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
   function render(s: GameState, active: Who) {
     renderer.info.reset();
     const tps = s.t.ticksPerSecond;
+    const nowT = clock.getElapsedTime(), frameDt = Math.max(0, nowT - lastFrameT); lastFrameT = nowT;
     applyTime(hourOverride() ?? hourOf(s), new THREE.Vector3(s.raccoons[active].x * 0.3, 0, s.raccoons[active].z * 0.3));
     // Animate the park first, so the raccoons ride the coaster car where it is this frame.
     const sim: SimClock | undefined = s.phase !== "title" ? { carousel: carouselAngle(s), ride: s.w.finale >= 0 ? (s.tick - s.w.finale) / tps : undefined } : undefined;
@@ -323,7 +334,9 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
         g.rotation.x = r.climb ? -1.1 : 0;
       }
       // Food in the mouth.
-      if (held[i].kind !== r.holding) {
+      const onHead = r.holding === "hat" && !!st?.coat && st.top === i; // a gentleman wears it
+      if (held[i].kind !== r.holding || held[i].onHead !== onHead) {
+        held[i].onHead = onHead;
         held[i].mesh?.removeFromParent();
         held[i].mesh = null;
         held[i].kind = r.holding;
@@ -331,8 +344,11 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
           let pr = heldProtos.get(r.holding);
           if (!pr) { pr = makeThing(style, r.holding); mergeStatic(pr); pr.scale.setScalar(r.holding === "coat" ? 1.1 : r.holding === "hat" ? 1.2 : 1.8); outlineRoot(pr); heldProtos.set(r.holding, pr); }
           const m = pr.clone(); // shares geometry, so picking food up again and again leaks nothing
-          (g.userData.mouth ?? g.userData.head ?? g).add(m);
-          if (!g.userData.mouth) m.position.set(0, -0.08, 0.3);
+          if (onHead && g.userData.head) { g.userData.head.add(m); m.position.set(0, 0.27, -0.02); m.scale.setScalar(1.6); m.rotation.set(-0.1, 0, 0.08); }
+          else {
+            (g.userData.mouth ?? g.userData.head ?? g).add(m);
+            if (!g.userData.mouth) m.position.set(0, -0.08, 0.3);
+          }
           held[i].mesh = m;
         }
       }
@@ -357,12 +373,22 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     marker.rotation.y = s.tick / 40;
     marker.visible = !riding;
     // The trench coat on a stack (it rides the coaster too).
-    coatWorn.visible = !!st?.coat;
+    coatWorn.g.visible = !!st?.coat;
     if (st?.coat) {
-      const b = raccoons[st.bottom];
-      coatWorn.position.copy(b.position);
-      if (riding) coatWorn.quaternion.copy(b.quaternion);
-      else coatWorn.rotation.set(0, shownFacing[st.bottom], lean * 0.5);
+      const b = raccoons[st.bottom], br = s.raccoons[st.bottom];
+      coatWorn.g.position.copy(b.position);
+      // Shuffling along: tiny quick steps, the coat swaying, trying very hard to look normal.
+      const speed = riding ? 0 : Math.hypot(br.vx, br.vz) * tps;
+      coatWorn.phase += Math.min(0.1, frameDt) * speed * 9;
+      const k = Math.min(1, speed / 1.2), ph = coatWorn.phase;
+      coatWorn.body.rotation.z = Math.sin(ph) * 0.07 * k + lean * 0.5;
+      coatWorn.body.position.y = Math.abs(Math.sin(ph)) * 0.035 * k;
+      coatWorn.feet.forEach((f, n) => { f.position.z = 0.16 + Math.sin(ph + n * Math.PI) * 0.09 * k; f.position.y = 0.05 + Math.max(0, Math.sin(ph + n * Math.PI)) * 0.04 * k; });
+      if (riding) coatWorn.g.quaternion.copy(b.quaternion);
+      else coatWorn.g.rotation.set(0, shownFacing[st.bottom], 0);
+      // The top raccoon sways with the coat.
+      const top = raccoons[st.top];
+      if (!riding) { top.rotation.z += coatWorn.body.rotation.z; top.position.y += coatWorn.body.position.y; }
     }
 
     // Orbit camera that follows the raccoon you control (or the coaster's front car in the finale).

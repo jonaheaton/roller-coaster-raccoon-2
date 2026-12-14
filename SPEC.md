@@ -69,6 +69,14 @@ You and a friend are the smartest, sneakiest raccoons in the park. Humans are a 
 | A ticket, please | The TICKETS window on the booth's south side | stack while holding the coat, walk to the window, top grabs to buy (needs ticket_price coins) | Clerk: "One adult, sir?"; an undisguised raccoon at the window gets "RACCOON!" and Barb hears it | a ticket |
 | Finale | The ride operator at the coaster entrance: "Humans only" | walk the disguised stack with the ticket up to her | She waves them on; the stack rides the front car for finale_ride_time while Barb stares; results card | best time |
 
+**What stolen things are for (2026-12-14, Jonah asked):**
+- Corn dog: bait. Dropped where Barb can see it (corndog_lure_range, clear line), she goes and eats it for barb_snack_time, seeing nothing else. The notepad hints at it (Jonah: lots of hints).
+- Ice cream: a slip trap. Whoever steps on it is down for slip_time. Barb lets go of a raccoon she's carrying; Pembrook's hat flies off; guests drop their food.
+- Popcorn: crowd bait. Guests within popcorn_lure_radius wander over and crowd round for popcorn_gather_time.
+- Selling: in the coat, the top raccoon sells a snack to a guest with empty hands for sell_coins (not misbehaving, like buying).
+- Mr. Pembrook's hat worn with the coat makes a "gentleman": the ticket costs ticket_price_gentleman, and Pembrook does a double-take. Later: the gentleman gets into restricted areas, mistaken for the owner (Jonah, not planned yet).
+- The notepad shows the next step under the current prank, based on what's happening.
+
 Pembrook can be grabbed back from: if the hat ends up on the ground he walks over and puts it back on; if he gets within owner_reach of a raccoon holding it, low enough to reach, he snatches it back.
 
 ## Surprise and delight
@@ -144,6 +152,12 @@ Online, host-authoritative. Player 1 taps "Play with a friend" and gets a link a
 | hat_snatch_reach | 0.8 | m | A raccoon dropping past his head (from 1.85 m or higher: a lamp or a roof, not a jump off a bench) this close takes the hat | |
 | window_reach / operator_reach | 1.5 / 1.8 | m | How close the stack must be to buy a ticket / to board | |
 | finale_ride_time | 14 | s | The coaster ride before the results card | |
+| ticket_price_gentleman | 10 | coins | Coat + Pembrook's hat | |
+| corndog_lure_range | 7 | m | Barb smells a dropped corn dog | |
+| barb_snack_time | 10 | s | Barb eating it, oblivious | |
+| slip_time | 2.5 | s | Down after stepping in ice cream | |
+| popcorn_lure_radius / popcorn_gather_time | 6 / 8 | m / s | Guests crowd round dropped popcorn | |
+| sell_coins | 3 | coins | Selling a snack in the coat | |
 
 ## Balance goals
 - Time to first prank: under 60 s.
@@ -189,6 +203,7 @@ Online, host-authoritative. Player 1 taps "Play with a friend" and gets a link a
 3. **Pranks feel samey or confusing again.** Check: run the prank review table (verbs used, the locked thing you can see, the reaction) before building each prank, and get Jonah's "fun or not" verdict on each one from his phone before starting the next.
 
 ## Changelog
+- 2026-12-14: Jonah's feedback after playing steps 3-5 and a brainstorm. Decided (Jonah): coat gets a proper shape, a shuffling walk, and Pembrook's hat completes it (gentleman's discount; restricted areas later). More money: pocket change from rides, carnival games, selling things back. More rides: Ferris wheel, drop tower, bumper cars, in a second area that isn't a square block: the park should feel organic (curving paths, some terrain/hills, natural placement), with games spread across all areas, not all in the new one. The dumpster alley moves outside the park with a proper front gate, and Barb puts you out through it. More climbing: trees, telephone poles with wires, climbable wall patches. Bushes to hide in. Hat trick needs better in-game hints (he had trouble). Built now (step A): coat look, hat on the coat, uses for stolen things, step-by-step notepad hints, round fountain collision (it was a square: thin air at the corners). Next (step B, Park 2.0): a layout map for Jonah's approval first, then the rebuild.
 - 2026-12-14: Steps 3 to 5 (Jonah asked for stacking + Make a wish, Hat trick and the trench-coat finale after playtesting steps 1-2: "everything works well"). Built as in "The pranks as built": stacking (presser climbs on top; legs and hands split; opposite sticks topple it), Mr. Pembrook and his hat, the coat on the booth's back door, ticket window, ride operator, a coaster ride and a results card with best time. disguise_misbehave_fill_time replaced by disguise_blown_suspicion (misbehaving in view blows the disguise at once: clearer than a second meter). Throwing (hold B) is still not built: the hat goes onto the carousel by dropping it there.
 - 2026-12-14: Barb balance from bot playtests. notice_fill_time 1.0 → 1.5 (SPEC and code were out of sync at 0.8/1.0). New guard_release_grace (6 s): after the gate she won't notice that raccoon, and walks back to the far end of her beat (bots were re-caught a median 5 s after release, 90% of all catches). Raccoons she can't reach get a hard stare ("?" stops at 80%) for guard_stare_time, then she ignores them; no more chase-and-give-up loops. Being blocked mid-chase now counts toward chase_give_up_time instead of an instant give-up. Bot catches per 10 min: careless walker 38.7 → 9.6, path-fleeing bot 6.0 (19/20 runs in 3–8), climber 5.8.
 - 2026-12-14: Milestone "guests + Officer Barb" (Jonah asked for MVP pranks 1 and the guard together, plus a feedback button). 15 guests on a path network; chitter startles them, food flies and can be caught or grabbed; Snag a snack pays 5 coins; Officer Barb patrols, sees with a cone that walls block, never looks up, fills a "?", chases, carries you to the front gate (you drop your food), and gives up on raccoons she can't reach. Grab moved to F on keyboards (E turns the camera). In-game 📝 playtest notes post a prefilled GitHub issue or share. Adaptive quality steps for slow phones.

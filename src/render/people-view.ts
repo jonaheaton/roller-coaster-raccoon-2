@@ -297,7 +297,22 @@ export function createPeopleView(scene: THREE.Scene, style: Style, outline: Outl
       if (w.ev.notices > lastNotices) { hatHop = 0.5; lastNotices = w.ev.notices; }
       head.rotation.y = g.look;
       head.rotation.x = 0;
-      if (g.mode === "chase") {
+      guard.p.group.rotation.x = 0;
+      if (g.mode === "slip") {
+        // Flat on her back in the ice cream.
+        guard.p.group.rotation.x = -1.45; guard.p.group.position.y = 0.25;
+        arms[0].rotation.x = arms[1].rotation.x = -2.8;
+        p.setFace("shock");
+      } else if (g.mode === "snack" && g.timer > 0) {
+        // Munching the corn dog, oblivious.
+        guard.speed = 0;
+        arms[1].rotation.x = -2.2 + Math.sin(t * 8) * 0.15; arms[0].rotation.x = -0.3; // corn dog in the hand, up to her mouth
+        guard.p.group.position.y = 0;
+        p.setFace((t * 3) % 1 < 0.5 ? "chew" : "happy");
+      } else if (g.mode === "snack") {
+        walkCycle(guard, dt, 12, 0.6);
+        p.setFace("happy");
+      } else if (g.mode === "chase") {
         walkCycle(guard, dt, 16, 1.1);
         arms[0].rotation.x = -0.4 + Math.sin(guard.phase) * 0.9; arms[1].rotation.x = -0.4 - Math.sin(guard.phase) * 0.9;
         p.setFace("yell");
@@ -309,6 +324,7 @@ export function createPeopleView(scene: THREE.Scene, style: Style, outline: Outl
         walkCycle(guard, dt, 8.5, 0.45);
         p.setFace(sus > 0.25 ? "squint" : (t + 1.3) % 3.7 < 0.13 ? "blink" : "normal");
       }
+      setHeld(guard, g.mode === "snack" && g.timer > 0 ? "corndog" : null, food);
       groundBlob(guard);
       if (p.parts.hat) { hatHop = Math.max(0, hatHop - dt); p.parts.hat.position.y = Math.sin((hatHop / 0.5) * Math.PI) * 0.25; }
       cone.visible = g.mode !== "carry";

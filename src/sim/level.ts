@@ -42,9 +42,10 @@ export const boxes: Box[] = [
   b("awning", "awning", -12, 3.4, 5.6, 2.2, 3.15, true, 2.95),
 
   // Fountain plaza (centre): low basin, pillar, high top basin (coins need a stack).
-  b("fountain", "fountain", 0, 0, 6, 6, 0.6),
-  b("pillar", "pole", 0, 0, 0.9, 0.9, 1.9, false), // wet and slippery
-  b("basin", "basin", 0, 0, 2.6, 2.6, 2.2, true, 1.9),
+  // All three are round (cylinders), matching how they're drawn: no standing on thin air at the corners.
+  { ...b("fountain", "fountain", 0, 0, 6, 6, 0.6), round: true },
+  { ...b("pillar", "pole", 0, 0, 0.9, 0.9, 1.9, false), round: true }, // wet and slippery
+  { ...b("basin", "basin", 0, 0, 2.6, 2.6, 2.2, true, 1.9), round: true },
 
   // Carousel (east): round platform (approximated), centre pole, roof on top.
   { ...b("carousel", "carousel", 11, -2, 7, 7, 0.5), round: true },

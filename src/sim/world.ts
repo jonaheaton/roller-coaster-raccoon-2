@@ -76,6 +76,10 @@ export type Guest = {
   startled: number; // ticks of the startle reaction left
   pointing: number; pointX: number; pointZ: number; // ticks left pointing, and at what
   calm: number; // ticks before this guest can be startled again
+  lure: number; // id of the popcorn it's wandering over to, -1 if none
+  lureT: number; // ticks left crowding round it
+  rx: number; rz: number; // where it left its path, to go back to
+  back: boolean; // walking back to its path
 };
 
 export type Item = {
@@ -102,7 +106,7 @@ export type Owner = Nav & {
 export type Stack = { bottom: number; top: number; coat: boolean; wobble: number; armed: boolean }; // armed: the top's stick has been let go since stacking (wobble counts only after)
 export type Line = { text: string; until: number };
 
-export type GuardMode = "patrol" | "pause" | "investigate" | "search" | "chase" | "carry" | "return";
+export type GuardMode = "patrol" | "pause" | "investigate" | "search" | "chase" | "carry" | "return" | "snack" | "slip";
 export type Guard = {
   x: number; z: number; facing: number; look: number; // look: head turn relative to facing (render and vision)
   mode: GuardMode;
@@ -115,6 +119,7 @@ export type Guard = {
   stare: number; // ticks spent staring at a raccoon she can't get to
   ex: number; ez: number; esc: number; // a nearby spot to walk to first when she's boxed in (no waypoint in a straight line) // ticks after a raccoon is put out at the gate when she won't notice it again
   target: number; // raccoon being chased or carried, -1 if none
+  snackId: number; // the corn dog she's going for (snack mode), -1 if none
   lost: number; // ticks the chase target has been out of sight or out of reach
   stuck: number; px: number; pz: number; // stuck detection
   path: number[]; // waypoints still to walk through to reach where she's going
@@ -142,6 +147,7 @@ export type World = {
   ev: {
     startles: number; flings: number; catches: number; snags: number; notices: number; caught: number; released: number; coinPops: number; heard: number;
     stacks: number; unstacks: number; topples: number; blown: number; hats: number; hatBack: number; lured: number; refused: number; buys: number; boards: number;
+    slips: number; barbSnacks: number; sales: number;
   };
 };
 export type PrankId = "snack" | "wish" | "hat" | "lost" | "ticket" | "ride";
@@ -180,11 +186,12 @@ export function createWorld(seed: number, t: Tunables): World {
     ev: {
       startles: 0, flings: 0, catches: 0, snags: 0, notices: 0, caught: 0, released: 0, coinPops: 0, heard: 0,
       stacks: 0, unstacks: 0, topples: 0, blown: 0, hats: 0, hatBack: 0, lured: 0, refused: 0, buys: 0, boards: 0,
+      slips: 0, barbSnacks: 0, sales: 0,
     },
     guard: {
       // She starts across the plaza: near enough to hear your first chitter, far enough for a head start.
       x: WAYPOINTS[PATROL[4]].x, z: WAYPOINTS[PATROL[4]].z, facing: Math.PI / 2, look: 0, mode: "patrol", wp: 5, timer: 0, tx: 0, tz: 0,
-      sus: [0, 0], ignore: [0, 0], grace: [0, 0], stare: 0, ex: 0, ez: 0, esc: 0, target: -1, lost: 0, stuck: 0, px: 0, pz: 0,
+      sus: [0, 0], ignore: [0, 0], grace: [0, 0], stare: 0, ex: 0, ez: 0, esc: 0, target: -1, snackId: -1, lost: 0, stuck: 0, px: 0, pz: 0,
       path: [], goalX: 0, goalZ: 0, navTick: 0, direct: true,
     },
   };
@@ -196,7 +203,7 @@ export function createWorld(seed: number, t: Tunables): World {
       id: i, x: WAYPOINTS[at].x + (i >= starts.length ? 0.6 : 0), z: WAYPOINTS[at].z, facing: rand(w) * 6.28, look: i % 6,
       from: at, to: at, wait: i === 0 ? Math.round(t.first_guest_wait * t.ticksPerSecond) : Math.round(rand(w) * 3 * t.ticksPerSecond),
       food: i === 0 ? "corndog" : rand(w) < 0.35 ? pick(w, FOODS) : null, bites: 0,
-      startled: 0, pointing: 0, pointX: 0, pointZ: 0, calm: 0,
+      startled: 0, pointing: 0, pointX: 0, pointZ: 0, calm: 0, lure: -1, lureT: 0, rx: 0, rz: 0, back: false,
     };
     g.bites = g.food ? Math.round(t.food_eat_time * t.ticksPerSecond) : 0;
     if (i === 0) g.facing = Math.PI * 0.75; // facing the yard, so the corn dog is in view
@@ -253,6 +260,20 @@ const saying = (w: World, who: keyof World["say"], tick: number) => w.say[who].u
 
 /** Is this raccoon half of a stack wearing the trench coat? */
 export const disguised = (w: World, id: number) => !!w.stack && w.stack.coat && (w.stack.bottom === id || w.stack.top === id);
+/** In the coat with Mr. Pembrook's hat on top: a gentleman. */
+export const gentleman = (w: World, raccoons: Carrier[]) => !!w.stack?.coat && raccoons[w.stack.top].holding === "hat";
+export const ticketPrice = (w: World, raccoons: Carrier[], t: Tunables) => (gentleman(w, raccoons) ? t.ticket_price_gentleman : t.ticket_price);
+/** A guest the man in the coat could sell this snack to (no food of their own, close by). */
+function buyerFor(w: World, r: Carrier, t: Tunables): Guest | undefined {
+  if (!isFood(r.holding) || !disguised(w, r.id) || stackRole(w, r.id) !== "top") return undefined;
+  return w.guests.find((gu) => !gu.food && gu.startled === 0 && dist(gu.x, gu.z, r.x, r.z) <= 1.4);
+}
+/** Grabbing that isn't misbehaving, even in plain view: buying a ticket or selling a snack in the coat. */
+export function honestDeal(w: World, r: Carrier, t: Tunables): boolean {
+  if (!disguised(w, r.id) || stackRole(w, r.id) !== "top") return false;
+  return dist(r.x, r.z, TICKET_WINDOW.x, TICKET_WINDOW.z) <= t.window_reach || !!buyerFor(w, r, t);
+}
+
 export const stackRole = (w: World, id: number): "top" | "bottom" | null => (!w.stack ? null : w.stack.top === id ? "top" : w.stack.bottom === id ? "bottom" : null);
 
 /** Is there room for a raccoon here (no wall at its height)? */
@@ -359,11 +380,12 @@ export function grab(w: World, r: Carrier, tick: number, t: Tunables) {
   const atWindow = dist(r.x, r.z, TICKET_WINDOW.x, TICKET_WINDOW.z) <= t.window_reach;
   if (atWindow && (!r.holding || (disguised(w, r.id) && top))) {
     if (disguised(w, r.id) && top) {
+      const gent = w.stack?.coat && r.holding === "hat", price = gent ? t.ticket_price_gentleman : t.ticket_price;
       if (w.ticket) say(w, "clerk", "You've got your ticket, sir.", tick, 2, t);
-      else if (w.coins < t.ticket_price) say(w, "clerk", `That's ${t.ticket_price} coins, sir.`, tick, 2.5, t);
+      else if (w.coins < price) say(w, "clerk", gent ? `For a gentleman, just ${price} coins.` : `That's ${price} coins, sir.`, tick, 2.5, t);
       else {
-        w.coins -= t.ticket_price; w.ticket = true; w.ev.buys++;
-        say(w, "clerk", "One adult for the coaster. Enjoy, sir!", tick, 3, t);
+        w.coins -= price; w.ticket = true; w.ev.buys++;
+        say(w, "clerk", gent ? "For a gentleman such as yourself, a discount!" : "One adult for the coaster. Enjoy, sir!", tick, 3, t);
         pay(w, "ticket", tick, 0, r.id);
       }
       return;
@@ -377,6 +399,14 @@ export function grab(w: World, r: Carrier, tick: number, t: Tunables) {
   // Make a wish: the top of a stack, under the fountain's top basin, can reach the coins (coins go in the purse, so full paws are fine).
   if (top && w.pranks.wish < 0 && dist(r.x, r.z, FOUNTAIN.x, FOUNTAIN.z) <= FOUNTAIN.reach && r.y + 0.6 + t.stack_reach_bonus >= 1.9) {
     pay(w, "wish", tick, t.wish_coins, r.id);
+    return;
+  }
+  // The man in the coat sells a snack to a guest with empty hands.
+  const buyer = buyerFor(w, r, t);
+  if (buyer) {
+    buyer.food = r.holding as Food; buyer.bites = Math.round(t.food_eat_time * t.ticksPerSecond); buyer.facing = fatan2(r.x - buyer.x, r.z - buyer.z);
+    r.holding = null;
+    w.coins += t.sell_coins; w.payBy = r.id; w.ev.sales++;
     return;
   }
   if (r.holding) {
@@ -431,6 +461,21 @@ function stepGuest(w: World, gu: Guest, t: Tunables) {
   if (gu.pointing > 0) gu.pointing--;
   if (gu.food && --gu.bites <= 0) gu.food = null; // finished it
   if (gu.startled > 0) { gu.startled--; return; }
+  // Wandering over to some dropped popcorn, crowding round it, then back to the path.
+  if (gu.lure >= 0 || gu.back) {
+    const pop = w.items.find((it) => it.id === gu.lure);
+    if (gu.lure >= 0 && pop) {
+      const a = gu.id * 2.4;
+      if (walk(gu, pop.x + fsin(a) * 0.7, pop.z + fcos(a) * 0.7, t.guest_walk_speed, t.ticksPerSecond, false)) {
+        gu.facing = turnToward(gu.facing, fatan2(pop.x - gu.x, pop.z - gu.z), 0.2);
+        if (--gu.lureT <= 0) { w.items.splice(w.items.indexOf(pop), 1); }
+      }
+      return;
+    }
+    gu.lure = -1; gu.back = true;
+    if (walk(gu, gu.rx, gu.rz, t.guest_walk_speed, t.ticksPerSecond, false)) gu.back = false;
+    return;
+  }
   if (gu.pointing > 0) { gu.facing = turnToward(gu.facing, fatan2(gu.pointX - gu.x, gu.pointZ - gu.z), 0.2); return; }
   if (gu.wait > 0) {
     gu.wait--;
@@ -480,6 +525,8 @@ function stepItems(w: World, raccoons: Carrier[], tick: number, t: Tunables) {
       }
       continue;
     }
+    if (it.kind === "icecream" && slipCheck(w, raccoons, it, tick, t)) { w.items.splice(i, 1); continue; }
+    if (it.kind === "popcorn" && it.age === 1) lureGuests(w, it, t);
     // Anything lying on the merry-go-round's platform rides round with it.
     if (onCarousel(it)) {
       const a = t.carousel_spin / tps, c = fcos(a), sn = fsin(a), ex = it.x - CAROUSEL.x, ez = it.z - CAROUSEL.z;
@@ -490,6 +537,51 @@ function stepItems(w: World, raccoons: Carrier[], tick: number, t: Tunables) {
     }
     if (isFood(it.kind) && it.age > t.ground_food_time * tps) w.items.splice(i, 1);
   }
+}
+
+/** Dropped popcorn: guests nearby (with a clear path to it) wander over and crowd round. */
+function lureGuests(w: World, it: Item, t: Tunables) {
+  for (const gu of w.guests) {
+    if (gu.lure >= 0 || gu.startled > 0 || dist(gu.x, gu.z, it.x, it.z) > t.popcorn_lure_radius || !clearWalk(gu.x, gu.z, it.x, it.z)) continue;
+    gu.lure = it.id; gu.lureT = Math.round(t.popcorn_gather_time * t.ticksPerSecond); gu.rx = gu.x; gu.rz = gu.z; gu.back = false; gu.wait = 0;
+  }
+}
+
+/** Dropped ice cream: whoever steps on it goes down. Barb lets go of a raccoon she's carrying; Pembrook loses his hat. */
+function slipCheck(w: World, raccoons: Carrier[], it: Item, tick: number, t: Tunables): boolean {
+  if (it.age < 20 || it.y > 0.05) return false; // not the moment it's dropped, and only on the ground
+  const tps = t.ticksPerSecond, near = (p: { x: number; z: number }) => dist(p.x, p.z, it.x, it.z) < 0.4;
+  const g = w.guard;
+  if (near(g) && g.mode !== "slip" && g.mode !== "snack") {
+    if (g.mode === "carry") { // the raccoon tumbles free
+      const r = raccoons[g.target];
+      r.caught = false; r.y = 0; r.grounded = true; r.stun = Math.round(0.5 * tps); r.x = g.x + fsin(g.facing) * 0.6; r.z = g.z + fcos(g.facing) * 0.6;
+      g.grace[r.id] = Math.round(3 * tps);
+    }
+    g.mode = "slip"; g.timer = Math.round(t.slip_time * tps); g.target = -1; g.sus = [0, 0]; g.path = []; g.navTick = 0;
+    w.ev.slips++;
+    return true;
+  }
+  const o = w.owner;
+  if (near(o) && o.mode !== "shocked") {
+    if (o.hat) {
+      o.hat = false;
+      dropFood(w, "hat", o.x, 2.0, o.z, fsin(o.facing) * 2, 2.5, fcos(o.facing) * 2, true);
+      say(w, "owner", "WHOA! My hat!", tick, 2.5, t);
+      w.ev.hats++;
+    }
+    o.mode = "shocked"; o.timer = Math.round(t.slip_time * tps); o.path = []; o.navTick = 0;
+    w.ev.slips++;
+    return true;
+  }
+  for (const gu of w.guests) {
+    if (!near(gu) || gu.startled > 0) continue;
+    startle(w, gu, it.x + fsin(gu.facing), it.z + fcos(gu.facing), t);
+    gu.startled = Math.round(t.slip_time * tps);
+    w.ev.slips++;
+    return true;
+  }
+  return false;
 }
 
 // ---------- Officer Barb ----------
@@ -634,6 +726,34 @@ function stepGuard(w: World, raccoons: Carrier[], t: Tunables) {
     g.mode = "pause"; g.timer = 1e6; g.target = -1; g.sus = [0, 0];
     g.facing = turnToward(g.facing, fatan2(0 - g.x, -18 - g.z), 0.05); g.look *= 0.9;
     return;
+  }
+
+  // Down on the ground after stepping in ice cream.
+  if (g.mode === "slip") {
+    g.look = 0;
+    if (--g.timer <= 0) { g.mode = "search"; g.timer = Math.round(t.guard_search_time * tps); }
+    return;
+  }
+  // A corn dog on the ground: she can't resist. Off she goes to eat it, seeing nothing else.
+  if (g.mode === "snack") {
+    const dog = w.items.find((it) => it.id === g.snackId);
+    if (g.timer > 0) { // eating
+      g.look = fsin(g.timer / 9) * 0.15;
+      if (--g.timer <= 0) { g.mode = "return"; g.wp = nearestPatrol(w); g.path = []; g.navTick = 0; g.snackId = -1; }
+      return;
+    }
+    if (!dog || dog.flying) { g.mode = "return"; g.wp = nearestPatrol(w); g.path = []; g.navTick = 0; g.snackId = -1; return; }
+    if (navTo(g, dog.x, dog.z, t.guard_walk_speed * 1.3, tps) || dist(g.x, g.z, dog.x, dog.z) < 0.6 || (stuckCheck(g, tps) && g.stuck > 2 * tps)) {
+      w.items.splice(w.items.indexOf(dog), 1);
+      g.timer = Math.round(t.barb_snack_time * tps); g.stuck = 0;
+      g.facing = fatan2(dog.x - g.x, dog.z - g.z);
+      w.ev.barbSnacks++;
+    }
+    return;
+  }
+  if (g.mode !== "chase" && g.mode !== "carry" && w.finale < 0) {
+    const dog = w.items.find((it) => it.kind === "corndog" && !it.flying && it.y < 0.05 && dist(it.x, it.z, g.x, g.z) <= t.corndog_lure_range && lineOfSight(g.x, g.z, it.x, it.z, 0.1, 1.6));
+    if (dog) { g.mode = "snack"; g.snackId = dog.id; g.timer = 0; g.path = []; g.navTick = 0; g.stuck = 0; g.sus = [0, 0]; return; }
   }
 
   if (g.mode === "carry") {
@@ -806,6 +926,10 @@ function stepOwner(w: World, raccoons: Carrier[], tick: number, t: Tunables) {
     }
   };
 
+  // A gentleman wearing his hat: he does a double-take.
+  if (!o.hat && (o.mode === "sulk" || o.mode === "follow") && gentleman(w, raccoons) && dist(o.x, o.z, raccoons[w.stack!.top].x, raccoons[w.stack!.top].z) < 4 && !saying(w, "owner", tick)) {
+    say(w, "owner", "Is that... MY hat?", tick, 2.5, t);
+  }
   switch (o.mode) {
     case "stroll": loopTo(); break;
     case "sulk": loopTo(); break; // bareheaded and grumpy, the hat still going round
