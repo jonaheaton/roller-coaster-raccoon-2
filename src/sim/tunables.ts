@@ -25,7 +25,7 @@ export const defaultTunables = {
   guard_chase_speed: 4.2,
   guard_sight_range: 8,
   guard_sight_angle: 70,
-  notice_fill_time: 1.0, // seconds of being seen (at mid range) before Officer Barb gives chase
+  notice_fill_time: 1.5, // seconds of being seen (at mid range) before Officer Barb gives chase
   disguise_misbehave_fill_time: 1.5,
   chase_give_up_time: 5,
   catch_distance: 0.8,
@@ -62,6 +62,8 @@ export const defaultTunables = {
   guard_search_time: 3,
   guard_ignore_time: 12, // after giving up on a raccoon she can't reach, she ignores it this long unless it comes down
   release_stun_time: 1, // seconds dazed after being dropped at the gate
+  guard_stare_time: 4, // seconds she glares at a raccoon she can't reach before ignoring it
+  guard_release_grace: 6, // seconds after being put out at the gate when Barb won't notice that raccoon
 };
 export type Tunables = typeof defaultTunables;
 

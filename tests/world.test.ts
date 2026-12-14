@@ -98,8 +98,8 @@ const calmGuests = (s: GameState) => s.w.guests.forEach((g) => Object.assign(g, 
   s.raccoons[0].holding = "popcorn";
   check("she sees a raccoon in front of her", guardSees(s.w, s.raccoons[0], s.t));
   run(s, 30);
-  check("suspicion builds", s.w.guard.sus[0] > 0.2, `sus=${s.w.guard.sus[0].toFixed(2)}`);
-  for (let i = 0; i < 90 && s.w.guard.mode !== "chase"; i++) step(s);
+  check("suspicion builds", s.w.guard.sus[0] > 0.1, `sus=${s.w.guard.sus[0].toFixed(2)}`);
+  for (let i = 0; i < 240 && s.w.guard.mode !== "chase"; i++) step(s);
   check("then she gives chase", s.w.guard.mode === "chase" && s.w.guard.target === 0 && s.w.ev.notices === 1, s.w.guard.mode);
   run(s, 150);
   check("catches a raccoon that stays put", s.raccoons[0].caught && s.w.guard.mode === "carry");
@@ -132,17 +132,28 @@ const calmGuests = (s: GameState) => s.w.guests.forEach((g) => Object.assign(g, 
   check("but from the opening she can see in", guardSees(s.w, s.raccoons[0], s.t));
 }
 
-// ---- raccoon on a dumpster: she waits below, then gives up ----
+// ---- raccoon on a dumpster: she stares, but doesn't chase what she can't reach ----
 {
   const s = fresh(); calmGuests(s); shelve(s, 1);
   barb(s, -12.4, 8.8, 0); // facing the dumpster from the yard side
   park(s, 0, -12.4, 10.5, 1.3); // on top of dumpster 2
   run(s, 150);
-  check("she spots a raccoon on a dumpster", s.w.guard.mode === "chase", s.w.guard.mode);
-  run(s, 60 * (s.t.chase_give_up_time + 1));
-  check("can't reach it, gives up", s.w.guard.mode !== "chase" && !s.raccoons[0].caught, s.w.guard.mode);
-  run(s, 60 * 6);
-  check("and leaves it alone while it stays up there", s.w.guard.mode !== "chase", s.w.guard.mode);
+  check("she spots a raccoon on a dumpster", s.w.guard.sus[0] > 0.5, s.w.guard.sus[0].toFixed(2));
+  run(s, 60 * 15);
+  check("but never chases or catches it up there", s.w.ev.notices === 0 && !s.raccoons[0].caught, s.w.guard.mode);
+}
+// ---- after being put out at the gate, a grace period ----
+{
+  const s = fresh(); calmGuests(s); shelve(s, 1);
+  barb(s, 2, 9, Math.PI);
+  park(s, 0, 2, 7);
+  for (let i = 0; i < 60 * 30 && !s.raccoons[0].caught; i++) step(s);
+  for (let i = 0; i < 60 * 30 && s.raccoons[0].caught; i++) step(s);
+  const n = s.w.ev.notices;
+  barb(s, GATE.x, GATE.z - 3, 0); // stood right by the gate, facing the released raccoon
+  s.w.guard.mode = "patrol";
+  run(s, 60 * (s.t.guard_release_grace - 1.5));
+  check("released raccoon isn't re-noticed straight away", s.w.ev.released === 1 && s.w.ev.notices === n && !s.raccoons[0].caught, `notices ${s.w.ev.notices - n}`);
 }
 
 // ---- chitter near Barb makes her come and look ----

@@ -82,6 +82,9 @@ export type Guard = {
   tx: number; tz: number; // where she is heading (investigate, return, chase)
   sus: [number, number]; // suspicion of each raccoon, 0..1
   ignore: [number, number]; // ticks she ignores a raccoon she gave up on (while it stays out of reach)
+  grace: [number, number];
+  stare: number; // ticks spent staring at a raccoon she can't get to
+  ex: number; ez: number; esc: number; // a nearby spot to walk to first when she's boxed in (no waypoint in a straight line) // ticks after a raccoon is put out at the gate when she won't notice it again
   target: number; // raccoon being chased or carried, -1 if none
   lost: number; // ticks the chase target has been out of sight or out of reach
   stuck: number; px: number; pz: number; // stuck detection
@@ -131,7 +134,7 @@ export function createWorld(seed: number, t: Tunables): World {
     guard: {
       // She starts across the plaza: near enough to hear your first chitter, far enough for a head start.
       x: WAYPOINTS[PATROL[4]].x, z: WAYPOINTS[PATROL[4]].z, facing: Math.PI / 2, look: 0, mode: "patrol", wp: 5, timer: 0, tx: 0, tz: 0,
-      sus: [0, 0], ignore: [0, 0], target: -1, lost: 0, stuck: 0, px: 0, pz: 0,
+      sus: [0, 0], ignore: [0, 0], grace: [0, 0], stare: 0, ex: 0, ez: 0, esc: 0, target: -1, lost: 0, stuck: 0, px: 0, pz: 0,
       path: [], goalX: 0, goalZ: 0, navTick: 0, direct: true,
     },
   };
@@ -380,7 +383,25 @@ export function route(ax: number, az: number, bx: number, bz: number): number[] 
  * Walk Barb toward (tx, tz): straight there if the way is clear, otherwise along the path
  * network. Re-plans now and then (and when the goal moves far). Returns true on arrival.
  */
+/** Boxed in (say, chased a raccoon behind the coaster queue rail)? Find a nearby spot she can walk to
+ *  in a straight line that has a straight line to some waypoint. Nearest rings first. */
+function escapeSpot(x: number, z: number): { x: number; z: number } | null {
+  for (const rad of [1, 2, 3, 4.5, 6, 8]) {
+    for (let i = 0; i < 16; i++) {
+      const a = (i * Math.PI) / 8, cx = x + fsin(a) * rad, cz = z + fcos(a) * rad;
+      if (!walkerClear(cx, cz, 0.3) || !clearWalk(x, z, cx, cz)) continue;
+      if (WAYPOINTS.some((w) => clearWalk(cx, cz, w.x, w.z))) return { x: cx, z: cz };
+    }
+  }
+  return null;
+}
+
 function navTo(g: Guard, tx: number, tz: number, speed: number, tps: number): boolean {
+  if (g.esc > 0) { // getting out of a tight spot first
+    g.esc--;
+    if (walk(g, g.ex, g.ez, speed, tps)) { g.esc = 0; g.navTick = 0; g.path = []; }
+    return false;
+  }
   if (dist(g.goalX, g.goalZ, tx, tz) > 2.5) { g.navTick = 0; g.path = []; }
   if (--g.navTick <= 0) {
     g.navTick = 20;
@@ -391,6 +412,11 @@ function navTo(g: Guard, tx: number, tz: number, speed: number, tps: number): bo
       g.path = route(g.x, g.z, tx, tz);
       // Skip waypoints behind her: start from the last one on the path she can already walk to.
       while (g.path.length > 1 && clearWalk(g.x, g.z, WAYPOINTS[g.path[1]].x, WAYPOINTS[g.path[1]].z)) g.path.shift();
+      const first = g.path.length ? WAYPOINTS[g.path[0]] : null;
+      if (first && !clearWalk(g.x, g.z, first.x, first.z)) {
+        const e = escapeSpot(g.x, g.z);
+        if (e) { g.ex = e.x; g.ez = e.z; g.esc = 4 * tps; g.path = []; return false; }
+      }
     }
   }
   if (!g.direct && g.path.length) {
@@ -429,7 +455,11 @@ function release(w: World, g: Guard, r: Carrier, t: Tunables) {
   r.x = GATE.x; r.z = GATE.z - 0.6; r.y = 0; r.caught = false; r.grounded = true; r.vx = r.vy = r.vz = 0;
   r.stun = Math.round(t.release_stun_time * t.ticksPerSecond);
   g.target = -1; g.sus = [0, 0]; g.path = []; g.navTick = 0; g.stuck = 0;
-  g.mode = "return"; g.wp = nearestPatrol(w);
+  g.grace[r.id] = Math.round(t.guard_release_grace * t.ticksPerSecond);
+  // Back to her beat by its far end, so she isn't walking into the park right behind the raccoon.
+  let far = 0;
+  PATROL.forEach((p, k) => { if (dist(WAYPOINTS[p].x, WAYPOINTS[p].z, GATE.x, GATE.z) > dist(WAYPOINTS[PATROL[far]].x, WAYPOINTS[PATROL[far]].z, GATE.x, GATE.z)) far = k; });
+  g.mode = "return"; g.wp = far;
   w.ev.released++;
 }
 
@@ -451,10 +481,13 @@ function stepGuard(w: World, raccoons: Carrier[], t: Tunables) {
   raccoons.forEach((r, i) => {
     // She stops ignoring a raccoon she gave up on once it's somewhere she can actually walk up to.
     if (g.ignore[i] > 0) { if (reachable(r, t) && clearWalk(g.x, g.z, r.x, r.z)) g.ignore[i] = 0; else g.ignore[i]--; }
-    if (g.ignore[i] === 0 && guardSees(w, r, t)) {
+    if (g.grace[i] > 0) g.grace[i]--;
+    if (g.ignore[i] === 0 && g.grace[i] === 0 && guardSees(w, r, t)) {
       const d = dist(g.x, g.z, r.x, r.z);
       const near = 1.3 - (0.8 * d) / t.guard_sight_range;
-      g.sus[i] = Math.min(1, g.sus[i] + near / (t.notice_fill_time * tps));
+      // A raccoon she can't get to (on a counter, a dumpster) gets a hard stare, but no chase.
+      const cap = g.mode === "chase" || reachable(r, t) ? 1 : 0.8;
+      g.sus[i] = Math.min(Math.max(cap, g.sus[i] - 1 / (t.suspicion_fade_time * tps)), g.sus[i] + near / (t.notice_fill_time * tps));
       if (g.sus[i] > mostSus) { mostSus = g.sus[i]; watching = i; }
     } else if (g.mode !== "chase" || g.target !== i) g.sus[i] = Math.max(0, g.sus[i] - 1 / (t.suspicion_fade_time * tps));
   });
@@ -467,6 +500,10 @@ function stepGuard(w: World, raccoons: Carrier[], t: Tunables) {
   // While a raccoon has her half-suspicious, she stops and stares (the "?" fills up).
   const r0 = watching >= 0 ? raccoons[watching] : null;
   if (g.mode !== "chase" && r0 && mostSus > 0.25) {
+    // Staring up at a raccoon she can't reach: after a few seconds, "fine, stay there" and back to work.
+    if (!reachable(r0, t)) {
+      if (++g.stare > t.guard_stare_time * tps) { g.ignore[watching] = Math.round(t.guard_ignore_time * tps); g.sus[watching] = 0; g.stare = 0; }
+    } else g.stare = 0;
     g.facing = turnToward(g.facing, fatan2(r0.x - g.x, r0.z - g.z), 0.12);
     g.look *= 0.8;
     g.stuck = 0;
@@ -518,12 +555,14 @@ function stepGuard(w: World, raccoons: Carrier[], t: Tunables) {
       }
       if (d > 0.6) { navTo(g, g.tx, g.tz, t.guard_chase_speed, tps); stuckCheck(g, tps); }
       else { g.facing = turnToward(g.facing, fatan2(r.x - g.x, r.z - g.z), 0.2); g.stuck = 0; } // waits below a raccoon she can't reach
-      const stuck = g.stuck > 1.5 * tps;
-      if (g.lost > t.chase_give_up_time * tps || stuck) {
+      // Blocked (say, by the carousel)? Re-plan the route, and it counts as losing the raccoon:
+      // ducking behind something buys time, but not an instant escape.
+      if (g.stuck > tps / 2) { g.lost++; g.direct = false; g.navTick = 0; }
+      if (g.lost > t.chase_give_up_time * tps) {
         g.mode = "search"; g.timer = Math.round(t.guard_search_time * tps);
         g.sus[g.target] = 0.4;
         // Can't get to it (too high, or nowhere to stand)? "Fine, stay there": she leaves it alone for a while.
-        if (stuck || !canReach) { g.sus[g.target] = 0; g.ignore[g.target] = Math.round(t.guard_ignore_time * tps); }
+        if (!canReach) { g.sus[g.target] = 0; g.ignore[g.target] = Math.round(t.guard_ignore_time * tps); }
         g.target = -1; g.stuck = 0; g.path = [];
       }
       break;

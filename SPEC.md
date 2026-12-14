@@ -85,7 +85,7 @@ Online, host-authoritative. Player 1 taps "Play with a friend" and gets a link a
 | guard_chase_speed | 4.2 | m/s | Chase tension | below sprint speed |
 | guard_sight_range | 8 | m | Detection | 6 to 10 |
 | guard_sight_angle | 70 | degrees | Width of the sight cone | |
-| notice_fill_time | 1.0 | s | Time for "?" to fill on an undisguised raccoon at mid range (faster up close) | 0.5 to 1.2 |
+| notice_fill_time | 1.5 | s | Time for "?" to fill on an undisguised raccoon at mid range (faster up close) | 0.5 to 1.2 |
 | disguise_misbehave_fill_time | 1.5 | s | Time to spot misbehaviour in the coat | |
 | chase_give_up_time | 5 | s | Out of sight before the guard quits | 3 to 7 |
 | catch_distance | 0.8 | m | Guard grab range | |
@@ -115,6 +115,8 @@ Online, host-authoritative. Player 1 taps "Play with a friend" and gets a link a
 | guard_pause_time / guard_search_time | 2.2 / 3 | s | Barb's look-around stops on her beat, and after investigating | |
 | guard_ignore_time | 12 | s | After giving up on a raccoon she can't reach, she ignores it this long (unless it comes down) | |
 | release_stun_time | 1 | s | Dazed after being put out at the front gate | |
+| guard_stare_time | 4 | s | She glares at a raccoon she can't reach ("?" stops short of "!"), then ignores it for guard_ignore_time | |
+| guard_release_grace | 6 | s | After being put out at the gate, Barb won't notice that raccoon this long (she heads to the far end of her beat) | 4 to 8 |
 
 ## Balance goals
 - Time to first prank: under 60 s.
@@ -160,6 +162,7 @@ Online, host-authoritative. Player 1 taps "Play with a friend" and gets a link a
 3. **Pranks feel samey or confusing again.** Check: run the prank review table (verbs used, the locked thing you can see, the reaction) before building each prank, and get Jonah's "fun or not" verdict on each one from his phone before starting the next.
 
 ## Changelog
+- 2026-12-14: Barb balance from bot playtests. notice_fill_time 1.0 → 1.5 (SPEC and code were out of sync at 0.8/1.0). New guard_release_grace (6 s): after the gate she won't notice that raccoon, and walks back to the far end of her beat (bots were re-caught a median 5 s after release, 90% of all catches). Raccoons she can't reach get a hard stare ("?" stops at 80%) for guard_stare_time, then she ignores them; no more chase-and-give-up loops. Being blocked mid-chase now counts toward chase_give_up_time instead of an instant give-up. Bot catches per 10 min: careless walker 38.7 → 9.6, path-fleeing bot 6.0 (19/20 runs in 3–8), climber 5.8.
 - 2026-12-14: Milestone "guests + Officer Barb" (Jonah asked for MVP pranks 1 and the guard together, plus a feedback button). 15 guests on a path network; chitter startles them, food flies and can be caught or grabbed; Snag a snack pays 5 coins; Officer Barb patrols, sees with a cone that walls block, never looks up, fills a "?", chases, carries you to the front gate (you drop your food), and gives up on raccoons she can't reach. Grab moved to F on keyboards (E turns the camera). In-game 📝 playtest notes post a prefilled GitHub issue or share. Adaptive quality steps for slow phones.
 - 2026-12-14: Cel shading is the only look in the game UI (look button and title Look menu removed; other looks stay reachable by `?style=` for comparison). Jonah: controls feel pretty good, so risk 1 (touch movement and climbing) is largely retired pending friends' playtests.
 - 2026-12-14: Classic cel shading is now the default look (Decided by Jonah); invite links carry the host's look so a friend joins in the same style. The merry-go-round now turns in the sim (carousel_spin) and carries raccoons standing on it.

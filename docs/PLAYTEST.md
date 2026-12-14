@@ -9,7 +9,7 @@ Live game: https://jonaheaton.github.io/roller-coaster-raccoon-2/
 ## Open (most important first)
 
 1. **Snag a snack:** did you work out how to get the corn dog without help (the guest outside the dumpster yard)? Roughly how long did it take?
-2. **Officer Barb:** too harsh, too easy, or about right? Can you always tell when she can see you (the yellow cone on the ground and the "?" over her head)?
+2. **Officer Barb:** too harsh, too easy, or about right? Can you always tell when she can see you (the yellow cone on the ground and the "?" over her head)? Should she be allowed to follow you into the dumpster yard where you start, or is the yard a safe zone?
 3. **Getting caught:** is being carried to the front gate funny or annoying? Too long?
 4. **Hiding:** does "Barb never looks up" (roofs, the awning, the lamp) feel fair and discoverable?
 5. **Guests:** do the "RACCOON!" shouts, startled jumps and food in hands read at phone size? Too few or too many guests?

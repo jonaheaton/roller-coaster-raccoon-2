@@ -160,3 +160,11 @@ Append a dated entry with every commit: what changed, why, what was tested, what
 - UI from the phone UX review: Grab dims when nothing is in reach; notepad hides "coming soon" lines; long toasts wrap; game pauses while a phone is upright (solo); feedback form compacts on short screens, closes on backdrop tap, no autofocus on phones; Enter in the note box no longer starts the game; Swap label shortened; white rim on Barb's cone; adaptive quality threshold lowered to 27 fps.
 - Tested: npm test (all pass), fuzz 10 x 20 min (no stuck/inside-wall issues), playtest PASS. Multiplayer: world sync + chitter pass; movement-timing checks still flaky on this 2-core software-GL box.
 - Open: Barb balance (random-walk bots get caught 45-100 times per 20 min; waiting on gameplay agent), vision cone not clipped by walls, snapshot size ~3.5 KB.
+
+## 2026-12-14 — Barb balance (gameplay agent report)
+- Release grace (guard_release_grace 6 s) + Barb returns to the far end of her beat: the gate re-catch loop is gone (re-catches within 10 s: 1021 → 11 for the careless bot).
+- notice_fill_time 1.5. Unreachable raccoons: suspicion capped at 0.8, stare guard_stare_time 4 s, then ignore. Blocked chases count as "lost" (escape by ducking behind the carousel now takes chase_give_up_time, not 1.5 s).
+- Barb escapes tight spots (e.g. behind the coaster queue rail) via escapeSpot before routing; fixed a fuzz-found patrol freeze there.
+- Bot catches/10 min: naive 9.6, naive+chitter 11.0, sprint-away 7.1, path-flee 6.0, climber 5.8.
+- Tests: npm test pass (new: no chase on a dumpster, grace after release); fuzz 10 x 20 min clean.
+- Not changed: Barb enters the dumpster yard more now (she can route in when chasing/investigating). Design call for Jonah; added to PLAYTEST.
