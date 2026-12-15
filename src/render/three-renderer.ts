@@ -20,7 +20,7 @@ import { lightAt } from "./timeofday";
 import { cast } from "../assets/people";
 import { createPark2View } from "./park2-view";
 import { FERRIS } from "../sim/level";
-import { inBush } from "../sim/attractions";
+import { MANHOLES, inBush, pipesFrom } from "../sim/attractions";
 import { carouselAngle, hourOf } from "../sim/state";
 
 export type Renderer = { render(s: GameState, active: Who): void; resize(): void; info(): { calls: number; triangles: number }; setQuality(level: number): void };
@@ -259,6 +259,18 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     return ring;
   });
 
+  // Underground: a pair of eyes glinting under the street, and arrows toward the next manholes.
+  const sewerEyes = [0, 1].map(() => {
+    const g = new THREE.Group(), eye = new THREE.MeshBasicMaterial({ color: 0xfff7c0 });
+    for (const sx of [-1, 1]) { const e = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), eye); e.position.set(sx * 0.09, 0.05, 0); g.add(e); }
+    const shade = new THREE.Mesh(new THREE.CircleGeometry(0.42, 16), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.55, depthWrite: false }));
+    shade.rotation.x = -Math.PI / 2; shade.position.y = 0.02; g.add(shade);
+    g.visible = false; scene.add(g); return g;
+  });
+  const sewerArrows = Array.from({ length: 4 }, () => {
+    const a = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.6, 3), new THREE.MeshBasicMaterial({ color: 0xffd84a, transparent: true, opacity: 0.85, depthWrite: false }));
+    a.rotation.order = "YXZ"; a.visible = false; scene.add(a); return a;
+  });
   const camTarget = new THREE.Vector3(-37, 0, 15);
   // The animal-control van: pulls up at the stop nearest the catch, then drives off to the alley.
   const van = (() => {
@@ -401,6 +413,19 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
         (ring.material as THREE.MeshBasicMaterial).opacity = 1 - k;
       }
     });
+    s.raccoons.forEach((r, i) => {
+      const e = sewerEyes[i];
+      e.visible = !!r.sewer;
+      if (r.sewer) { e.position.set(r.x, groundAt(r.x, r.z) + 0.04, r.z); e.rotation.y = r.facing; e.children[0].visible = e.children[1].visible = Math.sin(clock.getElapsedTime() * 3 + i) > -0.85; }
+    });
+    { const mr = s.raccoons[active], at = mr.sewer && mr.sewer.to < 0 ? pipesFrom(mr.sewer.at) : [];
+      sewerArrows.forEach((a, k) => {
+        a.visible = k < at.length;
+        if (!a.visible) return;
+        const from = MANHOLES[mr.sewer!.at], to = MANHOLES[at[k]], d = Math.hypot(to.x - from.x, to.z - from.z), ux = (to.x - from.x) / d, uz = (to.z - from.z) / d;
+        a.position.set(from.x + ux * 1.3, groundAt(from.x + ux * 1.3, from.z + uz * 1.3) + 0.15, from.z + uz * 1.3);
+        a.rotation.set(Math.PI / 2, Math.atan2(ux, uz), 0);
+      }); }
     const me = s.raccoons[active];
     const gme = me.ride ? groundAt(FERRIS.x, FERRIS.z) : groundAt(me.x, me.z);
     marker.visible = !me.caught;
@@ -439,7 +464,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     void RELEASE;
 
     // Orbit camera that follows the raccoon you control (or the coaster's front car in the finale).
-    const follow = riding ? raccoons[active].position : new THREE.Vector3(me.x, gme + me.y * 0.6, me.z);
+    const follow = riding ? raccoons[active].position : new THREE.Vector3(me.x, gme + me.y * (me.ride || me.y > 4 ? 0.9 : 0.6), me.z);
     camTarget.lerp(riding ? new THREE.Vector3(follow.x, follow.y * 0.85, follow.z) : follow, riding ? 0.2 : 0.12);
     if (riding) {
       // Chase camera behind and above the front car, looking down the track.

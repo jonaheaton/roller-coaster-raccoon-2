@@ -24,7 +24,7 @@ export function installDebug(get: () => GameState, opts: {
     act: (cmds: Command[], ticks = 1) => { step(get(), cmds); for (let i = 1; i < ticks; i++) step(get(), cmds.filter((c) => c.type === "move")); opts.redraw(); },
     teleport: (x: number, z: number, y = 0, who: Who = opts.getActive()) => {
       const r = get().raccoons[who];
-      Object.assign(r, { x, y, z, vx: 0, vy: 0, vz: 0, climb: null });
+      Object.assign(r, { x, y, z, vx: 0, vy: 0, vz: 0, climb: null, ride: null, sewer: null, launched: false });
       opts.redraw();
     },
     /** Turn the camera (radians) for tests and screenshots. */
