@@ -32,6 +32,17 @@ const calm = (s: GameState) => s.w.guests.forEach((g) => Object.assign(g, { x: 2
   check("stepping off sideways means falling", r.y < 1, `y=${r.y.toFixed(2)}`);
 }
 
+// ---- Jonah's bug #1: stuck on top of an ivy patch where it meets the fence ----
+{
+  const s = fresh(); offDuty(s); calm(s); shelve(s, 1);
+  park(s, 0, -20.9, 24.2, 2.2);
+  run(s, 60, () => [move(0, -1, 0)]);
+  check("a raccoon wedged against the fence on an ivy wall can walk away", s.raccoons[0].x < -22, `x=${s.raccoons[0].x.toFixed(2)}`);
+  park(s, 0, -21.6, 25.6); // outside, by the ivy's east end
+  run(s, 150, () => [move(0, 0, -1)]);
+  check("climbing the ivy near its end lands clear of the fence", s.raccoons[0].y > 2 && s.raccoons[0].x < -22.3, `x=${s.raccoons[0].x.toFixed(2)} y=${s.raccoons[0].y.toFixed(2)}`);
+}
+
 // ---- trees and bushes ----
 {
   const s = fresh(); calm(s); shelve(s, 1);

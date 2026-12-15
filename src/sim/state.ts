@@ -251,9 +251,12 @@ function stepRaccoon(s: GameState, r: Raccoon, carrying = false) {
   let climbTarget: Box | null = null;
   let atEdge = false;
   const edgePauseTicks = t.edge_pause_time * tps;
+  // Already overlapping a wall (landed on the end of an ivy patch beside the fence, say)? Moving away from it is always allowed.
+  const embedded = boxes.filter((bx) => isWall(bx, r.y, t) && overlapsXZ(r.x, r.z, t.raccoon_radius, bx));
   const tryMove = (nx: number, nz: number): boolean => {
     for (const bx of boxes) {
       if (!isWall(bx, r.y, t) || !overlapsXZ(nx, nz, t.raccoon_radius, bx)) continue;
+      if (embedded.includes(bx) && clearance(nx, nz, bx) > clearance(r.x, r.z, bx) + 1e-6) continue;
       if (bx.climbable && (bx.tall || bx.y1 - r.y <= t.climb_reach + 1e-9)) climbTarget = bx;
       return false;
     }
@@ -282,7 +285,8 @@ function stepRaccoon(s: GameState, r: Raccoon, carrying = false) {
       let tz = clamp(r.z + dirZ * t.climb_over_distance, bx.z - bx.d / 2 + iz, bx.z + bx.d / 2 - iz);
       if (bx.seg) { // a wall (the ivy patches): land on top of it, right where you climbed
         const [ax, az, ex2, ez2] = bx.seg, dx = ex2 - ax, dz = ez2 - az, l2 = dx * dx + dz * dz;
-        const k = clamp(((r.x - ax) * dx + (r.z - az) * dz) / l2, 0.05, 0.95);
+        const end = Math.min(0.45, (1.5 + t.raccoon_radius + 0.3) / Math.sqrt(l2)); // the ends of an ivy patch tuck under the fence
+        const k = clamp(((r.x - ax) * dx + (r.z - az) * dz) / l2, end, 1 - end);
         tx = ax + dx * k; tz = az + dz * k;
       } else if (bx.round) { // pull the landing spot inside the circle
         const ex = tx - bx.x, ez = tz - bx.z, d = fsqrt(ex * ex + ez * ez), lim = bx.w / 2 - ix;
@@ -344,6 +348,13 @@ function boardFerris(s: GameState, r: Raccoon, carrying: boolean) {
     const c = carPos(s.w, k);
     if (Math.hypot(c.x - r.x, c.z - r.z) < 1.0) { r.ride = { car: k }; r.climbs++; return; }
   }
+}
+
+/** How far a point is from a wall's solid core (bigger: farther out). */
+function clearance(x: number, z: number, bx: Box): number {
+  if (bx.seg) return segDist(x, z, bx.seg[0], bx.seg[1], bx.seg[2], bx.seg[3]);
+  if (bx.round) return Math.hypot(x - bx.x, z - bx.z);
+  return Math.hypot(Math.max(0, Math.abs(x - bx.x) - bx.w / 2), Math.max(0, Math.abs(z - bx.z) - bx.d / 2)) + 1e-3 * Math.hypot(x - bx.x, z - bx.z);
 }
 
 /** On a telephone wire: walk along it like a tightrope (the stick picks the wire; you stay on it). */

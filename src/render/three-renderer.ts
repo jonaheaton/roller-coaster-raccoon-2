@@ -267,8 +267,11 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     shade.rotation.x = -Math.PI / 2; shade.position.y = 0.02; g.add(shade);
     g.visible = false; scene.add(g); return g;
   });
+  // Big white arrows with a dark rim, drawn on top of everything so they show on sunny paving too (Jonah's bug #2).
   const sewerArrows = Array.from({ length: 4 }, () => {
-    const a = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.6, 3), new THREE.MeshBasicMaterial({ color: 0xffd84a, transparent: true, opacity: 0.85, depthWrite: false }));
+    const a = new THREE.Group();
+    const flat = (r: number, c: number, y: number) => { const m = new THREE.Mesh(new THREE.ConeGeometry(r, r * 2.4, 3), new THREE.MeshBasicMaterial({ color: c, depthTest: false, depthWrite: false })); m.position.y = y; m.renderOrder = 20; m.scale.z = 0.25; a.add(m); return m; };
+    flat(0.42, 0x17142a, -0.04); flat(0.32, 0xffffff, 0.04);
     a.rotation.order = "YXZ"; a.visible = false; scene.add(a); return a;
   });
   const camTarget = new THREE.Vector3(-37, 0, 15);
@@ -424,7 +427,8 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
         a.visible = k < at.length;
         if (!a.visible) return;
         const from = MANHOLES[mr.sewer!.at], to = MANHOLES[at[k]], d = Math.hypot(to.x - from.x, to.z - from.z), ux = (to.x - from.x) / d, uz = (to.z - from.z) / d;
-        a.position.set(from.x + ux * 1.3, groundAt(from.x + ux * 1.3, from.z + uz * 1.3) + 0.15, from.z + uz * 1.3);
+        const bob = 1.4 + Math.sin(clock.getElapsedTime() * 4) * 0.12;
+        a.position.set(from.x + ux * bob, groundAt(from.x + ux * bob, from.z + uz * bob) + 0.25, from.z + uz * bob);
         a.rotation.set(Math.PI / 2, Math.atan2(ux, uz), 0);
       }); }
     const me = s.raccoons[active];

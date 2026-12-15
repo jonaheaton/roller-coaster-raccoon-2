@@ -228,3 +228,7 @@ Append a dated entry with every commit: what changed, why, what was tested, what
 - Zoom: 🔍 button cycles close/normal/far; pinch range 3 to 30 m (was 5 to 18); the camera eases out 1.2 to 1.45x when you're up high or riding, in to 0.72x in the tunnel and backlot.
 - Notepad: a pill showing just the current prank (📋 Snag a snack · n/10 side). Tap opens the full list for 9 s; tap the tab line for side jobs; tap again to fold. It pops when the goal changes.
 - Walk cycle bug: the renderer passed the raccoon's speed in metres per tick (60 times too small), so the cel raccoon's trot never switched on. Fixed, and the gait now advances with distance (no skating), trots with diagonal pairs, gallops when sprinting, lifts its paws, waddles, nods and swings its tail. Checked by reading leg angles while walking (about ±0.7 rad) and side-view frames.
+
+## 2026-12-14 — Fixed Jonah's GitHub bugs #1 and #2
+- #1 "Stuck on the wall" (x=-20.9 y=2.2 z=24.2): climbing an ivy patch near its end landed the raccoon where the ivy tucks under the 4 m fence, so every move counted as "into a wall". Ivy landings now keep clear of the ends, and a raccoon already overlapping a wall may always move away from it (a general unstick). Regression tests in tests/park2.test.ts.
+- #2 "Arrows aren't visible at this time of day": the sewer's yellow arrows vanished on yellow paving in daylight. Now big white arrows with a dark rim, drawn on top of everything, bobbing.
