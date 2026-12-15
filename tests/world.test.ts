@@ -78,9 +78,10 @@ const calmGuests = (s: GameState) => s.w.guests.forEach((g) => Object.assign(g, 
   park(s, 0, -3, 21);
   step(s, [{ type: "move", who: 0, dx: 0, dz: 0 }, { type: "grab", who: 0 }]);
   run(s, 60);
-  check("grab drops it", s.raccoons[0].holding === null && s.w.items.length === 1 && !s.w.items[0].flying);
+  const loose = () => s.w.items.filter((it) => it.kind !== "ball"); // (the dunk tank's softballs sit in their bucket)
+  check("grab drops it", s.raccoons[0].holding === null && loose().length === 1 && !loose()[0].flying);
   step(s, [{ type: "grab", who: 0 }]);
-  check("grab picks it back up", s.raccoons[0].holding === "corndog" && s.w.items.length === 0);
+  check("grab picks it back up", s.raccoons[0].holding === "corndog" && loose().length === 0);
   check("coins only once", s.w.coins === s.t.snack_coins);
 }
 
@@ -108,7 +109,7 @@ const calmGuests = (s: GameState) => s.w.guests.forEach((g) => Object.assign(g, 
   check("then she gives chase", barbOf(s).mode === "chase" && barbOf(s).target === 0 && s.w.ev.notices === 1, barbOf(s).mode);
   run(s, 150);
   check("catches a raccoon that stays put: into the sack", s.raccoons[0].caught && barbOf(s).mode === "bag");
-  check("dropped its food", s.raccoons[0].holding === null && s.w.items.filter((it) => it.kind !== "coat" && it.kind !== "coin").length === 1);
+  check("dropped its food", s.raccoons[0].holding === null && s.w.items.filter((it) => it.kind !== "coat" && it.kind !== "coin" && it.kind !== "ball").length === 1);
   let held = true, t0 = s.tick;
   for (let i = 0; i < 60 * 30 && s.raccoons[0].caught; i++) { step(s, [{ type: "move", who: 0, dx: 1, dz: 0 }]); if (s.raccoons[0].caught && Math.hypot(s.raccoons[0].x - barbOf(s).x, s.raccoons[0].z - barbOf(s).z) > 0.6) held = false; }
   const secs = (s.tick - t0) / 60;
