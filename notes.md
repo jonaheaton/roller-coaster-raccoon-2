@@ -259,3 +259,6 @@ Append a dated entry with every commit: what changed, why, what was tested, what
 ## 2026-12-15 — Expanded park map (design only)
 - Whiteboard page 4 "Expanded park map": the current layout drawn to scale plus three proposed areas (Wildside Zoo northwest, Spooky Hollow east, Festival Green south with the main gate moved south), 25 new places or props from the page 2 and 3 ideas, the parade route, and a table linking each new place to its puzzle ideas.
 - Open: Jonah to confirm the area placement and the gate move before SPEC.md changes.
+
+## 2026-12-15 — More coasters (design only)
+- Page 4 of the whiteboard: six optional coaster tracks drawn on the expanded map (A Timber Twister round the lake, B Night Owl suspended over the plaza, C Ridge Runner mine train through the old tunnel with a backlot siding, D Creek Run log flume, E Ladybug Loop kiddie coaster in the zoo, F Thunderbolt launch in Spooky Hollow), a side view of what a track over the park adds, an illustrated card for each, and a question on which two or three to keep.
