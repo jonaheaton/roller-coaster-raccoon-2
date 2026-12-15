@@ -12,7 +12,8 @@
     "playtest": "npm run build && node scripts/with_server.mjs --serve dist -- node scripts/playtest.mjs --scenario full --out playtest/out",
     "check": "node scripts/check_stack.mjs && npm test",
     "test:multiplayer": "npm run build && node scripts/with_server.mjs --serve dist -- node scripts/multiplayer-test.mjs",
-    "relay": "python3 relay/relay.py --port 8787"
+    "relay": "python3 relay/relay.py --port 8787",
+    "perf": "npm run build && node scripts/with_server.mjs --serve dist -- node scripts/perf.mjs"
   },
   "dependencies": {
     "qrcode-generator": "^2.0.4",

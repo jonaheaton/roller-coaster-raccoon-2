@@ -19,11 +19,12 @@ import type { Thing } from "../sim/world";
 import { lightAt } from "./timeofday";
 import { cast } from "../assets/people";
 import { createPark2View } from "./park2-view";
+import { createCuller } from "./cull";
 import { FERRIS } from "../sim/level";
 import { MANHOLES, inBush, pipesFrom } from "../sim/attractions";
 import { carouselAngle, hourOf } from "../sim/state";
 
-export type Renderer = { render(s: GameState, active: Who): void; resize(): void; info(): { calls: number; triangles: number }; setQuality(level: number): void };
+export type Renderer = { render(s: GameState, active: Who): void; resize(): void; info(): { calls: number; triangles: number; units?: number; culled?: number }; setQuality(level: number): void };
 
 export function createRenderer(parent: HTMLElement, cam: CameraControl, style: Style, hourOverride: () => number | null = () => null, opts: { cast?: boolean } = {}): Renderer {
   const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -55,6 +56,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
   scene.add(sunLight, sunLight.target);
   scene.background = new THREE.Color();
   scene.fog = new THREE.Fog(0xffffff, style.grade.fogNear, style.grade.fogFar);
+  const culler = createCuller(scene);
   const lampLights: THREE.PointLight[] = [];
   const bulbMats: THREE.MeshBasicMaterial[] = [];
   const bulbOn = new THREE.Color(style.palette.bulb), bulbOff = new THREE.Color(0x8c877c);
@@ -85,10 +87,17 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     const fence = makeFence(style);
     mergeFlatten(fence);
     scene.add(fence);
-    boxMeshes = boxes.filter((bx) => !bx.seg && !bx.poly).map((bx) => {
+    // Low fixed props (benches, counters, crates) can never hide a raccoon from the camera, so
+    // they skip the fading machinery and are flattened together into a few meshes.
+    const lowStatic = new THREE.Group();
+    lowStatic.name = "box:low";
+    boxMeshes = [];
+    for (const bx of boxes.filter((b) => !b.seg && !b.poly)) {
       const d = dressBox(bx, style);
       if (d.animate) animators.push(d.animate);
       if (d.lights) glowSpots.push(...d.lights);
+      if (!bx.dyn && !d.animate && !d.lights?.length && bx.y1 - bx.y0 <= 1.2) { lowStatic.add(d.group); continue; }
+      d.group.name = `box:${bx.kind}`;
       mergeStatic(d.group); // fewer draw calls (see merge.ts)
       // Own copies of materials, so fading one object never fades its twins.
       d.group.traverse((o) => {
@@ -97,8 +106,11 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
       });
       if (style.outline !== null) outlineFn(d.group, style.outline);
       scene.add(d.group);
-      return d.group;
-    });
+      boxMeshes.push(d.group);
+    }
+    mergeFlatten(lowStatic);
+    if (style.outline !== null) outlineFn(lowStatic, style.outline);
+    scene.add(lowStatic);
     const coaster = makeCoasterStyled(style, defaultTunables.finale_ride_time);
     scene.add(coaster.group);
     coasterFront = coaster.front;
@@ -106,6 +118,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     // Scenery outside the play area and a few props inside it (no collision). None of it moves,
     // so it is all fused into a handful of meshes (one per material type) for speed.
     const scenery = new THREE.Group();
+    scenery.name = "scenery";
     scene.add(scenery);
     // Trees in the park (climbable in the next stage), a ring of them beyond the outer walls, bushes, bins.
     const outerTrees: [number, number][] = [];
@@ -124,7 +137,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     scene.add(balloons);
     animators.push((t) => { balloons.rotation.y = Math.sin(t * 0.7) * 0.2; });
     for (const o of scene.children) if (!boxMeshes.includes(o) && o.type === "Group" && !o.userData.noOutline) mergeStatic(o);
-    if (style.outline !== null) for (const o of scene.children) if (!boxMeshes.includes(o) && o.type === "Group" && !o.userData.noOutline && o !== fence) outlineFn(o, style.outline, 0.03);
+    if (style.outline !== null) for (const o of scene.children) if (!boxMeshes.includes(o) && o.type === "Group" && !o.userData.noOutline && o !== fence && o !== lowStatic) outlineFn(o, style.outline, 0.03);
     // Preview of the human cast (?cast=1): a row on the plaza facing the default camera.
     if (opts.cast) {
       cast.forEach((make, i) => {
@@ -163,6 +176,17 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
       }
     });
   }
+  // Small fixed props (a lever knob, a padlock, a duck) cast shadows a few pixels wide but cost
+  // a draw call each in the shadow pass: let only the bigger shapes cast.
+  scene.updateMatrixWorld(true);
+  const ws = new THREE.Vector3();
+  scene.traverse((o) => {
+    const me = o as THREE.Mesh;
+    if (!me.isMesh || !me.castShadow || !me.geometry) return;
+    me.geometry.computeBoundingSphere();
+    me.getWorldScale(ws);
+    if (me.geometry.boundingSphere!.radius * Math.max(ws.x, ws.y, ws.z) < 0.3) me.castShadow = false;
+  });
   // Everything a box mesh is drawn with, so it can be faded when it blocks the view.
   const fadeMats = boxMeshes.map((m) => {
     const mats: THREE.Material[] = [];
@@ -362,6 +386,16 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     hemi.color.set(L.hemiSky); hemi.groundColor.set(L.hemiGround); hemi.intensity = L.hemiI * style.grade.light;
     sunLight.color.set(L.sun); sunLight.intensity = L.sunI * style.grade.light;
     const el = THREE.MathUtils.degToRad(Math.max(4, L.elev)), az = THREE.MathUtils.degToRad(L.az);
+    // The shadow box follows the player and grows with the zoom, so the shadow pass only draws
+    // what is near enough to be seen, however big the park gets. Snapped to whole shadow-map
+    // texels so shadow edges don't crawl as the camera glides.
+    if (style.shadows) {
+      const half = Math.round(Math.min(40, Math.max(18, 12 + cam.dist * 0.9)));
+      const sc = sunLight.shadow.camera;
+      if (sc.right !== half) { Object.assign(sc, { left: -half, right: half, top: half, bottom: -half }); sc.updateProjectionMatrix(); }
+      const texel = (half * 2) / sunLight.shadow.mapSize.x;
+      follow.set(Math.round(follow.x / texel) * texel, 0, Math.round(follow.z / texel) * texel);
+    }
     sunLight.target.position.copy(follow);
     sunLight.position.set(follow.x + Math.sin(az) * Math.cos(el) * 35, Math.sin(el) * 35, follow.z + Math.cos(az) * Math.cos(el) * 35);
     for (const l of lampLights) { l.intensity = 5 * L.lamps; l.visible = L.lamps > 0.02; }
@@ -373,7 +407,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     renderer.info.reset();
     const tps = s.t.ticksPerSecond;
     const nowT = clock.getElapsedTime(), frameDt = Math.max(0, nowT - lastFrameT); lastFrameT = nowT;
-    applyTime(hourOverride() ?? hourOf(s), new THREE.Vector3(s.raccoons[active].x * 0.3, 0, s.raccoons[active].z * 0.3));
+    applyTime(hourOverride() ?? hourOf(s), new THREE.Vector3(s.raccoons[active].x, 0, s.raccoons[active].z));
     // Animate the park first, so the raccoons ride the coaster car where it is this frame.
     const sim: SimClock | undefined = s.phase !== "title" ? { carousel: carouselAngle(s), ride: s.w.finale >= 0 ? (s.tick - s.w.finale) / tps : undefined } : undefined;
     { const t = clock.getElapsedTime(); for (const a of animators) a(t, sim); park2?.update(s, t); stepParticles(s, Math.min(0.1, frameDt)); }
@@ -537,6 +571,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
       camera.lookAt(camTarget.x, camTarget.y + 0.6, camTarget.z);
     }
     if (celSky) celSky.update(lastLight, camera, clock.getElapsedTime());
+    culler.update(camera, (scene.fog as THREE.Fog).far);
 
     // Fade anything standing between the camera and your raccoon.
     const head = new THREE.Vector3(me.x, gme + me.y + 0.4, me.z);
@@ -568,7 +603,10 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     renderer.setPixelRatio(level >= 3 ? 1 : level >= 2 ? Math.min(dpr, 1.25) : level >= 1 ? Math.min(dpr, 1.5) : dpr);
     setPeopleInkDistance(level >= 2 ? 6 : 11);
     if (level >= 3) { sunLight.castShadow = false; }
+    // Slower phones see a little less far: thicker fog, and the culler skips what it hides.
+    const fogK = level >= 3 ? 0.6 : level >= 2 ? 0.75 : 1;
+    (scene.fog as THREE.Fog).near = style.grade.fogNear * fogK; (scene.fog as THREE.Fog).far = style.grade.fogFar * fogK;
     resize();
   }
-  return { render, resize, setQuality, info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }) };
+  return { render, resize, setQuality, info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, ...culler.stats() }) };
 }

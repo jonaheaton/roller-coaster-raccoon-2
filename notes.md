@@ -262,3 +262,9 @@ Append a dated entry with every commit: what changed, why, what was tested, what
 
 ## 2026-12-15 — More coasters (design only)
 - Page 4 of the whiteboard: six optional coaster tracks drawn on the expanded map (A Timber Twister round the lake, B Night Owl suspended over the plaza, C Ridge Runner mine train through the old tunnel with a backlot siding, D Creek Run log flume, E Ladybug Loop kiddie coaster in the zoo, F Thunderbolt launch in Spooky Hollow), a side view of what a track over the park adds, an illustrated card for each, and a question on which two or three to keep.
+
+## 2026-12-15 — Foundations 1: fewer draw calls
+- New `npm run perf`: draw calls and triangles at 8 spots x 2 zooms (scripts/perf.mjs, writes playtest/out/perf.json). `window.__game.renderInfo()` exposes the last frame's counts.
+- Baseline: mean 519 draws, worst 754 (gate, close). Now: mean 383, worst 633 (fountain, far zoom).
+- Changes (render only): fixed attraction parts and low props (benches, counters, crates) flattened into a few meshes; the shadow box follows the player and grows with the zoom (was a fixed box over the whole park); props under 0.3 m don't cast shadows; tiny people details (nose, cheeks, badges) hidden beyond ~22 m; new distance culler (src/render/cull.ts) skips small things deeper in the fog than its far end, through layers so it never fights .visible. Slower phones (quality 2 and 3) get thicker fog, so the culler does more there. In today's park the culler barely triggers (1 unit); it is there for the bigger park.
+- Tested: npm test passes; before/after screenshots at 4 spots look the same apart from shadow framing.

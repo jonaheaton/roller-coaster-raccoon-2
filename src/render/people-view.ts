@@ -153,7 +153,7 @@ const sprite = (tex: THREE.Texture, w: number, h: number) => {
 
 type PersonView = {
   p: Person; x: number; z: number; facing: number; phase: number; speed: number; held: Food | null; food?: THREE.Group;
-  bubble?: THREE.Sprite; blinkAt: number; shells: THREE.Object3D[]; inked: boolean;
+  bubble?: THREE.Sprite; blinkAt: number; shells: THREE.Object3D[]; inked: boolean; details: THREE.Object3D[]; detailed: boolean;
 };
 
 const lerpAngle = (a: number, b: number, k: number) => { let d = b - a; d -= Math.PI * 2 * Math.round(d / (Math.PI * 2)); return a + d * k; };
@@ -195,8 +195,12 @@ let INK_DISTANCE = 11;
 /** Lower quality: outlines on people only very close (0 turns them off). */
 export function setPeopleInkDistance(d: number) { INK_DISTANCE = d; }
 function inkLod(v: PersonView, cam: THREE.Vector3) {
-  const near = Math.hypot(v.x - cam.x, v.z - cam.z) < INK_DISTANCE;
+  const d = Math.hypot(v.x - cam.x, v.z - cam.z);
+  const near = d < INK_DISTANCE;
   if (near !== v.inked) { v.inked = near; for (const sh of v.shells) sh.visible = near; }
+  // Tiny face and costume details (nose, cheeks, badges) are a pixel or two from further away.
+  const detail = d < INK_DISTANCE * 1.6 + 4;
+  if (detail !== v.detailed) { v.detailed = detail; for (const m of v.details) m.visible = detail; }
 }
 
 export function createPeopleView(scene: THREE.Scene, style: Style, outline: Outline, sightRange: number, sightAngle: number) {
@@ -213,10 +217,18 @@ export function createPeopleView(scene: THREE.Scene, style: Style, outline: Outl
     blob.position.y = 0.03; blob.renderOrder = 1;
     p.group.add(blob);
     p.group.userData.blob = blob;
+    if (!p.group.name) p.group.name = "person";
     scene.add(p.group);
     const shells: THREE.Object3D[] = [];
     p.group.traverse((o) => { if (o.userData.outline) shells.push(o); });
-    return { p, x: 0, z: 0, facing: 0, phase: Math.random() * 6, speed: 0, held: null, blinkAt: Math.random() * 4, shells, inked: true };
+    const details: THREE.Object3D[] = [];
+    p.group.traverse((o) => {
+      const me = o as THREE.Mesh;
+      if (!me.isMesh || !me.userData.noOutline || me === blob || (me.material as THREE.MeshBasicMaterial).map) return;
+      me.geometry.computeBoundingSphere();
+      if (me.geometry.boundingSphere!.radius * Math.max(me.scale.x, me.scale.y, me.scale.z) < 0.07) details.push(me);
+    });
+    return { p, x: 0, z: 0, facing: 0, phase: Math.random() * 6, speed: 0, held: null, blinkAt: Math.random() * 4, shells, inked: true, details, detailed: true };
   };
   // The two officers, each with a vision cone that lies on the ground (over the hills) and a "?" meter.
   const half = (sightAngle * Math.PI) / 360, RINGS = 6, SEGS = 24;

@@ -7,7 +7,7 @@ import { BACKLOT, BUMPER, DROP, DUCKS, FERRIS, LAYOUT, MOLES, SEESAW, STRIKER, T
 import { BINS, BOTTLES, BREAKER, BUTTON, CAMERAS, CASH, CRANK, DESK, FOOD_COURT, JACKPOT, JAR, LEVERS, MANHOLES, MOLE_HOLES, PURSE, RING_PEG, carPos, duckSpots } from "../sim/attractions";
 import { groundAt, terrainAt } from "./terrain";
 import type { ColorName, Style } from "./styles";
-import { mergeStatic } from "./merge";
+import { mergeFlatten, mergeStatic } from "./merge";
 
 type Out = (o: THREE.Object3D) => void;
 
@@ -57,7 +57,10 @@ export function createPark2View(scene: THREE.Scene, style: Style, outline: Out) 
   };
   const statics = new THREE.Group(); // merged into a few meshes at the end
   const fadeables: THREE.Group[] = []; // things the camera fades when they hide your raccoon
-  const addGroup = (g: THREE.Group, fade = false) => { mergeStatic(g); if (fade) { g.traverse((o) => { const me = o as THREE.Mesh; if (me.isMesh && !me.userData.outline) me.material = (me.material as THREE.Material).clone(); }); fadeables.push(g); } outline(g); scene.add(g); return g; };
+  // Fixed attraction parts (never move, never fade) are flattened together at the end: a few
+  // meshes for the whole park instead of a few per attraction.
+  const attrStatic = new THREE.Group(); attrStatic.name = "park2:static";
+  const addGroup = (g: THREE.Group, fade = false) => { if (!fade) { attrStatic.add(g); return g; } if (!g.name) g.name = "park2:fade"; mergeStatic(g); if (fade) { g.traverse((o) => { const me = o as THREE.Mesh; if (me.isMesh && !me.userData.outline) me.material = (me.material as THREE.Material).clone(); }); fadeables.push(g); } outline(g); scene.add(g); return g; };
   const gy = groundAt;
 
   // ---------- telephone poles and wires ----------
@@ -379,7 +382,11 @@ export function createPark2View(scene: THREE.Scene, style: Style, outline: Out) 
 
   mergeStatic(statics);
   outline(statics);
+  statics.name = "park2:statics";
   scene.add(statics);
+  mergeFlatten(attrStatic);
+  outline(attrStatic);
+  scene.add(attrStatic);
 
   // ---------- per frame ----------
   function update(s: GameState, t: number) {

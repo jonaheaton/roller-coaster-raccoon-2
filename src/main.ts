@@ -437,6 +437,7 @@ installDebug(() => state, {
   start, queue: (c) => queue.push(c), redraw: () => { renderer.render(state, active); hud(); },
   getActive: () => active, swap, cam,
   drive: (fn: ((s: typeof state) => Command[]) | null) => { autopilot = fn; },
+  renderInfo: () => renderer.info(),
   net: () => ({ role: session.role, room: session.room, status: session.status }),
   setHour: (h: number | null) => { frozenHour = h; },
   goals: {
