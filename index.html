@@ -118,8 +118,22 @@
     #celebrate span { font: 700 14px system-ui, sans-serif; }
     body.riding #celebrate { display: none; }
     #build { position: fixed; bottom: 2px; left: 50%; transform: translateX(-50%); font-size: 10px; opacity: .5; pointer-events: none; z-index: 6; }
-    #rotate { position: fixed; inset: 0; display: none; place-content: center; text-align: center; background: #2b2d33f2; z-index: 20; font-size: 20px; padding: 30px; }
-    @media (orientation: portrait) and (pointer: coarse) { body.playing #rotate { display: grid; } }
+    /* Upright phones (portrait): same game, laid out for a tall narrow screen. The HUD wraps under the
+       round buttons at the top, messages sit near the top (the thumbs are at the bottom), and the
+       action buttons stack up the right edge. The stick is the lower-left; drag anywhere else to turn. */
+    @media (orientation: portrait) {
+      #hud { right: 170px; flex-wrap: wrap; gap: 6px; }
+      #notepad.pill { max-width: 62vw; }
+      #notepad:not(.pill) { max-width: min(300px, 78vw); }
+      #clock { max-width: 62vw; overflow: hidden; text-overflow: ellipsis; }
+      #toast { top: calc(max(10px, env(safe-area-inset-top)) + 96px); bottom: auto; max-width: 88vw; }
+      #celebrate { top: 30%; }
+      #controls { gap: 14px; }
+      .btn { width: 70px; height: 70px; }
+      #btn-jump { width: 90px; height: 90px; }
+      #btn-stack { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 182px); }
+      #btn-swap { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 4px); }
+    }
   </style>
 </head>
 <body>
@@ -168,7 +182,6 @@
       <p id="guest-status"></p>
     </div>
   </div>
-  <div id="rotate">Turn your phone sideways 🦝</div>
   <button id="feedback-btn" aria-label="Leave a playtest note">📝</button>
   <div id="feedback" class="hidden" role="dialog" aria-modal="true" aria-labelledby="fb-title">
     <div class="card">

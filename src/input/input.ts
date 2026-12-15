@@ -30,6 +30,12 @@ export function createInput(target: HTMLElement, cam: CameraControl, holding: ()
   window.addEventListener("blur", () => keys.clear());
 
   // ---- Touch: left thumb is a dynamic joystick, right thumb drags the camera ----
+  // Sideways: the left half of the screen is the stick. Upright: the lower-left (the left 60% of the
+  // bottom 45%), where the thumb rests; a drag anywhere else turns the camera.
+  const inStickZone = (x: number, y: number) => {
+    const W = window.innerWidth, H = window.innerHeight;
+    return H > W ? x < W * 0.6 && y > H * 0.55 : x < W * STICK_ZONE;
+  };
   const stick = document.getElementById("stick")!;
   const knob = document.getElementById("knob")!;
   const FULL = 55;
@@ -39,7 +45,7 @@ export function createInput(target: HTMLElement, cam: CameraControl, holding: ()
 
   target.addEventListener("pointerdown", (e) => {
     const isMouse = e.pointerType === "mouse";
-    if (!isMouse && !touch && e.clientX < window.innerWidth * STICK_ZONE) {
+    if (!isMouse && !touch && inStickZone(e.clientX, e.clientY)) {
       touch = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY };
       stick.style.display = "block";
       stick.style.left = `${e.clientX}px`;

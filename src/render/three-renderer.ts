@@ -374,6 +374,10 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     renderer.setSize(w, h, false);
     post.setSize(w, h);
     camera.aspect = w / h;
+    // Upright phones: a 45° vertical view would leave a narrow slit sideways, so open it up until the
+    // sideways view is about 36° (taller screens see more sky and ground, not less park).
+    const hfov = 2 * Math.atan(Math.tan((45 * Math.PI) / 360) * camera.aspect);
+    camera.fov = camera.aspect < 1 ? Math.min(75, (2 * Math.atan(Math.tan(Math.max(hfov, (36 * Math.PI) / 180) / 2) / camera.aspect) * 180) / Math.PI) : 45;
     camera.updateProjectionMatrix();
   }
   window.addEventListener("resize", resize);

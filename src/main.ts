@@ -475,7 +475,6 @@ function sounds() {
   Object.assign(seenEv, ev);
 }
 
-const uprightPhone = matchMedia("(orientation: portrait) and (pointer: coarse)");
 let noteOpen = false; // solo play pauses while a playtest note is being written
 const feedback = setupFeedback({
   state: () => state, active: () => active, role: () => session.role, room: () => session.room, build: __BUILD__,
@@ -712,7 +711,7 @@ function frame(now: number) {
     if (!wasPlaying && state.phase === "playing") showPlaying();
   }
   const snapEvery = Math.round(state.t.ticksPerSecond / state.t.net_tick_rate);
-  if ((noteOpen || uprightPhone.matches) && !session.online) acc = 0; // the world waits while you write, or while the phone is upright
+  if (noteOpen && !session.online) acc = 0; // the world waits while you write
   while (acc >= TICK_MS) {
     const mine = remap(autopilot ? autopilot(state) : input.poll(active));
     if (session.role === "guest") session.sendCommands(mine, now);
