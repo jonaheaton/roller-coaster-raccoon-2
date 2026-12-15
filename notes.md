@@ -255,3 +255,7 @@ Append a dated entry with every commit: what changed, why, what was tested, what
 - Whiteboard "Roller Coaster Raccoon puzzle map", new page "Puzzle ideas v3: wilder": 10 co-op patterns table, a park daily-schedule timeline (events as puzzle windows), 12 new ideas with animated mock-ups (caught on purpose, lost kid, gift-shop statues, mascot suit, guess your weight, Zoltar, dunk tank, balloon kite, House of Mirrors, piñata, haunted house, cotton-candy cloud) and 3 open questions.
 - Mock-ups snapshot-checked locally (scratch/board3, gitignored).
 - Open: Jonah picks which ideas to build.
+
+## 2026-12-15 — Expanded park map (design only)
+- Whiteboard page 4 "Expanded park map": the current layout drawn to scale plus three proposed areas (Wildside Zoo northwest, Spooky Hollow east, Festival Green south with the main gate moved south), 25 new places or props from the page 2 and 3 ideas, the parade route, and a table linking each new place to its puzzle ideas.
+- Open: Jonah to confirm the area placement and the gate move before SPEC.md changes.
