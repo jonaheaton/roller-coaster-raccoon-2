@@ -250,3 +250,8 @@ Append a dated entry with every commit: what changed, why, what was tested, what
 - The raccoon, left standing, looks around and now and then scratches behind its ear.
 - Results card: bagged / officers tripped / guests startled, and up to three awards (Ghost, Pied Piper, Lights Out, Slippery Customers, Live Wire, The Gentleman, Businessman, Frequent Flyer, Overachiever).
 - Tests, full playtest and progression pass; screenshots checked (banner with confetti, "Gotcha!", results card).
+
+## 2026-12-15 — Puzzle design page 3 (design only, no game code)
+- Whiteboard "Roller Coaster Raccoon puzzle map", new page "Puzzle ideas v3: wilder": 10 co-op patterns table, a park daily-schedule timeline (events as puzzle windows), 12 new ideas with animated mock-ups (caught on purpose, lost kid, gift-shop statues, mascot suit, guess your weight, Zoltar, dunk tank, balloon kite, House of Mirrors, piñata, haunted house, cotton-candy cloud) and 3 open questions.
+- Mock-ups snapshot-checked locally (scratch/board3, gitignored).
+- Open: Jonah picks which ideas to build.
