@@ -1,6 +1,9 @@
 // Park 2.0 stages 2-4, drawn: telephone poles and wires, climbable trees, the lake bridge and creek
 // footbridges, the old tunnel, manholes, the Ferris wheel, drop tower, bumper cars, the four carnival
 // games and the backlot. Reads state, never writes it.
+import { OWL, OWL_MOVER, owlSnack } from "../sim/nightowl";
+import { carPlace } from "../sim/movers";
+import { makeThing } from "./people-view";
 import * as THREE from "three";
 import type { GameState } from "../sim/state";
 import { BACKLOT, BUMPER, DROP, DUCKS, FERRIS, LAYOUT, MOLES, SEESAW, STRIKER, TOSS, WIRE_Y, boxes, smoothCurve } from "../sim/level";
@@ -380,6 +383,61 @@ export function createPark2View(scene: THREE.Scene, style: Style, outline: Out) 
   // Guests stuck up the Ferris wheel (always riding; you notice them in a blackout).
   const riders = [1, 4, 6].map((k, i) => { const g = new THREE.Group(); cyl(0.13, 0.15, 0.35, (["pink", "green", "blue"] as ColorName[])[i], 0, 0.1, 0, g, 8); mesh(new THREE.SphereGeometry(0.11, 8, 6), 0xf0c8a0, 0, 0.57, 0, g); mergeStatic(g); outline(g); scene.add(g); return { g, k }; });
 
+  // ---------- the Night Owl: a suspended coaster over the plaza ----------
+  // An indigo box-beam rail on tall posts, with a grated walkway on top; cars hang beneath it.
+  const owlBeam = m(0x3b3f6b), owlPost = m(0x2b2d4a), owlGrate = m(0x9aa3b5), owlCarMat = m(0x5b3f8c), owlEye = m(0xffd84a);
+  {
+    // In chunks, each fading on its own when it comes between the camera and your raccoon.
+    const CH = 7, chunks = Array.from({ length: Math.ceil(OWL.curve.length / CH) }, () => new THREE.Group());
+    let owl = chunks[0];
+    OWL.curve.forEach((a, i) => {
+      owl = chunks[Math.floor(i / CH)];
+      const b = OWL.curve[(i + 1) % OWL.curve.length];
+      const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, len = Math.hypot(b[0] - a[0], b[1] - a[1]) + 0.06, yaw = Math.atan2(b[0] - a[0], b[1] - a[1]), y = OWL.railY + gy(mx, mz);
+      box(0.6, 0.42, len, owlBeam, mx, y - 0.48, mz, owl).rotation.y = yaw;
+      box(0.9, 0.06, len, owlGrate, mx, y - 0.06, mz, owl).rotation.y = yaw;
+    });
+    OWL.supports.forEach((sp) => {
+      const y0 = gy(sp.x, sp.z);
+      const near = OWL.curve.reduce((bi, q, i) => (Math.hypot(q[0] - sp.rx, q[1] - sp.rz) < Math.hypot(OWL.curve[bi][0] - sp.rx, OWL.curve[bi][1] - sp.rz) ? i : bi), 0);
+      owl = chunks[Math.floor(near / CH)];
+      cyl(0.24, 0.3, OWL.railY, owlPost, sp.x, y0, sp.z, owl, 8);
+      strut(new THREE.Vector3(sp.x, y0 + OWL.railY - 0.2, sp.z), new THREE.Vector3(sp.rx, gy(sp.rx, sp.rz) + OWL.railY - 0.2, sp.rz), 0.17, owlPost, owl, 6);
+      strut(new THREE.Vector3(sp.x, y0 + OWL.railY - 1.6, sp.z), new THREE.Vector3(sp.rx, gy(sp.rx, sp.rz) + OWL.railY - 0.45, sp.rz), 0.08, owlPost, owl, 5);
+    });
+    // The station: a stair tower up to a platform at seat height, under a little roof with the ride's sign.
+    const st = OWL.station, sy = gy(st.x, st.z), tower = new THREE.Group();
+    tower.position.set(st.x, sy, st.z); tower.rotation.y = st.yaw;
+    box(st.d, OWL.seatY, st.w, owlPost, 0, 0, 0, tower);
+    for (let k = 0; k < 9; k++) box(st.d + 0.04, 0.08, 0.5, owlGrate, 0, 0.4 + k * 0.56, -st.w / 2 + 0.35 + (k % 2) * 0.4, tower); // the stairs, zigzagging up
+    box(st.d + 0.1, 0.1, st.w + 0.1, owlGrate, 0, OWL.seatY - 0.1, 0, tower);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) cyl(0.05, 0.05, 1.9, owlPost, sx * (st.d / 2 - 0.1), OWL.seatY, sz * (st.w / 2 - 0.1), tower, 6);
+    box(st.d + 0.5, 0.12, st.w + 0.5, owlBeam, 0, OWL.seatY + 1.9, 0, tower);
+    const nameSign = sign("NIGHT OWL", "#3b3f6b", "#ffd84a", 2.4, 0.5); nameSign.position.set(-st.d / 2 - 0.26, OWL.seatY + 2.3, 0); nameSign.rotation.y = -Math.PI / 2; tower.add(nameSign);
+    const back = sign("NIGHT OWL", "#3b3f6b", "#ffd84a", 2.4, 0.5); back.position.set(st.d / 2 + 0.26, OWL.seatY + 2.3, 0); back.rotation.y = Math.PI / 2; tower.add(back);
+    const station = new THREE.Group(); station.add(tower);
+    for (const c of [...chunks, station]) { c.name = "owl"; addGroup(c, true); }
+  }
+  // The cars: an open gondola with owl eyes on the nose, hung from a bogie inside the beam; one rider each, with a snack.
+  const owlCars = Array.from({ length: OWL.cars }, (_v, k) => {
+    const g = new THREE.Group();
+    const hang = OWL.railY - OWL.seatY;
+    box(0.9, 0.18, 1.5, owlCarMat, 0, -0.18, 0, g); // floor (the raccoon stands on it)
+    for (const sx of [-1, 1]) box(0.08, 0.38, 1.5, owlCarMat, sx * 0.45, 0, 0, g);
+    box(0.9, 0.5, 0.08, owlCarMat, 0, 0, 0.72, g); box(0.9, 0.38, 0.08, owlCarMat, 0, 0, -0.72, g);
+    for (const sx of [-1, 1]) mesh(new THREE.SphereGeometry(0.09, 8, 6), owlEye, sx * 0.18, 0.36, 0.77, g);
+    strut(new THREE.Vector3(0, 0.5, 0), new THREE.Vector3(0, hang - 0.6, 0), 0.06, owlPost, g, 6);
+    box(0.4, 0.3, 0.7, owlPost, 0, hang - 0.72, 0, g); // the bogie, up inside the beam
+    const rider = new THREE.Group(); rider.position.set(0, 0, -0.35);
+    cyl(0.14, 0.16, 0.42, (["pink", "green", "blue"] as ColorName[])[k % 3], 0, 0.02, 0, rider, 8);
+    mesh(new THREE.SphereGeometry(0.12, 8, 6), 0xf0c8a0, 0, 0.58, 0, rider);
+    g.add(rider);
+    mergeStatic(g); outline(g);
+    const snack = makeThing(style, owlSnack(k)); snack.scale.setScalar(0.8); snack.position.set(0.22, 0.42, -0.2); g.add(snack);
+    scene.add(g);
+    return { g, snack };
+  });
+
   mergeStatic(statics);
   outline(statics);
   statics.name = "park2:statics";
@@ -390,6 +448,14 @@ export function createPark2View(scene: THREE.Scene, style: Style, outline: Out) 
 
   // ---------- per frame ----------
   function update(s: GameState, t: number) {
+    owlCars.forEach((c, k) => {
+      const st = s.w.movers?.[OWL_MOVER];
+      if (!st) return;
+      const p = carPlace(OWL_MOVER, st, k);
+      c.g.position.set(p.x, p.y + gy(p.x, p.z), p.z);
+      c.g.rotation.y = p.heading;
+      c.snack.visible = !!s.w.owl?.snacks[k];
+    });
     const a = s.w.att, tps = s.t.ticksPerSecond, tick = s.tick;
     // Power, keys, rats.
     handle.rotation.z += ((a.power ? 0.9 : -0.9) - handle.rotation.z) * 0.3;

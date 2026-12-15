@@ -2,11 +2,12 @@
 // Pure and deterministic like the rest of src/sim: its random numbers come from a seed
 // kept inside the world itself, so the host can send the whole world to the guest phone.
 import { type MoverState, createMovers } from "./movers";
+import { type OwlState, createOwl } from "./nightowl";
 import { fatan2, fcos, fsin, fsqrt } from "./fmath";
 import type { Tunables } from "./tunables";
 import { blocksWalker, clamp, lineOfSight, overlapsXZ, standingOn, supportAt, walkerClear } from "./geom";
 import { LAYOUT, boxes, insidePark, smoothCurve } from "./level";
-import { type Att, type Extra, attractionGrab, createAtt, dropKeys, hiddenFrom, inFoodCourt, manholeGrab, ringCatch, stepAttractions } from "./attractions";
+import { type Att, type Extra, BINS, attractionGrab, createAtt, dropKeys, hiddenFrom, inFoodCourt, manholeGrab, ringCatch, stepAttractions } from "./attractions";
 
 /** Where things are in the park for the pranks (from the layout). */
 const fountainAt = LAYOUT.buildings.find((b) => b.name === "Fountain")!.at, boothAt = LAYOUT.buildings.find((b) => b.name.startsWith("Tickets"))!.at, carouselAt = LAYOUT.rides.find((r) => r.kind === "carousel")!.at;
@@ -104,6 +105,7 @@ export type Item = {
   flying: boolean;
   age: number; // ticks since it was dropped or flung (negative: just thrown, can't be caught yet)
   by?: number; // who threw it
+  peak?: number; // highest point of its flight (a snack dropped from way up)
 };
 
 /** Anyone who finds their way with navTo (Barb and Mr. Pembrook). */
@@ -159,7 +161,8 @@ export type World = {
   guards: Guard[]; // the two officers
   van: { stop: number; tick: number };
   movers: MoverState[]; // rides and vehicles on tracks (see movers.ts)
-  clock: { shift: number }; // ticks added to the park clock (tests and debugging skip ahead; see schedule.ts) // the animal-control van's last run (stop index, tick it pulled up), stop -1 if never
+  clock: { shift: number };
+  owl: OwlState; // the Night Owl coaster: riders' snacks, each raccoon's distance ridden this trip // ticks added to the park clock (tests and debugging skip ahead; see schedule.ts) // the animal-control van's last run (stop index, tick it pulled up), stop -1 if never
   stack: Stack | null; // the two raccoons stacked up (and wearing the coat?)
   ticket: boolean; // the disguised pair has bought a coaster ticket
   finale: number; // tick the coaster ride began, -1 if not yet
@@ -172,12 +175,12 @@ export type World = {
     stacks: number; unstacks: number; topples: number; blown: number; hats: number; hatBack: number; lured: number; refused: number; buys: number; boards: number;
     slips: number; barbSnacks: number; sales: number;
     change: number; jackpots: number; bells: number; launches: number; doorOpens: number; alarms: number; bumps: number; bonks: number;
-    whacks: number; squeaks: number; monitors: number; levers: number; manholes: number; throws: number; ringers: number; splashes: number; bursts: number; coinPicks: number; breakers: number; zaps: number; knocks: number; events: number; unlocks: number; ratPanics: number; ratsMore: number;
+    whacks: number; squeaks: number; monitors: number; levers: number; manholes: number; throws: number; ringers: number; splashes: number; bursts: number; coinPicks: number; breakers: number; zaps: number; knocks: number; events: number; snatches: number; skydrops: number; unlocks: number; ratPanics: number; ratsMore: number;
   };
 };
 export type PrankId = "snack" | "wish" | "hat" | "lost" | "ticket" | "ride"
-  | "duck" | "rings" | "striker" | "moles" | "brake" | "jackpot" | "cameras" | "door" | "seesaw" | "bucket" | "blackout" | "sewer" | "rats";
-export const PRANK_IDS: PrankId[] = ["snack", "wish", "hat", "lost", "ticket", "ride", "duck", "rings", "striker", "moles", "brake", "jackpot", "cameras", "door", "seesaw", "bucket", "blackout", "sewer", "rats"];
+  | "duck" | "rings" | "striker" | "moles" | "brake" | "jackpot" | "cameras" | "door" | "seesaw" | "bucket" | "blackout" | "sewer" | "rats" | "snatch" | "skydrop" | "joyride";
+export const PRANK_IDS: PrankId[] = ["snack", "wish", "hat", "lost", "ticket", "ride", "duck", "rings", "striker", "moles", "brake", "jackpot", "cameras", "door", "seesaw", "bucket", "blackout", "sewer", "rats", "snatch", "skydrop", "joyride"];
 
 /** Extra raccoon fields the world uses (declared here, stored on the raccoon). */
 export type Carrier = {
@@ -204,7 +207,7 @@ export function createWorld(seed: number, t: Tunables): World {
   const w: World = {
     rng: (seed * 2654435761) >>> 0, nextId: 1, guests: [], items: [], coins: 0,
     pranks: Object.fromEntries(PRANK_IDS.map((id) => [id, -1])) as Record<PrankId, number>, payBy: -1, lastPrank: "",
-    note: { text: "", until: 0 }, att: createAtt(), movers: createMovers(), clock: { shift: 0 },
+    note: { text: "", until: 0 }, att: createAtt(), movers: createMovers(), clock: { shift: 0 }, owl: createOwl(),
     stack: null, ticket: false, finale: -1,
     say: { owner: { text: "", until: 0 }, operator: { text: "", until: 0 }, clerk: { text: "", until: 0 }, staff: { text: "", until: 0 } },
     owner: {
@@ -216,7 +219,7 @@ export function createWorld(seed: number, t: Tunables): World {
       stacks: 0, unstacks: 0, topples: 0, blown: 0, hats: 0, hatBack: 0, lured: 0, refused: 0, buys: 0, boards: 0,
       slips: 0, barbSnacks: 0, sales: 0,
       change: 0, jackpots: 0, bells: 0, launches: 0, doorOpens: 0, alarms: 0, bumps: 0, bonks: 0,
-      whacks: 0, squeaks: 0, monitors: 0, levers: 0, manholes: 0, throws: 0, ringers: 0, splashes: 0, bursts: 0, coinPicks: 0, breakers: 0, zaps: 0, knocks: 0, events: 0, unlocks: 0, ratPanics: 0, ratsMore: 0,
+      whacks: 0, squeaks: 0, monitors: 0, levers: 0, manholes: 0, throws: 0, ringers: 0, splashes: 0, bursts: 0, coinPicks: 0, breakers: 0, zaps: 0, knocks: 0, events: 0, snatches: 0, skydrops: 0, unlocks: 0, ratPanics: 0, ratsMore: 0,
     },
     guards: BEATS.map((beat, id): Guard => ({
       id, x: WAYPOINTS[beat[0]].x, z: WAYPOINTS[beat[0]].z, facing: 0, look: 0, mode: "patrol", wp: 1, timer: 0, tx: 0, tz: 0,
@@ -464,8 +467,12 @@ export function grab(w: World, r: Carrier, tick: number, t: Tunables, all: Carri
   if (r.holding) {
     if (manholeGrab(w, r, t, tick)) return; // at a manhole: down you go, snack and all
     // Set it down in front (on the floor, so it isn't instantly "caught" again).
-    const dx = r.x + fsin(r.facing) * 0.45, dz = r.z + fcos(r.facing) * 0.45;
-    dropFood(w, r.holding, dx, supportAt(dx, dz, r.y + 0.1, t), dz, 0, 0, 0, false);
+    const reach = r.y > 1.5 ? 0.65 : 0.45; // up high, hold it out over the edge
+    const dx = r.x + fsin(r.facing) * reach, dz = r.z + fcos(r.facing) * reach, floor = supportAt(dx, dz, r.y + 0.1, t);
+    if (r.y - floor > 1) { // up high (a rail, a wire, a roof edge): let go and it falls
+      dropFood(w, r.holding, dx, r.y + 0.2, dz, 0, 0, 0, true);
+      Object.assign(w.items[w.items.length - 1], { age: -Math.round(0.4 * t.ticksPerSecond), by: r.id, peak: r.y + 0.2 });
+    } else dropFood(w, r.holding, dx, floor, dz, 0, 0, 0, false);
     r.holding = null;
     return;
   }
@@ -561,10 +568,16 @@ function stepItems(w: World, raccoons: Carrier[], tick: number, t: Tunables) {
       it.x += it.vx / tps; it.z += it.vz / tps;
       const ny = it.y + it.vy / tps;
       if (it.kind === "ring" && ringCatch(w, it, tick, t)) continue;
-      const floor = supportAt(it.x, it.z, it.y, t);
+      const floor = supportAt(it.x, it.z, it.y, t, true); // (things fall past ride cars: they'd be left hanging in the air)
+      it.peak = Math.max(it.peak ?? it.y, it.y);
       if (ny <= floor) {
         it.y = floor; it.flying = false; it.vx = it.vz = it.vy = 0;
         if (it.kind === "ring") { it.age = 0; continue; }
+        // Bombs away: a snack from way up lands on the food-court bins (feeds the rat chain from the sky).
+        if (isFood(it.kind) && it.peak - floor >= t.skydrop_height && dist(it.x, it.z, BINS.x, BINS.z) < BINS.r) {
+          w.ev.skydrops++; pay(w, "skydrop", tick, t.skydrop_coins, it.by ?? w.payBy);
+          w.note = { text: "Bombs away! Right on the bins.", until: tick + Math.round(2.5 * tps) };
+        }
         if (it.kind === "moneybag") {
           // Nobody caught it: the bag bursts and the coins roll away into the grass. Somebody heard that.
           w.items.splice(i, 1); w.ev.bursts++;

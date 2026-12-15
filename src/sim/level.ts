@@ -11,7 +11,7 @@ export type Kind =
   | "tree" | "canopy" | "utility" | "wire" | "rail" | "tunnel" | "tunnelroof"
   | "ferrisleg" | "ferrisdeck" | "droppillar" | "dropring" | "bumperrail" | "duckpond" | "tosscounter" | "tosstable"
   | "strikerpad" | "strikerpole" | "strikerrack" | "moletable"
-  | "backwall" | "staffdoor" | "desk" | "panel" | "office" | "cage" | "loft" | "bucket" | "seesaw" | "button" | "car";
+  | "backwall" | "staffdoor" | "desk" | "panel" | "office" | "cage" | "loft" | "bucket" | "seesaw" | "button" | "car" | "owlrail" | "owlsupport" | "owlstation";
 
 export type Box = {
   id: string;

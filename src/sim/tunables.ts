@@ -66,6 +66,11 @@ export const defaultTunables = {
   cash_coins: 20, jar_coins: 8,
   blackout_coins: 3, sewer_coins: 3, // first blackout; unlocking the sewer with Dale's keyring
   zap_stun: 0.9, // thrown off a live wire
+  owl_speed: 6, // the Night Owl's cars (m/s)
+  owl_station_time: 6, // seconds the train waits at its station
+  owl_snatch_reach: 1.3, // how close (sideways) a car must pass to grab its rider's snack
+  snatch_coins: 3, skydrop_coins: 3, joyride_coins: 2,
+  skydrop_height: 3, // a snack dropped from this high (m) onto the food-court bins counts as "bombs away"
   mover_knock_speed: 2.5, // a ride car going at least this fast (m/s) knocks a raccoon in its way flying
   mover_knock_up: 3.5, // ...this fast upward (m/s)
   mover_knock_stun: 0.8, // ...dazed this long (s)

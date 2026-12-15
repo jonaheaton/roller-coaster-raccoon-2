@@ -8,7 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "tsx tests/movement.test.ts && tsx tests/world.test.ts && tsx tests/pranks.test.ts && tsx tests/park2.test.ts && tsx tests/movers.test.ts && tsx tests/schedule.test.ts",
+    "test": "tsx tests/movement.test.ts && tsx tests/world.test.ts && tsx tests/pranks.test.ts && tsx tests/park2.test.ts && tsx tests/movers.test.ts && tsx tests/schedule.test.ts && tsx tests/nightowl.test.ts",
     "playtest": "npm run build && node scripts/with_server.mjs --serve dist -- node scripts/playtest.mjs --scenario full --out playtest/out",
     "check": "node scripts/check_stack.mjs && npm test",
     "test:multiplayer": "npm run build && node scripts/with_server.mjs --serve dist -- node scripts/multiplayer-test.mjs",

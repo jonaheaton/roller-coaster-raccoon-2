@@ -13,7 +13,7 @@ function fresh(seed = 1): GameState {
 }
 const run = (s: GameState, ticks: number, cmds: (i: number) => Command[] = () => []) => { for (let i = 0; i < ticks; i++) step(s, cmds(i)); };
 const park = (s: GameState, who: 0 | 1, x: number, z: number, y?: number) =>
-  Object.assign(s.raccoons[who], { x, y: y ?? supportAt(x, z, 10, s.t), z, vx: 0, vy: 0, vz: 0, climb: null, grounded: true });
+  Object.assign(s.raccoons[who], { x, y: y ?? supportAt(x, z, 6.5, s.t), z, vx: 0, vy: 0, vz: 0, climb: null, grounded: true }); // (6.5: below the Night Owl's rail)
 /** Officer Barb looks the other way for a while (she's still there, just not noticing). */
 const blindBarb = (s: GameState) => { for (const g of s.w.guards) { g.grace = [1e6, 1e6]; g.x = -28.5; g.z = -2; } };
 /** Walk through a list of points in turn. */

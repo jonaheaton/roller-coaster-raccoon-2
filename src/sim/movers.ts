@@ -23,7 +23,9 @@ export type MoverDef = {
   carH: number; // car thickness below the deck
   powered?: boolean; // stops in a blackout
   /** Stations: the train waits this many seconds when its front car reaches s (metres along). */
-  stops?: { s: number; secs: number }[];
+  stops?: { s: number; secs: number | keyof Tunables }[];
+  /** Only ever shoves people aside, never knocks them flying (a slow or swinging ride). */
+  gentle?: boolean;
   /** Render hints (the sim ignores them). */
   look?: { color?: number; track?: boolean; model?: string };
 };
@@ -81,9 +83,10 @@ export function carPlace(i: number, st: MoverState, k: number) { const tr = TRAC
 type Rider = { x: number; y: number; z: number; vx: number; vy: number; vz: number; facing: number; grounded: boolean; stun: number; launched?: boolean; airTicks?: number; sewer?: unknown; ride?: unknown; climb?: unknown; caught?: boolean };
 
 /** Advances every mover one tick, carrying riders and shoving anyone in the way. */
-export function stepMovers(movers: MoverState[], raccoons: Rider[], t: Tunables, power: boolean): { knocks: number } {
+export function stepMovers(movers: MoverState[], raccoons: Rider[], t: Tunables, power: boolean): { knocks: number; rides: { mover: number; who: number; d: number }[] } {
   const tps = t.ticksPerSecond;
   let knocks = 0;
+  const rides: { mover: number; who: number; d: number }[] = [];
   TRACKS.forEach((tr, i) => {
     const st = movers[i];
     if (!st) return;
@@ -103,7 +106,7 @@ export function stepMovers(movers: MoverState[], raccoons: Rider[], t: Tunables,
       for (const stop of def.stops ?? []) {
         const wrapped = def.closed && st.s < prevS; // went past the end of the loop this tick
         const crossed = wrapped ? prevS < stop.s || st.s >= stop.s : st.dir === 1 ? prevS < stop.s && st.s >= stop.s : prevS > stop.s && st.s <= stop.s;
-        if (crossed) { st.s = stop.s; st.wait = Math.round(stop.secs * tps); break; }
+        if (crossed) { st.s = stop.s; st.wait = Math.round((typeof stop.secs === "number" ? stop.secs : (t[stop.secs] as number)) * tps); break; }
       }
     }
     // Place the cars, carrying riders and shoving whoever is in the way.
@@ -111,27 +114,28 @@ export function stepMovers(movers: MoverState[], raccoons: Rider[], t: Tunables,
       const p = trackAt(tr, carS(tr, st, k)), b = before[k];
       const dx = p.x - b.x, dz = p.z - b.z;
       let dh = p.heading - b.h; if (dh > Math.PI) dh -= 2 * Math.PI; if (dh < -Math.PI) dh += 2 * Math.PI;
-      for (const r of raccoons) {
-        if (r.sewer || r.ride || r.climb || r.caught) continue;
+      raccoons.forEach((r, who) => {
+        if (r.sewer || r.ride || r.climb || r.caught) return;
         if (r.grounded && Math.abs(r.y - b.y) < 0.06 && overlapsXZ(r.x, r.z, 0.17, c)) {
           // Riding: move with the car, and turn with it.
           r.x += dx; r.z += dz; r.y = p.y; r.vy = 0; r.facing += dh;
+          rides.push({ mover: i, who, d: Math.hypot(dx, dz) });
         } else if (st.v > 0 && r.y < p.y + 0.4 && r.y + t.raccoon_height > p.y - def.carH && Math.hypot(r.x - p.x, r.z - p.z) < def.carR + t.raccoon_radius) {
           // In the way: pushed clear, and flung if the car is going fast.
           const ox = r.x - p.x, oz = r.z - p.z, d = Math.hypot(ox, oz) || 1, need = def.carR + t.raccoon_radius + 0.02;
           const nx = d > 1e-6 ? ox / d : Math.sin(p.heading), nz = d > 1e-6 ? oz / d : Math.cos(p.heading);
           r.x = p.x + nx * need; r.z = p.z + nz * need;
-          if (st.v >= t.mover_knock_speed && r.stun <= 0) {
+          if (!def.gentle && st.v >= t.mover_knock_speed && r.stun <= 0) {
             r.vx = (nx * st.v * 0.6) / tps; r.vz = (nz * st.v * 0.6) / tps; r.vy = t.mover_knock_up; r.grounded = false; r.launched = true; r.airTicks = 1e6;
             r.stun = Math.round(t.mover_knock_stun * tps);
             knocks++;
           }
         }
-      }
+      });
       c.x = p.x; c.z = p.z; c.y1 = p.y; c.y0 = p.y - def.carH;
     });
   });
-  return { knocks };
+  return { knocks, rides };
 }
 
 /** Puts the car boxes where the world says (after loading a snapshot, or a new world). */

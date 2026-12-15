@@ -9,6 +9,7 @@ import { groundAt } from "./terrain";
 export function createMoversView(scene: THREE.Scene, style: Style, outline: (o: THREE.Object3D) => void) {
   const views = TRACKS.map((tr) => {
     const look = tr.def.look ?? {};
+    if (look.model) return { cars: [] as THREE.Group[] }; // drawn by its own view (e.g. the Night Owl in park2-view)
     if (look.track) {
       const pts = tr.def.pts.map(([x, y, z]) => new THREE.Vector3(x, y + groundAt(x, z) - tr.def.carH - 0.05, z));
       const curve = new THREE.CatmullRomCurve3(pts, tr.def.closed, "catmullrom", 0.1);

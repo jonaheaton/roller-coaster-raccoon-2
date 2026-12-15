@@ -1639,5 +1639,85 @@
    23.9,
    -13
   ]
+ },
+ "night_owl": {
+  "note": "Suspended coaster over the plaza (Park 3.0 slice 1). Cars hang under a walkable rail; supports and the station tower are climbable.",
+  "pts": [
+   [
+    -4,
+    -8.5
+   ],
+   [
+    5,
+    -9.5
+   ],
+   [
+    11,
+    -6.5
+   ],
+   [
+    13.5,
+    1
+   ],
+   [
+    10.5,
+    10.5
+   ],
+   [
+    3,
+    14.5
+   ],
+   [
+    -6,
+    15.5
+   ],
+   [
+    -12.5,
+    12.5
+   ],
+   [
+    -11.5,
+    5
+   ],
+   [
+    -9.5,
+    -3
+   ]
+  ],
+  "rail_y": 7.0,
+  "seat_y": 5.4,
+  "station": {
+   "s": 0,
+   "side": 1,
+   "off": 1.95,
+   "len": 3.2,
+   "depth": 1.5
+  },
+  "supports": [
+   [
+    14,
+    1
+   ],
+   [
+    22,
+    1
+   ],
+   [
+    30,
+    -1
+   ],
+   [
+    38,
+    1
+   ],
+   [
+    60,
+    1
+   ],
+   [
+    70,
+    -1
+   ]
+  ]
  }
 }

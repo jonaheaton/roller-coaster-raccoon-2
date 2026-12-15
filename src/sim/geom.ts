@@ -51,11 +51,11 @@ export function overlapsXZ(x: number, z: number, rad: number, bx: Box): boolean 
 }
 
 /** Highest surface under a point that something at height y could be standing on. */
-export function supportAt(x: number, z: number, y: number, t: Tunables): number {
+export function supportAt(x: number, z: number, y: number, t: Tunables, noCars = false): number {
   let support = 0;
   const footR = t.raccoon_radius * 0.5;
   for (const bx of boxes) {
-    if (!bx.noStand && bx.y1 <= y + t.step_height + 1e-9 && bx.y1 > support && overlapsXZ(x, z, footR, bx)) support = bx.y1;
+    if (!bx.noStand && !(noCars && bx.kind === "car") && bx.y1 <= y + t.step_height + 1e-9 && bx.y1 > support && overlapsXZ(x, z, footR, bx)) support = bx.y1;
   }
   return support;
 }

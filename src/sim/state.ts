@@ -6,9 +6,10 @@ import { fatan2, fcos, fsin, fsqrt } from "./fmath";
 import { type Tunables, withOverrides } from "./tunables";
 import { type Box, WIRE_Y, boxes, spawns } from "./level";
 import { clamp, overlapsXZ, segDist, standingOn, supportAt } from "./geom";
-import { honestDeal, type Thing, type World, angDiff, chitterAt, createWorld, grab, misbehave, stackRole, stepWorld, unstack } from "./world";
+import { honestDeal, type Thing, type World, angDiff, chitterAt, createWorld, grab, misbehave, pay, stackRole, stepWorld, unstack } from "./world";
 import { type Extra, carAngle, carPos, setDynamic, splashOut, stepSewer, throwThing } from "./attractions";
 import { createMovers, stepMovers } from "./movers";
+import { OWL, OWL_MOVER, createOwl } from "./nightowl";
 import { hourOfWorld, startedNow } from "./schedule";
 export { supportAt };
 
@@ -132,7 +133,19 @@ export function step(s: GameState, commands: Command[] = []): void {
     return;
   }
   setDynamic(w, s.raccoons); // the drop tower's ring, the bucket and the doors, with anyone standing on them
-  { const mv = stepMovers(w.movers ??= createMovers(), s.raccoons, s.t, w.att.power); if (!s.remoteWorld) w.ev.knocks += mv.knocks; } // ride cars and vehicles, with their riders
+  { // ride cars and vehicles, with their riders
+    const mv = stepMovers(w.movers ??= createMovers(), s.raccoons, s.t, w.att.power);
+    if (!s.remoteWorld) {
+      w.ev.knocks += mv.knocks;
+      // A whole lap of the Night Owl without getting off: a joyride.
+      w.owl ??= createOwl();
+      s.raccoons.forEach((r, who) => {
+        const d = mv.rides.find((m) => m.mover === OWL_MOVER && m.who === who)?.d;
+        w.owl.ride[who] = d === undefined ? 0 : w.owl.ride[who] + d;
+        if (w.owl.ride[who] >= OWL.len && w.pranks.joyride < 0) { pay(w, "joyride", s.tick, s.t.joyride_coins, r.id); w.note = { text: "A whole lap of the Night Owl. Wheee!", until: s.tick + Math.round(2.5 * s.t.ticksPerSecond) }; }
+      });
+    }
+  }
   const st = w.stack;
   for (const r of s.raccoons) {
     if (r.caught) continue; // Officer Barb is carrying it (the world moves it)

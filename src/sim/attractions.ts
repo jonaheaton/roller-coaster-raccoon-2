@@ -1,5 +1,6 @@
 // Park 2.0 stages 2-4: hiding in bushes, the sewer, the new rides, the carnival games and the
 // backlot puzzles. Pure and deterministic like the rest of src/sim (random numbers from the world).
+import { OWL, OWL_MOVER, owlCar, owlSnack } from "./nightowl";
 import { fatan2, fcos, fsin, fsqrt } from "./fmath";
 import type { Tunables } from "./tunables";
 import { clamp, inPoly, lineOfSight, overlapsXZ, segDist } from "./geom";
@@ -147,6 +148,7 @@ export const DROP_CYCLE = 20;
 // ---------- per tick ----------
 export function stepAttractions(w: World, raccoons: R[], tick: number, t: Tunables, remote: boolean) {
   const a = w.att, tps = t.ticksPerSecond;
+  if (!remote) stepOwl(w);
   // Ferris wheel: turns slowly; the brake stops it with the next car exactly at the top.
   const spin = (TAU / t.ferris_turn_time) / tps;
   if (a.brake > 0) {
@@ -338,6 +340,7 @@ export function attractionGrab(w: World, r: R, tick: number, t: Tunables, raccoo
   // The breaker: too high for one raccoon; the top of a stack (or anyone up high enough) reaches the handle.
   if (dist(r.x, r.z, BREAKER.x, BREAKER.z) < 0.95 && r.y + 0.6 + (role === "top" ? t.stack_reach_bonus : 0) >= BREAKER.y) { flipPower(w, tick, t, r.id); return true; }
   if (role) return false;
+  if (owlSnatch(w, r, tick, t)) return true;
   if (tillGrab(w, r, tick, t)) return true;
   // Duck pond: pick the golden duck as it floats by.
   if (dist(r.x, r.z, DUCKS.x, DUCKS.z) < DUCKS.r + 0.8 && r.y < 1) {
@@ -572,6 +575,7 @@ export function grabLabel(w: World, r: R, t: Tunables): string | null {
   if (r.ride) return !a.purse && a.ferrisStop >= 0 && Math.abs(a.ferris - a.ferrisStop) < 0.01 ? "Grab purse" : null;
   if (dist(r.x, r.z, BREAKER.x, BREAKER.z) < 0.95 && r.y + 0.6 + (stackRole(w, r.id) === "top" ? t.stack_reach_bonus : 0) >= BREAKER.y) return a.power ? "Power off" : "Power on";
   if (stackRole(w, r.id)) return null;
+  if (snatchable(w, r, t) >= 0) return "Snatch snack";
   if (a.closed > 0 && dist(r.x, r.z, TILL.x, TILL.z) < 1.3 && r.y < 1.3 && (!a.till || !r.holding)) return a.till ? "Free snack" : "Raid till";
   if (r.holding !== "coat" && r.grounded && r.y < 0.15 && MANHOLES.some((m) => dist(m.x, m.z, r.x, r.z) < t.manhole_reach)) return !a.sewerOpen ? (r.holding === "keys" ? "Unlock" : r.holding ? null : "Locked") : "Go down";
   if (dist(r.x, r.z, DUCKS.x, DUCKS.z) < DUCKS.r + 0.8 && r.y < 1) return "Pick duck";
@@ -583,4 +587,29 @@ export function grabLabel(w: World, r: R, t: Tunables): string | null {
   if (dist(r.x, r.z, CRANK.x, CRANK.z) < 0.8) return "Crank";
   if (!a.cash && dist(r.x, r.z, CASH.x, CASH.z) < 0.9) return "Take cash";
   return null;
+}
+
+// ---------- the Night Owl ----------
+/** The car whose rider's snack is in reach (k), or -1. */
+export function snatchable(w: World, r: R, t: Tunables): number {
+  if (r.holding || r.sewer || r.ride || r.caught || !w.owl || !w.movers) return -1;
+  for (let k = 0; k < OWL.cars; k++) {
+    if (!w.owl.snacks[k]) continue;
+    const c = owlCar(w.movers, k);
+    if (dist(r.x, r.z, c.x, c.z) <= t.owl_snatch_reach && Math.abs(r.y - c.y) <= 2.2) return k;
+  }
+  return -1;
+}
+/** Grab the snack out of a passing rider's hand. */
+function owlSnatch(w: World, r: R, tick: number, t: Tunables): boolean {
+  const k = snatchable(w, r, t);
+  if (k < 0) return false;
+  r.holding = owlSnack(k); w.owl.snacks[k] = false; w.ev.snatches++;
+  goal(w, "snatch", tick, t.snatch_coins, r.id);
+  if (w.pranks.snatch !== tick) noteSay(w, `Snatched a ${r.holding === "corndog" ? "corn dog" : "bag of popcorn"} from a Night Owl rider!`, tick, t, 2);
+  return true;
+}
+/** Each tick: riders buy new snacks while the train waits at the station. */
+export function stepOwl(w: World) {
+  if (w.movers?.[OWL_MOVER]?.wait > 0) w.owl.snacks = w.owl.snacks.map(() => true);
 }
