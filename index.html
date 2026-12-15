@@ -111,6 +111,12 @@
     #notepad.pill b { display: none; }
     #notepad.pop { animation: pop .5s; }
     @keyframes pop { 30% { transform: scale(1.12); } }
+    #celebrate { position: fixed; left: 50%; top: 22%; transform: translate(-50%, -50%) scale(0.2) rotate(-8deg); opacity: 0; pointer-events: none; z-index: 12; text-align: center;
+      background: #ffd84a; color: #2b2d33; border: 4px solid #2b2d33; border-radius: 18px; padding: 8px 22px 10px; box-shadow: 0 6px 0 #0006; transition: transform .35s cubic-bezier(.2,1.6,.4,1), opacity .2s; }
+    #celebrate.show { transform: translate(-50%, -50%) scale(1) rotate(-3deg); opacity: 1; }
+    #celebrate b { display: block; font: 900 26px "Trebuchet MS", system-ui, sans-serif; letter-spacing: .02em; }
+    #celebrate span { font: 700 14px system-ui, sans-serif; }
+    body.riding #celebrate { display: none; }
     #build { position: fixed; bottom: 2px; left: 50%; transform: translateX(-50%); font-size: 10px; opacity: .5; pointer-events: none; z-index: 6; }
     #rotate { position: fixed; inset: 0; display: none; place-content: center; text-align: center; background: #2b2d33f2; z-index: 20; font-size: 20px; padding: 30px; }
     @media (orientation: portrait) and (pointer: coarse) { body.playing #rotate { display: grid; } }
@@ -177,6 +183,7 @@
       <div id="feedback-status"></div>
     </div>
   </div>
+  <div id="celebrate" aria-live="polite"><b id="cel-title"></b><span id="cel-sub"></span></div>
   <button id="mute" aria-label="Toggle sound">🔊</button>
   <button id="zoom" aria-label="Zoom: close, normal, far">🔍</button>
   <div id="build"></div>

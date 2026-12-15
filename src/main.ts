@@ -10,7 +10,7 @@ import { installDebug } from "./debug";
 import { createSession, DEFAULT_RELAY, type NetStatus } from "./net/session";
 import { joinUrl } from "./net/client";
 import qrcode from "qrcode-generator";
-import { blip, bump, caughtSound, chitterSound, coinsSound, gulp, hmm, isMuted, scrabble, toggleMute, unlockAudio, whistle, whoosh, yelp } from "./assets/audio";
+import { blip, bump, caughtSound, chitterSound, coinsSound, fanfare, gulp, hmm, isMuted, scrabble, toggleMute, unlockAudio, whistle, whoosh, yelp } from "./assets/audio";
 import { CAROUSEL, COAT_HOOK, FOUNTAIN, OPERATOR, TICKET_WINDOW, type PrankId, disguised } from "./sim/world";
 import { setupFeedback } from "./feedback";
 import { BACKLOT, BUMPER, DROP, DUCKS, FERRIS, LAYOUT, MOLES, SEESAW, STRIKER, TOSS } from "./sim/level";
@@ -306,8 +306,24 @@ function showResults() {
   const record = !debugUsed && !testMode && (!best || secs < best);
   if (record) { best = secs; try { localStorage.setItem("rcr-best", String(secs)); } catch { /* private mode */ } }
   const done = PRANKS.filter((p) => prankDone(p.id)).length;
+  const ev = state.w.ev, sideDone = SIDE.filter((p) => prankDone(p.id)).length;
+  // Awards: the funniest things that happened this round (up to three).
+  const awards: [boolean, string][] = [
+    [ev.caught === 0, "👻 <b>Ghost</b>: never bagged once"],
+    [ev.ratPanics > 0, "🐀 <b>Pied Piper</b>: closed the food court with rats"],
+    [ev.breakers > 0, "⚡ <b>Lights Out</b>: blacked out the whole park"],
+    [ev.slips >= 3, `🍦 <b>Slippery Customers</b>: ${ev.slips} people slipped on ice cream`],
+    [ev.zaps >= 3, `🔌 <b>Live Wire</b>: zapped ${ev.zaps} times`],
+    [ev.doorOpens > 0, "🎩 <b>The Gentleman</b>: waved through the staff door as Mr. Pembrook"],
+    [ev.sales >= 2, `🌭 <b>Businessman</b>: sold ${ev.sales} stolen snacks`],
+    [ev.caught >= 5, `🚐 <b>Frequent Flyer</b>: rode the animal-control van ${ev.caught} times`],
+    [sideDone >= 8, `🏆 <b>Overachiever</b>: ${sideDone} side jobs`],
+  ];
+  const won = awards.filter(([ok]) => ok).slice(0, 3).map(([, t]) => t);
   $("res-text").innerHTML = `Two raccoons in a trench coat rode The Raccoonator, and Officer Barb is still scratching her head.<br>`
-    + `Time: <b>${fmt(secs)}</b>${record ? " (best yet!)" : ` · Best: ${fmt(best)}`}<br>Pranks: ${done} of ${PRANKS.length} · Side jobs: ${SIDE.filter((p) => prankDone(p.id)).length} of ${SIDE.length} · Coins left: ${state.w.coins}`;
+    + `Time: <b>${fmt(secs)}</b>${record ? " (best yet!)" : ` · Best: ${fmt(best)}`}<br>Pranks: ${done} of ${PRANKS.length} · Side jobs: ${sideDone} of ${SIDE.length} · Coins left: ${state.w.coins}<br>`
+    + `Bagged: ${ev.caught} · Officers tripped: ${state.w.guards.length ? ev.slips : 0} · Guests startled: ${ev.startles}`
+    + (won.length ? `<br><br>${won.join("<br>")}` : "");
   $("results").classList.remove("hidden");
   coinsSound();
 }
@@ -330,6 +346,8 @@ function toast(text: string, ms = 2600) {
 const seen = state.raccoons.map((r) => ({ jumps: r.jumps, climbs: r.climbs, chitters: r.chitters, caught: r.caught }));
 const seenEv = { ...state.w.ev };
 let noteSeen = 0;
+const celebrated = new Set<string>(Object.entries(state.w.pranks).filter(([, v]) => v >= 0).map(([k]) => k));
+let celTimer = 0;
 function sounds() {
   state.raccoons.forEach((r, i) => {
     const p = seen[i];
@@ -348,7 +366,19 @@ function sounds() {
   const paid: Record<string, number> = { snack: T.snack_coins, wish: T.wish_coins, hat: T.hat_coins, duck: T.duck_coins, rings: T.rings_coins, striker: T.striker_coins, moles: T.moles_coins,
     brake: T.brake_coins, jackpot: T.jackpot_coins, cameras: T.cameras_coins, door: T.cash_coins, seesaw: T.seesaw_coins, bucket: T.jar_coins, blackout: T.blackout_coins, sewer: T.sewer_coins };
   const label2 = (id: string) => SIDE.find((p) => p.id === id)?.label ?? label(id);
-  if (ev.coinPops > seenEv.coinPops) { coinsSound(); toast(`${label2(state.w.lastPrank)} ✓  +${paid[state.w.lastPrank] ?? 0} coins`); }
+  // A finished prank or side job: a stamp across the screen, a fanfare (and confetti from the renderer).
+  const fresh = (Object.keys(state.w.pranks) as PrankId[]).filter((id) => state.w.pranks[id] >= 0 && !celebrated.has(id));
+  if (fresh.length) {
+    for (const id of fresh) celebrated.add(id);
+    if (state.phase === "playing" && state.w.finale < 0) {
+      const id = fresh[fresh.length - 1], c = paid[id] ?? 0;
+      $("cel-title").textContent = `${label2(id).toUpperCase()}!`;
+      $("cel-sub").textContent = c ? `+${c} coins` : SIDE.some((p) => p.id === id) ? "Side job done" : "Prank done";
+      $("celebrate").classList.add("show"); clearTimeout(celTimer); celTimer = window.setTimeout(() => $("celebrate").classList.remove("show"), 2100);
+      fanfare();
+    }
+  }
+  if (ev.coinPops > seenEv.coinPops && !fresh.length) coinsSound();
   else if (state.w.note.until > state.tick && state.w.note.until !== noteSeen) toast(state.w.note.text, 3000);
   noteSeen = state.w.note.until;
   if (ev.change > seenEv.change) coinsSound();

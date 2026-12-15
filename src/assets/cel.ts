@@ -234,7 +234,7 @@ export function makeCelRaccoon(player: 0 | 1, style: Style): THREE.Group {
   // Springy follow-through state for the tail (render only).
   let sway = 0, swayV = 0;
   // Walk cycle: the gait advances with distance covered, so feet don't skate at any speed.
-  let gait = 0, lastT = -1;
+  let gait = 0, lastT = -1, stillSince = -1;
   // Where held food goes: in the mouth, sticking out sideways.
   const carry = pivot(head, 0.05, -0.2, 0.44);
   carry.rotation.z = Math.PI / 2;
@@ -271,8 +271,12 @@ export function makeCelRaccoon(player: 0 | 1, style: Style): THREE.Group {
         l.position.y = 0.24 + Math.max(0, Math.cos(gait + ph)) * 0.06 * k; // lift the paw on the way forward
       }
     });
+    // Standing still a while: look around, now and then a quick scratch behind the ear (render only).
+    if (moving || !a.grounded || a.climbing || a.caught) stillSince = -1; else if (stillSince < 0) stillSince = t;
+    const idle = stillSince >= 0 ? t - stillSince : 0;
     // Head leads into turns; ears flatten when sprinting and perk on a chitter.
-    head.rotation.y = THREE.MathUtils.clamp(a.turn * 0.25, -0.5, 0.5);
+    head.rotation.y = THREE.MathUtils.clamp(a.turn * 0.25, -0.5, 0.5) + (idle > 2.5 ? Math.sin((idle - 2.5) * 1.3) * 0.6 * Math.min(1, (idle - 2.5) * 2) : 0);
+    if (idle > 2.5 && (idle % 7) > 5.6) { legs[3].rotation.x = -1.4 + Math.sin(t * 40) * 0.35; head.rotation.z = 0.35; } else head.rotation.z = 0;
     head.rotation.x = !a.grounded ? -0.2 : a.chitter < 0.4 ? -0.35 : moving ? Math.sin(gait * 2 + 0.6) * 0.06 * k : 0; // a little nod each step
     ears.forEach((e) => (e.rotation.x = a.sprint ? -0.5 : a.chitter < 0.5 ? 0.3 : Math.sin(t * 2.1) * 0.06));
     // Tail: a damped spring chasing the body's motion.

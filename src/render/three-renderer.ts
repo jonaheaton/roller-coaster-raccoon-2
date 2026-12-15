@@ -274,6 +274,51 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     flat(0.42, 0x17142a, -0.04); flat(0.32, 0xffffff, 0.04);
     a.rotation.order = "YXZ"; a.visible = false; scene.add(a); return a;
   });
+  // Little bursts: confetti for a finished prank, dust when landing hard, sparks off a live wire, a splash in the lake.
+  // One draw call: a pool of points with their own colours.
+  const NP = 220, pPos = new Float32Array(NP * 3), pCol = new Float32Array(NP * 3), pVel = new Float32Array(NP * 3), pLife = new Float32Array(NP), pGrav = new Float32Array(NP);
+  const pGeo = new THREE.BufferGeometry(); pGeo.setAttribute("position", new THREE.BufferAttribute(pPos, 3)); pGeo.setAttribute("color", new THREE.BufferAttribute(pCol, 3));
+  const dotTex = (() => { const c = document.createElement("canvas"); c.width = c.height = 32; const g = c.getContext("2d")!; g.fillStyle = "#fff"; g.beginPath(); g.arc(16, 16, 14, 0, Math.PI * 2); g.fill(); const t = new THREE.CanvasTexture(c); return t; })();
+  const parts = new THREE.Points(pGeo, new THREE.PointsMaterial({ size: 0.16, vertexColors: true, map: dotTex, alphaTest: 0.5, sizeAttenuation: true }));
+  parts.frustumCulled = false; scene.add(parts);
+  for (let i = 0; i < NP; i++) pPos[i * 3 + 1] = -999;
+  let pNext = 0;
+  const burst = (x: number, y: number, z: number, n: number, cols: number[], speed: number, up: number, grav = 9, life = 1.1) => {
+    for (let k = 0; k < n; k++) {
+      const i = pNext; pNext = (pNext + 1) % NP;
+      const a = Math.random() * Math.PI * 2, v = speed * (0.4 + Math.random() * 0.6), c = new THREE.Color(cols[k % cols.length]);
+      pPos.set([x, y, z], i * 3); pVel.set([Math.cos(a) * v, up * (0.5 + Math.random() * 0.7), Math.sin(a) * v], i * 3); pCol.set([c.r, c.g, c.b], i * 3);
+      pLife[i] = life * (0.7 + Math.random() * 0.5); pGrav[i] = grav;
+    }
+  };
+  const CONFETTI = [0xff5a6e, 0xffd84a, 0x5ab0ff, 0x7ee06a, 0xff9de0, 0xffffff];
+  const fxSeen = { pranks: -1, zaps: 0, splashes: 0, lands: [0, 0] };
+  function stepParticles(s: GameState, dt: number) {
+    // What happened since last frame (render only: diffing counters in state).
+    const done = Object.values(s.w.pranks).filter((v) => v >= 0).length;
+    if (fxSeen.pranks >= 0 && done > fxSeen.pranks && s.w.finale < 0) {
+      const r = s.raccoons[Math.max(0, s.w.payBy)], gy = groundAt(r.x, r.z) + r.y + 0.9;
+      burst(r.x, gy, r.z, 70, CONFETTI, 3.2, 6, 7, 1.8);
+    }
+    fxSeen.pranks = done;
+    if (s.w.ev.zaps > fxSeen.zaps) for (const r of s.raccoons) if (r.stun > 0) burst(r.x, groundAt(r.x, r.z) + r.y + 0.3, r.z, 24, [0xfff27a, 0xffffff, 0x9fe8ff], 2.6, 3, 4, 0.6);
+    fxSeen.zaps = s.w.ev.zaps;
+    if (s.w.ev.splashes > fxSeen.splashes) for (const r of s.raccoons) if (r.stun > 0) burst(r.x, groundAt(r.x, r.z) + 0.2, r.z, 30, [0x9fd3f0, 0xffffff, 0x5ab0ff], 1.6, 4.5, 12, 0.8);
+    fxSeen.splashes = s.w.ev.splashes;
+    s.raccoons.forEach((r, i) => {
+      if (r.lands > fxSeen.lands[i] && !r.sewer) burst(r.x, groundAt(r.x, r.z) + r.y + 0.05, r.z, 10, [0xd9c9a8, 0xc8b894, 0xe8dcc4], 1.4, 0.9, 3, 0.45);
+      fxSeen.lands[i] = r.lands;
+    });
+    for (let i = 0; i < NP; i++) {
+      if (pLife[i] <= 0) continue;
+      pLife[i] -= dt;
+      if (pLife[i] <= 0) { pPos[i * 3 + 1] = -999; continue; }
+      pVel[i * 3 + 1] -= pGrav[i] * dt;
+      const drag = Math.exp(-1.8 * dt); pVel[i * 3] *= drag; pVel[i * 3 + 2] *= drag;
+      pPos[i * 3] += pVel[i * 3] * dt; pPos[i * 3 + 1] += pVel[i * 3 + 1] * dt; pPos[i * 3 + 2] += pVel[i * 3 + 2] * dt;
+    }
+    pGeo.attributes.position.needsUpdate = true; pGeo.attributes.color.needsUpdate = true;
+  }
   const camTarget = new THREE.Vector3(-37, 0, 15);
   // The animal-control van: pulls up at the stop nearest the catch, then drives off to the alley.
   const van = (() => {
@@ -331,7 +376,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     applyTime(hourOverride() ?? hourOf(s), new THREE.Vector3(s.raccoons[active].x * 0.3, 0, s.raccoons[active].z * 0.3));
     // Animate the park first, so the raccoons ride the coaster car where it is this frame.
     const sim: SimClock | undefined = s.phase !== "title" ? { carousel: carouselAngle(s), ride: s.w.finale >= 0 ? (s.tick - s.w.finale) / tps : undefined } : undefined;
-    { const t = clock.getElapsedTime(); for (const a of animators) a(t, sim); park2?.update(s, t); }
+    { const t = clock.getElapsedTime(); for (const a of animators) a(t, sim); park2?.update(s, t); stepParticles(s, Math.min(0.1, frameDt)); }
     const st = s.w.stack;
     const riding = s.w.finale >= 0 && !!coasterFront && (s.phase === "playing" || s.phase === "done");
     const wobble = st ? Math.min(1, st.wobble / (s.t.stack_wobble_time * tps)) : 0;

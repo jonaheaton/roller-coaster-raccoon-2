@@ -2,6 +2,7 @@
 // cone and her "?" meter), food in hands, in the air and on the ground, and coin bursts.
 // Render only: reads GameState, never changes it.
 import * as THREE from "three";
+import { BACKLOT } from "../sim/level";
 import type { GameState } from "../sim/state";
 import { CAROUSEL, COAT_HOOK, FOUNTAIN, OPERATOR, TICKET_WINDOW, type Food, type Guest, type Thing } from "../sim/world";
 import type { Style } from "./styles";
@@ -269,7 +270,17 @@ export function createPeopleView(scene: THREE.Scene, style: Style, outline: Outl
   operator.x = OPERATOR.x; operator.z = OPERATOR.z;
   // Speech bubbles: Pembrook, the operator, the ticket clerk, and kids remarking on the weird man.
   const bubble = () => { const b = sprite(sayTex("…", false).tex, 1, 0.3); b.visible = false; scene.add(b); return b; };
-  const bubbles = { owner: bubble(), operator: bubble(), clerk: bubble() };
+  const bubbles = { owner: bubble(), operator: bubble(), clerk: bubble(), staff: bubble() };
+  // Officers talk too (render only, from what they're doing): a line each time their mode changes.
+  const LINES: Record<string, string[]> = {
+    chase: ["HEY! YOU!", "Stop right there!", "Not again!", "Come back here!"],
+    bag: ["Gotcha!", "In the sack!", "Animal control, please!"],
+    search: ["Where'd it go?", "Huh?", "I saw something…"],
+    slip: ["WHOA!", "My back!"],
+    snack: ["Ooh, a corn dog!", "Just one bite…"],
+    investigate: ["What was that?", "Hmm?"],
+  };
+  const guardTalk = [0, 1].map(() => ({ b: bubble(), mode: "", until: 0, n: 0 }));
   // Bubbles grow with distance from the camera so their text stays readable on a phone.
   let camPos = new THREE.Vector3();
   const bubbleH = (x: number, y: number, z: number, base: number) => Math.max(base, Math.hypot(x - camPos.x, y - camPos.y, z - camPos.z) * 0.055);
@@ -336,6 +347,14 @@ export function createPeopleView(scene: THREE.Scene, style: Style, outline: Outl
       w.guards.forEach((g, gi) => {
         const o = officers[gi], guard = o.v;
         place(guard, g.x, g.z, g.facing, dt);
+        const talk = guardTalk[gi];
+        if (g.mode !== talk.mode) {
+          const lines = LINES[g.mode];
+          if (lines && !(g.mode === "investigate" && talk.mode === "chase")) { talk.n++; talk.until = t + (g.mode === "bag" ? 2.2 : 1.6); talk.b.userData.line = lines[(talk.n + gi) % lines.length]; }
+          talk.mode = g.mode;
+        }
+        if (t < talk.until && talk.b.userData.line) showLine(talk.b, talk.b.userData.line, g.x, groundAt(g.x, g.z) + guard.p.height + 0.75, g.z, g.mode === "chase" || g.mode === "bag");
+        else talk.b.visible = false;
         const p = guard.p, { arms, head } = p.parts;
         const sus = Math.max(g.sus[0], g.sus[1]);
         if (g.mode === "chase" && !o.wasChasing) o.hatHop = 0.5;
@@ -435,6 +454,7 @@ export function createPeopleView(scene: THREE.Scene, style: Style, outline: Outl
       };
       speak("owner", owner.x, groundAt(owner.x, owner.z) + owner.p.height + 0.75, owner.z);
       speak("operator", OPERATOR.x, groundAt(OPERATOR.x, OPERATOR.z) + operator.p.height + 0.6, OPERATOR.z);
+      { const [dx, dz] = BACKLOT.door; speak("staff", dx, groundAt(dx, dz) + 3.3, dz); } // a voice from behind the staff door
       speak("clerk", TICKET_WINDOW.x, groundAt(TICKET_WINDOW.x, TICKET_WINDOW.z) + 2.1, TICKET_WINDOW.z - 0.2);
       // Kids point at the weird man in the coat (a joke with no effect).
       const coat = w.stack?.coat ? s.raccoons[w.stack.bottom] : null;

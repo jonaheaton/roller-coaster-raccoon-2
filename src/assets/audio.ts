@@ -82,3 +82,6 @@ export function caughtSound() { sweep(700, 180, 700, "sawtooth", 0.06); }
 export function bump() { sweep(220, 90, 180, "sine", 0.15); }
 /** Barb hears something and comes to look. */
 export function hmm() { sweep(330, 300, 200, "triangle", 0.07); sweep(300, 380, 220, "triangle", 0.07, 220); }
+
+/** A short, bright fanfare for a finished prank. */
+export function fanfare() { [523, 659, 784, 1047].forEach((f, i) => sweep(f, f, 120, "square", 0.045, i * 90)); [523, 659, 784].forEach((f) => sweep(f * 2, f * 2, 420, "triangle", 0.04, 380)); }
