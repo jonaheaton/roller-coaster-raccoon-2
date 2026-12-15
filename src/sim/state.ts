@@ -9,6 +9,7 @@ import { clamp, overlapsXZ, segDist, standingOn, supportAt } from "./geom";
 import { honestDeal, type Thing, type World, angDiff, chitterAt, createWorld, grab, misbehave, stackRole, stepWorld, unstack } from "./world";
 import { type Extra, carAngle, carPos, setDynamic, splashOut, stepSewer, throwThing } from "./attractions";
 import { createMovers, stepMovers } from "./movers";
+import { hourOfWorld, startedNow } from "./schedule";
 export { supportAt };
 
 export type Who = 0 | 1;
@@ -145,8 +146,11 @@ export function step(s: GameState, commands: Command[] = []): void {
     if (!s.remoteWorld && splashOut(r, s.t)) { w.ev.splashes++; if (st && (st.bottom === r.id || st.top === r.id)) unstack(w, s.raccoons, s.t, "topple"); }
   }
   if (st) stepStack(s, st);
-  if (!s.remoteWorld) stepWorld(w, s.raccoons, s.tick, s.t);
-  else {
+  if (!s.remoteWorld) {
+    stepWorld(w, s.raccoons, s.tick, s.t);
+    // The park's schedule: announce each event as it begins (content reacts through isOn()).
+    for (const e of startedNow(s)) { w.ev.events++; w.note = { text: `${e.name} is starting!`, until: s.tick + Math.round(4 * s.t.ticksPerSecond) }; }
+  } else {
     // Guest phone: keep people walking between snapshots, but events (sounds, toasts, coins),
     // the stack, the ticket and the ride only ever come from the host, so nothing plays twice.
     const keep = JSON.stringify({ ev: w.ev, coins: w.coins, pranks: w.pranks, stack: w.stack, ticket: w.ticket, finale: w.finale, payBy: w.payBy, say: w.say, lastPrank: w.lastPrank });
@@ -415,15 +419,13 @@ function rideCarousel(s: GameState, r: Raccoon): void {
 
 /** The park clock, 0 to 24, derived from the tick so every player sees the same time. */
 export function hourOf(s: GameState): number {
-  const minutes = s.tick / s.t.ticksPerSecond / 60;
-  const h = s.t.start_hour + (minutes / s.t.day_length_minutes) * 24;
-  return ((h % 24) + 24) % 24;
+  return hourOfWorld(s);
 }
 
 export function hashState(s: GameState): string {
   const q = (v: number) => Math.round(v * 1000);
   const str = JSON.stringify({ tick: s.tick, r: s.raccoons.map((r) => [q(r.x), q(r.y), q(r.z), q(r.vy), r.climbs, r.chitters, r.holding, r.caught, r.ride, r.sewer]),
-    a: [q(s.w.att.ferris), s.w.att.drop, (s.w.movers ?? []).map((m) => [q(m.s), m.wait]), s.w.att.bumper.map((c) => [q(c.x), q(c.z)]), s.w.att.moles, s.w.coins],
+    a: [q(s.w.att.ferris), s.w.att.drop, (s.w.movers ?? []).map((m) => [q(m.s), m.wait]), s.w.clock?.shift ?? 0, s.w.att.bumper.map((c) => [q(c.x), q(c.z)]), s.w.att.moles, s.w.coins],
     w: [s.w.rng, s.w.coins, s.w.guests.map((g) => [q(g.x), q(g.z), g.food]), s.w.guards.map((g) => [q(g.x), q(g.z), g.mode]), s.w.items.map((it) => [it.kind, q(it.x), q(it.z)]),
       q(s.w.owner.x), q(s.w.owner.z), s.w.owner.mode, s.w.owner.hat, s.w.stack, s.w.ticket, s.w.finale, s.w.pranks] });
   let h = 0x811c9dc5;

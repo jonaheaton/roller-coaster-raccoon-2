@@ -274,3 +274,8 @@ Append a dated entry with every commit: what changed, why, what was tested, what
 - Stand-in drawing in src/render/movers-view.ts (plain cars, optional rail); checked with a temporary demo loop over the plaza, then removed.
 - Tests: tests/movers.test.ts (riding, corners, stations, blackout, out-and-back, knocked flying, determinism), added to npm test. All suites pass.
 - Open: guests and officers walk through cars for now; the walk grid (geom.ts) covers only x -43..45, z -34..34 and must grow with the park.
+
+## 2026-12-15 — Foundations 3: the park's schedule
+- New src/sim/schedule.ts: events at set park hours ("soon", "on", "off" worked out from the sim clock, so no extra state and both phones agree), announced as they start (note + ev.events), the next one shown in the clock chip. The world has a clock shift so tests and `window.__game.skipTo(hour)` can jump the sim clock (setHour still only freezes the picture). hourOf now comes from schedule.ts. Events come from a "schedule" list in park-layout.json (none yet, so nothing shows in the game).
+- Tests: tests/schedule.test.ts (phases, over midnight, warnings, skip ahead, starts once at the right tick, announcement, determinism), in npm test.
+- Checks: npm test all pass (6 suites); playtest full PASS, screenshots look right (fading, shadows, HUD); perf mean 383 / worst 633 draws. Multiplayer: the notepad check was stale since the notepad became a pill (now checks the pill moved on); the old "guest and host agree on guest raccoon" check still fails on this machine (host -35.3 vs guest -36.6, same as before these changes; believed to be software-rendering frame-rate drift) and "guest chitter reaches host" failed once in three runs. Worth watching on two real phones.

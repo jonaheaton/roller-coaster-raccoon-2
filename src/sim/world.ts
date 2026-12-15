@@ -158,7 +158,8 @@ export type World = {
   owner: Owner; // Mr. Pembrook
   guards: Guard[]; // the two officers
   van: { stop: number; tick: number };
-  movers: MoverState[]; // rides and vehicles on tracks (see movers.ts) // the animal-control van's last run (stop index, tick it pulled up), stop -1 if never
+  movers: MoverState[]; // rides and vehicles on tracks (see movers.ts)
+  clock: { shift: number }; // ticks added to the park clock (tests and debugging skip ahead; see schedule.ts) // the animal-control van's last run (stop index, tick it pulled up), stop -1 if never
   stack: Stack | null; // the two raccoons stacked up (and wearing the coat?)
   ticket: boolean; // the disguised pair has bought a coaster ticket
   finale: number; // tick the coaster ride began, -1 if not yet
@@ -171,7 +172,7 @@ export type World = {
     stacks: number; unstacks: number; topples: number; blown: number; hats: number; hatBack: number; lured: number; refused: number; buys: number; boards: number;
     slips: number; barbSnacks: number; sales: number;
     change: number; jackpots: number; bells: number; launches: number; doorOpens: number; alarms: number; bumps: number; bonks: number;
-    whacks: number; squeaks: number; monitors: number; levers: number; manholes: number; throws: number; ringers: number; splashes: number; bursts: number; coinPicks: number; breakers: number; zaps: number; knocks: number; unlocks: number; ratPanics: number; ratsMore: number;
+    whacks: number; squeaks: number; monitors: number; levers: number; manholes: number; throws: number; ringers: number; splashes: number; bursts: number; coinPicks: number; breakers: number; zaps: number; knocks: number; events: number; unlocks: number; ratPanics: number; ratsMore: number;
   };
 };
 export type PrankId = "snack" | "wish" | "hat" | "lost" | "ticket" | "ride"
@@ -203,7 +204,7 @@ export function createWorld(seed: number, t: Tunables): World {
   const w: World = {
     rng: (seed * 2654435761) >>> 0, nextId: 1, guests: [], items: [], coins: 0,
     pranks: Object.fromEntries(PRANK_IDS.map((id) => [id, -1])) as Record<PrankId, number>, payBy: -1, lastPrank: "",
-    note: { text: "", until: 0 }, att: createAtt(), movers: createMovers(),
+    note: { text: "", until: 0 }, att: createAtt(), movers: createMovers(), clock: { shift: 0 },
     stack: null, ticket: false, finale: -1,
     say: { owner: { text: "", until: 0 }, operator: { text: "", until: 0 }, clerk: { text: "", until: 0 }, staff: { text: "", until: 0 } },
     owner: {
@@ -215,7 +216,7 @@ export function createWorld(seed: number, t: Tunables): World {
       stacks: 0, unstacks: 0, topples: 0, blown: 0, hats: 0, hatBack: 0, lured: 0, refused: 0, buys: 0, boards: 0,
       slips: 0, barbSnacks: 0, sales: 0,
       change: 0, jackpots: 0, bells: 0, launches: 0, doorOpens: 0, alarms: 0, bumps: 0, bonks: 0,
-      whacks: 0, squeaks: 0, monitors: 0, levers: 0, manholes: 0, throws: 0, ringers: 0, splashes: 0, bursts: 0, coinPicks: 0, breakers: 0, zaps: 0, knocks: 0, unlocks: 0, ratPanics: 0, ratsMore: 0,
+      whacks: 0, squeaks: 0, monitors: 0, levers: 0, manholes: 0, throws: 0, ringers: 0, splashes: 0, bursts: 0, coinPicks: 0, breakers: 0, zaps: 0, knocks: 0, events: 0, unlocks: 0, ratPanics: 0, ratsMore: 0,
     },
     guards: BEATS.map((beat, id): Guard => ({
       id, x: WAYPOINTS[beat[0]].x, z: WAYPOINTS[beat[0]].z, facing: 0, look: 0, mode: "patrol", wp: 1, timer: 0, tx: 0, tz: 0,

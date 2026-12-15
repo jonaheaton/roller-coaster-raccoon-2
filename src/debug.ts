@@ -1,4 +1,5 @@
 // window.__game: the test and agent hook. See references/debug-api.md.
+import { skipTo } from "./sim/schedule";
 import type { CameraControl } from "./render/camera-control";
 import { type Command, type GameState, hashState, step, type Who } from "./sim/state";
 
@@ -18,6 +19,8 @@ export function installDebug(get: () => GameState, opts: {
     swap: opts.swap,
     /** Drive the active raccoon from a function called every tick instead of the touch/keyboard input (null hands control back). */
     drive: opts.drive,
+    /** Moves the sim's park clock (not just the picture) to this hour: scheduled events follow. */
+    skipTo: (hour: number) => { skipTo(get(), hour); opts.redraw(); },
     /** Draw calls and triangles of the last frame (performance audits). */
     renderInfo: () => opts.renderInfo?.(),
     step: (ticks = 1) => { for (let i = 0; i < ticks; i++) step(get()); opts.redraw(); },

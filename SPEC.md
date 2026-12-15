@@ -104,6 +104,11 @@ As built (stages 2 to 4):
 - **Notepad:** tap it to switch between the pranks and the side jobs; the side job nearest you shows its hint.
 - Not built: the staff tunnel (the sewer does its job).
 
+## Foundations for Park 3.0 (built 2026-12-15, before any Park 3.0 content)
+- **Movers** (src/sim/movers.ts): anything on a fixed track (coaster trains, the parade float, log boats, the animal-control van). A track is a list of points with a deck height, a closed loop or out-and-back, with optional stations where the train waits. Cars are round collision boxes; standing on one carries you (and turns you with it); standing in a car's way shoves you clear, and a car at mover_knock_speed or faster knocks you flying. Powered movers stop in a blackout. Defined in park-layout.json ("movers"); none in the park yet.
+- **The park's schedule** (src/sim/schedule.ts): events at set park hours, each "soon" (warn hours before), "on" (len hours) or "off", all worked out from the sim clock so both phones agree. An event announces itself as it starts; the clock chip shows the next one ("· The parade 12:00 pm"). Defined in park-layout.json ("schedule"); none yet. One game hour is day_length_minutes / 24 real minutes (30 s).
+- **Drawing budget:** `npm run perf` measures draw calls at 8 spots and 2 zooms. Fixed props are flattened, the shadow box follows the player, tiny props cast no shadows, and small things deeper in the fog than its far end are skipped (slower phones get thicker fog). Mean 383 draws, worst 633, down from 519 and 754.
+
 ## Surprise and delight
 - **The twist:** the oldest joke there is, "two kids in a trench coat", played straight as the core co-op mechanic. One player is the legs and the other is the hands and mouth, and the disguise breaks if you disagree about where to walk.
 - Per-session moments: a kid waving at the "weird man", Mr. Pembrook chasing his hat as it rides around on the carousel, the guard doing a double-take when the coat walks past.
@@ -200,6 +205,7 @@ Online, host-authoritative. Player 1 taps "Play with a friend" and gets a link a
 | camera_range / camera_angle / camera_off_time | 8 / 70 / 20 | m / deg / s | Security cameras | |
 | cage_hold_time | 1.0 | s | The office cage stays open after the button is let go | |
 | seesaw_stomp_speed / seesaw_launch_speed | 9.5 / 12.8 | m/s | Landing speed on the far end that launches; launch speed | |
+| mover_knock_speed / mover_knock_up / mover_knock_stun | 2.5 / 3.5 / 0.8 | m/s / m/s / s | A ride car this fast knocks a raccoon in its way flying, this high, dazed this long | |
 
 ## Balance goals
 - Time to first prank: under 60 s.
@@ -245,6 +251,7 @@ Online, host-authoritative. Player 1 taps "Play with a friend" and gets a link a
 3. **Pranks feel samey or confusing again.** Check: run the prank review table (verbs used, the locked thing you can see, the reaction) before building each prank, and get Jonah's "fun or not" verdict on each one from his phone before starting the next.
 
 ## Changelog
+- 2026-12-15: Jonah approved the Park 3.0 direction as a first draft (expanded map and coaster ideas on the puzzle-map whiteboard, pages 3 and 4; not fully reviewed) and asked to start on the foundations. Built: movers (moving platforms on tracks), the park's daily schedule of events, and a draw-call diet with a perf audit. No new content yet; the slice order is the Night Owl coaster, then the zoo, Spooky Hollow and Festival Green.
 - 2026-12-14: Built three lanes of the puzzle map (Jonah approved power, keys and the rat chain). **Power:** the main breaker sits high on the alley's telephone pole; only the top of a stack reaches it. It's a switch (Jonah's balance): power on, the rides and cameras run and the wires are live (walking a wire zaps you off, the pole caps are safe); power off, the wires are safe but the Ferris wheel, drop tower and bumper cars stop, the cameras and monitors go dark, and the first blackout sends both officers to the stuck Ferris wheel. **Keys:** the manholes start locked; Officer Dale's keyring flies off when he slips (ice cream's second use); using it on any manhole opens the whole sewer, and it also opens the staff door. **Rats:** rat_food_count snacks by the food-court bins, with the sewer open, bring rats up the nearest manhole; nearby guests panic and drop their food (which brings more rats), the food court is roped off for closed_time (longer while there's food), the snack stand is left unattended (raid the till once, then help yourself to snacks), then the rats go home. New side jobs: Blackout, Dale's keys, Rat panic. Jonah then asked to pause building and go back to design: the next step is a more ambitious puzzle design document with illustrations.
 - 2026-12-14: Design direction (Jonah): items have an obvious use and a less obvious "aha" use, both rewarded; chaos should build on chaos (e.g. piled food draws rats, guests flee, part of the park closes); the wires and the sewer are unlocked over time (live wires until the power is cut, locked manholes until you find a key); and the puzzles live in a puzzle map kept outside the game: the "Roller Coaster Raccoon puzzle map" whiteboard (https://claude.ai/artifact/XMSjXkYh4aP4bVZaVwCqSK). Draft only, awaiting Jonah's edits.
 - 2026-12-14: Decided (Jonah): the two-raccoon teamwork is central. Stacked, the bottom raccoon is the legs (moves) and the top is the hands (grab, throw, chitter, hop off), and solo players must swap between them (before, solo drove both halves at once). Puzzles should lean on this.

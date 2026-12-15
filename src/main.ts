@@ -6,6 +6,7 @@ import { createCameraControl } from "./render/camera-control";
 import { createStyle, STYLE_IDS, type StyleId } from "./render/styles";
 import { clockText, parseTime, TIME_HOURS, timeNameOf, type TimeName } from "./render/timeofday";
 import { hourOf } from "./sim/state";
+import { EVENTS, nextEvent } from "./sim/schedule";
 import { installDebug } from "./debug";
 import { createSession, DEFAULT_RELAY, type NetStatus } from "./net/session";
 import { joinUrl } from "./net/client";
@@ -234,7 +235,9 @@ function nextStep(id: PrankId): string {
 }
 function hud() {
   const hr = frozenHour ?? hourOf(state);
-  const c = `${timeIcon[timeNameOf(hr)]} ${clockText(hr)}`;
+  // The next scheduled event rides along in the clock chip (once the park has any).
+  const ne = EVENTS.length && state.phase === "playing" ? nextEvent(state) : null;
+  const c = `${timeIcon[timeNameOf(hr)]} ${clockText(hr)}` + (ne ? (ne.phase === "on" ? ` · ${ne.e.name} now!` : ` · ${ne.e.name} ${clockText(ne.at)}`) : "");
   if (c !== clockShown) { $("clock").textContent = c; clockShown = c; }
   const next = PRANKS.find((p) => !prankDone(p.id))?.id;
   const step = next ? nextStep(next) : "";
