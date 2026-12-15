@@ -181,17 +181,24 @@ export function makeCelRaccoon(player: 0 | 1, style: Style): THREE.Group {
   const S = (r: number, w = 24, h = 16) => new THREE.SphereGeometry(r, w, h);
 
   // The sample's raccoon is a bit taller than the game's collision size, so scale it down.
+  // The two raccoons look different at a glance, not just by scarf colour: the first is the classic
+  // grey, a bit bigger and broader-shouldered; the second is smaller, rounder and a warm brown, with a
+  // bobble hat and bolder tail rings.
+  const two = player === 1;
+  const furC = new THREE.Color(style.palette.fur), lightC = new THREE.Color(style.palette.furLight);
+  const fur = two ? style.material(furC.clone().lerp(new THREE.Color(0xa0714a), 0.6).getHex()) : m("fur");
+  const furLight = two ? style.material(lightC.clone().lerp(new THREE.Color(0xf6d6a8), 0.6).getHex()) : m("furLight");
   const rig = pivot(root);
-  rig.scale.setScalar(0.78);
+  rig.scale.setScalar(two ? 0.72 : 0.8);
   const body = pivot(rig);
-  add(body, S(0.3), m("fur"), 0, 0.4, -0.04).scale.set(1, 0.88, 1.22);
-  add(body, S(0.2), m("furLight"), 0, 0.34, 0.16).scale.set(1.05, 1, 0.75);
+  add(body, S(0.3), fur, 0, 0.4, -0.04).scale.set(two ? 1.12 : 1.02, two ? 0.92 : 0.86, two ? 1.1 : 1.26);
+  add(body, S(0.2), furLight, 0, 0.34, 0.16).scale.set(1.05, 1, 0.75);
   const head = pivot(body, 0, 0.74, 0.3);
-  const hm = add(head, S(0.34), m("fur"), 0, 0, 0);
-  hm.scale.set(1.12, 0.95, 0.95);
+  const hm = add(head, S(0.34), fur, 0, 0, 0);
+  hm.scale.set(two ? 1.18 : 1.08, two ? 1.0 : 0.93, 0.95);
   const faceMat = decalMat(faceTex.normal);
   add(hm, decalGeo(0.345, 2.3, 0.72, 1.95), faceMat, 0, 0, 0, false).userData.noOutline = true;
-  const muzzle = add(head, S(0.15), m("furLight"), 0, -0.1, 0.27);
+  const muzzle = add(head, S(0.15), furLight, 0, -0.1, 0.27);
   muzzle.scale.set(1.15, 0.85, 1);
   const mouthMat = decalMat(mouthTex.w);
   add(muzzle, decalGeo(0.153, 2.0, 1.45, 2.55), mouthMat, 0, 0, 0, false).userData.noOutline = true;
@@ -200,9 +207,17 @@ export function makeCelRaccoon(player: 0 | 1, style: Style): THREE.Group {
   for (const s of [-1, 1]) {
     const e = pivot(head, s * 0.24, 0.22, -0.04);
     e.rotation.z = -s * 0.3;
-    add(e, new THREE.ConeGeometry(0.13, 0.22, 16), m("fur"), 0, 0.08, 0);
+    add(e, new THREE.ConeGeometry(two ? 0.12 : 0.13, two ? 0.17 : 0.24, 16), fur, 0, 0.08, 0);
     add(e, new THREE.ConeGeometry(0.075, 0.13, 12), m("mask"), 0, 0.06, 0.05, false).userData.noOutline = true;
     ears.push(e);
+  }
+  // The second raccoon's bobble hat (sits between the ears, so they still poke out).
+  if (two) {
+    const hat = pivot(head, 0, 0.24, -0.03);
+    hat.rotation.x = -0.2;
+    add(hat, new THREE.SphereGeometry(0.29, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), m("scarf1"), 0, 0, 0).scale.set(1.1, 1.05, 1.02);
+    add(hat, new THREE.TorusGeometry(0.29, 0.06, 8, 24), m("cream"), 0, 0.01, 0).rotation.x = Math.PI / 2;
+    add(hat, S(0.11, 12, 8), m("cream"), 0, 0.32, 0);
   }
   // Scarf so the two players can tell their raccoons apart.
   const scarf = add(body, new THREE.TorusGeometry(0.25, 0.08, 8, 20), m(player ? "scarf1" : "scarf0"), 0, 0.55, 0.16);
@@ -224,7 +239,7 @@ export function makeCelRaccoon(player: 0 | 1, style: Style): THREE.Group {
   for (let i = 0; i < 5; i++) {
     const sg = pivot(parent, 0, 0, i === 0 ? 0 : -0.17);
     sg.userData.restX = i === 0 ? 0.8 : -0.16;
-    add(sg, S(radii[i], 18, 12), m(i % 2 ? "mask" : "fur"), 0, 0, -0.09).scale.set(1, 1, 1.25);
+    add(sg, S(radii[i] * (two ? 1.08 : 1), 18, 12), i % 2 ? m("mask") : two && i > 0 ? furLight : fur, 0, 0, -0.09).scale.set(1, 1, 1.25);
     tail.push(sg);
     parent = sg;
   }

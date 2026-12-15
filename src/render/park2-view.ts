@@ -7,6 +7,7 @@ import { OWL, OWL_MOVER, owlSnack } from "../sim/nightowl";
 import { carPlace } from "../sim/movers";
 import { makeThing } from "./people-view";
 import * as THREE from "three";
+import { leafBlob, leafMaterials, seeded } from "../assets/foliage";
 import type { GameState } from "../sim/state";
 import { BACKLOT, BUMPER, DROP, DUCKS, FERRIS, LAYOUT, MOLES, SEESAW, STRIKER, TOSS, WIRE_Y, boxes, smoothCurve } from "../sim/level";
 import { BINS, BOTTLES, BREAKER, BUTTON, CAMERAS, CASH, CRANK, DESK, FOOD_COURT, JACKPOT, JAR, LEVERS, MANHOLES, MOLE_HOLES, PURSE, RING_PEG, carPos, duckSpots } from "../sim/attractions";
@@ -85,14 +86,22 @@ export function createPark2View(scene: THREE.Scene, style: Style, outline: Out) 
   }
 
   // ---------- climbable trees: trunk to a fork you can sit in, leaves round it ----------
-  const leaf = m("foliage", { smooth: style.id === "clay" });
+  const lm = leafMaterials(style), bark = m(0x7a5236);
   LAYOUT.climb.trees.forEach(([x, z], i) => {
     const g = new THREE.Group(); g.position.set(x, gy(x, z), z);
-    cyl(0.17, 0.28, 2.3, "wood", 0, 0, 0, g, 7);
-    for (let k = 0; k < 4; k++) { const a = (k / 4) * Math.PI * 2 + i; strut(new THREE.Vector3(0, 2.0, 0), new THREE.Vector3(Math.sin(a) * 0.9, 2.6, Math.cos(a) * 0.9), 0.07, "wood", g, 5); }
-    cyl(0.75, 0.7, 0.12, "wood", 0, 2.18, 0, g, 9); // the fork: a flat crook to sit in
-    for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2 + i * 0.7, r = 1.05 + (k % 2) * 0.15; mesh(new THREE.IcosahedronGeometry(0.62 - (k % 3) * 0.08, 0), leaf, Math.sin(a) * r, 2.75 + (k % 2) * 0.35, Math.cos(a) * r, g); }
-    mesh(new THREE.IcosahedronGeometry(0.95, 0), leaf, 0.1, 3.85, -0.1, g);
+    // A stout trunk with a root flare to a crook at 2.2 m where four big limbs spread (that's where
+    // you sit), and a leafy crown above, high enough that a raccoon in the crook stays in view.
+    cyl(0.2, 0.32, 2.3, bark, 0, 0, 0, g, 8);
+    cyl(0.18, 0.5, 0.4, bark, 0, 0, 0, g, 8);
+    cyl(0.42, 0.3, 0.16, bark, 0, 2.12, 0, g, 8);
+    const ends: THREE.Vector3[] = [];
+    for (let k = 0; k < 4; k++) { const a = (k / 4) * Math.PI * 2 + i, e = new THREE.Vector3(Math.sin(a) * 1.0, 3.0 + (k % 2) * 0.35, Math.cos(a) * 1.0); ends.push(e); strut(new THREE.Vector3(Math.sin(a) * 0.15, 2.15, Math.cos(a) * 0.15), e, 0.1, bark, g, 6); }
+    const rnd = seeded(i + 31);
+    for (let k = 0; k < 10; k++) {
+      const e = ends[k % 4], up = k >= 6, s = up ? 0.75 + rnd() * 0.2 : 0.6 + rnd() * 0.2;
+      const b = mesh(leafBlob(k + i), lm[up ? 2 : k % 2], e.x * (up ? 0.4 : 1.05) + (rnd() - 0.5) * 0.4, e.y + 0.35 + (up ? 0.65 : 0) + rnd() * 0.2, e.z * (up ? 0.4 : 1.05) + (rnd() - 0.5) * 0.4, g);
+      b.scale.set(s * 1.1, s * 0.85, s * 1.1); b.rotation.y = rnd() * 6;
+    }
     addGroup(g, true);
   });
 

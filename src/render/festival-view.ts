@@ -8,6 +8,7 @@ import { FEST, HOUSES, PARKED } from "../sim/festival";
 import { LAYOUT } from "../sim/level";
 import type { ZooKit } from "./zoo-view";
 import type { Style } from "./styles";
+import { makeNaturalTree } from "../assets/foliage";
 
 export function createFestivalView(scene: THREE.Scene, style: Style, k: ZooKit) {
   const { m, mesh, box, cyl, strut, sign, gy, statics, addGroup } = k;
@@ -266,7 +267,7 @@ export function createFestivalView(scene: THREE.Scene, style: Style, k: ZooKit) 
       for (let px = x - w / 2; px <= x + w / 2; px += 0.35) box(0.07, 0.7, 0.05, white, px, gy(px, SZ + 4.6), SZ + 4.6, g);
       strut(V(x - w / 2, y + 0.5, SZ + 4.6), V(x + w / 2, y + 0.5, SZ + 4.6), 0.025, white, g, 3);
       // A front-garden tree.
-      if (i % 2 === 0) { cyl(0.13, 0.17, 1.6, wood, x + w / 2 - 0.7, y, SZ + 5.4, g, 6); mesh(new THREE.IcosahedronGeometry(1.0, 0), m("foliage"), x + w / 2 - 0.7, y + 2.2, SZ + 5.4, g); }
+      if (i % 2 === 0) { const tr = makeNaturalTree(style, i * 7 + 3, i % 4 ? "broad" : "birch"); tr.position.set(x + w / 2 - 0.7, y, SZ + 5.4); tr.scale.setScalar(0.85); g.add(tr); }
     }
     // The little park opposite the gate: a lawn, a bench and a bus stop.
     box(2.4, 0.08, 0.5, wood, 0, gy(0, SZ + 5.2) + 0.45, SZ + 5.2, g);
