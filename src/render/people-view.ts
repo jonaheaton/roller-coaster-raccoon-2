@@ -57,6 +57,22 @@ export function makeThing(style: Style, kind: Thing): THREE.Group {
     for (let i = 0; i < 3; i++) { const k = add(new THREE.BoxGeometry(0.03, 0.012, 0.13), m(i ? "gold" : "metal"), Math.cos(i * 2.1) * 0.08, 0.09, Math.sin(i * 2.1) * 0.08 + 0.06); k.rotation.y = i * 2.1; }
     return g;
   }
+  if (kind === "tag") { // a zoo ear tag: a bright yellow plastic tag with a number
+    const tg = add(new THREE.BoxGeometry(0.11, 0.14, 0.02), m(0xffd84a), 0, 0.09, 0); tg.rotation.x = -0.3;
+    add(new THREE.CylinderGeometry(0.03, 0.03, 0.03, 8), m(0xffd84a), 0, 0.18, 0);
+    return g;
+  }
+  if (kind === "fish") { // a keeper's bucket of fish
+    add(new THREE.CylinderGeometry(0.17, 0.13, 0.26, 12), m(0x9fb8c8), 0, 0.13, 0);
+    for (let i = 0; i < 3; i++) { const f = add(new THREE.ConeGeometry(0.04, 0.2, 5), m(0xc8d4dc), Math.cos(i * 2.1) * 0.06, 0.3, Math.sin(i * 2.1) * 0.06); f.rotation.z = 0.4 * (i - 1); }
+    const h = add(new THREE.TorusGeometry(0.16, 0.012, 4, 14, Math.PI), m("metal"), 0, 0.26, 0); h.rotation.y = Math.PI / 2;
+    return g;
+  }
+  if (kind === "peel") { // a banana peel: three floppy yellow petals
+    for (let i = 0; i < 3; i++) { const p = add(new THREE.BoxGeometry(0.06, 0.015, 0.16), m(0xffd84a), Math.cos(i * 2.1) * 0.07, 0.02, Math.sin(i * 2.1) * 0.07); p.rotation.y = -i * 2.1 + Math.PI / 2; }
+    add(new THREE.SphereGeometry(0.035, 6, 4), m(0x8a6a2a), 0, 0.03, 0);
+    return g;
+  }
   if (kind !== "hat" && kind !== "coat") return makeFood(style, kind);
   if (kind === "hat") {
     add(new THREE.CylinderGeometry(0.17, 0.17, 0.02, 16), m(0x23202a), 0, 0, 0);

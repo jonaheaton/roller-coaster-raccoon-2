@@ -9,7 +9,7 @@ const q = process.env.QUALITY ?? "0";
 await page.goto(base + `?seed=7&quality=${q}&test`);
 await page.waitForFunction(() => window.__game?.ready, null, { timeout: 60000 });
 await page.evaluate(() => window.__game.start());
-const spots = { gate: [0, 22], fountain: [0, 9], lake: [-18, 8], ferris: [-20, -11], midway: [20, 2], backlot: [31, 0], ridge: [0, -16], alley: [-37, 15] };
+const spots = { gate: [0, 22], fountain: [0, 9], lake: [-18, 8], ferris: [-20, -11], midway: [20, 2], backlot: [31, 0], ridge: [0, -16], alley: [-37, 15], zoo: [-42, -13], bearpit: [-45, -24] };
 const views = { near: [0, 0.5, 9], far: [0.8, 0.9, 28] };
 const rows = [];
 for (const [n, [x, z]] of Object.entries(spots)) for (const [v, [yaw, pitch, dist]] of Object.entries(views)) {

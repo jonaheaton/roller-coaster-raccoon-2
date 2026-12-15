@@ -11,8 +11,17 @@ export type Kind =
   | "tree" | "canopy" | "utility" | "wire" | "rail" | "tunnel" | "tunnelroof"
   | "ferrisleg" | "ferrisdeck" | "droppillar" | "dropring" | "bumperrail" | "duckpond" | "tosscounter" | "tosstable"
   | "strikerpad" | "strikerpole" | "strikerrack" | "moletable"
-  | "backwall" | "staffdoor" | "desk" | "panel" | "office" | "cage" | "loft" | "bucket" | "seesaw" | "button" | "car" | "owlrail" | "owlsupport" | "owlstation";
+  | "backwall" | "staffdoor" | "desk" | "panel" | "office" | "cage" | "loft" | "bucket" | "seesaw" | "button" | "car" | "owlrail" | "owlsupport" | "owlstation"
+  | "zoofence" | "bearrail" | "poolwall" | "monkeyhouse" | "shed" | "vetcart" | "zoogate";
 
+export type ZooLayout = {
+  entrance: Pt; bear: { at: Pt; r: number; gate_deg: number; lever: Pt };
+  monkeys: { at: Pt; w: number; d: number; h: number };
+  penguins: { at: Pt; rx: number; rz: number; gate: Pt; bucket: Pt };
+  yard: { x0: number; x1: number; z0: number; z1: number; h: number; gate_x: number };
+  pen: { x0: number; x1: number; z0: number; z1: number; door_z: number };
+  shed: { at: Pt; w: number; d: number; h: number }; vet_cart: Pt; van_stop: Pt; service_gate: Pt;
+};
 export type Box = {
   id: string;
   kind: Kind;
@@ -35,6 +44,7 @@ export type Box = {
 export type Pt = [number, number];
 export const LAYOUT = layout as unknown as {
   fence: Pt[]; gate: Pt; lake: Pt[];
+  zoo: ZooLayout;
   paths: { name: string; pts: Pt[]; closed?: boolean; stage?: number }[];
   outside: { dumpsters: Pt[]; crates: [number, number, number][]; spawns: Pt[]; release: Pt; van_stops: Pt[] };
   climb: { ivy_walls: { a: Pt; b: Pt }[]; trees: Pt[]; poles: Pt[]; wires: [Pt, Pt][] };
@@ -61,9 +71,9 @@ const L = LAYOUT;
 /** Height of the tops of the telephone poles and the wires strung between them. */
 export const WIRE_Y = 4.6;
 
-const b = (id: string, kind: Kind, x: number, z: number, w: number, d: number, y1: number, climbable = true, y0 = 0): Box =>
+export const b = (id: string, kind: Kind, x: number, z: number, w: number, d: number, y1: number, climbable = true, y0 = 0): Box =>
   ({ id, kind, x, z, w, d, y0, y1, climbable });
-const seg = (id: string, kind: Kind, ax: number, az: number, bx: number, bz: number, th: number, y1: number, climbable: boolean): Box => ({
+export const seg = (id: string, kind: Kind, ax: number, az: number, bx: number, bz: number, th: number, y1: number, climbable: boolean): Box => ({
   id, kind, x: (ax + bx) / 2, z: (az + bz) / 2, w: Math.hypot(bx - ax, bz - az), d: Math.hypot(bx - ax, bz - az),
   y0: 0, y1, climbable, seg: [ax, az, bx, bz], th,
 });

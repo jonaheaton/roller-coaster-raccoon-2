@@ -162,7 +162,7 @@ export function step(s: GameState, commands: Command[] = []): void {
   if (!s.remoteWorld) {
     stepWorld(w, s.raccoons, s.tick, s.t);
     // The park's schedule: announce each event as it begins (content reacts through isOn()).
-    for (const e of startedNow(s)) { w.ev.events++; w.note = { text: `${e.name} is starting!`, until: s.tick + Math.round(4 * s.t.ticksPerSecond) }; }
+    for (const e of startedNow(s)) { w.ev.events++; if (w.note.until <= s.tick) w.note = { text: `${e.name} is starting!`, until: s.tick + Math.round(4 * s.t.ticksPerSecond) }; }
   } else {
     // Guest phone: keep people walking between snapshots, but events (sounds, toasts, coins),
     // the stack, the ticket and the ride only ever come from the host, so nothing plays twice.

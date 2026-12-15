@@ -1,6 +1,7 @@
 // Park 2.0 stages 2-4, drawn: telephone poles and wires, climbable trees, the lake bridge and creek
 // footbridges, the old tunnel, manholes, the Ferris wheel, drop tower, bumper cars, the four carnival
 // games and the backlot. Reads state, never writes it.
+import { createZooView } from "./zoo-view";
 import { OWL, OWL_MOVER, owlSnack } from "../sim/nightowl";
 import { carPlace } from "../sim/movers";
 import { makeThing } from "./people-view";
@@ -439,6 +440,8 @@ export function createPark2View(scene: THREE.Scene, style: Style, outline: Out) 
     return { g, snack };
   });
 
+  const zooView = createZooView(scene, style, outline, { m, mesh, box, cyl, strut, sign, gy, statics, addGroup });
+
   mergeStatic(statics);
   outline(statics);
   statics.name = "park2:statics";
@@ -449,6 +452,7 @@ export function createPark2View(scene: THREE.Scene, style: Style, outline: Out) 
 
   // ---------- per frame ----------
   function update(s: GameState, t: number) {
+    zooView.update(s, t);
     owlCars.forEach((c, k) => {
       const st = s.w.movers?.[OWL_MOVER];
       if (!st) return;

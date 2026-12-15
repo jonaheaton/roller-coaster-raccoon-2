@@ -115,6 +115,14 @@ As built (stages 2 to 4):
 - **Side jobs:** *Drive-by snack* (on the rail, or anywhere within owl_snatch_reach of a passing car, Grab takes the rider's snack; riders buy new ones at the station), *Bombs away* (a snack dropped or thrown from skydrop_height or higher lands on the food-court bins: it feeds the rat chain), *Night Owl joyride* (step into a car from the station platform while the train waits, and stay aboard a whole lap).
 - Dropping something while up high now lets it fall from where you are (held out over the edge), instead of placing it on the ground below. Things fall past ride cars.
 
+## Wildside Zoo (Park 3.0 slice 2, built 2026-12-15)
+- New land west of the lake and north of the alley (park-layout.json "zoo"); the fence now wraps it, and the old fence line between the lake and the Ferris wheel is gone, so the zoo opens onto the park through an arch by the lake. A loop path takes guests round it.
+- **Monkey business:** Chitter in front of the monkey house: the monkeys shriek and pelt the path with monkey_peels banana peels, then rest for monkey_cooldown. Peels are slip traps (officers slip like on ice cream, and Dale still drops his keys) and can be carried and placed.
+- **Penguin parade:** penguin feeding at feeding_hour_1 and feeding_hour_2 (on the park clock): a keeper leaves a fish bucket by the pool. Open the pool gate and carry the bucket within penguin_follow_range: the four penguins follow in a line, walking exactly where you walked (they wait below if you climb). Lead them to the fountain. Put the bucket down and they eat for penguin_eat_time, then waddle home along the same trail. Officers within penguin_notice_radius go to shoo them.
+- **Caught on purpose:** the vet cart by the entrance has ear tags. Get caught wearing one: animal control takes you to the zoo's service gate and drops you in the quarantine pen inside the keepers' yard (not the alley). The pen latch lifts from inside; the yard gate opens from inside (from outside only with Dale's keys).
+- **Bear necessities (two raccoons, same moment):** inside the keepers' yard one raccoon holds the bolt lever up; the other lifts the bear gate's latch. Bruno ambles out at bear_speed and follows his nose: food on the ground within bear_smell first (a snack trail), then the food court, where he raids it for bear_raid_time (it closes like the rat panic, and the snack stand is left unattended). Guests within bear_panic_radius flee; both officers chase him the whole time. After bear_free_time he wanders home and the gate is bolted.
+- Not built from the ideas: the Ladybug Loop kiddie coaster (coasters not picked yet), monkeys loose in the park, the penguins into the fountain or onto the carousel.
+
 ## Surprise and delight
 - **The twist:** the oldest joke there is, "two kids in a trench coat", played straight as the core co-op mechanic. One player is the legs and the other is the hands and mouth, and the disguise breaks if you disagree about where to walk.
 - Per-session moments: a kid waving at the "weird man", Mr. Pembrook chasing his hat as it rides around on the carousel, the guard doing a double-take when the coat walks past.
@@ -211,6 +219,11 @@ Online, host-authoritative. Player 1 taps "Play with a friend" and gets a link a
 | camera_range / camera_angle / camera_off_time | 8 / 70 / 20 | m / deg / s | Security cameras | |
 | cage_hold_time | 1.0 | s | The office cage stays open after the button is let go | |
 | seesaw_stomp_speed / seesaw_launch_speed | 9.5 / 12.8 | m/s | Landing speed on the far end that launches; launch speed | |
+| feeding_hour_1 / feeding_hour_2 | 10.5 / 15.5 | park hour | Penguin feedings (1.5 game hours each) | |
+| penguin_speed / penguin_follow_range / penguin_eat_time / penguin_notice_radius / penguin_coins | 2.4 / 6 / 6 / 12 / 4 | m/s / m / s / m / coins | Penguin parade | |
+| monkey_cooldown / monkey_peels / monkey_coins | 20 / 3 / 2 | s / peels / coins | Monkey business | |
+| bear_speed / bear_smell / bear_eat_time / bear_free_time / bear_raid_time / bear_panic_radius / bear_coins | 2.0 / 14 / 3 / 100 / 30 / 8 / 6 | m/s / m / s / s / s / m / coins | Bruno loose | |
+| tagged_coins | 3 | coins | Caught on purpose | |
 | owl_speed / owl_station_time / owl_snatch_reach | 6 / 6 / 1.3 | m/s / s / m | Night Owl train speed, wait at its station, how close a car must pass to snatch | |
 | snatch_coins / skydrop_coins / joyride_coins / skydrop_height | 3 / 3 / 2 / 3 | coins / m | Night Owl side jobs; how high a drop counts as bombs away | |
 | mover_knock_speed / mover_knock_up / mover_knock_stun | 2.5 / 3.5 / 0.8 | m/s / m/s / s | A ride car this fast knocks a raccoon in its way flying, this high, dazed this long | |
@@ -259,6 +272,7 @@ Online, host-authoritative. Player 1 taps "Play with a friend" and gets a link a
 3. **Pranks feel samey or confusing again.** Check: run the prank review table (verbs used, the locked thing you can see, the reaction) before building each prank, and get Jonah's "fun or not" verdict on each one from his phone before starting the next.
 
 ## Changelog
+- 2026-12-15: Built Wildside Zoo (Jonah: "work on the Woodside zoo next"), Park 3.0 slice 2, where the expanded map put it (northwest), without waiting for the open map questions. Four new jobs: Monkey business, Penguin parade (first use of the park clock: feeding times), Caught on purpose (ear tag, quarantine pen, keepers' yard), Bear necessities (two-raccoon lever and latch). The walk grid now covers x -62..68, z -42..46 and builds by marking cells round each obstacle.
 - 2026-12-15: Jonah: the main breaker belongs in the staff area, not the alley. Moved it from the alley's telephone pole to the inside of the backlot's east wall (still too high for one raccoon: the top of a stack pulls it). Blackouts now need a way into the backlot first.
 - 2026-12-15: Built the Night Owl (Jonah: "let's do the night owl coaster"), the first Park 3.0 slice: suspended coaster over the plaza, a walkable rail reached by climbable supports and the station tower, three side jobs (Drive-by snack, Bombs away, Night Owl joyride). The rail's cars only shove, never knock you down (the knock-down stays available for faster rides). Not built from the card: crossing between trains with the power on, and dropping a corn dog from a car (any drop from high up onto the bins counts).
 - 2026-12-15: Jonah approved the Park 3.0 direction as a first draft (expanded map and coaster ideas on the puzzle-map whiteboard, pages 3 and 4; not fully reviewed) and asked to start on the foundations. Built: movers (moving platforms on tracks), the park's daily schedule of events, and a draw-call diet with a perf audit. No new content yet; the slice order is the Night Owl coaster, then the zoo, Spooky Hollow and Festival Green.

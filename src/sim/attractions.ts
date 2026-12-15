@@ -1,5 +1,7 @@
 // Park 2.0 stages 2-4: hiding in bushes, the sewer, the new rides, the carnival games and the
 // backlot puzzles. Pure and deterministic like the rest of src/sim (random numbers from the world).
+import { setZooDynamic } from "./zoo";
+import { stepZoo, zooGrab, zooLabel } from "./zoo-life";
 import { OWL, OWL_MOVER, owlCar, owlSnack } from "./nightowl";
 import { fatan2, fcos, fsin, fsqrt } from "./fmath";
 import type { Tunables } from "./tunables";
@@ -118,6 +120,7 @@ const goal = (w: World, id: PrankId, tick: number, coins: number, by: number) =>
 // ---------- the dynamic boxes ----------
 /** Set the heights of everything that moves or opens from the world, and carry anyone standing on them. */
 export function setDynamic(w: World, raccoons: R[] = []) {
+  setZooDynamic(w.zoo); // the zoo's gates
   const a = w.att, set = (bx: typeof DYN.drop, y0: number, y1: number) => {
     const old = bx.y1;
     bx.y0 = y0; bx.y1 = y1;
@@ -150,6 +153,7 @@ export const DROP_CYCLE = 20;
 export function stepAttractions(w: World, raccoons: R[], tick: number, t: Tunables, remote: boolean) {
   const a = w.att, tps = t.ticksPerSecond;
   if (!remote) stepOwl(w);
+  stepZoo(w, raccoons, { tick, t, w }, remote);
   // Ferris wheel: turns slowly; the brake stops it with the next car exactly at the top.
   const spin = (TAU / t.ferris_turn_time) / tps;
   if (a.brake > 0) {
@@ -341,6 +345,7 @@ export function attractionGrab(w: World, r: R, tick: number, t: Tunables, raccoo
   // The breaker: too high for one raccoon; the top of a stack (or anyone up high enough) reaches the handle.
   if (dist(r.x, r.z, BREAKER.x, BREAKER.z) < 0.95 && r.y + 0.6 + (role === "top" ? t.stack_reach_bonus : 0) >= BREAKER.y) { flipPower(w, tick, t, r.id); return true; }
   if (role) return false;
+  if (zooGrab(w, r, tick, t)) return true;
   if (owlSnatch(w, r, tick, t)) return true;
   if (tillGrab(w, r, tick, t)) return true;
   // Duck pond: pick the golden duck as it floats by.
@@ -437,8 +442,8 @@ function stepRats(w: World, raccoons: R[], tick: number, t: Tunables, remote: bo
     // New food reaching the pile: more rats come up.
     if (pile.length > a.rats.length / 2 && a.rats.length < 14 && a.ratFrom >= 0) { const m = MANHOLES[a.ratFrom]; for (let k = 0; k < 2; k++) a.rats.push({ x: m.x, z: m.z, tx: BINS.x + (rand(w) - 0.5) * 2, tz: BINS.z + (rand(w) - 0.5) * 2 }); w.ev.ratsMore++; }
     if (a.closed === 0) {
-      // Reopened: the rats go home.
-      const m = MANHOLES[a.ratFrom]; for (const rt of a.rats) { rt.tx = m.x; rt.tz = m.z; }
+      // Reopened: the rats go home (if it was rats: a bear closes it too).
+      if (a.ratFrom >= 0) { const m = MANHOLES[a.ratFrom]; for (const rt of a.rats) { rt.tx = m.x; rt.tz = m.z; } }
       w.note = { text: "The food court is open again.", until: tick + Math.round(2.5 * tps) };
     }
     return;
@@ -576,6 +581,7 @@ export function grabLabel(w: World, r: R, t: Tunables): string | null {
   if (r.ride) return !a.purse && a.ferrisStop >= 0 && Math.abs(a.ferris - a.ferrisStop) < 0.01 ? "Grab purse" : null;
   if (dist(r.x, r.z, BREAKER.x, BREAKER.z) < 0.95 && r.y + 0.6 + (stackRole(w, r.id) === "top" ? t.stack_reach_bonus : 0) >= BREAKER.y) return a.power ? "Power off" : "Power on";
   if (stackRole(w, r.id)) return null;
+  { const zl = zooLabel(w, r); if (zl) return zl; }
   if (snatchable(w, r, t) >= 0) return "Snatch snack";
   if (a.closed > 0 && dist(r.x, r.z, TILL.x, TILL.z) < 1.3 && r.y < 1.3 && (!a.till || !r.holding)) return a.till ? "Free snack" : "Raid till";
   if (r.holding !== "coat" && r.grounded && r.y < 0.15 && MANHOLES.some((m) => dist(m.x, m.z, r.x, r.z) < t.manhole_reach)) return !a.sewerOpen ? (r.holding === "keys" ? "Unlock" : r.holding ? null : "Locked") : "Go down";

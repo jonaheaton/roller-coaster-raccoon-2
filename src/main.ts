@@ -12,10 +12,12 @@ import { createSession, DEFAULT_RELAY, type NetStatus } from "./net/session";
 import { joinUrl } from "./net/client";
 import qrcode from "qrcode-generator";
 import { blip, bump, caughtSound, chitterSound, coinsSound, fanfare, gulp, hmm, isMuted, scrabble, toggleMute, unlockAudio, whistle, whoosh, yelp } from "./assets/audio";
-import { CAROUSEL, COAT_HOOK, FOUNTAIN, OPERATOR, TICKET_WINDOW, type PrankId, disguised } from "./sim/world";
+import { CAROUSEL, COAT_HOOK, FOUNTAIN, OPERATOR, TICKET_WINDOW, type PrankId, WAYPOINTS, disguised, route } from "./sim/world";
 import { setupFeedback } from "./feedback";
 import { BACKLOT, BUMPER, DROP, DUCKS, FERRIS, LAYOUT, MOLES, SEESAW, STRIKER, TOSS } from "./sim/level";
 import { OWL, OWL_MOVER, owlCar } from "./sim/nightowl";
+import { ZOO, inPen, inYard } from "./sim/zoo";
+import { skipTo } from "./sim/schedule";
 import { BINS, BREAKER, BUSHES, BUTTON, CAMERAS, CASH, CRANK, DESK, JACKPOT, LEVERS, MANHOLES, MOLE_HOLES, RING_PEG, TILL, carAngle, duckSpots, grabLabel, inBush } from "./sim/attractions";
 
 declare const __BUILD__: string;
@@ -170,6 +172,10 @@ SIDE.unshift(
   { id: "snatch", label: "Drive-by snack", at: OWL.supports[0], hint: "Climb a Night Owl support (the tall green posts by the plaza) up to the rail. Stand on the rail and Grab as a car swings by underneath: the rider's snack is yours." },
   { id: "skydrop", label: "Bombs away", at: BINS, hint: "The Night Owl's rail passes right over the food-court bins. Carry a snack up there, face off the edge and Drop it onto the bins. (Food on the bins is what the rats want…)" },
   { id: "joyride", label: "Night Owl joyride", at: OWL.station, hint: "Climb the Night Owl's station tower (north of the fountain). When the train stops, step into a car and ride a whole lap." },
+  { id: "monkeys", label: "Monkey business", at: { x: ZOO.monkeys.x, z: ZOO.monkeys.frontZ + 2 }, hint: "In the zoo (west of the lake), stand in front of the monkey house and Chitter. The monkeys go bananas and pelt the path with banana peels: officers slip on them. You can pick a peel up and put it somewhere better." },
+  { id: "penguins", label: "Penguin parade", at: ZOO.poolGate, hint: "At penguin feeding time (10:30 and 3:30, watch the clock) a keeper leaves a fish bucket by the penguin pool. Open the pool gate, pick up the bucket and walk: the penguins follow you in a line. Lead them to the fountain." },
+  { id: "tagged", label: "Caught on purpose", at: ZOO.vetCart, hint: "Take an ear tag from the zoo's vet cart, then let an officer catch you while you're wearing it. Animal control brings tagged animals back to the zoo: straight into the quarantine pen, inside the keepers' yard." },
+  { id: "bear", label: "Bear necessities", at: ZOO.bearGate, hint: "Two-raccoon job. Inside the keepers' yard, one raccoon holds the bolt lever up; at the same moment the other lifts the bear gate's latch. (Into the yard: get caught wearing an ear tag, or bring Dale's keys.) Bruno follows his nose: a snack trail, or the food court." },
   { id: "rats", label: "Rat panic", at: BINS, hint: "Pile three snacks by the food-court bins (beside the snack stand). Once the sewer is open, rats come up for them, the guests flee and the food court is roped off. Then raid the unattended till." },
 );
 const BACKLOT_HINT = "Getting into the backlot: the staff door opens for Mr. Pembrook (the coat plus his hat), or come up the sewer (Grab at a manhole), or launch off the seesaw.";
@@ -213,6 +219,12 @@ const PLACE_HINTS: { id: string; when: (r: Me) => boolean; text: string }[] = [
   { id: "zap", when: (r) => r.stun > 0 && r.y > 1.5, text: "ZAP! The wires are live while the park has power. A blackout would make them safe…" },
   { id: "keys", when: (r) => r.holding === "keys", text: "Officer Dale's keys! Use them on a manhole (Grab) to open the sewer. They fit the staff door, too." },
   { id: "bins", when: (r) => near2(r, BINS.x, BINS.z, 2.5), text: "The food-court bins. Food left here attracts… things from the drains." },
+  { id: "zoo", when: (r) => near2(r, ZOO.entrance.x, ZOO.entrance.z, 3), text: "Wildside Zoo! Monkeys, penguins, and Bruno the bear. The keepers' yard is locked… from the outside." },
+  { id: "monkeyhouse", when: (r) => r.y < 1 && Math.abs(r.x - ZOO.monkeys.x) < ZOO.monkeys.w / 2 + 1 && r.z > ZOO.monkeys.frontZ && r.z < ZOO.monkeys.frontZ + 4, text: "The monkeys are watching you. Chitter at them and see what happens…" },
+  { id: "poolgate", when: (r) => near2(r, ZOO.poolGate.x, ZOO.poolGate.z, 2.2), text: "The penguin pool. At feeding time (10:30 and 3:30) a keeper leaves a bucket of fish here. Penguins follow fish anywhere…" },
+  { id: "beargate", when: (r) => near2(r, ZOO.bearGate.x, ZOO.bearGate.z, 2.2) && state.w.zoo.bear.mode === "home", text: "Bruno's gate. The bolt is worked by a lever inside the keepers' yard: one raccoon holds it while the other lifts this latch." },
+  { id: "yardgate", when: (r) => near2(r, ZOO.yardGate.x, ZOO.yardGate.z, 2) && !inYard(r.x, r.z), text: "KEEPERS ONLY, locked from outside. Animal control drops tagged animals in the quarantine pen in there…" },
+  { id: "pen", when: (r) => inPen(r.x, r.z), text: "The quarantine pen. Your paws fit through the bars: Grab at the door to lift the latch, then let your partner in through the yard gate." },
   { id: "owlsupport", when: (r) => r.y < 1 && OWL.supports.some((p) => near2(r, p.x, p.z, 1.0)), text: "A Night Owl support: keep pushing into it to climb all the way up, then walk out along the arm onto the rail." },
   { id: "owlstation", when: (r) => near2(r, OWL.station.x, OWL.station.z, 2.6) && r.y < OWL.seatY + 0.1, text: "The Night Owl's station. Climb the tower; when the train stops, step into a car. Stay on for a whole lap!" },
   { id: "owlrail", when: (r) => r.y > OWL.railY - 0.2 && r.grounded, text: "On the Night Owl's rail: a path in the sky, and officers never look up. When a car swings by underneath, Grab to snatch the rider's snack." },
@@ -322,6 +334,8 @@ function showResults() {
   const awards: [boolean, string][] = [
     [ev.caught === 0, "👻 <b>Ghost</b>: never bagged once"],
     [ev.ratPanics > 0, "🐀 <b>Pied Piper</b>: closed the food court with rats"],
+    [(ev.bearOut ?? 0) > 0, "🐻 <b>Bear necessities</b>: let Bruno loose in the park"],
+    [(ev.herds ?? 0) > 0, "🐧 <b>Pied Penguin</b>: led a penguin parade"],
     [ev.snatches >= 2, `🦉 <b>Night Owl</b>: snatched ${ev.snatches} snacks from riders`],
     [ev.breakers > 0, "⚡ <b>Lights Out</b>: blacked out the whole park"],
     [ev.slips >= 3, `🍦 <b>Slippery Customers</b>: ${ev.slips} people slipped on ice cream`],
@@ -376,7 +390,7 @@ function sounds() {
   const label = (id: string) => PRANKS.find((p) => p.id === id)?.label ?? id;
   const T = state.t;
   const paid: Record<string, number> = { snack: T.snack_coins, wish: T.wish_coins, hat: T.hat_coins, duck: T.duck_coins, rings: T.rings_coins, striker: T.striker_coins, moles: T.moles_coins,
-    brake: T.brake_coins, jackpot: T.jackpot_coins, cameras: T.cameras_coins, door: T.cash_coins, seesaw: T.seesaw_coins, bucket: T.jar_coins, blackout: T.blackout_coins, sewer: T.sewer_coins, snatch: T.snatch_coins, skydrop: T.skydrop_coins, joyride: T.joyride_coins };
+    brake: T.brake_coins, jackpot: T.jackpot_coins, cameras: T.cameras_coins, door: T.cash_coins, seesaw: T.seesaw_coins, bucket: T.jar_coins, blackout: T.blackout_coins, sewer: T.sewer_coins, snatch: T.snatch_coins, skydrop: T.skydrop_coins, joyride: T.joyride_coins, monkeys: T.monkey_coins, penguins: T.penguin_coins, bear: T.bear_coins, tagged: T.tagged_coins };
   const label2 = (id: string) => SIDE.find((p) => p.id === id)?.label ?? label(id);
   // A finished prank or side job: a stamp across the screen, a fanfare (and confetti from the renderer).
   const fresh = (Object.keys(state.w.pranks) as PrankId[]).filter((id) => state.w.pranks[id] >= 0 && !celebrated.has(id));
@@ -408,6 +422,8 @@ function sounds() {
   if (ev.zaps > seenEv.zaps) { yelp(); bump(); }
   if ((ev.snatches ?? 0) > (seenEv.snatches ?? 0)) { gulp(); yelp(); }
   if ((ev.skydrops ?? 0) > (seenEv.skydrops ?? 0)) whoosh();
+  if ((ev.peels ?? 0) > (seenEv.peels ?? 0)) { whoosh(); yelp(); }
+  if ((ev.bearOut ?? 0) > (seenEv.bearOut ?? 0)) { bump(); yelp(); }
   if (ev.unlocks > seenEv.unlocks) { blip(660, 80); blip(990, 140); }
   if (ev.ratPanics > seenEv.ratPanics) { yelp(); whistle(); }
   if (ev.stacks > seenEv.stacks) {
@@ -550,6 +566,28 @@ installDebug(() => state, {
           put(A, c.x, c.z, c.y);
           for (let i = 0; i < 40 * tps && !prankDone("joyride"); i++) go([]);
           go([{ type: "jump", who: A }], Math.round(3 * tps));
+        } else if (id === "monkeys") {
+          put(A, ZOO.monkeys.x, ZOO.monkeys.frontZ + 2.5);
+          go([{ type: "chitter", who: A }], Math.round(2 * tps));
+        } else if (id === "tagged") {
+          put(A, ZOO.vetCart.x, ZOO.vetCart.z + 0.9); go([{ type: "grab", who: A }]);
+          const g = state.w.guards[0], r = state.raccoons[A];
+          Object.assign(g, { x: r.x + 0.5, z: r.z, mode: "chase", target: A, timer: 0, grace: [0, 0], lost: 0, path: [], navTick: 0 });
+          for (let i = 0; i < 30 * tps && !prankDone("tagged"); i++) go([]);
+          go([], Math.round(2 * tps));
+        } else if (id === "penguins") {
+          skipTo(state, t.feeding_hour_1 - 0.02); go([], Math.round(2 * tps));
+          put(A, ZOO.poolGate.x + 0.7, ZOO.poolGate.z); go([{ type: "grab", who: A }]);
+          const fish = state.w.items.find((it) => it.kind === "fish");
+          if (fish) { put(A, fish.x, fish.z + 0.3); go([{ type: "grab", who: A }]); }
+          const r = state.raccoons[A];
+          for (const p of [...route(r.x, r.z, 2, 9.5).map((i) => WAYPOINTS[i]), { x: 2, z: 9.5 }])
+            for (let i = 0; i < 40 * tps && Math.hypot(r.x - p.x, r.z - p.z) > 0.35 && !prankDone("penguins"); i++) { const d = Math.hypot(p.x - r.x, p.z - r.z); go([{ type: "move", who: A, dx: (p.x - r.x) / d, dz: (p.z - r.z) / d, sprint: false }]); }
+          go([{ type: "grab", who: A, drop: true } as Command], 30);
+        } else if (id === "bear") {
+          put(A, ZOO.lever.x, ZOO.lever.z); put(B, ZOO.bearGateOut.x, ZOO.bearGateOut.z);
+          go([{ type: "grab", who: A }]); go([{ type: "grab", who: B }]);
+          for (let i = 0; i < 120 * tps && !prankDone("bear"); i++) go([]);
         } else if (id === "duck") {
           const d = duckSpots(state.tick + 1, t)[0], ang = Math.atan2(d.x - DUCKS.x, d.z - DUCKS.z);
           put(A, DUCKS.x + Math.sin(ang) * 1.72, DUCKS.z + Math.cos(ang) * 1.72); go([{ type: "grab", who: A }]);

@@ -1,7 +1,7 @@
 // Draws GameState with three.js. Reads state, never writes it.
 import * as THREE from "three";
 import type { GameState, Who } from "../sim/state";
-import { boxes } from "../sim/level";
+import { boxes, insidePark } from "../sim/level";
 import { supportAt } from "../sim/state";
 import type { CameraControl } from "./camera-control";
 import { makeBox, makeCoaster, makeRaccoon, makeTree, mat, palette } from "../assets/models";
@@ -125,6 +125,8 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     // Trees in the park (climbable in the next stage), a ring of them beyond the outer walls, bushes, bins.
     const outerTrees: [number, number][] = [];
     for (let i = 0; i < 26; i++) { const a = (i / 26) * Math.PI * 2; outerTrees.push([Math.cos(a) * (50 + (i % 3) * 3), -3 + Math.sin(a) * (40 + (i % 2) * 3)]); }
+    for (let i = outerTrees.length - 1; i >= 0; i--) { const [x, z] = outerTrees[i]; if (insidePark(x, z) || insidePark(x + 3, z) || insidePark(x - 3, z) || insidePark(x, z + 3) || insidePark(x, z - 3)) outerTrees.splice(i, 1); } // not in the zoo
+    outerTrees.push([-61, -10], [-61, -26], [-52, -40], [-40, -40]); // round the zoo instead
     outerTrees.forEach(([x, z], i) => { // (the park's own trees are climbable: drawn by park2-view)
       const tree = makeTreeStyled(style, i);
       tree.position.set(x, groundAt(x, z), z);

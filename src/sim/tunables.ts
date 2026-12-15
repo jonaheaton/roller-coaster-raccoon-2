@@ -66,6 +66,20 @@ export const defaultTunables = {
   cash_coins: 20, jar_coins: 8,
   blackout_coins: 3, sewer_coins: 3, // first blackout; unlocking the sewer with Dale's keyring
   zap_stun: 0.9, // thrown off a live wire
+  feeding_hour_1: 10.5, feeding_hour_2: 15.5, // penguin feeding times (park hours); each lasts 1.5 game hours
+  penguin_speed: 2.4, // m/s (they speed up to catch the line)
+  penguin_follow_range: 6, // how close to the open pool gate the fish bucket must come for them to follow
+  penguin_eat_time: 6, // seconds to finish the fish once they're round the bucket
+  penguin_notice_radius: 12, // an officer this close to loose penguins goes to shoo them
+  penguin_coins: 4,
+  monkey_cooldown: 20, monkey_peels: 3, monkey_coins: 2, // chitter at the monkeys: peels, then a rest
+  bear_speed: 2.0, // Bruno ambles (m/s): slower than a walking raccoon
+  bear_smell: 14, // food on the ground this close draws him off course (m)
+  bear_eat_time: 3, // seconds per snack
+  bear_free_time: 100, // seconds loose before he wanders home
+  bear_raid_time: 30, // seconds he spends raiding the food court (it stays shut a bit longer)
+  bear_panic_radius: 8, bear_coins: 6,
+  tagged_coins: 3, // caught on purpose with an ear tag
   owl_speed: 6, // the Night Owl's cars (m/s)
   owl_station_time: 6, // seconds the train waits at its station
   owl_snatch_reach: 1.3, // how close (sideways) a car must pass to grab its rider's snack

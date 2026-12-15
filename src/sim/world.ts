@@ -3,6 +3,8 @@
 // kept inside the world itself, so the host can send the whole world to the guest phone.
 import { type MoverState, createMovers } from "./movers";
 import { type OwlState, createOwl } from "./nightowl";
+import { type ZooState, createZoo } from "./zoo";
+import { tagCatch, tagRelease, zooChitter } from "./zoo-life";
 import { fatan2, fcos, fsin, fsqrt } from "./fmath";
 import type { Tunables } from "./tunables";
 import { blocksWalker, clamp, lineOfSight, overlapsXZ, standingOn, supportAt, walkerClear } from "./geom";
@@ -77,7 +79,7 @@ export const VAN_STOPS = LAYOUT.outside.van_stops.map(([x, z]) => ({ x, z }));
 export type Food = "corndog" | "icecream" | "popcorn";
 export const FOODS: Food[] = ["corndog", "icecream", "popcorn"];
 /** Anything a raccoon can carry: food, Mr. Pembrook's hat, or the trench coat. */
-export type Thing = Food | "hat" | "coat" | "ring" | "coin" | "moneybag" | "keys";
+export type Thing = Food | "hat" | "coat" | "ring" | "coin" | "moneybag" | "keys" | "tag" | "fish" | "peel";
 export const isFood = (k: Thing | null): k is Food => k === "corndog" || k === "icecream" || k === "popcorn";
 
 /** Mr. Pembrook's stroll round the carousel gardens (waypoint indices, loops). */
@@ -162,6 +164,7 @@ export type World = {
   van: { stop: number; tick: number };
   movers: MoverState[]; // rides and vehicles on tracks (see movers.ts)
   clock: { shift: number };
+  zoo: ZooState; // Wildside Zoo: gates, the lever, penguins, Bruno the bear (zoo.ts, zoo-life.ts)
   owl: OwlState; // the Night Owl coaster: riders' snacks, each raccoon's distance ridden this trip // ticks added to the park clock (tests and debugging skip ahead; see schedule.ts) // the animal-control van's last run (stop index, tick it pulled up), stop -1 if never
   stack: Stack | null; // the two raccoons stacked up (and wearing the coat?)
   ticket: boolean; // the disguised pair has bought a coaster ticket
@@ -175,12 +178,12 @@ export type World = {
     stacks: number; unstacks: number; topples: number; blown: number; hats: number; hatBack: number; lured: number; refused: number; buys: number; boards: number;
     slips: number; barbSnacks: number; sales: number;
     change: number; jackpots: number; bells: number; launches: number; doorOpens: number; alarms: number; bumps: number; bonks: number;
-    whacks: number; squeaks: number; monitors: number; levers: number; manholes: number; throws: number; ringers: number; splashes: number; bursts: number; coinPicks: number; breakers: number; zaps: number; knocks: number; events: number; snatches: number; skydrops: number; unlocks: number; ratPanics: number; ratsMore: number;
+    whacks: number; squeaks: number; monitors: number; levers: number; manholes: number; throws: number; ringers: number; splashes: number; bursts: number; coinPicks: number; breakers: number; zaps: number; knocks: number; events: number; snatches: number; skydrops: number; peels: number; herds: number; bearOut: number; bearSnacks: number; unlocks: number; ratPanics: number; ratsMore: number;
   };
 };
 export type PrankId = "snack" | "wish" | "hat" | "lost" | "ticket" | "ride"
-  | "duck" | "rings" | "striker" | "moles" | "brake" | "jackpot" | "cameras" | "door" | "seesaw" | "bucket" | "blackout" | "sewer" | "rats" | "snatch" | "skydrop" | "joyride";
-export const PRANK_IDS: PrankId[] = ["snack", "wish", "hat", "lost", "ticket", "ride", "duck", "rings", "striker", "moles", "brake", "jackpot", "cameras", "door", "seesaw", "bucket", "blackout", "sewer", "rats", "snatch", "skydrop", "joyride"];
+  | "duck" | "rings" | "striker" | "moles" | "brake" | "jackpot" | "cameras" | "door" | "seesaw" | "bucket" | "blackout" | "sewer" | "rats" | "snatch" | "skydrop" | "joyride" | "monkeys" | "penguins" | "bear" | "tagged";
+export const PRANK_IDS: PrankId[] = ["snack", "wish", "hat", "lost", "ticket", "ride", "duck", "rings", "striker", "moles", "brake", "jackpot", "cameras", "door", "seesaw", "bucket", "blackout", "sewer", "rats", "snatch", "skydrop", "joyride", "monkeys", "penguins", "bear", "tagged"];
 
 /** Extra raccoon fields the world uses (declared here, stored on the raccoon). */
 export type Carrier = {
@@ -207,7 +210,7 @@ export function createWorld(seed: number, t: Tunables): World {
   const w: World = {
     rng: (seed * 2654435761) >>> 0, nextId: 1, guests: [], items: [], coins: 0,
     pranks: Object.fromEntries(PRANK_IDS.map((id) => [id, -1])) as Record<PrankId, number>, payBy: -1, lastPrank: "",
-    note: { text: "", until: 0 }, att: createAtt(), movers: createMovers(), clock: { shift: 0 }, owl: createOwl(),
+    note: { text: "", until: 0 }, att: createAtt(), movers: createMovers(), clock: { shift: 0 }, owl: createOwl(), zoo: createZoo(),
     stack: null, ticket: false, finale: -1,
     say: { owner: { text: "", until: 0 }, operator: { text: "", until: 0 }, clerk: { text: "", until: 0 }, staff: { text: "", until: 0 } },
     owner: {
@@ -219,7 +222,7 @@ export function createWorld(seed: number, t: Tunables): World {
       stacks: 0, unstacks: 0, topples: 0, blown: 0, hats: 0, hatBack: 0, lured: 0, refused: 0, buys: 0, boards: 0,
       slips: 0, barbSnacks: 0, sales: 0,
       change: 0, jackpots: 0, bells: 0, launches: 0, doorOpens: 0, alarms: 0, bumps: 0, bonks: 0,
-      whacks: 0, squeaks: 0, monitors: 0, levers: 0, manholes: 0, throws: 0, ringers: 0, splashes: 0, bursts: 0, coinPicks: 0, breakers: 0, zaps: 0, knocks: 0, events: 0, snatches: 0, skydrops: 0, unlocks: 0, ratPanics: 0, ratsMore: 0,
+      whacks: 0, squeaks: 0, monitors: 0, levers: 0, manholes: 0, throws: 0, ringers: 0, splashes: 0, bursts: 0, coinPicks: 0, breakers: 0, zaps: 0, knocks: 0, events: 0, snatches: 0, skydrops: 0, peels: 0, herds: 0, bearOut: 0, bearSnacks: 0, unlocks: 0, ratPanics: 0, ratsMore: 0,
     },
     guards: BEATS.map((beat, id): Guard => ({
       id, x: WAYPOINTS[beat[0]].x, z: WAYPOINTS[beat[0]].z, facing: 0, look: 0, mode: "patrol", wp: 1, timer: 0, tx: 0, tz: 0,
@@ -384,6 +387,7 @@ export function alertGuardAnywhere(w: World, x: number, z: number): string {
 
 /** A raccoon chittered: startle nearby guests (food goes flying) and let the guard hear it. */
 export function chitterAt(w: World, r: Carrier, t: Tunables, tick = 0, all: Carrier[] = []) {
+  zooChitter(w, r, tick, t); // the monkeys answer back
   // Rescue: chitter right at an officer holding your partner in the sack, and she drops it.
   for (const g of w.guards) if (g.mode === "bag" && g.target !== r.id && dist(g.x, g.z, r.x, r.z) <= t.rescue_radius && all.length) freeFromSack(w, g, all, t);
   // Mr. Pembrook marches over to see who's making that racket (the Hat trick's lure).
@@ -604,7 +608,7 @@ function stepItems(w: World, raccoons: Carrier[], tick: number, t: Tunables) {
       }
       continue;
     }
-    if (it.kind === "icecream" && slipCheck(w, raccoons, it, tick, t)) { w.items.splice(i, 1); continue; }
+    if ((it.kind === "icecream" || it.kind === "peel") && slipCheck(w, raccoons, it, tick, t)) { w.items.splice(i, 1); continue; }
     if (it.kind === "ring" && it.age > 2.5 * tps) { w.items.splice(i, 1); continue; } // the attendant takes thrown rings back
     // Loose change: any raccoon that runs over it pockets it (paws full or not).
     if (it.kind === "coin") {
@@ -736,7 +740,7 @@ function escapeSpot(x: number, z: number): { x: number; z: number } | null {
   return null;
 }
 
-function navTo(g: Nav, tx: number, tz: number, speed: number, tps: number): boolean {
+export function navTo(g: Nav, tx: number, tz: number, speed: number, tps: number): boolean {
   if (g.esc > 0) { // getting out of a tight spot first
     g.esc--;
     if (walk(g, g.ex, g.ez, speed, tps)) { g.esc = 0; g.navTick = 0; g.path = []; }
@@ -805,8 +809,10 @@ function freeFromSack(w: World, g: Guard, raccoons: Carrier[], t: Tunables) {
 function vanAway(w: World, g: Guard, r: Carrier, tick: number, t: Tunables) {
   let stop = 0;
   VAN_STOPS.forEach((v, i) => { if (dist(g.x, g.z, v.x, v.z) < dist(g.x, g.z, VAN_STOPS[stop].x, VAN_STOPS[stop].z)) stop = i; });
-  w.van = { stop, tick };
   r.x = RELEASE.x; r.z = RELEASE.z; r.y = 0; r.caught = false; r.grounded = true; r.vx = r.vy = r.vz = 0;
+  const zooStop = tagRelease(w, r, tick, t); // a tagged raccoon goes back to the zoo instead
+  if (zooStop >= 0) stop = zooStop;
+  w.van = { stop, tick };
   r.stun = Math.round(t.release_stun_time * t.ticksPerSecond);
   g.target = -1; g.sus = [0, 0]; g.path = []; g.navTick = 0; g.stuck = 0;
   for (const o of w.guards) o.grace[r.id] = Math.round(t.guard_release_grace * t.ticksPerSecond);
@@ -938,6 +944,7 @@ function stepGuard(w: World, g: Guard, raccoons: Carrier[], tick: number, t: Tun
       if (canReach && d <= t.catch_distance) {
         // Caught! Whatever it was holding falls on the ground, and into the sack it goes.
         if (stackRole(w, g.target)) unstack(w, raccoons, t, "caught");
+        tagCatch(w, r); // an ear tag stays clipped on
         if (r.holding) { dropFood(w, r.holding, r.x, r.y + 0.3, r.z, 0, 1.5, 0, true); r.holding = null; }
         r.caught = true; r.climb = null;
         g.mode = "bag"; g.timer = Math.round(t.caught_bag_time * tps); g.sus = [0, 0]; g.path = []; g.navTick = 0; g.stuck = 0;

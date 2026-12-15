@@ -73,17 +73,26 @@ export function walkerClearExact(x: number, z: number, rad: number): boolean {
   for (const bx of boxes) if (blocksWalker(bx) && !bx.dyn && overlapsXZ(x, z, rad, bx)) return false;
   return true;
 }
-const G = { x0: -43, z0: -34, cell: 0.2, nx: 0, nz: 0, data: null as Uint8Array | null };
-G.nx = Math.ceil((45 - G.x0) / G.cell); G.nz = Math.ceil((34 - G.z0) / G.cell);
+// The grid covers the whole grown park (Park 3.0: the zoo to the west, room east and south).
+const G = { x0: -62, z0: -42, cell: 0.2, nx: 0, nz: 0, data: null as Uint8Array | null };
+G.nx = Math.ceil((68 - G.x0) / G.cell); G.nz = Math.ceil((46 - G.z0) / G.cell);
 function walkGrid(x: number, z: number): boolean {
   if (!G.data) {
-    G.data = new Uint8Array(G.nx * G.nz);
-    const blockers = boxes.filter((bx) => blocksWalker(bx) && !bx.dyn); // doors and moving rides aren't part of the route map
-    for (let j = 0; j < G.nz; j++) for (let i = 0; i < G.nx; i++) {
-      const cx = G.x0 + (i + 0.5) * G.cell, cz = G.z0 + (j + 0.5) * G.cell;
-      let ok = 1;
-      for (const bx of blockers) if (overlapsXZ(cx, cz, 0.3, bx)) { ok = 0; break; }
-      G.data[j * G.nx + i] = ok;
+    // Start all clear, then mark only the cells round each blocker (much quicker than testing every
+    // cell against every box).
+    G.data = new Uint8Array(G.nx * G.nz).fill(1);
+    for (const bx of boxes) {
+      if (!blocksWalker(bx) || bx.dyn) continue; // doors and moving rides aren't part of the route map
+      let x0: number, x1: number, z0: number, z1: number;
+      if (bx.seg) { const [ax, az, bx2, bz] = bx.seg, h = (bx.th ?? 0) / 2; x0 = Math.min(ax, bx2) - h; x1 = Math.max(ax, bx2) + h; z0 = Math.min(az, bz) - h; z1 = Math.max(az, bz) + h; }
+      else if (bx.poly) { x0 = Math.min(...bx.poly.map((p) => p[0])); x1 = Math.max(...bx.poly.map((p) => p[0])); z0 = Math.min(...bx.poly.map((p) => p[1])); z1 = Math.max(...bx.poly.map((p) => p[1])); }
+      else { x0 = bx.x - bx.w / 2; x1 = bx.x + bx.w / 2; z0 = bx.z - bx.d / 2; z1 = bx.z + bx.d / 2; }
+      const i0 = Math.max(0, Math.floor((x0 - 0.5 - G.x0) / G.cell)), i1 = Math.min(G.nx - 1, Math.ceil((x1 + 0.5 - G.x0) / G.cell));
+      const j0 = Math.max(0, Math.floor((z0 - 0.5 - G.z0) / G.cell)), j1 = Math.min(G.nz - 1, Math.ceil((z1 + 0.5 - G.z0) / G.cell));
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+        const k = j * G.nx + i;
+        if (G.data[k] && overlapsXZ(G.x0 + (i + 0.5) * G.cell, G.z0 + (j + 0.5) * G.cell, 0.3, bx)) G.data[k] = 0;
+      }
     }
   }
   const i = Math.floor((x - G.x0) / G.cell), j = Math.floor((z - G.z0) / G.cell);

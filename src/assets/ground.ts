@@ -57,8 +57,8 @@ export function makeParkGround(style: Style): THREE.Group {
   const add = (geo: THREE.BufferGeometry, mat: THREE.Material) => { const m = new THREE.Mesh(geo, mat); m.receiveShadow = shadows; g.add(m); return m; };
 
   // Terrain: grass inside the fence (darker in hollows, sunnier up the hills), pavement outside.
-  const W = 96, D = 80, cx = 1, cz = -3;
-  const geo = new THREE.PlaneGeometry(W, D, 192, 160);
+  const W = 132, D = 84, cx = 2, cz = -1; // (wide enough for the zoo to the west)
+  const geo = new THREE.PlaneGeometry(W, D, 264, 168);
   geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position, cols: number[] = [];
   const grassA = new THREE.Color(style.palette.grass), grassB = new THREE.Color(style.palette.grass2), sun = new THREE.Color(0xd8e07a), pave = new THREE.Color(0xb9b4a8);
