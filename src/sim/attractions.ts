@@ -4,7 +4,7 @@ import { fatan2, fcos, fsin, fsqrt } from "./fmath";
 import type { Tunables } from "./tunables";
 import { clamp, inPoly, lineOfSight, overlapsXZ, segDist } from "./geom";
 import { BACKLOT, BUMPER, DROP, DUCKS, DYN, FERRIS, LAYOUT, MOLES, SEESAW, STRIKER, TOSS, boxes, insidePark } from "./level";
-import { type Carrier, type PrankId, type World, alertGuardAnywhere, angDiff, disguised, dist, dropFood, gentleman, pay, rand, say, stackRole } from "./world";
+import { type Carrier, type PrankId, type World, alertGuardAnywhere, angDiff, disguised, dist, dropFood, gentleman, pay, rand, say, stackRole, startleAt } from "./world";
 
 // ---------- places ----------
 export const MANHOLES = LAYOUT.sewer.manholes.map(([x, z]) => ({ x, z }));
@@ -25,6 +25,14 @@ export const JACKPOT = { x: DROP.x + 2.3, y: DROP.top + 1.2, z: DROP.z }; // the
 export const PURSE = { x: FERRIS.x, y: FERRIS.hub + FERRIS.radius + 0.6, z: FERRIS.z - 0.9 }; // a purse on lost balloons, tangled on the wheel's mast
 const SEE = { ax: SEESAW.at[0] - SEESAW.len / 2 + 0.35, bx: SEESAW.at[0] + SEESAW.len / 2 - 0.35, z: SEESAW.at[1] }; // stomp end (west), launch end (east, by the wall)
 const backlotWall = boxes.filter((b) => b.kind === "backwall");
+/** The park's main breaker: a box high on the telephone pole in the dumpster alley. Only the top of a stack reaches its handle. */
+export const BREAKER = { x: -36.55, y: 2.0, z: 10 };
+/** The food-court bins beside the snack stand, where piled-up food draws rats (once the sewer is open). */
+export const BINS = { x: -13.6, z: 12.6, r: 1.8 };
+/** The food court that gets roped off when the rats come: around the snack stand. */
+export const FOOD_COURT = { x: -9.6, z: 14.6, r: 6.5 };
+/** The snack stand's till, at its counter. */
+export const TILL = { x: -10, z: 15.2 };
 
 /** Places named on the security monitors. */
 const LANDMARKS: [string, number, number][] = [["the front gate", 0, 22], ["the fountain", 0, 5], ["the snack stand", -10, 14], ["the lake", -19, -1], ["the Ferris wheel", -20, -14],
@@ -52,6 +60,13 @@ export type Att = {
   change: [number, number]; // tick each raccoon last found pocket change on a ride
   duckWin: number; // tick of the last golden-duck prize
   cash: boolean; jar: boolean; purse: boolean;
+  power: boolean; // the park's power: on, the rides and cameras run and the wires are live; off (a blackout), the wires are safe
+  sewerOpen: boolean; // the manholes are locked until someone uses Officer Dale's keyring on one
+  keysDropped: boolean; // Dale has lost his keyring (it only flies off him once)
+  rats: { x: number; z: number; tx: number; tz: number }[]; // rats out of the sewer, heading for food
+  ratFrom: number; // the manhole they came out of
+  closed: number; // ticks the food court stays roped off
+  till: boolean; // the till has been raided during this closure
 };
 
 export function createAtt(): Att {
@@ -61,6 +76,7 @@ export function createAtt(): Att {
     bumperCoin: 120, moles: { hole: -1, until: 0, game: -1, hits: 0 }, bell: -999,
     door: 0, cage: 0, cams: 0, camCool: CAMERAS.map(() => 0), bucket: 0.3, crank: 0, seesaw: -999, change: [-1e6, -1e6], duckWin: -1e6,
     cash: false, jar: false, purse: false,
+    power: true, sewerOpen: false, keysDropped: false, rats: [], ratFrom: -1, closed: 0, till: false,
   };
 }
 
@@ -137,10 +153,10 @@ export function stepAttractions(w: World, raccoons: R[], tick: number, t: Tunabl
     if (a.ferrisStop < 0) { const tc = topCar(w); let stop = w.att.ferris + angDiff(Math.PI, carAngle(w, tc.car)); if (stop < a.ferris) stop += TAU / FERRIS.cars; a.ferrisStop = stop; }
     a.ferris = Math.min(a.ferrisStop, a.ferris + Math.max(spin * 0.08, Math.min(spin, (a.ferrisStop - a.ferris) * 0.04)));
     a.brake--;
-  } else { a.ferrisStop = -1; a.ferris += spin; }
+  } else { a.ferrisStop = -1; if (a.power) a.ferris += spin; } // a blackout stops it where it is
   if (a.ferris > TAU * 64) { a.ferris -= TAU * 64; if (a.ferrisStop >= 0) a.ferrisStop -= TAU * 64; }
   // Drop tower.
-  a.drop = (a.drop + 1) % (DROP_CYCLE * tps);
+  if (a.power) a.drop = (a.drop + 1) % (DROP_CYCLE * tps);
   const prevY = a.dropY;
   a.dropY = dropHeight(a.drop / tps);
   // Doors and timers.
@@ -151,8 +167,9 @@ export function stepAttractions(w: World, raccoons: R[], tick: number, t: Tunabl
   if (a.crank > 0) a.crank--;
   const bucketTop = 3.8, bucketStep = (bucketTop - 0.3) / (3 * tps);
   a.bucket = a.crank > 0 ? Math.min(bucketTop, a.bucket + bucketStep) : Math.max(0.3, a.bucket - bucketStep);
-  stepBumpers(w, raccoons, tick, t, remote);
+  if (a.power) stepBumpers(w, raccoons, tick, t, remote);
   stepMoles(w, raccoons, tick, t);
+  stepRats(w, raccoons, tick, t, remote);
   if (remote) return;
   // The jackpot lever: a few clunks, then the money bag drops off the tower's top arm.
   if (a.dropLever > 0 && --a.dropLever === 0) {
@@ -205,7 +222,9 @@ export function stepAttractions(w: World, raccoons: R[], tick: number, t: Tunabl
   }
   for (const g of w.guards) if (dist(g.x, g.z, BACKLOT.door[0], BACKLOT.door[1]) < 1.9) a.door = Math.max(a.door, Math.round(1.5 * tps));
   // Cameras: anyone they see who isn't a "person" brings the nearest officer running.
-  if (a.cams === 0) CAMERAS.forEach((c, i) => {
+  // Holding Officer Dale's keyring at the staff door: the key fits.
+  for (const r of raccoons) if (r.holding === "keys" && !stackRole(w, r.id) && dist(r.x, r.z, BACKLOT.door[0], BACKLOT.door[1]) < 1.8) { if (a.door === 0) noteSay(w, "Dale's key fits the staff door.", tick, t, 2); a.door = Math.round(2 * tps); }
+  if (a.cams === 0 && a.power) CAMERAS.forEach((c, i) => {
     if (a.camCool[i] > 0) return;
     const r = raccoons.find((q) => !q.caught && !disguised(w, q.id) && inCone(c, q, t) && !hiddenFrom(q, c.x, c.z, t));
     if (!r) return;
@@ -316,7 +335,10 @@ export function attractionGrab(w: World, r: R, tick: number, t: Tunables, raccoo
     noteSay(w, "Nothing to grab from here.", tick, t, 1.5);
     return true;
   }
+  // The breaker: too high for one raccoon; the top of a stack (or anyone up high enough) reaches the handle.
+  if (dist(r.x, r.z, BREAKER.x, BREAKER.z) < 0.95 && r.y + 0.6 + (role === "top" ? t.stack_reach_bonus : 0) >= BREAKER.y) { flipPower(w, tick, t, r.id); return true; }
   if (role) return false;
+  if (tillGrab(w, r, tick, t)) return true;
   // Duck pond: pick the golden duck as it floats by.
   if (dist(r.x, r.z, DUCKS.x, DUCKS.z) < DUCKS.r + 0.8 && r.y < 1) {
     const ducks = duckSpots(tick, t);
@@ -333,6 +355,7 @@ export function attractionGrab(w: World, r: R, tick: number, t: Tunables, raccoo
   // Ring toss: take a ring from the peg (paws must be free).
   if (!r.holding && dist(r.x, r.z, RING_PEG.x, RING_PEG.z) < 1.0 && r.y < 1.2) { r.holding = "ring"; w.ev.snags++; return true; }
   // The backlot: monitors, levers, the crank, the cash box and the coin jar.
+  if (!a.power && r.y < 1 && [DESK, LEVERS.brake, LEVERS.drop].some((p) => dist(r.x, r.z, p.x, p.z) < (p === DESK ? 1.3 : 0.6))) { noteSay(w, "Dead. There's no power (the breaker in the alley is off).", tick, t, 2.5); return true; }
   if (dist(r.x, r.z, DESK.x, DESK.z) < 1.3 && r.y < 1) {
     a.cams = Math.round(t.camera_off_time * tps); w.ev.monitors++;
     const where = w.guards.map((g, i) => `${i ? "Dale" : "Barb"}: ${nearPlace(g.x, g.z)}`).join(" · ");
@@ -354,11 +377,103 @@ export function attractionGrab(w: World, r: R, tick: number, t: Tunables, raccoo
 }
 
 /** Down a manhole (not with the coat: it won't fit). Tried last, so food and guests nearby come first. */
-export function manholeGrab(w: World, r: R, t: Tunables): boolean {
+export function manholeGrab(w: World, r: R, t: Tunables, tick = 0): boolean {
   if (r.holding === "coat" || !r.grounded || r.y > 0.15 || stackRole(w, r.id)) return false;
   const k = MANHOLES.findIndex((m) => dist(m.x, m.z, r.x, r.z) < t.manhole_reach);
   if (k < 0) return false;
+  if (!w.att.sewerOpen) {
+    if (r.holding === "keys") { w.att.sewerOpen = true; w.ev.unlocks++; pay(w, "sewer", tick, t.sewer_coins, r.id); if (w.pranks.sewer !== tick) w.note = { text: "Dale's key fits! Every manhole in the park opens now.", until: tick + Math.round(3 * t.ticksPerSecond) }; return true; }
+    if (r.holding) return false; // (so Grab still drops what you hold)
+    w.note = { text: "Locked tight. One of the officers must have a key…", until: tick + Math.round(2.5 * t.ticksPerSecond) };
+    return true;
+  }
   r.sewer = { at: k, to: -1, k: 0 }; r.x = MANHOLES[k].x; r.z = MANHOLES[k].z; r.vx = r.vz = r.vy = 0; w.ev.manholes++;
+  return true;
+}
+
+/** Flip the park's main breaker. Off: a blackout (rides stop, cameras go dark, the wires are safe to walk) and both officers run to
+ *  the Ferris wheel, where guests are stuck. On again: everything runs and the wires are live. */
+export function flipPower(w: World, tick: number, t: Tunables, by: number) {
+  const a = w.att;
+  a.power = !a.power; w.ev.breakers++;
+  if (a.power) { w.note = { text: "Power's back on: the rides run again, and the wires are live.", until: tick + Math.round(3 * t.ticksPerSecond) }; return; }
+  a.brake = 0; a.dropLever = 0;
+  for (const g of w.guards) if (g.mode !== "chase" && g.mode !== "bag" && g.mode !== "slip") { g.mode = "investigate"; g.tx = FERRIS.x + (g.id ? 2 : -2); g.tz = FERRIS.z + 3.5; g.path = []; g.navTick = 0; }
+  pay(w, "blackout", tick, t.blackout_coins, by);
+  w.note = { text: "BLACKOUT! The rides stop, guests are stuck up the Ferris wheel and both officers run to help. The wires are safe now.", until: tick + Math.round(4 * t.ticksPerSecond) };
+}
+
+/** Officer Dale slipped: his keyring flies off (once). */
+export function dropKeys(w: World, g: { id: number; x: number; z: number; facing: number }, tick: number, t: Tunables) {
+  if (g.id !== 1 || w.att.keysDropped) return;
+  w.att.keysDropped = true;
+  dropFood(w, "keys", g.x, 1.0, g.z, -fsin(g.facing) * 2, 3, -fcos(g.facing) * 2, true);
+  w.note = { text: "Officer Dale's keyring went flying!", until: tick + Math.round(3 * t.ticksPerSecond) };
+}
+
+/** Food lying by the bins. */
+const pileOf = (w: World) => w.items.filter((it) => !it.flying && (it.kind === "corndog" || it.kind === "icecream" || it.kind === "popcorn") && dist(it.x, it.z, BINS.x, BINS.z) < BINS.r);
+export const inFoodCourt = (x: number, z: number) => dist(x, z, FOOD_COURT.x, FOOD_COURT.z) < FOOD_COURT.r;
+
+/** The rat chain: food piled by the bins draws rats up out of an open sewer; they panic the guests (who drop more food: more
+ *  rats), the officers rope off the food court and the snack stand is left unattended. */
+function stepRats(w: World, raccoons: R[], tick: number, t: Tunables, remote: boolean) {
+  const a = w.att, tps = t.ticksPerSecond, pile = pileOf(w), sp = t.rat_speed / tps;
+  // Rats scurry: to the food, or home to their manhole once the food court reopens.
+  a.rats.forEach((rt, i) => {
+    const jx = fsin(tick * 0.31 + i * 1.7) * 0.5, jz = fcos(tick * 0.27 + i * 2.3) * 0.5; // never quite still
+    const tx = rt.tx + jx, tz = rt.tz + jz, d = dist(rt.x, rt.z, tx, tz);
+    if (d > sp) { rt.x += ((tx - rt.x) / d) * sp; rt.z += ((tz - rt.z) / d) * sp; }
+  });
+  if (remote) return;
+  if (a.closed > 0) {
+    a.closed--;
+    // They eat a snack from the pile every few seconds; each one keeps the food court shut a little longer.
+    if (pile.length && tick % Math.round(3 * tps) === 0 && a.rats.length) { w.items.splice(w.items.indexOf(pile[0]), 1); a.closed = Math.max(a.closed, Math.round(t.closed_time * 0.5 * tps)); }
+    // New food reaching the pile: more rats come up.
+    if (pile.length > a.rats.length / 2 && a.rats.length < 14 && a.ratFrom >= 0) { const m = MANHOLES[a.ratFrom]; for (let k = 0; k < 2; k++) a.rats.push({ x: m.x, z: m.z, tx: BINS.x + (rand(w) - 0.5) * 2, tz: BINS.z + (rand(w) - 0.5) * 2 }); w.ev.ratsMore++; }
+    if (a.closed === 0) {
+      // Reopened: the rats go home.
+      const m = MANHOLES[a.ratFrom]; for (const rt of a.rats) { rt.tx = m.x; rt.tz = m.z; }
+      w.note = { text: "The food court is open again.", until: tick + Math.round(2.5 * tps) };
+    }
+    return;
+  }
+  if (a.rats.length && a.ratFrom >= 0) { // on their way home
+    const m = MANHOLES[a.ratFrom];
+    a.rats = a.rats.filter((rt) => dist(rt.x, rt.z, m.x, m.z) > 0.4);
+    if (!a.rats.length) a.ratFrom = -1;
+    return;
+  }
+  if (pile.length < t.rat_food_count) return;
+  if (!a.sewerOpen) { if (tick % Math.round(8 * tps) === 0) w.note = { text: "Something under the drains is sniffing at that food… but the manholes are locked.", until: tick + Math.round(3 * tps) }; return; }
+  // Here they come: out of the nearest manhole, straight for the food. Guests nearby panic.
+  let k = 0; MANHOLES.forEach((m, i) => { if (dist(m.x, m.z, BINS.x, BINS.z) < dist(MANHOLES[k].x, MANHOLES[k].z, BINS.x, BINS.z)) k = i; });
+  a.ratFrom = k;
+  const n = 4 + pile.length * 2;
+  for (let i = 0; i < n; i++) a.rats.push({ x: MANHOLES[k].x + (rand(w) - 0.5), z: MANHOLES[k].z + (rand(w) - 0.5), tx: BINS.x + (rand(w) - 0.5) * 2.4, tz: BINS.z + (rand(w) - 0.5) * 2.4 });
+  a.closed = Math.round(t.closed_time * tps); a.till = false;
+  ratPanic(w, tick, t);
+  pay(w, "rats", tick, 0, w.payBy >= 0 ? w.payBy : 0);
+  w.ev.ratPanics++;
+  w.note = { text: "RATS! Guests flee screaming and the officers rope off the food court. The snack stand is unattended…", until: tick + Math.round(4.5 * tps) };
+  void raccoons;
+}
+
+/** Everyone near the food court screams and runs (their food flies: more for the rats). An officer comes to rope it off. */
+function ratPanic(w: World, tick: number, t: Tunables) {
+  for (const gu of w.guests) if (dist(gu.x, gu.z, BINS.x, BINS.z) < t.rat_panic_radius) startleAt(w, gu, BINS.x, BINS.z, t);
+  alertGuardAnywhere(w, FOOD_COURT.x, FOOD_COURT.z + FOOD_COURT.r + 1);
+  void tick;
+}
+
+/** Raid the till (once a closure), or help yourself to a snack, while the snack stand is abandoned. */
+function tillGrab(w: World, r: R, tick: number, t: Tunables): boolean {
+  const a = w.att;
+  if (a.closed === 0 || dist(r.x, r.z, TILL.x, TILL.z) > 1.3 || r.y > 1.3) return false;
+  if (!a.till) { a.till = true; pay(w, "rats", tick, 0, r.id); coinsFound(w, r, t.till_coins, "The till! Nobody's minding the snack stand.", tick, t); return true; }
+  if (r.holding) return false;
+  r.holding = (["corndog", "icecream", "popcorn"] as const)[Math.floor(rand(w) * 3)]; w.ev.snags++;
   return true;
 }
 
@@ -455,8 +570,10 @@ export function grabLabel(w: World, r: R, t: Tunables): string | null {
   const a = w.att;
   if (r.sewer) return r.sewer.to < 0 ? "Climb out" : null;
   if (r.ride) return !a.purse && a.ferrisStop >= 0 && Math.abs(a.ferris - a.ferrisStop) < 0.01 ? "Grab purse" : null;
+  if (dist(r.x, r.z, BREAKER.x, BREAKER.z) < 0.95 && r.y + 0.6 + (stackRole(w, r.id) === "top" ? t.stack_reach_bonus : 0) >= BREAKER.y) return a.power ? "Power off" : "Power on";
   if (stackRole(w, r.id)) return null;
-  if (r.holding !== "coat" && r.grounded && r.y < 0.15 && MANHOLES.some((m) => dist(m.x, m.z, r.x, r.z) < t.manhole_reach)) return "Go down";
+  if (a.closed > 0 && dist(r.x, r.z, TILL.x, TILL.z) < 1.3 && r.y < 1.3 && (!a.till || !r.holding)) return a.till ? "Free snack" : "Raid till";
+  if (r.holding !== "coat" && r.grounded && r.y < 0.15 && MANHOLES.some((m) => dist(m.x, m.z, r.x, r.z) < t.manhole_reach)) return !a.sewerOpen ? (r.holding === "keys" ? "Unlock" : r.holding ? null : "Locked") : "Go down";
   if (dist(r.x, r.z, DUCKS.x, DUCKS.z) < DUCKS.r + 0.8 && r.y < 1) return "Pick duck";
   if (!r.holding && dist(r.x, r.z, RING_PEG.x, RING_PEG.z) < 1.0 && r.y < 1.2) return "Take ring";
   if (r.y >= 1) return !a.jar && dist(r.x, r.z, JAR.x, JAR.z) < 0.9 && Math.abs(r.y - JAR.y) < 0.3 ? "Take jar" : null;

@@ -336,8 +336,24 @@ function stepRaccoon(s: GameState, r: Raccoon, carrying = false) {
   }
   r.y = ny;
   r.maxY = Math.max(r.maxY, r.y);
+  zapCheck(s, r);
   rideCarousel(s, r);
   boardFerris(s, r, carrying);
+}
+
+/** With the park's power on, a raccoon on a wire (not a pole top) gets a jolt and is thrown off. */
+const poles = boxes.filter((b) => b.kind === "utility");
+function zapCheck(s: GameState, r: Raccoon) {
+  if (!s.w.att.power || !r.grounded || Math.abs(r.y - WIRE_Y) > 0.05) return;
+  if (poles.some((p) => overlapsXZ(r.x, r.z, s.t.raccoon_radius * 0.5, p))) return; // the pole's cap is safe to stand on
+  const w = wires.find((q) => overlapsXZ(r.x, r.z, s.t.raccoon_radius * 0.5, q));
+  if (!w) return;
+  // Thrown off sideways (across the wire), so you fall clear of it.
+  const [ax, az, bx, bz] = w.seg!, nx = -(bz - az) / w.w, nz = (bx - ax) / w.w, side = (r.x - ax) * nx + (r.z - az) * nz >= 0 ? 1 : -1;
+  const tps = s.t.ticksPerSecond;
+  r.vx = (nx * side * 2.6) / tps; r.vz = (nz * side * 2.6) / tps; r.vy = 3; r.grounded = false; r.launched = true; r.airTicks = 1e6;
+  r.stun = Math.round(s.t.zap_stun * tps);
+  if (!s.remoteWorld) s.w.ev.zaps++;
 }
 
 /** Standing on the Ferris wheel's boarding deck when a car comes round the bottom: you're in. */

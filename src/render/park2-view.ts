@@ -4,7 +4,7 @@
 import * as THREE from "three";
 import type { GameState } from "../sim/state";
 import { BACKLOT, BUMPER, DROP, DUCKS, FERRIS, LAYOUT, MOLES, SEESAW, STRIKER, TOSS, WIRE_Y, boxes, smoothCurve } from "../sim/level";
-import { BOTTLES, BUTTON, CAMERAS, CASH, CRANK, DESK, JACKPOT, JAR, LEVERS, MANHOLES, MOLE_HOLES, PURSE, RING_PEG, carPos, duckSpots } from "../sim/attractions";
+import { BINS, BOTTLES, BREAKER, BUTTON, CAMERAS, CASH, CRANK, DESK, FOOD_COURT, JACKPOT, JAR, LEVERS, MANHOLES, MOLE_HOLES, PURSE, RING_PEG, carPos, duckSpots } from "../sim/attractions";
 import { groundAt, terrainAt } from "./terrain";
 import type { ColorName, Style } from "./styles";
 import { mergeStatic } from "./merge";
@@ -343,6 +343,40 @@ export function createPark2View(scene: THREE.Scene, style: Style, outline: Out) 
   const ssy = gy(SEESAW.at[0], SEESAW.at[1]);
   { mesh(new THREE.ConeGeometry(0.3, 0.3, 3), "red", SEESAW.at[0], ssy + 0.15, SEESAW.at[1], statics); box(SEESAW.len, 0.08, 0.5, "wood", 0, -0.04, 0, seesawPlank); for (const s of [-1, 1]) box(0.1, 0.25, 0.4, "dark", s * (SEESAW.len / 2 - 0.15), 0, 0, seesawPlank); seesawPlank.position.set(SEESAW.at[0], ssy + 0.3, SEESAW.at[1]); mergeStatic(seesawPlank); outline(seesawPlank); scene.add(seesawPlank); }
 
+  // ---------- power, keys and rats ----------
+  // The breaker box on the alley pole, its handle up (on) or down (off).
+  const by = gy(BREAKER.x, BREAKER.z);
+  box(0.5, 0.7, 0.3, 0x6c7a89, BREAKER.x + 0.12, by + BREAKER.y - 0.55, BREAKER.z, statics);
+  const warn = sign("⚡ DANGER", "#ffd84a", "#17142a", 0.46, 0.16); warn.position.set(BREAKER.x + 0.28, by + BREAKER.y - 0.05, BREAKER.z); warn.rotation.y = Math.PI / 2; scene.add(warn);
+  const handle = new THREE.Group(); { strut(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0.28, 0, 0), 0.03, "red", handle); handle.position.set(BREAKER.x + 0.28, by + BREAKER.y - 0.25, BREAKER.z); outline(handle); scene.add(handle); }
+  // Sparks crawling along the wires while the power is on.
+  const sparkMat = new THREE.MeshBasicMaterial({ color: 0xfff27a, transparent: true, depthWrite: false });
+  const wirePts = LAYOUT.climb.wires;
+  const sparks = Array.from({ length: 18 }, () => { const sp = new THREE.Mesh(new THREE.IcosahedronGeometry(0.07, 0), sparkMat); scene.add(sp); return sp; });
+  // Padlocks on the manhole covers until the sewer is unlocked.
+  const locks = MANHOLES.map((h) => { const g = new THREE.Group(); box(0.22, 0.18, 0.08, "gold", 0, 0, 0, g); const sh2 = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.018, 4, 10, Math.PI), m("metal")); sh2.position.y = 0.18; g.add(sh2); g.position.set(h.x, gy(h.x, h.z) + 0.05, h.z); outline(g); scene.add(g); return g; });
+  // The food-court bins (where piled food draws the rats).
+  for (let k = 0; k < 3; k++) { const x = BINS.x - 0.55 + k * 0.55, z = BINS.z - 0.9; cyl(0.24, 0.2, 0.7, k === 1 ? "blue" : "green", x, gy(x, z), z, statics, 10); cyl(0.27, 0.27, 0.06, "dark", x, gy(x, z) + 0.7, z, statics, 10); }
+  // Rats: little grey bodies with pink tails.
+  const ratMeshes = Array.from({ length: 16 }, () => {
+    const g = new THREE.Group();
+    mesh(new THREE.SphereGeometry(0.12, 8, 6), 0x6e6a70, 0, 0.1, 0, g).scale.set(0.8, 0.7, 1.3);
+    mesh(new THREE.SphereGeometry(0.07, 8, 6), 0x6e6a70, 0, 0.13, 0.17, g);
+    for (const sx of [-1, 1]) mesh(new THREE.SphereGeometry(0.035, 6, 4), "pink", sx * 0.05, 0.2, 0.15, g);
+    strut(new THREE.Vector3(0, 0.08, -0.14), new THREE.Vector3(0, 0.05, -0.42), 0.012, "pink", g, 3);
+    mergeStatic(g); outline(g); g.visible = false; scene.add(g); return g;
+  });
+  // The cordon: posts and red-white tape round the food court, and a CLOSED sign.
+  const cordon = new THREE.Group();
+  { const n = 22, tape = m(0xe5303a); let prev: THREE.Vector3 | null = null;
+    for (let k = 0; k <= n; k++) { const a = (k / n) * Math.PI * 2, x = FOOD_COURT.x + Math.sin(a) * FOOD_COURT.r, z = FOOD_COURT.z + Math.cos(a) * FOOD_COURT.r, y = gy(x, z);
+      if (k < n && k % 2 === 0) cyl(0.05, 0.06, 0.95, "yellow", x, y, z, cordon, 6);
+      const p = new THREE.Vector3(x, y + 0.85, z); if (prev) strut(prev, p, 0.025, k % 2 ? tape : "cream", cordon, 4); prev = p; }
+    const cs = sign("CLOSED: RATS!", "#e5303a", "#ffffff", 1.8, 0.45); const cx = FOOD_COURT.x, cz = FOOD_COURT.z + FOOD_COURT.r; cs.position.set(cx, gy(cx, cz) + 1.5, cz); cordon.add(cs);
+    mergeStatic(cordon); cordon.visible = false; scene.add(cordon); }
+  // Guests stuck up the Ferris wheel (always riding; you notice them in a blackout).
+  const riders = [1, 4, 6].map((k, i) => { const g = new THREE.Group(); cyl(0.13, 0.15, 0.35, (["pink", "green", "blue"] as ColorName[])[i], 0, 0.1, 0, g, 8); mesh(new THREE.SphereGeometry(0.11, 8, 6), 0xf0c8a0, 0, 0.57, 0, g); mergeStatic(g); outline(g); scene.add(g); return { g, k }; });
+
   mergeStatic(statics);
   outline(statics);
   scene.add(statics);
@@ -350,6 +384,25 @@ export function createPark2View(scene: THREE.Scene, style: Style, outline: Out) 
   // ---------- per frame ----------
   function update(s: GameState, t: number) {
     const a = s.w.att, tps = s.t.ticksPerSecond, tick = s.tick;
+    // Power, keys, rats.
+    handle.rotation.z += ((a.power ? 0.9 : -0.9) - handle.rotation.z) * 0.3;
+    bulbMat.color.set(a.power ? style.palette.bulb : 0x55504a);
+    sparks.forEach((sp, i) => {
+      sp.visible = a.power;
+      if (!a.power) return;
+      const [[ax, az], [bx, bz]] = wirePts[(i * 7 + Math.floor(t * 1.3 + i)) % wirePts.length], k = (t * 0.9 + i * 0.37) % 1;
+      const x = ax + (bx - ax) * k, z = az + (bz - az) * k;
+      sp.position.set(x, gy(x, z) + WIRE_Y + 0.02, z); sp.scale.setScalar(0.6 + Math.abs(Math.sin(t * 23 + i)) * 0.9);
+    });
+    locks.forEach((l) => { l.visible = !a.sewerOpen; });
+    ratMeshes.forEach((rm, i) => {
+      const rt = a.rats[i]; rm.visible = !!rt;
+      if (!rt) return;
+      const dx = rt.tx - rt.x, dz = rt.tz - rt.z;
+      rm.position.set(rt.x, gy(rt.x, rt.z) + Math.abs(Math.sin(t * 18 + i)) * 0.03, rt.z); if (Math.abs(dx) + Math.abs(dz) > 0.05) rm.rotation.y = Math.atan2(dx, dz);
+    });
+    cordon.visible = a.closed > 0;
+    riders.forEach(({ g, k }) => { const p = carPos(s.w, k); g.position.set(p.x, fy + p.y + Math.max(0, Math.sin(t * (a.power ? 2 : 14) + k)) * (a.power ? 0.02 : 0.08), p.z); });
     wheel.rotation.z = a.ferris;
     cars.forEach((c, k) => { const p = carPos(s.w, k); c.position.set(p.x, fy + p.y, p.z); });
     purse.visible = !a.purse;
@@ -365,9 +418,9 @@ export function createPark2View(scene: THREE.Scene, style: Style, outline: Out) 
     const since = (tick - a.bell) / tps, k = since < 0.35 ? since / 0.35 : since < 1.2 ? 1 : Math.max(0, 1 - (since - 1.2) / 0.6);
     puck.position.set(STRIKER.x, sy0 + 0.3 + k * 3.95, STRIKER.z - 0.68);
     moles.forEach((mo, i) => { mo.visible = a.moles.hole === i; mo.position.set(MOLE_HOLES[i].x, my0 + 0.86 + Math.min(0.1, Math.max(0, (a.moles.until - tick) / tps) * 0.1), MOLE_HOLES[i].z); });
-    for (const sc of monitors) (sc.material as THREE.MeshBasicMaterial).color.set(a.cams > 0 ? 0x10141c : 0x66c8ff);
-    camLeds.forEach((l) => { l.visible = a.cams === 0 && Math.sin(t * 4) > -0.6; });
-    camCones.forEach((c) => { c.visible = a.cams === 0; });
+    for (const sc of monitors) (sc.material as THREE.MeshBasicMaterial).color.set(a.cams > 0 || !a.power ? 0x10141c : 0x66c8ff);
+    camLeds.forEach((l) => { l.visible = a.power && a.cams === 0 && Math.sin(t * 4) > -0.6; });
+    camCones.forEach((c) => { c.visible = a.power && a.cams === 0; });
     levers[0].rotation.x = a.brake > 0 ? -0.9 : 0.4; levers[1].rotation.x = a.dropLever > 0 ? -0.9 : 0.4;
     door.rotation.y += ((a.door > 0 ? doorYaw - 1.5 : doorYaw) - door.rotation.y) * 0.25;
     cage.position.y += ((a.cage > 0 ? ly + 2.2 : ly) - cage.position.y) * 0.4;

@@ -3,7 +3,7 @@
 import { createState, step, hashState, type GameState, type Command } from "../src/sim/state";
 import { guardSees } from "../src/sim/world";
 import { BACKLOT, DROP, FERRIS, LAYOUT, WIRE_Y, BUMPER } from "../src/sim/level";
-import { BUSHES, CAMERAS, DESK, MANHOLES, PIPES } from "../src/sim/attractions";
+import { BINS, BREAKER, BUSHES, CAMERAS, DESK, MANHOLES, PIPES, TILL } from "../src/sim/attractions";
 
 let fails = 0;
 const check = (name: string, ok: boolean, info = "") => { console.log(`${ok ? "PASS" : "FAIL"} ${name} ${info}`); if (!ok) fails++; };
@@ -20,6 +20,7 @@ const calm = (s: GameState) => s.w.guests.forEach((g) => Object.assign(g, { x: 2
 {
   const s = fresh(); offDuty(s); calm(s); shelve(s, 1);
   const [px, pz] = LAYOUT.climb.poles.find(([x]) => x === -24)!; // street pole, wire east to (-10, 30)
+  s.w.att.power = false; // a blackout: the wires are safe
   park(s, 0, px - 0.8, pz);
   run(s, 200, () => [move(0, 1, 0)]);
   const r = s.raccoons[0];
@@ -67,6 +68,7 @@ const calm = (s: GameState) => s.w.guests.forEach((g) => Object.assign(g, { x: 2
 {
   const s = fresh(); offDuty(s); calm(s); shelve(s, 1);
   const [a, b] = PIPES[0], A = MANHOLES[a], B = MANHOLES[b];
+  s.w.att.sewerOpen = true;
   park(s, 0, A.x + 0.3, A.z);
   step(s, [{ type: "grab", who: 0 }]);
   check("Grab at a manhole goes down the sewer", !!s.raccoons[0].sewer && s.raccoons[0].sewer.at === a);
@@ -79,7 +81,7 @@ const calm = (s: GameState) => s.w.guests.forEach((g) => Object.assign(g, { x: 2
   step(s, [move(0, 0, 0), { type: "grab", who: 0 }]);
   run(s, 30);
   check("Grab climbs out at that manhole", !s.raccoons[0].sewer && Math.hypot(s.raccoons[0].x - B.x, s.raccoons[0].z - B.z) < 0.6 && s.raccoons[0].grounded);
-  const s2 = fresh(); offDuty(s2); calm(s2); shelve(s2, 1);
+  const s2 = fresh(); offDuty(s2); calm(s2); shelve(s2, 1); s2.w.att.sewerOpen = true;
   park(s2, 0, A.x, A.z); s2.raccoons[0].holding = "coat";
   step(s2, [{ type: "grab", who: 0 }]);
   check("the coat won't fit down a manhole", !s2.raccoons[0].sewer);
@@ -165,6 +167,73 @@ const calm = (s: GameState) => s.w.guests.forEach((g) => Object.assign(g, { x: 2
   park(s3, 0, cam.x + Math.sin(cam.facing) * 2.5, cam.z + Math.cos(cam.facing) * 2.5);
   run(s3, 60);
   check("switched off at the security desk, the cameras see nothing", s3.w.ev.alarms === 0 && s3.w.pranks.cameras >= 0);
+}
+
+// ---- power: the breaker, live wires, the blackout ----
+{
+  const s = fresh(); offDuty(s); calm(s);
+  park(s, 0, -23, 12.5, WIRE_Y); shelve(s, 1); // mid-wire, power on
+  run(s, 3);
+  check("with the power on, a wire throws you off", s.w.ev.zaps === 1 && s.raccoons[0].stun > 0);
+  run(s, 120);
+  check("…and you land on the ground", s.raccoons[0].y < 0.5 && s.raccoons[0].grounded);
+  const s2 = fresh(); calm(s2);
+  park(s2, 0, BREAKER.x + 0.5, BREAKER.z); park(s2, 1, BREAKER.x + 0.9, BREAKER.z);
+  step(s2, [{ type: "grab", who: 0 }]);
+  check("one raccoon can't reach the breaker", s2.w.att.power);
+  step(s2, [{ type: "stack", who: 0 }]); step(s2, [{ type: "grab", who: 0 }]);
+  check("the top of a stack pulls it: blackout", !s2.w.att.power && s2.w.pranks.blackout >= 0);
+  check("…and both officers run to the stuck Ferris wheel", s2.w.guards.every((g) => g.mode === "investigate" && Math.hypot(g.tx - FERRIS.x, g.tz - FERRIS.z) < 5));
+  const f0 = s2.w.att.ferris, d0 = s2.w.att.drop; run(s2, 120);
+  check("…the rides stop", s2.w.att.ferris === f0 && s2.w.att.drop === d0);
+  step(s2, [{ type: "grab", who: 0 }]);
+  check("flip it again: power's back", s2.w.att.power);
+}
+
+// ---- keys: the locked sewer and Dale's keyring ----
+{
+  const s = fresh(); offDuty(s); calm(s); shelve(s, 1);
+  const M = MANHOLES[2];
+  park(s, 0, M.x, M.z + 0.3);
+  step(s, [{ type: "grab", who: 0 }]);
+  check("the manholes start out locked", !s.raccoons[0].sewer && s.w.note.text.includes("Locked"));
+  const dale = s.w.guards[1];
+  Object.assign(dale, { x: 20, z: 10, mode: "patrol", timer: 0 });
+  s.w.items.push({ id: 999, kind: "icecream", x: 20, y: 0, z: 10, vx: 0, vy: 0, vz: 0, flying: false, age: 30 });
+  run(s, 2);
+  check("Officer Dale slips on ice cream and his keyring flies off", dale.mode === "slip" && s.w.items.some((it) => it.kind === "keys"));
+  run(s, 90);
+  const keys = s.w.items.find((it) => it.kind === "keys")!;
+  park(s, 0, keys.x, keys.z); step(s, [{ type: "grab", who: 0 }]);
+  check("grab the keyring", s.raccoons[0].holding === "keys");
+  park(s, 0, M.x, M.z + 0.3); step(s, [{ type: "grab", who: 0 }]);
+  check("use it on a manhole: the whole sewer opens", s.w.att.sewerOpen && s.w.pranks.sewer >= 0);
+  const [dx, dz] = BACKLOT.door, on = Math.hypot(3.5, 2.5);
+  park(s, 0, dx - (3.5 / on) * 1.2, dz + (2.5 / on) * 1.2); run(s, 2);
+  check("the keyring opens the staff door too", s.w.att.door > 0);
+}
+
+// ---- the rat chain ----
+{
+  const s = fresh(); offDuty(s); shelve(s, 1); park(s, 0, -20, 20);
+  const drop = (k: number) => s.w.items.push({ id: 900 + k, kind: "corndog", x: BINS.x + (k - 1) * 0.4, y: 0, z: BINS.z, vx: 0, vy: 0, vz: 0, flying: false, age: 30 });
+  [0, 1, 2].forEach(drop);
+  run(s, 2);
+  check("food piled by the bins, sewer locked: no rats", s.w.att.rats.length === 0 && s.w.att.closed === 0);
+  s.w.att.sewerOpen = true;
+  const g = s.w.guests[3]; Object.assign(g, { x: BINS.x + 3, z: BINS.z + 1, food: "popcorn", calm: 0, startled: 0, wait: 1e5 });
+  run(s, 2);
+  check("with the sewer open, rats come for it and the food court closes", s.w.att.rats.length >= 6 && s.w.att.closed > 0 && s.w.pranks.rats >= 0);
+  check("…guests nearby panic and drop their food", g.startled > 0 && g.food === null);
+  run(s, 60 * 6);
+  check("the rats reach the pile and start eating", s.w.att.rats.some((rt) => Math.hypot(rt.x - BINS.x, rt.z - BINS.z) < 2) && s.w.items.filter((it) => it.kind === "corndog").length < 3);
+  park(s, 0, TILL.x, TILL.z + 0.3); const c0 = s.w.coins;
+  step(s, [{ type: "grab", who: 0 }]);
+  check("the unattended snack stand: raid the till", s.w.coins === c0 + s.t.till_coins);
+  step(s, [{ type: "grab", who: 0 }]);
+  check("…and help yourself to a snack", ["corndog", "icecream", "popcorn"].includes(s.raccoons[0].holding as string));
+  run(s, 60 * (s.t.closed_time + 20));
+  check("the food court reopens and the rats go home", s.w.att.closed === 0 && s.w.att.rats.length === 0, `closed=${s.w.att.closed} rats=${s.w.att.rats.length}`);
 }
 
 // ---- determinism with everything moving ----

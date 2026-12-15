@@ -64,6 +64,12 @@ export const defaultTunables = {
   camera_range: 8, camera_angle: 70, camera_off_time: 20, cameras_coins: 3,
   cage_hold_time: 1.0, // the office cage stays open this long after the button is let go
   cash_coins: 20, jar_coins: 8,
+  blackout_coins: 3, sewer_coins: 3, // first blackout; unlocking the sewer with Dale's keyring
+  zap_stun: 0.9, // thrown off a live wire
+  rat_food_count: 3, // snacks piled by the food-court bins that draw the rats (once the sewer is open)
+  rat_speed: 3, rat_panic_radius: 10,
+  closed_time: 45, // seconds the food court stays roped off (more food for the rats keeps it shut longer)
+  till_coins: 10, // the unattended snack stand's till
   seesaw_stomp_speed: 9.5, seesaw_launch_speed: 12.8, seesaw_coins: 3,
   guest_walk_speed: 1.1,
   first_guest_wait: 14, // the corn-dog guest outside the yard waits this long before wandering off

@@ -5,7 +5,7 @@ import { fatan2, fcos, fsin, fsqrt } from "./fmath";
 import type { Tunables } from "./tunables";
 import { blocksWalker, clamp, lineOfSight, overlapsXZ, standingOn, supportAt, walkerClear } from "./geom";
 import { LAYOUT, boxes, insidePark, smoothCurve } from "./level";
-import { type Att, type Extra, attractionGrab, createAtt, hiddenFrom, manholeGrab, ringCatch, stepAttractions } from "./attractions";
+import { type Att, type Extra, attractionGrab, createAtt, dropKeys, hiddenFrom, inFoodCourt, manholeGrab, ringCatch, stepAttractions } from "./attractions";
 
 /** Where things are in the park for the pranks (from the layout). */
 const fountainAt = LAYOUT.buildings.find((b) => b.name === "Fountain")!.at, boothAt = LAYOUT.buildings.find((b) => b.name.startsWith("Tickets"))!.at, carouselAt = LAYOUT.rides.find((r) => r.kind === "carousel")!.at;
@@ -75,7 +75,7 @@ export const VAN_STOPS = LAYOUT.outside.van_stops.map(([x, z]) => ({ x, z }));
 export type Food = "corndog" | "icecream" | "popcorn";
 export const FOODS: Food[] = ["corndog", "icecream", "popcorn"];
 /** Anything a raccoon can carry: food, Mr. Pembrook's hat, or the trench coat. */
-export type Thing = Food | "hat" | "coat" | "ring" | "coin" | "moneybag";
+export type Thing = Food | "hat" | "coat" | "ring" | "coin" | "moneybag" | "keys";
 export const isFood = (k: Thing | null): k is Food => k === "corndog" || k === "icecream" || k === "popcorn";
 
 /** Mr. Pembrook's stroll round the carousel gardens (waypoint indices, loops). */
@@ -169,12 +169,12 @@ export type World = {
     stacks: number; unstacks: number; topples: number; blown: number; hats: number; hatBack: number; lured: number; refused: number; buys: number; boards: number;
     slips: number; barbSnacks: number; sales: number;
     change: number; jackpots: number; bells: number; launches: number; doorOpens: number; alarms: number; bumps: number; bonks: number;
-    whacks: number; squeaks: number; monitors: number; levers: number; manholes: number; throws: number; ringers: number; splashes: number; bursts: number; coinPicks: number;
+    whacks: number; squeaks: number; monitors: number; levers: number; manholes: number; throws: number; ringers: number; splashes: number; bursts: number; coinPicks: number; breakers: number; zaps: number; unlocks: number; ratPanics: number; ratsMore: number;
   };
 };
 export type PrankId = "snack" | "wish" | "hat" | "lost" | "ticket" | "ride"
-  | "duck" | "rings" | "striker" | "moles" | "brake" | "jackpot" | "cameras" | "door" | "seesaw" | "bucket";
-export const PRANK_IDS: PrankId[] = ["snack", "wish", "hat", "lost", "ticket", "ride", "duck", "rings", "striker", "moles", "brake", "jackpot", "cameras", "door", "seesaw", "bucket"];
+  | "duck" | "rings" | "striker" | "moles" | "brake" | "jackpot" | "cameras" | "door" | "seesaw" | "bucket" | "blackout" | "sewer" | "rats";
+export const PRANK_IDS: PrankId[] = ["snack", "wish", "hat", "lost", "ticket", "ride", "duck", "rings", "striker", "moles", "brake", "jackpot", "cameras", "door", "seesaw", "bucket", "blackout", "sewer", "rats"];
 
 /** Extra raccoon fields the world uses (declared here, stored on the raccoon). */
 export type Carrier = {
@@ -213,7 +213,7 @@ export function createWorld(seed: number, t: Tunables): World {
       stacks: 0, unstacks: 0, topples: 0, blown: 0, hats: 0, hatBack: 0, lured: 0, refused: 0, buys: 0, boards: 0,
       slips: 0, barbSnacks: 0, sales: 0,
       change: 0, jackpots: 0, bells: 0, launches: 0, doorOpens: 0, alarms: 0, bumps: 0, bonks: 0,
-      whacks: 0, squeaks: 0, monitors: 0, levers: 0, manholes: 0, throws: 0, ringers: 0, splashes: 0, bursts: 0, coinPicks: 0,
+      whacks: 0, squeaks: 0, monitors: 0, levers: 0, manholes: 0, throws: 0, ringers: 0, splashes: 0, bursts: 0, coinPicks: 0, breakers: 0, zaps: 0, unlocks: 0, ratPanics: 0, ratsMore: 0,
     },
     guards: BEATS.map((beat, id): Guard => ({
       id, x: WAYPOINTS[beat[0]].x, z: WAYPOINTS[beat[0]].z, facing: 0, look: 0, mode: "patrol", wp: 1, timer: 0, tx: 0, tz: 0,
@@ -397,6 +397,7 @@ export function chitterAt(w: World, r: Carrier, t: Tunables, tick = 0, all: Carr
   alertGuard(w, r.x, r.z, t); // she hears a chitter within guard_hear_radius
 }
 
+export const startleAt = (w: World, gu: Guest, sx: number, sz: number, t: Tunables) => startle(w, gu, sx, sz, t);
 function startle(w: World, gu: Guest, sx: number, sz: number, t: Tunables) {
   const tps = t.ticksPerSecond;
   gu.startled = Math.round(t.startle_time * tps);
@@ -458,7 +459,7 @@ export function grab(w: World, r: Carrier, tick: number, t: Tunables, all: Carri
     return;
   }
   if (r.holding) {
-    if (manholeGrab(w, r, t)) return; // at a manhole: down you go, snack and all
+    if (manholeGrab(w, r, t, tick)) return; // at a manhole: down you go, snack and all
     // Set it down in front (on the floor, so it isn't instantly "caught" again).
     const dx = r.x + fsin(r.facing) * 0.45, dz = r.z + fcos(r.facing) * 0.45;
     dropFood(w, r.holding, dx, supportAt(dx, dz, r.y + 0.1, t), dz, 0, 0, 0, false);
@@ -491,7 +492,7 @@ export function grab(w: World, r: Carrier, tick: number, t: Tunables, all: Carri
     awardSnack(w, tick, t, r.id, r.holding);
     return;
   }
-  manholeGrab(w, r, t); // nothing else to grab here: down the manhole, if there is one
+  manholeGrab(w, r, t, tick); // nothing else to grab here: down the manhole, if there is one
 }
 
 // ---------- per tick ----------
@@ -537,9 +538,10 @@ function stepGuest(w: World, gu: Guest, t: Tunables) {
   if (walk(gu, to.x + (gu.id % 3 - 1) * 0.35, to.z + ((gu.id >> 2) % 3 - 1) * 0.35, t.guest_walk_speed, tps, false)) {
     gu.from = gu.to;
     const spot = WAYPOINTS[gu.to].spot;
-    if (spot === "food" && !gu.food && rand(w) < 0.7) { gu.food = pick(w, FOODS); gu.bites = Math.round(t.food_eat_time * tps); }
+    if (spot === "food" && !gu.food && w.att.closed === 0 && rand(w) < 0.7) { gu.food = pick(w, FOODS); gu.bites = Math.round(t.food_eat_time * tps); }
     gu.wait = Math.round((spot ? 2 + rand(w) * 4 : rand(w) * 0.8) * tps);
-    const next = GUEST_NEIGHBOURS[gu.to];
+    let next = GUEST_NEIGHBOURS[gu.to];
+    if (w.att.closed > 0) { const open = next.filter((k) => !inFoodCourt(WAYPOINTS[k].x, WAYPOINTS[k].z)); if (open.length) next = open; } // roped off: rats!
     let n = pick(w, next);
     if (n === gu.from && next.length > 1) n = pick(w, next); // prefer not to turn straight back
     gu.to = n;
@@ -623,6 +625,7 @@ function slipCheck(w: World, raccoons: Carrier[], it: Item, tick: number, t: Tun
     if (g.mode === "bag") freeFromSack(w, g, raccoons, t); // the raccoon tumbles free
     g.mode = "slip"; g.timer = Math.round(t.slip_time * tps); g.target = -1; g.sus = [0, 0]; g.path = []; g.navTick = 0;
     w.ev.slips++;
+    dropKeys(w, g, tick, t); // Officer Dale's keyring flies off (the sewer key)
     return true;
   }
   const o = w.owner;

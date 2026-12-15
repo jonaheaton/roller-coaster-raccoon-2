@@ -10,6 +10,18 @@
       "errors": [],
       "goals": [
         {
+          "goal": "blackout",
+          "reachable": true
+        },
+        {
+          "goal": "sewer",
+          "reachable": true
+        },
+        {
+          "goal": "rats",
+          "reachable": true
+        },
+        {
           "goal": "duck",
           "reachable": true
         },

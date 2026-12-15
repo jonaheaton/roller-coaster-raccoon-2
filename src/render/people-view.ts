@@ -51,6 +51,11 @@ export function makeThing(style: Style, kind: Thing): THREE.Group {
     add(new THREE.BoxGeometry(0.16, 0.2, 0.03), m("gold"), 0, 0.3, 0.27);
     return g;
   }
+  if (kind === "keys") {
+    const ring = add(new THREE.TorusGeometry(0.08, 0.015, 5, 14), m("metal"), 0, 0.09, 0); ring.rotation.x = Math.PI / 2;
+    for (let i = 0; i < 3; i++) { const k = add(new THREE.BoxGeometry(0.03, 0.012, 0.13), m(i ? "gold" : "metal"), Math.cos(i * 2.1) * 0.08, 0.09, Math.sin(i * 2.1) * 0.08 + 0.06); k.rotation.y = i * 2.1; }
+    return g;
+  }
   if (kind !== "hat" && kind !== "coat") return makeFood(style, kind);
   if (kind === "hat") {
     add(new THREE.CylinderGeometry(0.17, 0.17, 0.02, 16), m(0x23202a), 0, 0, 0);
