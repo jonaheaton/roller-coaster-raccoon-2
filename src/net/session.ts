@@ -118,12 +118,13 @@ export function createSession(opts: { relay: string; onStatus: (s: NetStatus) =>
         if (i === 1) {
           // My own raccoon: trust my prediction unless the host disagrees a lot. What it holds,
           // and whether Officer Barb has it, always come from the host.
-          if (roleChanged || hr.caught || lr.caught || err > 1.5 || (!!hr.climb !== !!lr.climb && err > 0.6)) Object.assign(lr, hr, countersOf(lr));
+          const special = JSON.stringify([hr.ride, hr.sewer && hr.sewer.at, hr.launched]) !== JSON.stringify([lr.ride, lr.sewer && lr.sewer.at, lr.launched]); // riding, underground or flung: the host decides
+          if (special || hr.ride || hr.sewer || roleChanged || hr.caught || lr.caught || err > 1.5 || (!!hr.climb !== !!lr.climb && err > 0.6)) Object.assign(lr, hr, countersOf(lr));
           lr.holding = hr.holding; lr.caught = hr.caught; lr.stun = hr.stun;
           return;
         }
         // The host's raccoon: take its inputs and state, ease position to hide the 20 Hz steps.
-        if (err > 1.5 || !!hr.climb !== !!lr.climb) { Object.assign(lr, hr); return; }
+        if (err > 1.5 || !!hr.climb !== !!lr.climb || hr.ride || hr.sewer) { Object.assign(lr, hr); return; }
         const { x, y, z } = lr;
         Object.assign(lr, hr);
         lr.x = x + (hr.x - x) * 0.35;

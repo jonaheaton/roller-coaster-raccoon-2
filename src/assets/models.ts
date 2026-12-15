@@ -13,7 +13,7 @@ export const palette = {
   sky: 0xffd9a8,
 };
 
-const kindColor: Record<Kind, number> = {
+const kindColor: Partial<Record<Kind, number>> = {
   fence: 0x7a6a58, dumpster: 0x3f7f5b, crate: 0xb98a52, stand: 0xe86a5c, counter: 0xf2e2c4,
   awning: 0xf4b942, fountain: 0xb9c3cc, basin: 0x9fb0bf, carousel: 0xc76fae, pole: 0xf2d16b,
   roof: 0xe25f8f, booth: 0x5b8fd9, bench: 0x9b6b43, lamp: 0x2f3542, queue: 0xc9ccd1, station: 0x8d7bd1,
@@ -25,7 +25,7 @@ export const mat = (color: number, extra: THREE.MeshStandardMaterialParameters =
 
 export function makeBox(bx: Box): THREE.Mesh {
   const h = bx.y1 - bx.y0;
-  const m: THREE.Mesh = new THREE.Mesh(new THREE.BoxGeometry(bx.w, h, bx.d), mat(kindColor[bx.kind]));
+  const m: THREE.Mesh = new THREE.Mesh(new THREE.BoxGeometry(bx.w, h, bx.d), mat(kindColor[bx.kind] ?? 0xb0a89c));
   m.position.set(bx.x, bx.y0 + h / 2, bx.z);
   m.castShadow = bx.kind !== "fence";
   // Climbable things get a light top edge so players can read "I can stand there".

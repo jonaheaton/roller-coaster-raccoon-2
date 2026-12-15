@@ -79,8 +79,8 @@ You and a friend are the smartest, sneakiest raccoons in the park. Humans are a 
 
 Pembrook can be grabbed back from: if the hat ends up on the ground he walks over and puts it back on; if he gets within owner_reach of a raccoon holding it, low enough to reach, he snatches it back.
 
-## Park 2.0 (planned; draft map in docs/park2/, shared as the "Park 2.0 map draft" canvas)
-Decided by Jonah (2026-12-14), not built yet:
+## Park 2.0 (built 2026-12-14 in four stages; map in docs/park2/, shared as the "Park 2.0 map draft" canvas)
+Decided by Jonah (2026-12-14):
 - Organic layout, not joined squares: winding paths, natural placement, real terrain. The park rises gently from the front gate toward a tall hill (Raccoon Ridge) in the north, with small ups and downs along the way. The terrain is for character, not gameplay.
 - A creek with a footbridge, a bridge over the lake, tunnels (an old public one through the ridge, a staff one), and a sewer linking manholes, including a storm drain in the dumpster alley.
 - The dumpster alley (start) is outside the fence. Proper front gate, plus a service gate.
@@ -90,6 +90,19 @@ Decided by Jonah (2026-12-14), not built yet:
 - Rides: Ferris wheel, drop tower and bumper cars, alongside the carousel and coaster. Carnival games spread across all areas: duck pond, ring toss (adds throwing), high striker, whack-a-mole.
 - Restricted backlot: the gentleman (coat + Pembrook's hat) is waved through the staff door, or you come up through the sewer. Rooms: security office, ride control, Pembrook's office (cash box), maintenance shed.
 - Two-raccoon puzzles: hold the door (button opens a timed gate elsewhere), Ferris wheel brake (stop the wheel with your partner's car at the top), drop tower jackpot (one pulls the lever, one catches what falls), eyes on the cameras (one watches the monitors and switches a camera off), seesaw launch, bucket lift. Solo play: a raccoon left sitting on a button keeps it pressed, and levers stay set for a while, so one player can swap and do both halves.
+
+As built (stages 2 to 4):
+- **Climbing:** telephone poles climb all the way up (push into one); the wires between them are tightropes at 4.6 m (the stick picks a wire and keeps you on it). Trees: climb the trunk and sit in the crown at 2.3 m. Officers never look up, so both are safe.
+- **Hiding:** standing in a bush hides a raccoon from officers and cameras farther than bush_spot_distance (not with the coat). The old tunnel's walls block the view in.
+- **Lake and creek:** the lake bridge crosses the lake (fall in and you're put back on the shore, dazed). Small footbridges where paths cross the creek. The old tunnel is a short covered path by the bumper cars (shortened from the map so it doesn't block the coaster operator).
+- **Sewer:** Grab at a manhole (when there's nothing else to grab) to go down. Underground, push toward a pipe to scurry to the next manhole (a short pause at each); Grab to climb out. Nobody sees you. The coat won't fit. One manhole comes up inside the backlot.
+- **Rides:** Ferris wheel (stand on the deck, a car scoops you up; jump to get out), drop tower (stand on the ring), bumper cars (cars knock you over; coins turn up on the floor). Riding the wheel over the top or the tower down finds pocket change (ride_change_coins, once per ride_change_cooldown each).
+- **Games:** duck pond (Grab the golden duck as it floats past), ring toss (take a ring from the peg, Throw: rings aim for the nearest bottle in front, shakier the farther away), high striker (land on the pad at striker_speed: jump off the mallet rack), whack-a-mole (hop on the table, land on mole_hits moles in mole_game_time). Each pays once as a side job, then a coin now and then.
+- **Throwing:** a long press on Grab (G on a keyboard) throws what you hold; the button says Throw when you hold a ring. Thrown things fly in an arc (the hat can be thrown onto the carousel).
+- **Backlot:** walled (too tall to climb). Ways in: the staff door opens for the gentleman (coat + Pembrook's hat: "Evening, Mr. Pembrook!") and for anyone inside (push bar) or an officer; the sewer; the seesaw. Two security cameras: a raccoon in view (not disguised) radios the nearest officer, however far.
+- **The six two-raccoon puzzles** (side jobs, each pays once): hold the door (a raccoon on the yellow button keeps the office cage open; it shuts cage_hold_time after, too soon to run there yourself; the other grabs the cash box), Ferris wheel brake (the brake lever in ride control stops the next car at the top; from a stopped top car, grab the balloon purse), drop tower jackpot (the jackpot lever drops the money bag after jackpot_delay; catch it or it bursts and an officer hears), eyes on the cameras (Grab at the security desk switches the cameras off for camera_off_time and shows where both officers are; sneak past one), seesaw launch (one on the end by the wall, the other drops on the far end from the crate at seesaw_stomp_speed; the launch lands you on top of the backlot wall), bucket lift (one in the bucket, the other turns the crank; step onto the tall shelf, grab the coin jar). Levers and the crank stay set for lever_hold_time, so one player can swap and do both halves.
+- **Notepad:** tap it to switch between the pranks and the side jobs; the side job nearest you shows its hint.
+- Not built: the staff tunnel (the sewer does its job).
 
 ## Surprise and delight
 - **The twist:** the oldest joke there is, "two kids in a trench coat", played straight as the core co-op mechanic. One player is the legs and the other is the hands and mouth, and the disguise breaks if you disagree about where to walk.
@@ -171,6 +184,22 @@ Online, host-authoritative. Player 1 taps "Play with a friend" and gets a link a
 | slip_time | 2.5 | s | Down after stepping in ice cream | |
 | popcorn_lure_radius / popcorn_gather_time | 6 / 8 | m / s | Guests crowd round dropped popcorn | |
 | sell_coins | 3 | coins | Selling a snack in the coat | |
+| bush_spot_distance | 2.5 | m | An officer this close sees a raccoon hiding in a bush | |
+| sewer_speed / manhole_reach | 6 / 0.9 | m/s / m | Scurrying along the pipes; how close to a manhole Grab goes down | |
+| ferris_turn_time | 48 | s | One turn of the Ferris wheel | |
+| ride_change_coins / ride_change_cooldown | 2 / 45 | coins / s | Pocket change riding the wheel over the top or the drop tower down | |
+| bumper_speed / bumper_coin_time | 2.2 / 12 | m/s / s | Bumper cars; coins turn up on the floor (at most 3) | |
+| duck_coins / rings_coins / striker_coins / moles_coins | 4 / 5 / 4 / 5 | coins | First win at each carnival game (later wins: 1 coin) | |
+| throw_speed / throw_up | 4.5 / 4.5 | m/s | A throw with no target | |
+| toss_wobble | 0.11 | m per m | Ring toss miss distance per metre thrown | |
+| striker_speed | 11 | m/s | Landing speed on the pad that rings the bell | |
+| mole_game_time / mole_hits / mole_up_time | 15 / 5 / 1.0 | s / moles / s | Whack-a-mole | |
+| lever_hold_time | 12 | s | Levers and the crank stay set (lets one player swap and do both halves) | |
+| jackpot_delay / jackpot_coins | 3 / 12 | s / coins | Between pulling the lever and the bag dropping; the catch | |
+| brake_coins / cash_coins / jar_coins / cameras_coins / seesaw_coins | 10 / 20 / 8 / 3 / 3 | coins | The other two-raccoon puzzles | |
+| camera_range / camera_angle / camera_off_time | 8 / 70 / 20 | m / deg / s | Security cameras | |
+| cage_hold_time | 1.0 | s | The office cage stays open after the button is let go | |
+| seesaw_stomp_speed / seesaw_launch_speed | 9.5 / 12.8 | m/s | Landing speed on the far end that launches; launch speed | |
 
 ## Balance goals
 - Time to first prank: under 60 s.
@@ -216,6 +245,7 @@ Online, host-authoritative. Player 1 taps "Play with a friend" and gets a link a
 3. **Pranks feel samey or confusing again.** Check: run the prank review table (verbs used, the locked thing you can see, the reaction) before building each prank, and get Jonah's "fun or not" verdict on each one from his phone before starting the next.
 
 ## Changelog
+- 2026-12-14: Park 2.0 stages 2 to 4 built (Jonah: "let's begin work on steps 3-5", confirmed as stages 2, 3 and 4). See "As built" under Park 2.0: climbing poles, wires and trees, bushes, the sewer, the lake bridge and creek footbridges, the old tunnel, the Ferris wheel, drop tower and bumper cars with pocket change, four carnival games and throwing, the walled backlot with cameras and three ways in, and the six two-raccoon puzzles as side jobs on a second notepad page. Layout nudges from the draft map: Ferris wheel 1 m east and bumper cars 1.5 m south-east (a wire and the tunnel ran through them), the tunnel shortened, games moved off paths, backlot corner pulled in off the midway path. The staff tunnel was dropped.
 - 2026-12-14: Park 2.0 stage 1 built. The park is now the approved map's layout: curving fence with a front gate, the dumpster alley and street outside (you start in the alley), winding paths, the lake (water you can't enter), Raccoon Ridge and gentle hills (drawn only: the rules measure height from the ground under each thing), the creek, ivy wall patches you can climb over the fence. Two officers: Barb (west beat) and Dale (east beat). A catch puts you in the officer's sack for caught_bag_time (3 s), then the animal-control van takes you to the alley; your partner can chitter at the officer (rescue_radius) or trip her with ice cream to free you. Officers ignore raccoons outside the fence. Not yet: bridges, tunnels, sewer, poles/wires, climbable trees, hiding in bushes (stage 2), the new rides and games (stage 3), the backlot (stage 4).
 - 2026-12-14: Park 2.0 design decisions (see the Park 2.0 section): natural terrain with Raccoon Ridge, bridges, tunnels, sewer, more wires, two officers, animal-control van for quick catches, restricted backlot planned now, and six two-raccoon puzzles Jonah picked.
 - 2026-12-14: Jonah's feedback after playing steps 3-5 and a brainstorm. Decided (Jonah): coat gets a proper shape, a shuffling walk, and Pembrook's hat completes it (gentleman's discount; restricted areas later). More money: pocket change from rides, carnival games, selling things back. More rides: Ferris wheel, drop tower, bumper cars, in a second area that isn't a square block: the park should feel organic (curving paths, some terrain/hills, natural placement), with games spread across all areas, not all in the new one. The dumpster alley moves outside the park with a proper front gate, and Barb puts you out through it. More climbing: trees, telephone poles with wires, climbable wall patches. Bushes to hide in. Hat trick needs better in-game hints (he had trouble). Built now (step A): coat look, hat on the coat, uses for stolen things, step-by-step notepad hints, round fountain collision (it was a square: thin air at the corners). Next (step B, Park 2.0): a layout map for Jonah's approval first, then the rebuild.

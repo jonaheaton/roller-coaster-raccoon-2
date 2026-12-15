@@ -5,6 +5,7 @@ import { fatan2, fcos, fsin, fsqrt } from "./fmath";
 import type { Tunables } from "./tunables";
 import { blocksWalker, clamp, lineOfSight, overlapsXZ, standingOn, supportAt, walkerClear } from "./geom";
 import { LAYOUT, boxes, insidePark, smoothCurve } from "./level";
+import { type Att, type Extra, attractionGrab, createAtt, hiddenFrom, manholeGrab, ringCatch, stepAttractions } from "./attractions";
 
 /** Where things are in the park for the pranks (from the layout). */
 const fountainAt = LAYOUT.buildings.find((b) => b.name === "Fountain")!.at, boothAt = LAYOUT.buildings.find((b) => b.name.startsWith("Tickets"))!.at, carouselAt = LAYOUT.rides.find((r) => r.kind === "carousel")!.at;
@@ -20,18 +21,18 @@ export const OPERATOR = { x: LAYOUT.coaster_entrance.operator[0], z: LAYOUT.coas
 // order, plus links between paths that pass close to each other with nothing in the way.
 // tests/world.test.ts checks every link is clear of obstacles.
 type Spot = "food" | "bench" | "queue" | "booth" | "look";
-export const WAYPOINTS: { x: number; z: number; spot?: Spot; path: number }[] = [];
+export const WAYPOINTS: { x: number; z: number; spot?: Spot; path: number; staff?: boolean }[] = [];
 export const EDGES: [number, number][] = [];
 {
   const addEdge = (a: number, b: number) => { if (a !== b && !EDGES.some(([x, y]) => (x === a && y === b) || (x === b && y === a))) EDGES.push([a, b]); };
   const near = (x: number, z: number, r: number) => WAYPOINTS.findIndex((p) => Math.hypot(p.x - x, p.z - z) < r);
   LAYOUT.paths.forEach((pth, pi) => {
-    if ((pth.stage ?? 1) > 1) return; // bridges, tunnels and the backlot come in later stages
+    const staff = !!(pth as { staff?: boolean }).staff; // the backlot: officers only
     const pts = smoothCurve(pth.pts, !!pth.closed, 4);
     let prev = -1;
     for (const [x, z] of pts) {
       let k = near(x, z, 1.5);
-      if (k < 0) { WAYPOINTS.push({ x, z, path: pi }); k = WAYPOINTS.length - 1; }
+      if (k < 0) { WAYPOINTS.push({ x, z, path: pi, staff }); k = WAYPOINTS.length - 1; }
       if (prev >= 0) addEdge(prev, k);
       prev = k;
     }
@@ -55,7 +56,7 @@ function clearWalkExact(ax: number, az: number, bx: number, bz: number): boolean
   return true;
 }
 const NEIGHBOURS: number[][] = WAYPOINTS.map((_, i) => EDGES.flatMap(([a, b]) => (a === i ? [b] : b === i ? [a] : [])));
-const GUEST_NEIGHBOURS = NEIGHBOURS;
+const GUEST_NEIGHBOURS = NEIGHBOURS.map((ns, i) => (WAYPOINTS[i].staff ? ns : ns.filter((n) => !WAYPOINTS[n].staff)));
 /** The nearest waypoint to (x, z). */
 export function nearestWaypoint(x: number, z: number): number {
   let best = 0;
@@ -74,7 +75,7 @@ export const VAN_STOPS = LAYOUT.outside.van_stops.map(([x, z]) => ({ x, z }));
 export type Food = "corndog" | "icecream" | "popcorn";
 export const FOODS: Food[] = ["corndog", "icecream", "popcorn"];
 /** Anything a raccoon can carry: food, Mr. Pembrook's hat, or the trench coat. */
-export type Thing = Food | "hat" | "coat";
+export type Thing = Food | "hat" | "coat" | "ring" | "coin" | "moneybag";
 export const isFood = (k: Thing | null): k is Food => k === "corndog" || k === "icecream" || k === "popcorn";
 
 /** Mr. Pembrook's stroll round the carousel gardens (waypoint indices, loops). */
@@ -100,7 +101,8 @@ export type Item = {
   id: number; kind: Thing;
   x: number; y: number; z: number; vx: number; vy: number; vz: number;
   flying: boolean;
-  age: number; // ticks since it was dropped or flung
+  age: number; // ticks since it was dropped or flung (negative: just thrown, can't be caught yet)
+  by?: number; // who threw it
 };
 
 /** Anyone who finds their way with navTo (Barb and Mr. Pembrook). */
@@ -158,27 +160,33 @@ export type World = {
   stack: Stack | null; // the two raccoons stacked up (and wearing the coat?)
   ticket: boolean; // the disguised pair has bought a coaster ticket
   finale: number; // tick the coaster ride began, -1 if not yet
-  say: { owner: Line; operator: Line; clerk: Line }; // speech bubbles
+  say: { owner: Line; operator: Line; clerk: Line; staff: Line }; // speech bubbles
+  note: Line; // a message for the players (found coins, the monitors, a camera alarm)
+  att: Att; // rides, games, the backlot (see attractions.ts)
   // Counters the renderer diffs for sounds and effects.
   ev: {
     startles: number; flings: number; catches: number; snags: number; notices: number; caught: number; released: number; coinPops: number; heard: number;
     stacks: number; unstacks: number; topples: number; blown: number; hats: number; hatBack: number; lured: number; refused: number; buys: number; boards: number;
     slips: number; barbSnacks: number; sales: number;
+    change: number; jackpots: number; bells: number; launches: number; doorOpens: number; alarms: number; bumps: number; bonks: number;
+    whacks: number; squeaks: number; monitors: number; levers: number; manholes: number; throws: number; ringers: number; splashes: number; bursts: number; coinPicks: number;
   };
 };
-export type PrankId = "snack" | "wish" | "hat" | "lost" | "ticket" | "ride";
-export const PRANK_IDS: PrankId[] = ["snack", "wish", "hat", "lost", "ticket", "ride"];
+export type PrankId = "snack" | "wish" | "hat" | "lost" | "ticket" | "ride"
+  | "duck" | "rings" | "striker" | "moles" | "brake" | "jackpot" | "cameras" | "door" | "seesaw" | "bucket";
+export const PRANK_IDS: PrankId[] = ["snack", "wish", "hat", "lost", "ticket", "ride", "duck", "rings", "striker", "moles", "brake", "jackpot", "cameras", "door", "seesaw", "bucket"];
 
 /** Extra raccoon fields the world uses (declared here, stored on the raccoon). */
 export type Carrier = {
   x: number; y: number; z: number; facing: number; vx: number; vy: number; vz: number;
   grounded: boolean; climb: unknown; id: number;
   holding: Thing | null; caught: boolean; stun: number; lastChitterTick: number; chitters: number;
-};
+  dx: number; dz: number; airTicks: number;
+} & Extra;
 
 // ---------- deterministic random numbers kept in the world ----------
 
-function rand(w: World): number {
+export function rand(w: World): number {
   w.rng = (w.rng + 0x6d2b79f5) >>> 0;
   let t = w.rng;
   t = Math.imul(t ^ (t >>> 15), t | 1);
@@ -192,9 +200,10 @@ const pick = <T>(w: World, a: readonly T[]): T => a[Math.floor(rand(w) * a.lengt
 export function createWorld(seed: number, t: Tunables): World {
   const w: World = {
     rng: (seed * 2654435761) >>> 0, nextId: 1, guests: [], items: [], coins: 0,
-    pranks: { snack: -1, wish: -1, hat: -1, lost: -1, ticket: -1, ride: -1 }, payBy: -1, lastPrank: "",
+    pranks: Object.fromEntries(PRANK_IDS.map((id) => [id, -1])) as Record<PrankId, number>, payBy: -1, lastPrank: "",
+    note: { text: "", until: 0 }, att: createAtt(),
     stack: null, ticket: false, finale: -1,
-    say: { owner: { text: "", until: 0 }, operator: { text: "", until: 0 }, clerk: { text: "", until: 0 } },
+    say: { owner: { text: "", until: 0 }, operator: { text: "", until: 0 }, clerk: { text: "", until: 0 }, staff: { text: "", until: 0 } },
     owner: {
       x: WAYPOINTS[OWNER_LOOP[0]].x, z: WAYPOINTS[OWNER_LOOP[0]].z, facing: 0, mode: "stroll", leg: 1, timer: 0, hat: true,
       tx: 0, tz: 0, arrived: false, stuck: 0, px: 0, pz: 0, ex: 0, ez: 0, esc: 0, path: [], goalX: 0, goalZ: 0, navTick: 0, direct: true,
@@ -203,6 +212,8 @@ export function createWorld(seed: number, t: Tunables): World {
       startles: 0, flings: 0, catches: 0, snags: 0, notices: 0, caught: 0, released: 0, coinPops: 0, heard: 0,
       stacks: 0, unstacks: 0, topples: 0, blown: 0, hats: 0, hatBack: 0, lured: 0, refused: 0, buys: 0, boards: 0,
       slips: 0, barbSnacks: 0, sales: 0,
+      change: 0, jackpots: 0, bells: 0, launches: 0, doorOpens: 0, alarms: 0, bumps: 0, bonks: 0,
+      whacks: 0, squeaks: 0, monitors: 0, levers: 0, manholes: 0, throws: 0, ringers: 0, splashes: 0, bursts: 0, coinPicks: 0,
     },
     guards: BEATS.map((beat, id): Guard => ({
       id, x: WAYPOINTS[beat[0]].x, z: WAYPOINTS[beat[0]].z, facing: 0, look: 0, mode: "patrol", wp: 1, timer: 0, tx: 0, tz: 0,
@@ -233,8 +244,8 @@ export function createWorld(seed: number, t: Tunables): World {
 
 // ---------- helpers ----------
 
-const dist = (ax: number, az: number, bx: number, bz: number) => fsqrt((ax - bx) * (ax - bx) + (az - bz) * (az - bz));
-const angDiff = (a: number, b: number) => { let d = a - b; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; };
+export const dist = (ax: number, az: number, bx: number, bz: number) => fsqrt((ax - bx) * (ax - bx) + (az - bz) * (az - bz));
+export const angDiff = (a: number, b: number) => { let d = a - b; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; };
 const turnToward = (from: number, to: number, maxStep: number) => from + clamp(angDiff(to, from), -maxStep, maxStep);
 
 /** Walk a person toward (tx, tz), sliding along walls. Returns true on arrival. */
@@ -255,12 +266,12 @@ function walk(p: { x: number; z: number; facing: number }, tx: number, tz: numbe
   return false;
 }
 
-function dropFood(w: World, kind: Thing, x: number, y: number, z: number, vx: number, vy: number, vz: number, flying: boolean) {
+export function dropFood(w: World, kind: Thing, x: number, y: number, z: number, vx: number, vy: number, vz: number, flying: boolean) {
   w.items.push({ id: w.nextId++, kind, x, y, z, vx, vy, vz, flying, age: 0 });
 }
 
 /** A prank is done: note when, pay its coins (if any) and pop them over the raccoon who did it. */
-function pay(w: World, id: PrankId, tick: number, coins: number, by: number) {
+export function pay(w: World, id: PrankId, tick: number, coins: number, by: number) {
   if (w.pranks[id] >= 0) return;
   w.pranks[id] = tick;
   w.lastPrank = id;
@@ -268,7 +279,7 @@ function pay(w: World, id: PrankId, tick: number, coins: number, by: number) {
 }
 const awardSnack = (w: World, tick: number, t: Tunables, by: number, kind: Thing) => { if (isFood(kind)) pay(w, "snack", tick, t.snack_coins, by); };
 
-function say(w: World, who: keyof World["say"], text: string, tick: number, secs: number, t: Tunables) {
+export function say(w: World, who: keyof World["say"], text: string, tick: number, secs: number, t: Tunables) {
   w.say[who] = { text, until: tick + Math.round(secs * t.ticksPerSecond) };
 }
 const saying = (w: World, who: keyof World["say"], tick: number) => w.say[who].until > tick;
@@ -350,6 +361,19 @@ function alertGuard(w: World, x: number, z: number, t: Tunables) {
   w.ev.heard++;
 }
 
+/** A camera alarm: the nearest free officer, however far, is radioed to go and look. Returns her name. */
+export function alertGuardAnywhere(w: World, x: number, z: number): string {
+  let best: Guard | null = null;
+  for (const g of w.guards) {
+    if (g.mode === "chase" || g.mode === "bag" || g.mode === "slip") continue;
+    if (!best || dist(g.x, g.z, x, z) < dist(best.x, best.z, x, z)) best = g;
+  }
+  if (!best) return "Nobody";
+  best.mode = "investigate"; best.tx = x; best.tz = z; best.path = []; best.navTick = 0;
+  w.ev.heard++;
+  return GUARD_NAMES[best.id];
+}
+
 // ---------- commands ----------
 
 /** A raccoon chittered: startle nearby guests (food goes flying) and let the guard hear it. */
@@ -396,8 +420,9 @@ function startle(w: World, gu: Guest, sx: number, sz: number, t: Tunables) {
 
 /** Grab: drop what you're holding, or pick up nearby food, or snatch it out of a guest's hand.
  *  The top of a stack reaches higher: the fountain's coins, the ticket window. */
-export function grab(w: World, r: Carrier, tick: number, t: Tunables) {
+export function grab(w: World, r: Carrier, tick: number, t: Tunables, all: Carrier[] = []) {
   if (r.caught) return;
+  if (attractionGrab(w, r, tick, t, all)) return;
   const top = stackRole(w, r.id) === "top";
   // Buying a ticket at the window, in the coat, is the one grab that isn't misbehaving.
   const atWindow = dist(r.x, r.z, TICKET_WINDOW.x, TICKET_WINDOW.z) <= t.window_reach;
@@ -433,6 +458,7 @@ export function grab(w: World, r: Carrier, tick: number, t: Tunables) {
     return;
   }
   if (r.holding) {
+    if (manholeGrab(w, r, t)) return; // at a manhole: down you go, snack and all
     // Set it down in front (on the floor, so it isn't instantly "caught" again).
     const dx = r.x + fsin(r.facing) * 0.45, dz = r.z + fcos(r.facing) * 0.45;
     dropFood(w, r.holding, dx, supportAt(dx, dz, r.y + 0.1, t), dz, 0, 0, 0, false);
@@ -465,6 +491,7 @@ export function grab(w: World, r: Carrier, tick: number, t: Tunables) {
     awardSnack(w, tick, t, r.id, r.holding);
     return;
   }
+  manholeGrab(w, r, t); // nothing else to grab here: down the manhole, if there is one
 }
 
 // ---------- per tick ----------
@@ -473,6 +500,7 @@ export function grab(w: World, r: Carrier, tick: number, t: Tunables) {
  *  who holds what (catches, hat snatches, boarding) happens there: that only comes from the host. */
 export function stepWorld(w: World, raccoons: Carrier[], tick: number, t: Tunables, remote = false) {
   for (const gu of w.guests) stepGuest(w, gu, t);
+  stepAttractions(w, raccoons, tick, t, remote);
   stepItems(w, remote ? [] : raccoons, tick, t);
   stepGuards(w, raccoons, tick, t);
   if (!remote) { stepOwner(w, raccoons, tick, t); stepOperator(w, raccoons, tick, t); }
@@ -527,20 +555,30 @@ function stepItems(w: World, raccoons: Carrier[], tick: number, t: Tunables) {
       it.vy -= t.item_gravity / tps;
       it.x += it.vx / tps; it.z += it.vz / tps;
       const ny = it.y + it.vy / tps;
+      if (it.kind === "ring" && ringCatch(w, it, tick, t)) continue;
       const floor = supportAt(it.x, it.z, it.y, t);
       if (ny <= floor) {
         it.y = floor; it.flying = false; it.vx = it.vz = it.vy = 0;
+        if (it.kind === "ring") { it.age = 0; continue; }
+        if (it.kind === "moneybag") {
+          // Nobody caught it: the bag bursts and the coins roll away into the grass. Somebody heard that.
+          w.items.splice(i, 1); w.ev.bursts++;
+          w.note = { text: "The money bag burst! Coins everywhere, gone into the grass. (Catch it next time.)", until: tick + Math.round(3 * tps) };
+          alertGuard(w, it.x, it.z, t);
+          continue;
+        }
         // Landed inside something (things don't bounce off walls)? Pop it out to the nearest open floor.
         if (boxes.some((bx) => bx.y1 > it.y + 0.05 && bx.y0 < it.y + 0.3 && overlapsXZ(it.x, it.z, 0.1, bx))) { const sp = standSpot(it.x, it.z); it.x = sp.x; it.z = sp.z; it.y = supportAt(sp.x, sp.z, 0.1, t); }
       } else it.y = ny;
       // Catch it in the air: any raccoon with free paws close enough snaps it up.
       for (const r of raccoons) {
-        if (r.holding || r.caught) continue;
+        if (r.holding || r.caught || r.sewer || it.age < 0) continue;
         const dy = it.y - (r.y + 0.35);
         if (dist(it.x, it.z, r.x, r.z) < t.catch_reach && Math.abs(dy) < t.catch_reach) {
-          r.holding = it.kind;
           w.items.splice(i, 1);
           w.ev.catches++;
+          if (it.kind === "moneybag") { pay(w, "jackpot", tick, t.jackpot_coins, r.id); if (w.pranks.jackpot !== tick) { w.coins += 3; w.payBy = r.id; w.ev.change++; w.note = { text: "Caught the jackpot again! +3", until: tick + 2 * tps }; } break; }
+          r.holding = it.kind;
           awardSnack(w, tick, t, r.id, it.kind);
           if (it.kind === "coat") pay(w, "lost", tick, 0, r.id);
           break;
@@ -549,6 +587,12 @@ function stepItems(w: World, raccoons: Carrier[], tick: number, t: Tunables) {
       continue;
     }
     if (it.kind === "icecream" && slipCheck(w, raccoons, it, tick, t)) { w.items.splice(i, 1); continue; }
+    if (it.kind === "ring" && it.age > 2.5 * tps) { w.items.splice(i, 1); continue; } // the attendant takes thrown rings back
+    // Loose change: any raccoon that runs over it pockets it (paws full or not).
+    if (it.kind === "coin") {
+      const r = raccoons.find((q) => !q.caught && !q.sewer && dist(q.x, q.z, it.x, it.z) < 0.6 && Math.abs(q.y - it.y) < 0.8);
+      if (r) { w.items.splice(i, 1); w.coins += 1; w.payBy = r.id; w.ev.change++; w.ev.coinPicks++; continue; }
+    }
     if (it.kind === "popcorn" && it.age === 1) lureGuests(w, it, t);
     // Anything lying on the merry-go-round's platform rides round with it.
     if (onCarousel(it)) {
@@ -609,7 +653,7 @@ function slipCheck(w: World, raccoons: Carrier[], it: Item, tick: number, t: Tun
  *  raccoon outside the park fence is not their business. */
 export function guardSees(w: World, g: Guard, r: Carrier, t: Tunables): boolean {
   if (r.caught || r.y > t.guard_look_up_height || g.mode === "slip" || g.mode === "bag" || (g.mode === "snack" && g.timer > 0)) return false;
-  if (!insidePark(r.x, r.z)) return false;
+  if (!insidePark(r.x, r.z) || r.ride || hiddenFrom(r, g.x, g.z, t)) return false;
   const d = dist(g.x, g.z, r.x, r.z);
   if (d > t.guard_sight_range || d < 0.05) return d < 0.05;
   const dir = fatan2(r.x - g.x, r.z - g.z);
@@ -706,7 +750,7 @@ function navTo(g: Nav, tx: number, tz: number, speed: number, tps: number): bool
 
 /** Barb can grab a raccoon only if it's low enough and there is floor right next to it for her to stand on. */
 function reachable(r: Carrier, t: Tunables): boolean {
-  if (r.y > t.guard_reach_height || r.climb) return false;
+  if (r.y > t.guard_reach_height || r.climb || r.sewer || r.ride) return false;
   const k = t.catch_distance - 0.2;
   if (walkerClear(r.x, r.z, 0.3)) return true;
   for (let i = 0; i < 8; i++) {

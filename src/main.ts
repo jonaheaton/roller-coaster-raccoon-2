@@ -13,6 +13,8 @@ import qrcode from "qrcode-generator";
 import { blip, bump, caughtSound, chitterSound, coinsSound, gulp, hmm, isMuted, scrabble, toggleMute, unlockAudio, whistle, whoosh, yelp } from "./assets/audio";
 import { CAROUSEL, COAT_HOOK, FOUNTAIN, OPERATOR, TICKET_WINDOW, type PrankId, disguised } from "./sim/world";
 import { setupFeedback } from "./feedback";
+import { BACKLOT, BUMPER, DROP, DUCKS, FERRIS, LAYOUT, MOLES, SEESAW, STRIKER, TOSS } from "./sim/level";
+import { BUSHES, BUTTON, CAMERAS, CASH, CRANK, DESK, JACKPOT, LEVERS, MANHOLES, MOLE_HOLES, RING_PEG, carAngle, duckSpots, grabLabel, inBush } from "./sim/attractions";
 
 declare const __BUILD__: string;
 
@@ -51,7 +53,7 @@ function remap(cmds: Command[]): Command[] {
   const out: Command[] = [];
   for (const c of cmds) {
     if (c.type === "move") out.push({ ...c, who: st.bottom as Who }, { type: "move", who: st.top as Who, dx: 0, dz: 0 });
-    else if (c.type === "grab" || c.type === "chitter" || c.type === "jump") out.push({ ...c, who: st.top as Who });
+    else if (c.type === "grab" || c.type === "throw" || c.type === "chitter" || c.type === "jump") out.push({ ...c, who: st.top as Who });
     else out.push(c);
   }
   return out;
@@ -154,6 +156,23 @@ const PRANKS: { id: PrankId; label: string }[] = [
   { id: "ride", label: "Ride in the front row" },
 ];
 const prankDone = (id: PrankId) => state.w.pranks[id] >= 0;
+// Side jobs around the park (Park 2.0): optional, for coins. The hint shows for the one you're nearest.
+const loft = { x: BACKLOT.loft[0], z: BACKLOT.loft[1] };
+const SIDE: { id: PrankId; label: string; at: { x: number; z: number }; hint: string }[] = [
+  { id: "duck", label: "Duck pond", at: DUCKS, hint: "Grab the golden duck (the one with the crown) as it floats past." },
+  { id: "rings", label: "Ring toss", at: TOSS, hint: "Take a ring from the peg, face the bottles and tap Throw. Closer is easier: try standing on the counter." },
+  { id: "striker", label: "High striker", at: STRIKER, hint: "Climb the mallet rack, then jump off onto the red pad. Land hard enough and the bell rings." },
+  { id: "moles", label: "Whack-a-mole", at: MOLES, hint: "Hop on the table, then jump and land on 5 moles before time runs out." },
+  { id: "brake", label: "Ferris wheel brake", at: FERRIS, hint: "Two-raccoon job: one rides a car (stand on the deck), the other pulls the BRAKE lever in the backlot's ride control as that car nears the top. Stopped up there? Grab the balloon purse." },
+  { id: "jackpot", label: "Drop tower jackpot", at: DROP, hint: "Two-raccoon job: one pulls the JACKPOT lever in ride control (backlot); the other waits on the yellow ring by the tower and catches the bag. Miss it and it bursts!" },
+  { id: "cameras", label: "Eyes on the cameras", at: DESK, hint: "At the security desk in the backlot, Grab to switch the cameras off for a while, then sneak past one." },
+  { id: "door", label: "Hold the door", at: CASH, hint: "Two-raccoon job: one stands on the yellow button in the backlot to open the cage in Pembrook's office; the other runs in and grabs the cash box." },
+  { id: "seesaw", label: "Seesaw launch", at: { x: SEESAW.at[0], z: SEESAW.at[1] }, hint: "Two-raccoon job: one sits on the seesaw's end by the backlot wall; the other jumps off the crate onto the far end. Up and over!" },
+  { id: "bucket", label: "Bucket lift", at: loft, hint: "Two-raccoon job (backlot): one stands in the bucket, the other turns the crank. Step off onto the tall shelf and grab the coin jar." },
+];
+const BACKLOT_HINT = "Getting into the backlot: the staff door opens for Mr. Pembrook (the coat plus his hat), or come up the sewer (Grab at a manhole), or launch off the seesaw.";
+let notePage: "pranks" | "side" = "pranks";
+document.getElementById("notepad")?.addEventListener("pointerdown", (e) => { e.stopPropagation(); notePage = notePage === "pranks" ? "side" : "pranks"; noteHtml = ""; });
 let noteHtml = "", clockShown = "", coinsShown = -1, grabShown = "", stackShown = "";
 const timeIcon: Record<TimeName, string> = { night: "🌙", morning: "🌅", day: "☀️", afternoon: "🌤️", evening: "🌇" };
 // One-time nudges when you first get near each prank's locked thing (client only).
@@ -165,6 +184,21 @@ const HINTS: { id: PrankId; near: () => { x: number; z: number }; r: number; tex
   { id: "ride", near: () => OPERATOR, r: 5, text: () => "The ride operator only lets humans on. With a ticket." },
 ];
 const hinted = new Set<string>();
+type Me = (typeof state.raccoons)[number];
+const near2 = (r: Me, x: number, z: number, d: number) => Math.hypot(r.x - x, r.z - z) < d;
+const PLACE_HINTS: { id: string; when: (r: Me) => boolean; text: string }[] = [
+  { id: "bush", when: (r) => inBush(r), text: "Hiding in a bush: officers walk right past unless they come close." },
+  { id: "manhole", when: (r) => MANHOLES.some((m) => near2(r, m.x, m.z, 1.2)), text: "A manhole! Grab to go down the sewer. Push toward the next manhole to scurry along, Grab to climb out." },
+  { id: "sewer", when: (r) => !!r.sewer, text: "In the sewer. Nobody can see you down here. Push the stick toward a manhole to go; Grab to climb out." },
+  { id: "pole", when: (r) => LAYOUT.climb.poles.some(([x, z]) => near2(r, x, z, 0.9)), text: "Telephone pole: keep pushing into it to climb all the way up, then walk the wires." },
+  { id: "wire", when: (r) => r.y > 4.4 && r.grounded, text: "On the wires! Officers never look up. Jump off to come down (it's a drop)." },
+  { id: "tree", when: (r) => r.y > 2 && LAYOUT.climb.trees.some(([x, z]) => near2(r, x, z, 1.2)), text: "Up a tree, out of sight. A good place to wait while an officer passes." },
+  { id: "ferris", when: (r) => near2(r, FERRIS.x, FERRIS.z + 2, 2.5), text: "Stand on the Ferris wheel's deck and a car scoops you up. Jump to get out (careful at the top)." },
+  { id: "ride", when: (r) => !!r.ride, text: "Going up! Jump to get out. Riding over the top, you might find pocket change." },
+  { id: "drop", when: (r) => near2(r, DROP.x, DROP.z, 3), text: "The drop tower: stand on the yellow ring while it's down. Hold on to your hat." },
+  { id: "bumper", when: (r) => near2(r, BUMPER.x, BUMPER.z, 5), text: "Coins turn up on the bumper-car floor. Mind the cars!" },
+  { id: "backdoor", when: (r) => near2(r, BACKLOT.door[0], BACKLOT.door[1], 3), text: "STAFF ONLY. The door opens for Mr. Pembrook… or someone who looks like him (coat + top hat)." },
+];
 /** The next thing to try for a prank, from what's happening right now (shown under it on the notepad). */
 function nextStep(id: PrankId): string {
   const w = state.w, rs = state.raccoons, o = w.owner, st = w.stack;
@@ -193,7 +227,15 @@ function hud() {
   if (c !== clockShown) { $("clock").textContent = c; clockShown = c; }
   const next = PRANKS.find((p) => !prankDone(p.id))?.id;
   const step = next ? nextStep(next) : "";
-  const html = PRANKS.map((p) => (prankDone(p.id) ? `<div><s>${p.label}</s></div>` : p.id === next ? `<div class="next">${p.label}</div><div class="step">${step}</div>` : `<div>${p.label}</div>`)).join("");
+  const sideDone = SIDE.filter((p) => prankDone(p.id)).length;
+  const meR = state.raccoons[active];
+  const nearest = SIDE.filter((p) => !prankDone(p.id)).sort((a, b) => Math.hypot(a.at.x - meR.x, a.at.z - meR.z) - Math.hypot(b.at.x - meR.x, b.at.z - meR.z))[0];
+  const inBacklot = Math.hypot(meR.x - 32, meR.z + 10) < 14;
+  const html = notePage === "pranks"
+    ? PRANKS.map((p) => (prankDone(p.id) ? `<div><s>${p.label}</s></div>` : p.id === next ? `<div class="next">${p.label}</div><div class="step">${step}</div>` : `<div>${p.label}</div>`)).join("")
+      + `<div class="tab">Side jobs ${sideDone}/${SIDE.length} ▸ tap</div>`
+    : SIDE.map((p) => (prankDone(p.id) ? `<div><s>${p.label}</s></div>` : p === nearest ? `<div class="next">${p.label}</div><div class="step">${p.hint}${["brake", "jackpot", "cameras", "door", "bucket"].includes(p.id) && !inBacklot ? " " + BACKLOT_HINT : ""}</div>` : `<div>${p.label}</div>`)).join("")
+      + `<div class="tab">◂ Pranks (tap)</div>`;
   if (html !== noteHtml) { $("note-text").innerHTML = html; noteHtml = html; }
   if (state.w.coins !== coinsShown) {
     $("coins").textContent = `🪙 ${state.w.coins}` + (state.w.ticket ? " 🎟️" : "");
@@ -206,11 +248,12 @@ function hud() {
   const atWindow = Math.hypot(me.x - TICKET_WINDOW.x, me.z - TICKET_WINDOW.z) <= state.t.window_reach;
   const inCoatTop = disguised(state.w, me.id) && st?.top === me.id;
   const buyer = inCoatTop && me.holding && me.holding !== "hat" && me.holding !== "coat" && state.w.guests.some((gu) => !gu.food && Math.hypot(gu.x - me.x, gu.z - me.z) <= 1.4);
-  const g = atWindow && inCoatTop && !state.w.ticket ? "Buy" : buyer ? "Sell" : me.holding ? "Drop" : "Grab";
+  const extra = grabLabel(state.w, me, state.t);
+  const g = atWindow && inCoatTop && !state.w.ticket ? "Buy" : buyer ? "Sell" : extra ?? (me.holding === "ring" ? "Throw" : me.holding ? "Drop" : "Grab");
   if (g !== grabShown) { $("btn-grab").textContent = g; grabShown = g; }
   // Dim Grab when there is nothing within reach to grab.
   const top = st?.top === me.id;
-  const canGrab = !!me.holding || atWindow || (top && Math.hypot(me.x - FOUNTAIN.x, me.z - FOUNTAIN.z) <= FOUNTAIN.reach && !prankDone("wish"))
+  const canGrab = !!me.holding || !!extra || atWindow || (top && Math.hypot(me.x - FOUNTAIN.x, me.z - FOUNTAIN.z) <= FOUNTAIN.reach && !prankDone("wish"))
     || state.w.items.some((it) => Math.hypot(it.x - me.x, it.z - me.z) < state.t.grab_reach + 0.3 && it.y - me.y < (top ? 2.2 : 1.2) && it.y - me.y > -1)
     || state.w.guests.some((gu) => gu.food && Math.hypot(gu.x - me.x, gu.z - me.z) < state.t.grab_reach + 0.4);
   $("btn-grab").classList.toggle("dim", !canGrab || st?.bottom === active && !!session.friendHere);
@@ -221,6 +264,10 @@ function hud() {
   const label = st ? (session.friendHere && st.bottom === active ? "Unstack" : "Hop off") : canStack ? "Stack" : "";
   if (label !== stackShown) { $("btn-stack").textContent = label; $("btn-stack").classList.toggle("hidden", !label); stackShown = label; }
   // Nudges.
+  for (const h of PLACE_HINTS) {
+    if (hinted.has(h.id) || !h.when(mine)) continue;
+    hinted.add(h.id); toast(h.text, 4600); break;
+  }
   for (const h of HINTS) {
     if (hinted.has(h.id) || prankDone(h.id)) continue;
     const p = h.near();
@@ -241,7 +288,7 @@ function showResults() {
   if (record) { best = secs; try { localStorage.setItem("rcr-best", String(secs)); } catch { /* private mode */ } }
   const done = PRANKS.filter((p) => prankDone(p.id)).length;
   $("res-text").innerHTML = `Two raccoons in a trench coat rode The Raccoonator, and Officer Barb is still scratching her head.<br>`
-    + `Time: <b>${fmt(secs)}</b>${record ? " (best yet!)" : ` · Best: ${fmt(best)}`}<br>Pranks: ${done} of ${PRANKS.length} · Coins left: ${state.w.coins}`;
+    + `Time: <b>${fmt(secs)}</b>${record ? " (best yet!)" : ` · Best: ${fmt(best)}`}<br>Pranks: ${done} of ${PRANKS.length} · Side jobs: ${SIDE.filter((p) => prankDone(p.id)).length} of ${SIDE.length} · Coins left: ${state.w.coins}`;
   $("results").classList.remove("hidden");
   coinsSound();
 }
@@ -263,6 +310,7 @@ function toast(text: string, ms = 2600) {
 // Sounds and messages come from diffing counters in state, never from the sim itself.
 const seen = state.raccoons.map((r) => ({ jumps: r.jumps, climbs: r.climbs, chitters: r.chitters, caught: r.caught }));
 const seenEv = { ...state.w.ev };
+let noteSeen = 0;
 function sounds() {
   state.raccoons.forEach((r, i) => {
     const p = seen[i];
@@ -277,8 +325,24 @@ function sounds() {
   if (ev.flings > seenEv.flings) whoosh();
   if (ev.catches > seenEv.catches || ev.snags > seenEv.snags) gulp();
   const label = (id: string) => PRANKS.find((p) => p.id === id)?.label ?? id;
-  const paid: Record<string, number> = { snack: state.t.snack_coins, wish: state.t.wish_coins, hat: state.t.hat_coins };
-  if (ev.coinPops > seenEv.coinPops) { coinsSound(); toast(`${label(state.w.lastPrank)} ✓  +${paid[state.w.lastPrank] ?? 0} coins`); }
+  const T = state.t;
+  const paid: Record<string, number> = { snack: T.snack_coins, wish: T.wish_coins, hat: T.hat_coins, duck: T.duck_coins, rings: T.rings_coins, striker: T.striker_coins, moles: T.moles_coins,
+    brake: T.brake_coins, jackpot: T.jackpot_coins, cameras: T.cameras_coins, door: T.cash_coins, seesaw: T.seesaw_coins, bucket: T.jar_coins };
+  const label2 = (id: string) => SIDE.find((p) => p.id === id)?.label ?? label(id);
+  if (ev.coinPops > seenEv.coinPops) { coinsSound(); toast(`${label2(state.w.lastPrank)} ✓  +${paid[state.w.lastPrank] ?? 0} coins`); }
+  else if (state.w.note.until > state.tick && state.w.note.until !== noteSeen) toast(state.w.note.text, 3000);
+  noteSeen = state.w.note.until;
+  if (ev.change > seenEv.change) coinsSound();
+  if (ev.bells > seenEv.bells) { blip(1320, 120); blip(1760, 200); }
+  if (ev.launches > seenEv.launches || ev.throws > seenEv.throws || ev.jackpots > seenEv.jackpots) whoosh();
+  if (ev.bonks > seenEv.bonks) { bump(); yelp(); }
+  if (ev.whacks > seenEv.whacks || ev.squeaks > seenEv.squeaks) blip(880, 60);
+  if (ev.levers > seenEv.levers || ev.monitors > seenEv.monitors) bump();
+  if (ev.manholes > seenEv.manholes) blip(220, 120);
+  if (ev.alarms > seenEv.alarms) whistle();
+  if (ev.doorOpens > seenEv.doorOpens) { hmm(); toast("\"Evening, Mr. Pembrook! Go right in.\"", 2600); }
+  if (ev.splashes > seenEv.splashes) { yelp(); toast("Splash! Raccoons don't swim in this park. Use the bridge.", 2200); }
+  if (ev.bursts > seenEv.bursts) bump();
   if (ev.stacks > seenEv.stacks) { scrabble(); if (state.w.stack?.coat) toast("Two raccoons in a trench coat. Totally a human.", 2600); }
   if (ev.unstacks > seenEv.unstacks) blip(330, 80);
   if (ev.topples > seenEv.topples) { bump(); if (ev.blown === seenEv.blown) toast(state.w.items.some((it) => it.kind === "coat" && it.flying) ? "The stack toppled! The coat fell off." : "The stack toppled!", 2200); }
@@ -317,11 +381,11 @@ installDebug(() => state, {
   net: () => ({ role: session.role, room: session.room, status: session.status }),
   setHour: (h: number | null) => { frozenHour = h; },
   goals: {
-    list: () => PRANKS.map((p) => ({ id: p.id, label: p.label, done: prankDone(p.id) })),
+    list: () => [...SIDE, ...PRANKS].map((p) => ({ id: p.id, label: p.label, done: prankDone(p.id) })),
     complete(id: string): boolean {
       // Each prank played through the real sim rules (teleports only to skip the walking).
       const t = state.t, A = active, B: Who = active === 0 ? 1 : 0;
-      const put = (who: Who, x: number, z: number, y = 0) => Object.assign(state.raccoons[who], { x, y, z, vx: 0, vy: 0, vz: 0, climb: null, grounded: true, caught: false, stun: 0 });
+      const put = (who: Who, x: number, z: number, y = 0) => Object.assign(state.raccoons[who], { x, y, z, vx: 0, vy: 0, vz: 0, climb: null, grounded: true, caught: false, stun: 0, ride: null, sewer: null, launched: false });
       const go = (cmds: Command[], n = 1) => { step(state, cmds); for (let i = 1; i < n; i++) step(state); };
       const unstackFirst = () => { if (state.w.stack) go([{ type: "stack", who: state.w.stack.top as Who }], 40); };
       debugUsed = true;
@@ -373,6 +437,59 @@ installDebug(() => state, {
           const s2 = state.w.stack!;
           put(s2.bottom as Who, OPERATOR.x, OPERATOR.z + 1.4); go([], 3);
         }
+      } else if (SIDE.some((p) => p.id === id)) {
+        unstackFirst();
+        for (const r of state.raccoons) { r.holding = null; r.ride = null; r.sewer = null; }
+        const tps = t.ticksPerSecond, a = state.w.att;
+        const fallOnto = (who: Who, x: number, z: number, y: number) => { put(who, x, z, y); Object.assign(state.raccoons[who], { grounded: false, vy: -1 }); for (let i = 0; i < 90 && !state.raccoons[who].grounded; i++) go([]); };
+        if (id === "duck") {
+          const d = duckSpots(state.tick + 1, t)[0], ang = Math.atan2(d.x - DUCKS.x, d.z - DUCKS.z);
+          put(A, DUCKS.x + Math.sin(ang) * 1.72, DUCKS.z + Math.cos(ang) * 1.72); go([{ type: "grab", who: A }]);
+        } else if (id === "rings") {
+          for (let k = 0; k < 8 && !prankDone("rings"); k++) {
+            put(A, RING_PEG.x, RING_PEG.z - 0.3); go([{ type: "grab", who: A }]);
+            put(A, TOSS.x, TOSS.z, 1.0); state.raccoons[A].facing = 0; go([{ type: "throw", who: A }], 90);
+          }
+        } else if (id === "striker") fallOnto(A, STRIKER.x, STRIKER.z, 3.0);
+        else if (id === "moles") {
+          put(A, MOLES.x, MOLES.z, 0.8); go([], 2);
+          for (let k = 0; k < 40 && !prankDone("moles"); k++) {
+            for (let i = 0; i < 120 && a.moles.hole < 0; i++) go([]);
+            const h = MOLE_HOLES[a.moles.hole];
+            if (h) fallOnto(A, h.x, h.z, 1.5);
+          }
+        } else if (id === "seesaw") {
+          put(B, SEESAW.at[0] + SEESAW.len / 2 - 0.35, SEESAW.at[1], 0.3);
+          fallOnto(A, SEESAW.at[0] - SEESAW.len / 2 + 0.35, SEESAW.at[1], 2.8);
+          go([], 90);
+        } else if (id === "bucket") {
+          put(A, BACKLOT.bucket[0], BACKLOT.bucket[1], 0.3); put(B, CRANK.x, CRANK.z);
+          go([{ type: "grab", who: B }], Math.round(3.3 * tps));
+          go([{ type: "move", who: A, dx: 1, dz: 0 }], 30); go([{ type: "move", who: A, dx: 0, dz: 0 }], 5);
+          go([{ type: "grab", who: A }]);
+        } else if (id === "brake") {
+          put(A, FERRIS.x, FERRIS.z, 0.3);
+          for (let i = 0; i < 60 * tps && !state.raccoons[A].ride; i++) go([]);
+          const ride = state.raccoons[A].ride;
+          if (!ride) return false;
+          for (let i = 0; i < 60 * tps && Math.abs(((carAngle(state.w, ride.car) - Math.PI + 9 * Math.PI) % (2 * Math.PI)) - Math.PI) > 0.25; i++) go([]);
+          put(B, LEVERS.brake.x, LEVERS.brake.z); go([{ type: "grab", who: B }]);
+          for (let i = 0; i < 20 * tps && !(a.ferrisStop >= 0 && Math.abs(a.ferris - a.ferrisStop) < 0.01); i++) go([]);
+          go([{ type: "grab", who: A }]);
+          go([{ type: "jump", who: A }], 2);
+        } else if (id === "jackpot") {
+          put(B, LEVERS.drop.x, LEVERS.drop.z); go([{ type: "grab", who: B }]);
+          put(A, JACKPOT.x, JACKPOT.z); go([], Math.round((t.jackpot_delay + 2) * tps));
+        } else if (id === "cameras") {
+          put(B, DESK.x, DESK.z + 0.6); go([{ type: "grab", who: B }]);
+          const c = CAMERAS[0]; put(A, c.x + Math.sin(c.facing) * 2.5, c.z + Math.cos(c.facing) * 2.5); go([], 3);
+        } else if (id === "door") {
+          const o = BACKLOT.office;
+          put(B, BUTTON.x, BUTTON.z); put(A, o.at[0] - o.w / 2 - 0.7, o.at[1]); go([], 3);
+          go([{ type: "move", who: A, dx: 1, dz: 0 }], 40); go([{ type: "move", who: A, dx: 0, dz: 0 }], 3);
+          go([{ type: "grab", who: A }]);
+        }
+        void CASH;
       } else return false;
       return prankDone(id as PrankId);
       }

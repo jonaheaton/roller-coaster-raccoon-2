@@ -8,9 +8,9 @@ export type Input = { poll(active: Who): Command[]; onSwap(cb: () => void): void
 const STICK_ZONE = 0.5; // left half of the screen moves; right half turns the camera
 const YAW_PER_PX = 0.009, PITCH_PER_PX = 0.006, KEY_YAW_PER_SEC = 2.2;
 
-export function createInput(target: HTMLElement, cam: CameraControl, holding: () => boolean = () => false): Input {
+export function createInput(target: HTMLElement, cam: CameraControl, holding: () => boolean = () => false, grabLabel: () => string = () => document.getElementById("btn-grab")?.textContent ?? ""): Input {
   const keys = new Set<string>();
-  const pressed: ("jump" | "chitter" | "grab" | "stack")[] = [];
+  const pressed: ("jump" | "chitter" | "grab" | "stack" | "throw")[] = [];
   let paused = false; // while the feedback note is open, typing must not move the raccoon
   let swapCb = () => {};
 
@@ -20,7 +20,8 @@ export function createInput(target: HTMLElement, cam: CameraControl, holding: ()
     keys.add(k);
     if (k === " ") { pressed.push("jump"); e.preventDefault(); }
     if (k === "x") pressed.push("chitter");
-    if (k === "f") pressed.push("grab");
+    if (k === "f") pressed.push(grabLabel() === "Throw" ? "throw" : "grab");
+    if (k === "g") pressed.push("throw");
     if (k === "r") pressed.push("stack");
     if (k === "tab") { swapCb(); e.preventDefault(); }
     if (k === "c") cam.reset();
@@ -95,7 +96,19 @@ export function createInput(target: HTMLElement, cam: CameraControl, holding: ()
   };
   bind("btn-jump", () => pressed.push("jump"));
   bind("btn-chitter", () => pressed.push("chitter"));
-  bind("btn-grab", () => pressed.push("grab"));
+  // Grab: a tap does what the button says. Holding something, a long press throws it instead.
+  {
+    const el = document.getElementById("btn-grab");
+    let downAt = 0, armed = false;
+    el?.addEventListener("pointerdown", (e) => {
+      e.preventDefault(); e.stopPropagation();
+      if (grabLabel() === "Throw") { pressed.push("throw"); return; }
+      if (!holding() || grabLabel() !== "Drop") { pressed.push("grab"); return; }
+      downAt = performance.now(); armed = true;
+    });
+    const up = () => { if (!armed) return; armed = false; pressed.push(performance.now() - downAt > 350 ? "throw" : "grab"); };
+    el?.addEventListener("pointerup", up); el?.addEventListener("pointercancel", up); el?.addEventListener("pointerleave", up);
+  }
   bind("btn-stack", () => pressed.push("stack"));
   bind("btn-swap", () => swapCb());
 

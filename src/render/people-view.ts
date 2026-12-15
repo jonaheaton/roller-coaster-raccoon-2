@@ -37,12 +37,21 @@ export function makeFood(style: Style, kind: Food): THREE.Group {
 
 /** Food, Mr. Pembrook's top hat, or the trench coat (folded, for carrying and lying about). */
 export function makeThing(style: Style, kind: Thing): THREE.Group {
-  if (kind !== "hat" && kind !== "coat") return makeFood(style, kind);
   const g = new THREE.Group();
   const m = (c: Parameters<Style["material"]>[0]) => style.material(c);
   const add = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number) => {
     const me = new THREE.Mesh(geo, mat); me.position.set(x, y, z); me.castShadow = true; g.add(me); return me;
   };
+  if (kind === "ring") { const r = add(new THREE.TorusGeometry(0.13, 0.025, 6, 18), m(0xff4fa0), 0, 0.03, 0); r.rotation.x = Math.PI / 2; return g; }
+  if (kind === "coin") { const c = add(new THREE.CylinderGeometry(0.1, 0.1, 0.025, 14), m("gold"), 0, 0.1, 0); c.rotation.z = Math.PI / 2; return g; }
+  if (kind === "moneybag") {
+    add(new THREE.SphereGeometry(0.28, 12, 9), m(0xc9a36a), 0, 0.26, 0).scale.set(1, 0.95, 1);
+    add(new THREE.CylinderGeometry(0.07, 0.12, 0.12, 10), m(0xc9a36a), 0, 0.55, 0);
+    add(new THREE.TorusGeometry(0.08, 0.02, 5, 12), m("red"), 0, 0.5, 0).rotation.x = Math.PI / 2;
+    add(new THREE.BoxGeometry(0.16, 0.2, 0.03), m("gold"), 0, 0.3, 0.27);
+    return g;
+  }
+  if (kind !== "hat" && kind !== "coat") return makeFood(style, kind);
   if (kind === "hat") {
     add(new THREE.CylinderGeometry(0.17, 0.17, 0.02, 16), m(0x23202a), 0, 0, 0);
     add(new THREE.CylinderGeometry(0.11, 0.115, 0.24, 14), m(0x23202a), 0, 0.12, 0);

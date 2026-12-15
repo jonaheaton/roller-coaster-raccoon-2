@@ -29,10 +29,15 @@ export function overlapsXZ(x: number, z: number, rad: number, bx: Box): boolean 
     // quick reject on the bounding circle
     const hx = bx.w / 2 + bx.th! / 2 + rad, ex = x - bx.x, ez = z - bx.z;
     if (ex * ex + ez * ez > hx * hx) return false;
-    return segDist(x, z, bx.seg[0], bx.seg[1], bx.seg[2], bx.seg[3]) < bx.th! / 2 + rad;
+    // A flat-ended wall (a rectangle) grown by the circle's radius.
+    const [ax, az, ex2, ez2] = bx.seg, dx = ex2 - ax, dz = ez2 - az, len = bx.w;
+    const along = ((x - ax) * dx + (z - az) * dz) / len, perp = Math.abs((x - ax) * dz - (z - az) * dx) / len;
+    const out = along < 0 ? -along : along > len ? along - len : 0, side = Math.max(0, perp - bx.th! / 2);
+    return out * out + side * side < rad * rad || (out === 0 && side === 0);
   }
   if (bx.poly) {
     if (Math.abs(x - bx.x) > bx.w / 2 + rad || Math.abs(z - bx.z) > bx.d / 2 + rad) return false;
+    if (bx.gaps) for (const g of bx.gaps) if (segDist(x, z, g[0], g[1], g[2], g[3]) < g[4]) return false; // the bridge
     if (inPoly(x, z, bx.poly)) return true;
     const P = bx.poly;
     for (let i = 0, j = P.length - 1; i < P.length; j = i++) if (segDist(x, z, P[j][0], P[j][1], P[i][0], P[i][1]) < rad) return true;
@@ -50,7 +55,7 @@ export function supportAt(x: number, z: number, y: number, t: Tunables): number 
   let support = 0;
   const footR = t.raccoon_radius * 0.5;
   for (const bx of boxes) {
-    if (bx.y1 <= y + t.step_height + 1e-9 && overlapsXZ(x, z, footR, bx)) support = Math.max(support, bx.y1);
+    if (!bx.noStand && bx.y1 <= y + t.step_height + 1e-9 && bx.y1 > support && overlapsXZ(x, z, footR, bx)) support = bx.y1;
   }
   return support;
 }
@@ -65,7 +70,7 @@ export function walkerClear(x: number, z: number, rad: number): boolean {
   return walkerClearExact(x, z, rad);
 }
 export function walkerClearExact(x: number, z: number, rad: number): boolean {
-  for (const bx of boxes) if (blocksWalker(bx) && overlapsXZ(x, z, rad, bx)) return false;
+  for (const bx of boxes) if (blocksWalker(bx) && !bx.dyn && overlapsXZ(x, z, rad, bx)) return false;
   return true;
 }
 const G = { x0: -43, z0: -34, cell: 0.2, nx: 0, nz: 0, data: null as Uint8Array | null };
@@ -73,7 +78,7 @@ G.nx = Math.ceil((45 - G.x0) / G.cell); G.nz = Math.ceil((34 - G.z0) / G.cell);
 function walkGrid(x: number, z: number): boolean {
   if (!G.data) {
     G.data = new Uint8Array(G.nx * G.nz);
-    const blockers = boxes.filter(blocksWalker);
+    const blockers = boxes.filter((bx) => blocksWalker(bx) && !bx.dyn); // doors and moving rides aren't part of the route map
     for (let j = 0; j < G.nz; j++) for (let i = 0; i < G.nx; i++) {
       const cx = G.x0 + (i + 0.5) * G.cell, cz = G.z0 + (j + 0.5) * G.cell;
       let ok = 1;

@@ -4,9 +4,10 @@
 import { createRng, type Rng } from "./rng";
 import { fatan2, fcos, fsin, fsqrt } from "./fmath";
 import { type Tunables, withOverrides } from "./tunables";
-import { type Box, boxes, spawns } from "./level";
-import { clamp, overlapsXZ, supportAt } from "./geom";
-import { honestDeal, type Thing, type World, chitterAt, createWorld, grab, misbehave, stackRole, stepWorld, unstack } from "./world";
+import { type Box, WIRE_Y, boxes, spawns } from "./level";
+import { clamp, overlapsXZ, segDist, standingOn, supportAt } from "./geom";
+import { honestDeal, type Thing, type World, angDiff, chitterAt, createWorld, grab, misbehave, stackRole, stepWorld, unstack } from "./world";
+import { type Extra, carAngle, carPos, setDynamic, splashOut, stepSewer, throwThing } from "./attractions";
 export { supportAt };
 
 export type Who = 0 | 1;
@@ -17,7 +18,8 @@ export type Command =
   | { type: "jump"; who: Who }
   | { type: "chitter"; who: Who }
   | { type: "grab"; who: Who; drop?: boolean } // drop: what the player meant (so lag can't turn a pick-up into a drop)
-  | { type: "stack"; who: Who }; // climb onto your partner, or hop off
+  | { type: "stack"; who: Who } // climb onto your partner, or hop off
+  | { type: "throw"; who: Who }; // throw what you're holding (rings at the ring toss aim for a bottle)
 
 export type Climb = {
   top: number; boxId: string; dirX: number; dirZ: number;
@@ -44,7 +46,7 @@ export type Raccoon = {
   holding: Thing | null; // food, the hat or the coat, in its mouth
   caught: boolean; // being carried to the gate by Officer Barb
   stun: number; // ticks dazed after being put out at the gate
-};
+} & Extra;
 
 export type GameState = {
   seed: number;
@@ -68,6 +70,7 @@ function makeRaccoon(id: Who): Raccoon {
     dx: 0, dz: 0, sprint: false, lastChitterTick: -1e9,
     jumps: 0, climbs: 0, chitters: 0, lands: 0, maxY: 0,
     holding: null, caught: false, stun: 0,
+    ride: null, sewer: null, landV: 0, landTick: -1, launched: false,
   };
 }
 
@@ -87,7 +90,7 @@ export function step(s: GameState, commands: Command[] = []): void {
     const role = stackRole(w, r.id);
     if (c.type === "move") { r.dx = clamp(c.dx, -1, 1); r.dz = clamp(c.dz, -1, 1); r.sprint = !!c.sprint; continue; }
     if (c.type === "stack") {
-      if (!host) continue;
+      if (!host || r.sewer || r.ride) continue;
       if (role) { const blown = misbehave(w, s.raccoons, s.t); if (!blown) unstack(w, s.raccoons, s.t, "hop"); }
       else tryStack(s, r);
       continue;
@@ -95,11 +98,15 @@ export function step(s: GameState, commands: Command[] = []): void {
     // In a stack the bottom raccoon is the legs: it can't grab, jump or chitter (its paws are full).
     if (role === "bottom") continue;
     if (c.type === "grab") {
-      if (host && (c.drop === undefined || c.drop === !!r.holding)) {
+      if (host && (c.drop === undefined || c.drop === !!r.holding || r.sewer || r.ride)) {
         // In the coat, grabbing where Barb can see blows the disguise (buying a ticket is fine).
         if (!honestDeal(w, r, s.t) && misbehave(w, s.raccoons, s.t)) continue; // buying a ticket or selling a snack in the coat is fine
-        grab(w, r, s.tick, s.t);
+        grab(w, r, s.tick, s.t, s.raccoons);
       }
+      continue;
+    }
+    if (c.type === "throw") {
+      if (host && !r.sewer && !(role === "top" && misbehave(w, s.raccoons, s.t))) throwThing(w, r, s.tick, s.t);
       continue;
     }
     if (c.type === "jump") {
@@ -122,15 +129,18 @@ export function step(s: GameState, commands: Command[] = []): void {
     if (s.tick - w.finale >= s.t.finale_ride_time * s.t.ticksPerSecond && !s.remoteWorld) s.phase = "done";
     return;
   }
+  setDynamic(w, s.raccoons); // the drop tower's ring, the bucket and the doors, with anyone standing on them
   const st = w.stack;
   for (const r of s.raccoons) {
     if (r.caught) continue; // Officer Barb is carrying it (the world moves it)
+    if (r.sewer) { if (r.stun > 0) r.stun--; stepSewer(r, s.t); continue; } // underground
     if (st && st.top === r.id) continue; // riding on its partner's shoulders (placed below)
     // Dazed after being put out at the gate: no control for a moment.
     const dx = r.dx, dz = r.dz, stunned = r.stun > 0;
     if (stunned) { r.stun--; r.dx = r.dz = 0; }
     stepRaccoon(s, r, !!st && st.bottom === r.id);
     if (stunned) { r.dx = dx; r.dz = dz; } // keep the stick input for when the daze ends
+    if (!s.remoteWorld && splashOut(r, s.t)) { w.ev.splashes++; if (st && (st.bottom === r.id || st.top === r.id)) unstack(w, s.raccoons, s.t, "topple"); }
   }
   if (st) stepStack(s, st);
   if (!s.remoteWorld) stepWorld(w, s.raccoons, s.tick, s.t);
@@ -138,17 +148,17 @@ export function step(s: GameState, commands: Command[] = []): void {
     // Guest phone: keep people walking between snapshots, but events (sounds, toasts, coins),
     // the stack, the ticket and the ride only ever come from the host, so nothing plays twice.
     const keep = JSON.stringify({ ev: w.ev, coins: w.coins, pranks: w.pranks, stack: w.stack, ticket: w.ticket, finale: w.finale, payBy: w.payBy, say: w.say, lastPrank: w.lastPrank });
-    const caught = s.raccoons.map((r) => [r.caught, r.holding, r.stun] as const);
+    const caught = s.raccoons.map((r) => [r.caught, r.holding, r.stun, r.launched] as const);
     stepWorld(w, s.raccoons, s.tick, s.t, true);
     Object.assign(w, JSON.parse(keep));
-    s.raccoons.forEach((r, i) => { [r.caught, r.holding, r.stun] = caught[i]; });
+    s.raccoons.forEach((r, i) => { [r.caught, r.holding, r.stun, r.launched] = caught[i]; });
   }
 }
 
 /** Climb onto your partner's shoulders, if it's right there on the same level. A held coat goes on. */
 function tryStack(s: GameState, r: Raccoon) {
   const p = s.raccoons[r.id === 0 ? 1 : 0], t = s.t;
-  const ok = (q: Raccoon) => !q.caught && q.stun <= 0 && !q.climb && q.grounded;
+  const ok = (q: Raccoon) => !q.caught && q.stun <= 0 && !q.climb && q.grounded && !q.ride && !q.sewer;
   if (!ok(r) || !ok(p) || Math.hypot(r.x - p.x, r.z - p.z) > t.stack_range || Math.abs(r.y - p.y) > 0.35) return;
   const coat = r.holding === "coat" || p.holding === "coat";
   if (r.holding === "coat") r.holding = null;
@@ -186,6 +196,21 @@ function stepRaccoon(s: GameState, r: Raccoon, carrying = false) {
   const wantsJump = r.jumpBuffer > 0;
   if (r.jumpBuffer > 0) r.jumpBuffer--;
 
+  // In a Ferris wheel car: carried round until you jump out.
+  if (r.ride) {
+    if (wantsJump) {
+      r.ride = null; r.jumpBuffer = 0;
+      r.vy = fsqrt(2 * t.gravity * t.jump_height); r.grounded = false; r.airTicks = 1e6; r.jumps++;
+      r.vx = r.vz = 0; r.z += 0.6; // out of the car's side, clear of the wheel
+    } else {
+      const c = carPos(s.w, r.ride.car);
+      r.x = c.x; r.y = c.y; r.z = c.z; r.vx = r.vy = r.vz = 0; r.grounded = true; r.airTicks = 0;
+      if (Math.hypot(r.dx, r.dz) > 0.3) r.facing = fatan2(r.dx, r.dz);
+      r.maxY = Math.max(r.maxY, r.y);
+      return;
+    }
+  }
+
   // Mid-climb: rise up the face, then scoot smoothly onto the top.
   if (r.climb) {
     const c = r.climb;
@@ -216,9 +241,12 @@ function stepRaccoon(s: GameState, r: Raccoon, carrying = false) {
   const norm = mag > 1 ? 1 / mag : 1;
   const speed = (carrying ? t.stacked_walk_speed : r.sprint ? t.raccoon_sprint_speed : t.raccoon_walk_speed) / tps;
   const a = Math.min(1, 1 / Math.max(1, t.move_accel_time * tps));
-  r.vx += (r.dx * norm * speed - r.vx) * a;
-  r.vz += (r.dz * norm * speed - r.vz) * a;
-  if (mag > 0.05) r.facing = fatan2(r.dx, r.dz);
+  if (!(r.launched && !r.grounded)) { // flung by a seesaw or a bumper car: no steering in the air
+    r.vx += (r.dx * norm * speed - r.vx) * a;
+    r.vz += (r.dz * norm * speed - r.vz) * a;
+    if (mag > 0.05) r.facing = fatan2(r.dx, r.dz);
+  }
+  wireAssist(r, mag);
 
   let climbTarget: Box | null = null;
   let atEdge = false;
@@ -226,7 +254,7 @@ function stepRaccoon(s: GameState, r: Raccoon, carrying = false) {
   const tryMove = (nx: number, nz: number): boolean => {
     for (const bx of boxes) {
       if (!isWall(bx, r.y, t) || !overlapsXZ(nx, nz, t.raccoon_radius, bx)) continue;
-      if (bx.climbable && bx.y1 - r.y <= t.climb_reach + 1e-9) climbTarget = bx;
+      if (bx.climbable && (bx.tall || bx.y1 - r.y <= t.climb_reach + 1e-9)) climbTarget = bx;
       return false;
     }
     // Ledge hesitation: walking off something tall pauses briefly first. Running goes straight over.
@@ -292,6 +320,7 @@ function stepRaccoon(s: GameState, r: Raccoon, carrying = false) {
   }
   const support = supportAt(r.x, r.z, r.y, t);
   if (ny <= support) {
+    if (!r.grounded) { r.landV = r.vy; r.landTick = s.tick; }
     if (!r.grounded && r.vy < -3) r.lands++;
     ny = support;
     r.vy = 0;
@@ -304,9 +333,41 @@ function stepRaccoon(s: GameState, r: Raccoon, carrying = false) {
   r.y = ny;
   r.maxY = Math.max(r.maxY, r.y);
   rideCarousel(s, r);
+  boardFerris(s, r, carrying);
+}
+
+/** Standing on the Ferris wheel's boarding deck when a car comes round the bottom: you're in. */
+function boardFerris(s: GameState, r: Raccoon, carrying: boolean) {
+  if (!r.grounded || carrying || stackRole(s.w, r.id) || standingOn(r.x, r.z, r.y, s.t)?.kind !== "ferrisdeck") return;
+  for (let k = 0; k < 8; k++) {
+    if (Math.abs(angDiff(carAngle(s.w, k), 0)) > 0.09) continue;
+    const c = carPos(s.w, k);
+    if (Math.hypot(c.x - r.x, c.z - r.z) < 1.0) { r.ride = { car: k }; r.climbs++; return; }
+  }
+}
+
+/** On a telephone wire: walk along it like a tightrope (the stick picks the wire; you stay on it). */
+const wires = boxes.filter((b) => b.kind === "wire");
+function wireAssist(r: Raccoon, mag: number) {
+  if (!r.grounded || Math.abs(r.y - WIRE_Y) > 0.05 || mag < 0.2) return;
+  let best: Box | null = null, bc = 0.35;
+  for (const w of wires) {
+    const [ax, az, bx, bz] = w.seg!;
+    if (segDist(r.x, r.z, ax, az, bx, bz) > 0.4) continue;
+    const ux = (bx - ax) / w.w, uz = (bz - az) / w.w, c = Math.abs(ux * r.dx + uz * r.dz) / mag;
+    if (c > bc) { bc = c; best = w; }
+  }
+  if (!best) return;
+  const [ax, az, bx, bz] = best.seg!, ux = (bx - ax) / best.w, uz = (bz - az) / best.w;
+  const along = r.vx * ux + r.vz * uz;
+  r.vx = ux * along; r.vz = uz * along;
+  // Ease back onto the middle of the wire.
+  const off = (r.x - ax) * -uz + (r.z - az) * ux;
+  r.x += uz * off * 0.25; r.z -= ux * off * 0.25;
 }
 
 const carousel = boxes.find((bx) => bx.kind === "carousel")!;
+void clamp;
 /** Angle of the merry-go-round, derived from the tick so the render and every player agree. */
 export function carouselAngle(s: GameState): number {
   return (s.tick / s.t.ticksPerSecond) * s.t.carousel_spin;
@@ -332,7 +393,8 @@ export function hourOf(s: GameState): number {
 
 export function hashState(s: GameState): string {
   const q = (v: number) => Math.round(v * 1000);
-  const str = JSON.stringify({ tick: s.tick, r: s.raccoons.map((r) => [q(r.x), q(r.y), q(r.z), q(r.vy), r.climbs, r.chitters, r.holding, r.caught]),
+  const str = JSON.stringify({ tick: s.tick, r: s.raccoons.map((r) => [q(r.x), q(r.y), q(r.z), q(r.vy), r.climbs, r.chitters, r.holding, r.caught, r.ride, r.sewer]),
+    a: [q(s.w.att.ferris), s.w.att.drop, s.w.att.bumper.map((c) => [q(c.x), q(c.z)]), s.w.att.moles, s.w.coins],
     w: [s.w.rng, s.w.coins, s.w.guests.map((g) => [q(g.x), q(g.z), g.food]), s.w.guards.map((g) => [q(g.x), q(g.z), g.mode]), s.w.items.map((it) => [it.kind, q(it.x), q(it.z)]),
       q(s.w.owner.x), q(s.w.owner.z), s.w.owner.mode, s.w.owner.hat, s.w.stack, s.w.ticket, s.w.finale, s.w.pranks] });
   let h = 0x811c9dc5;

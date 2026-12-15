@@ -1,7 +1,7 @@
 {
   "scenario": "progression",
   "seed": "42",
-  "url": "http://127.0.0.1:4177/",
+  "url": "http://127.0.0.1:4173/",
   "pass": true,
   "results": [
     {
@@ -9,6 +9,46 @@
       "pass": true,
       "errors": [],
       "goals": [
+        {
+          "goal": "duck",
+          "reachable": true
+        },
+        {
+          "goal": "rings",
+          "reachable": true
+        },
+        {
+          "goal": "striker",
+          "reachable": true
+        },
+        {
+          "goal": "moles",
+          "reachable": true
+        },
+        {
+          "goal": "brake",
+          "reachable": true
+        },
+        {
+          "goal": "jackpot",
+          "reachable": true
+        },
+        {
+          "goal": "cameras",
+          "reachable": true
+        },
+        {
+          "goal": "door",
+          "reachable": true
+        },
+        {
+          "goal": "seesaw",
+          "reachable": true
+        },
+        {
+          "goal": "bucket",
+          "reachable": true
+        },
         {
           "goal": "snack",
           "reachable": true

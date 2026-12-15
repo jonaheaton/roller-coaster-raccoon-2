@@ -3,7 +3,7 @@
 // Built once from the layout; render only.
 import * as THREE from "three";
 import { FENCE_PTS, LAYOUT, boxes, insidePark, smoothCurve, type Pt } from "../sim/level";
-import { WATER_Y, groundAt } from "../render/terrain";
+import { WATER_Y, groundAt, terrainAt } from "../render/terrain";
 import type { Style } from "../render/styles";
 
 /** A flat ribbon of width w that follows the ground along pts (paths, the creek, the street). */
@@ -63,7 +63,7 @@ export function makeParkGround(style: Style): THREE.Group {
   const pos = geo.attributes.position, cols: number[] = [];
   const grassA = new THREE.Color(style.palette.grass), grassB = new THREE.Color(style.palette.grass2), sun = new THREE.Color(0xd8e07a), pave = new THREE.Color(0xb9b4a8);
   for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i) + cx, z = pos.getZ(i) + cz, h = groundAt(x, z);
+    const x = pos.getX(i) + cx, z = pos.getZ(i) + cz, h = terrainAt(x, z);
     pos.setY(i, h); pos.setX(i, x); pos.setZ(i, z);
     let c: THREE.Color;
     if (insidePark(x, z) || z < -26) {
@@ -83,7 +83,7 @@ export function makeParkGround(style: Style): THREE.Group {
   const tex = tileTexture(pathCol, -0.08);
   const pathMat = style.material("cream", { map: tex });
   for (const p of LAYOUT.paths) {
-    if ((p.stage ?? 1) > 1) continue;
+    if (p.name === "Lake bridge") continue; // planks, drawn with the bridge
     add(ribbon(p.pts, 2.6, 0.035, !!p.closed), pathMat).renderOrder = 1;
   }
   const plazaTex = tex.clone(); plazaTex.repeat.set(1, 1); plazaTex.needsUpdate = true;

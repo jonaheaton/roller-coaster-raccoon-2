@@ -41,6 +41,30 @@ export const defaultTunables = {
   start_hour: 7, // the clock when a round starts (24 h)
   carousel_spin: 0.35, // radians per second; anything standing on the platform rides along
   // Guests and food
+  // Park 2.0 stages 2-4
+  bush_spot_distance: 2.5, // an officer this close sees a raccoon hiding in a bush
+  sewer_speed: 6, // scurrying along the pipes
+  manhole_reach: 0.9,
+  ferris_turn_time: 48, // seconds for one turn of the Ferris wheel
+  ride_change_coins: 2, // pocket change found riding the Ferris wheel over the top or the drop tower down
+  ride_change_cooldown: 45, // seconds before the same raccoon finds more
+  bumper_speed: 2.2,
+  bumper_coin_time: 12, // seconds between coins turning up on the bumper-car floor (at most 3 lying there)
+  duck_coins: 4,
+  throw_speed: 4.5, throw_up: 4.5, // a throw without a target
+  toss_wobble: 0.11, // ring toss: miss distance per metre thrown (aim assist does the rest)
+  rings_coins: 5,
+  striker_speed: 11, // landing this fast on the high striker's pad rings the bell (a jump off the mallet rack)
+  striker_coins: 4,
+  mole_game_time: 15, mole_hits: 5, mole_up_time: 1.0, moles_coins: 5,
+  lever_hold_time: 12, // seconds a lever or the crank stays set (so one player can swap and do the other half)
+  jackpot_delay: 3, // seconds between pulling the jackpot lever and the bag dropping
+  jackpot_coins: 12,
+  brake_coins: 10, // the balloon purse at the top of the Ferris wheel
+  camera_range: 8, camera_angle: 70, camera_off_time: 20, cameras_coins: 3,
+  cage_hold_time: 1.0, // the office cage stays open this long after the button is let go
+  cash_coins: 20, jar_coins: 8,
+  seesaw_stomp_speed: 9.5, seesaw_launch_speed: 12.8, seesaw_coins: 3,
   guest_walk_speed: 1.1,
   first_guest_wait: 14, // the corn-dog guest outside the yard waits this long before wandering off
   food_eat_time: 40, // seconds a guest takes to finish their food

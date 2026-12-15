@@ -9,19 +9,20 @@ Live game: https://jonaheaton.github.io/roller-coaster-raccoon-2/
 ## Open (most important first)
 
 1. **Whole round:** did you get from the dumpsters to the coaster ride? Roughly how long, and where did you get stuck or need a hint? (The results card shows your time.)
-2. **Stacking:** is "the one who presses Stack climbs on top" clear? With two phones, does splitting legs (bottom) and hands (top) feel fun or frustrating? Solo: is "the stick drives the stack, the buttons act for the top" natural?
-3. **Hat trick:** with the new step-by-step notepad hints, can you get the hat now? Is the 2-second head start after snatching it enough?
-4. **The coat:** does the new coat (shuffling walk, paws out of the sleeves, tail out the back, Pembrook's hat on top) read as "two raccoons pretending to be a man" on your phone? Can you tell when Barb saw you misbehave?
-5. **Park 2.0 and two officers:** does the bigger, hilly park feel good to move around, or too big/empty for now (rides come in stage 3)? Too harsh or easy with Barb and Dale? Can you tell them apart?
-6. **Getting caught:** is the sack + animal-control van quick enough? Is walking back from the dumpster alley (gate, or the ivy walls) annoying? Did you try freeing your partner by chittering at the officer?
-7. **Stolen things:** did you try the corn dog on Barb, ice cream as a slip trap, popcorn for crowds, and selling snacks in the coat? Which ones were fun?
-8. **Finale:** is the front-row coaster ride and results card a satisfying ending, or should it be longer/shorter or show more (Barb's reaction, the coat flapping)?
-9. **Hiding:** does "Barb never looks up" (roofs, the awning, the lamp) feel fair and discoverable?
-10. **Guests and speech bubbles:** do the "RACCOON!" shouts, Pembrook's and the operator's lines read at phone size? Too few or too many guests?
-11. **Phone speed:** does it stay smooth with all the guests, day and night, and during the coaster ride? (The 📝 note adds your frame rate.)
-12. **Two phones:** does the other raccoon (and a stack) move smoothly, and does your own raccoon feel as responsive as solo? Is joining from the link or QR code quick?
-13. **📝 notes:** does posting a playtest note to GitHub work from your phone? Would Share be easier?
-14. **Day cycle:** is 12 real minutes for a full day about right, and should a round start in the early morning?
+2. **Backlot puzzles:** did you work out a way into the backlot (Pembrook disguise at the staff door, the sewer, the seesaw)? Which two-raccoon jobs were fun, and which were confusing: Ferris wheel brake, drop tower jackpot, eyes on the cameras, hold the door, seesaw launch, bucket lift?
+3. **Rides and games:** are the Ferris wheel, drop tower and bumper cars fun to ride or just scenery? Duck pond, ring toss (tap Throw), high striker, whack-a-mole: which are fun, which are fiddly on a phone?
+4. **Getting around:** do poles and wires, climbable trees, bushes, the sewer, the lake bridge and the tunnel feel good and easy to discover? Is walking a wire too easy or too hard?
+5. **Park 2.0 and two officers:** too harsh or easy with Barb and Dale now there are more places to hide? Can you tell them apart? Is the park the right size?
+6. **Getting caught:** is the sack + animal-control van quick enough? Is the walk back from the dumpster alley annoying? Did you try freeing your partner by chittering at the officer?
+7. **Money:** with coins from rides, games and puzzles, is there now too much money for one ticket? Should coins buy something more (other rides, a fancier disguise, the results score)?
+8. **Stacking:** is "the one who presses Stack climbs on top" clear? With two phones, does splitting legs (bottom) and hands (top) feel fun or frustrating?
+9. **Hat trick:** with the step-by-step notepad hints, can you get the hat? (You can now also throw it onto the carousel.)
+10. **The coat:** does it read as "two raccoons pretending to be a man" on your phone? Can you tell when an officer saw you misbehave?
+11. **Stolen things:** did you try the corn dog on Barb, ice cream as a slip trap, popcorn for crowds, and selling snacks in the coat? Which ones were fun?
+12. **Finale:** is the front-row coaster ride and results card a satisfying ending?
+13. **Phone speed:** does it stay smooth? There are now more things to draw (about 350 to 650 draw calls on my test machine, up from 220 to 460). The 📝 note adds your frame rate.
+14. **Two phones:** does the other raccoon move smoothly (also on rides and in the sewer)? Is joining quick, and does posting a 📝 note work?
+15. **Guests, speech bubbles and the day cycle:** do the shouts and lines read at phone size? Is 12 real minutes for a full day about right?
 
 ## Answered
 Moved to notes.md.

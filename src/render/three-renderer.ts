@@ -18,6 +18,9 @@ import { defaultTunables } from "../sim/tunables";
 import type { Thing } from "../sim/world";
 import { lightAt } from "./timeofday";
 import { cast } from "../assets/people";
+import { createPark2View } from "./park2-view";
+import { FERRIS } from "../sim/level";
+import { inBush } from "../sim/attractions";
 import { carouselAngle, hourOf } from "../sim/state";
 
 export type Renderer = { render(s: GameState, active: Who): void; resize(): void; info(): { calls: number; triangles: number }; setQuality(level: number): void };
@@ -60,6 +63,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
   const glowSpots: THREE.Vector3[] = [];
 
   let boxMeshes: THREE.Object3D[];
+  let park2: ReturnType<typeof createPark2View> | null = null;
   let coasterFront: THREE.Group | null = null; // the front car, for the finale ride
   if (style.id === "greybox") {
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), mat(palette.grass));
@@ -106,7 +110,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     // Trees in the park (climbable in the next stage), a ring of them beyond the outer walls, bushes, bins.
     const outerTrees: [number, number][] = [];
     for (let i = 0; i < 26; i++) { const a = (i / 26) * Math.PI * 2; outerTrees.push([Math.cos(a) * (50 + (i % 3) * 3), -3 + Math.sin(a) * (40 + (i % 2) * 3)]); }
-    [...LAYOUT.climb.trees, ...outerTrees].forEach(([x, z], i) => {
+    outerTrees.forEach(([x, z], i) => { // (the park's own trees are climbable: drawn by park2-view)
       const tree = makeTreeStyled(style, i);
       tree.position.set(x, groundAt(x, z), z);
       tree.scale.setScalar(1.2 + (i % 3) * 0.25);
@@ -137,6 +141,9 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
       scene.add(l);
       lampLights.push(l);
     }
+    // Park 2.0: poles and wires, climbable trees, bridges, the tunnel, rides, games and the backlot.
+    park2 = createPark2View(scene, style, style.outline === null ? () => {} : (o) => outlineFn(o, style.outline!, 0.03));
+    boxMeshes.push(...park2.fadeables);
     // Every bulb (unlit material in the bulb colour) dims and brightens with the lamps.
     scene.traverse((o) => {
       const me = o as THREE.Mesh;
@@ -308,7 +315,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     applyTime(hourOverride() ?? hourOf(s), new THREE.Vector3(s.raccoons[active].x * 0.3, 0, s.raccoons[active].z * 0.3));
     // Animate the park first, so the raccoons ride the coaster car where it is this frame.
     const sim: SimClock | undefined = s.phase !== "title" ? { carousel: carouselAngle(s), ride: s.w.finale >= 0 ? (s.tick - s.w.finale) / tps : undefined } : undefined;
-    { const t = clock.getElapsedTime(); for (const a of animators) a(t, sim); }
+    { const t = clock.getElapsedTime(); for (const a of animators) a(t, sim); park2?.update(s, t); }
     const st = s.w.stack;
     const riding = s.w.finale >= 0 && !!coasterFront && (s.phase === "playing" || s.phase === "done");
     const wobble = st ? Math.min(1, st.wobble / (s.t.stack_wobble_time * tps)) : 0;
@@ -316,8 +323,9 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     if (riding) coasterFront!.updateWorldMatrix(true, false);
     s.raccoons.forEach((r, i) => {
       const g = raccoons[i];
-      const gy = groundAt(r.x, r.z); // the hills (render only)
-      g.position.set(r.x, r.y + gy, r.z);
+      const gy = r.ride ? groundAt(FERRIS.x, FERRIS.z) : groundAt(r.x, r.z); // the hills (render only); a Ferris wheel car shares the wheel's
+      const hidden = inBush(r) && !st; // tucked into a bush: just the ears and eyes show
+      g.position.set(r.x, r.y + gy - (hidden ? 0.22 : 0), r.z);
       g.visible = !r.caught; // in the officer's sack (drawn by the people view)
       // Turn smoothly toward the sim's facing (render only).
       let d = r.facing - shownFacing[i];
@@ -325,7 +333,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
       shownFacing[i] += d * 0.3;
       g.rotation.set(0, shownFacing[i], 0);
       const isTop = !!st && st.top === i;
-      g.visible = !r.caught && !(st?.coat && st.bottom === i); // in an officer's sack, or inside the coat
+      g.visible = !r.caught && !r.sewer && !(st?.coat && st.bottom === i); // in an officer's sack, underground, or inside the coat
       if (isTop) { g.rotation.z = lean; g.position.x += Math.sin(shownFacing[i] + Math.PI / 2) * lean * 0.4; }
       if (riding) {
         // Front row of the coaster: the bottom raccoon in the seat, the top one on its shoulders (still in the coat).
@@ -335,7 +343,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
       }
       const ground = supportAt(r.x, r.z, r.y, s.t);
       const blob = blobs[i];
-      blob.visible = !isTop && !riding;
+      blob.visible = !isTop && !riding && !r.sewer && !r.ride;
       blob.position.set(r.x, ground + gy + 0.02, r.z);
       const above = Math.max(0, r.y - ground);
       blob.scale.setScalar(Math.max(0.45, 1 - above * 0.15));
@@ -394,7 +402,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
       }
     });
     const me = s.raccoons[active];
-    const gme = groundAt(me.x, me.z);
+    const gme = me.ride ? groundAt(FERRIS.x, FERRIS.z) : groundAt(me.x, me.z);
     marker.visible = !me.caught;
     marker.position.set(me.x, gme + me.y + (st && st.bottom === active ? 1.95 : 1.25) + Math.sin(s.tick / 12) * 0.08, me.z);
     marker.rotation.y = s.tick / 40;
