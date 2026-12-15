@@ -27,7 +27,8 @@ export const PURSE = { x: FERRIS.x, y: FERRIS.hub + FERRIS.radius + 0.6, z: FERR
 const SEE = { ax: SEESAW.at[0] - SEESAW.len / 2 + 0.35, bx: SEESAW.at[0] + SEESAW.len / 2 - 0.35, z: SEESAW.at[1] }; // stomp end (west), launch end (east, by the wall)
 const backlotWall = boxes.filter((b) => b.kind === "backwall");
 /** The park's main breaker: a box high on the telephone pole in the dumpster alley. Only the top of a stack reaches its handle. */
-export const BREAKER = { x: -36.55, y: 2.0, z: 10 };
+/** The park's main breaker, on the inside of the backlot's east wall (Jonah: it belongs in the staff area). (x, z) is where you reach it; (nx, nz) points out from the wall into the room. */
+export const BREAKER = { x: 34.6, y: 2.0, z: -11, nx: -1, nz: 0 };
 /** The food-court bins beside the snack stand, where piled-up food draws rats (once the sewer is open). */
 export const BINS = { x: -13.6, z: 12.6, r: 1.8 };
 /** The food court that gets roped off when the rats come: around the snack stand. */

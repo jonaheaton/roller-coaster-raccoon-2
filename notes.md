@@ -287,3 +287,8 @@ Append a dated entry with every commit: what changed, why, what was tested, what
 - Tests: tests/nightowl.test.ts (climb to the rail, walk it, unseen, station + joyride, blackout, snatch, bombs away, short drop doesn't count, determinism). pranks.test's park helper now looks for floors below the rail. All 7 suites pass. Progression: all 22 goals reachable through the real rules. Perf: mean 412 / worst 698 draws (was 383 / 633 before the Night Owl; still under the old 519 / 754).
 - Fuzz (8 runs): deterministic; only the fuzz's own height bound tripped (raccoons on the rail at 7 m; bound raised to 7.6 m), plus one guest brushing the lamp at (-2, 14) once in one run (transient).
 - PLAYTEST.md: Night Owl question added at the top; merged stacking + coat, so still 15.
+
+## 2026-12-15 — Main breaker moved into the backlot (Jonah)
+- Jonah: the blackout box shouldn't be in the alley; it belongs in employees-only. BREAKER moved from the alley's telephone pole (-36.6, 10) to the inside of the backlot's east wall (34.6, -11), facing into the room, still at 2.0 m (top of a stack reaches it). BREAKER now carries the wall's normal; render, shortcut and test use it. Sign reads MAIN POWER and sits above the handle.
+- Consequence: a blackout (and the safe wires) now needs a way into the backlot first (gentleman at the staff door, the sewer, or the seesaw). The cameras don't cover the breaker. Notepad hint and the backlot hint updated.
+- Tests: all 7 suites pass.

@@ -165,7 +165,7 @@ const SIDE: { id: PrankId; label: string; at: { x: number; z: number }; hint: st
   { id: "bucket", label: "Bucket lift", at: loft, hint: "Two-raccoon job (backlot): one stands in the bucket, the other turns the crank. Step off onto the tall shelf and grab the coin jar." },
 ];
 SIDE.unshift(
-  { id: "blackout", label: "Blackout", at: BREAKER, hint: "Two-raccoon job: the breaker box on the alley's telephone pole is too high for one raccoon. Stack under it: the top one pulls the handle. Power off makes the wires safe to walk, but stops the rides and cameras. Flip it back any time." },
+  { id: "blackout", label: "Blackout", at: BREAKER, hint: "Two-raccoon job, staff only: the park's main breaker is on the backlot's east wall, too high for one raccoon. Get both of you inside, stack under it, and the top one pulls the handle. Power off makes the wires safe to walk, but stops the rides and the cameras. Flip it back any time." },
   { id: "sewer", label: "Dale's keys", at: { x: 22, z: 4 }, hint: "The manholes are locked. Officer Dale carries the keys: drop an ice cream where he walks, and when he slips his keyring flies off. Grab it and use it on any manhole (it opens the staff door too)." },
   { id: "snatch", label: "Drive-by snack", at: OWL.supports[0], hint: "Climb a Night Owl support (the tall green posts by the plaza) up to the rail. Stand on the rail and Grab as a car swings by underneath: the rider's snack is yours." },
   { id: "skydrop", label: "Bombs away", at: BINS, hint: "The Night Owl's rail passes right over the food-court bins. Carry a snack up there, face off the edge and Drop it onto the bins. (Food on the bins is what the rats want…)" },
@@ -261,7 +261,7 @@ function hud() {
     : notePage === "pranks"
     ? PRANKS.map((p) => (prankDone(p.id) ? `<div><s>${p.label}</s></div>` : p.id === next ? `<div class="next">${p.label}</div><div class="step">${step}</div>` : `<div>${p.label}</div>`)).join("")
       + `<div class="tab">Side jobs ${sideDone}/${SIDE.length} ▸</div>`
-    : SIDE.map((p) => (prankDone(p.id) ? `<div><s>${p.label}</s></div>` : p === nearest ? `<div class="next">${p.label}</div><div class="step">${p.hint}${["brake", "jackpot", "cameras", "door", "bucket"].includes(p.id) && !inBacklot ? " " + BACKLOT_HINT : ""}</div>` : `<div>${p.label}</div>`)).join("")
+    : SIDE.map((p) => (prankDone(p.id) ? `<div><s>${p.label}</s></div>` : p === nearest ? `<div class="next">${p.label}</div><div class="step">${p.hint}${["brake", "jackpot", "cameras", "door", "bucket", "blackout"].includes(p.id) && !inBacklot ? " " + BACKLOT_HINT : ""}</div>` : `<div>${p.label}</div>`)).join("")
       + `<div class="tab">◂ Pranks</div>`;
   if (html !== noteHtml) { $("note-text").innerHTML = html; noteHtml = html; }
   if (state.w.coins !== coinsShown) {
@@ -519,9 +519,9 @@ installDebug(() => state, {
         const tps = t.ticksPerSecond, a = state.w.att;
         const fallOnto = (who: Who, x: number, z: number, y: number) => { put(who, x, z, y); Object.assign(state.raccoons[who], { grounded: false, vy: -1 }); for (let i = 0; i < 90 && !state.raccoons[who].grounded; i++) go([]); };
         if (id === "blackout") {
-          put(A, BREAKER.x + 0.5, BREAKER.z); put(B, BREAKER.x + 0.9, BREAKER.z);
+          put(A, BREAKER.x + BREAKER.nx * 0.5, BREAKER.z + BREAKER.nz * 0.5); put(B, BREAKER.x + BREAKER.nx * 0.9, BREAKER.z + BREAKER.nz * 0.9);
           go([{ type: "stack", who: A }]); go([{ type: "grab", who: A }]); go([{ type: "stack", who: A }], 40);
-          if (!state.w.att.power) { put(A, BREAKER.x + 0.5, BREAKER.z); put(B, BREAKER.x + 0.9, BREAKER.z); go([{ type: "stack", who: A }]); go([{ type: "grab", who: A }]); go([{ type: "stack", who: A }], 40); } // power back on afterwards
+          if (!state.w.att.power) { put(A, BREAKER.x + BREAKER.nx * 0.5, BREAKER.z + BREAKER.nz * 0.5); put(B, BREAKER.x + BREAKER.nx * 0.9, BREAKER.z + BREAKER.nz * 0.9); go([{ type: "stack", who: A }]); go([{ type: "grab", who: A }]); go([{ type: "stack", who: A }], 40); } // power back on afterwards
         } else if (id === "sewer") {
           const dale = state.w.guards[1];
           if (!state.w.att.keysDropped) { state.w.items.push({ id: state.w.nextId++, kind: "icecream", x: dale.x, y: 0, z: dale.z, vx: 0, vy: 0, vz: 0, flying: false, age: 30 }); go([], 100); }

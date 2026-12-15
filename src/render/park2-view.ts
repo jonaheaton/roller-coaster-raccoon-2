@@ -350,11 +350,12 @@ export function createPark2View(scene: THREE.Scene, style: Style, outline: Out) 
   { mesh(new THREE.ConeGeometry(0.3, 0.3, 3), "red", SEESAW.at[0], ssy + 0.15, SEESAW.at[1], statics); box(SEESAW.len, 0.08, 0.5, "wood", 0, -0.04, 0, seesawPlank); for (const s of [-1, 1]) box(0.1, 0.25, 0.4, "dark", s * (SEESAW.len / 2 - 0.15), 0, 0, seesawPlank); seesawPlank.position.set(SEESAW.at[0], ssy + 0.3, SEESAW.at[1]); mergeStatic(seesawPlank); outline(seesawPlank); scene.add(seesawPlank); }
 
   // ---------- power, keys and rats ----------
-  // The breaker box on the alley pole, its handle up (on) or down (off).
-  const by = gy(BREAKER.x, BREAKER.z);
-  box(0.5, 0.7, 0.3, 0x6c7a89, BREAKER.x + 0.12, by + BREAKER.y - 0.55, BREAKER.z, statics);
-  const warn = sign("⚡ DANGER", "#ffd84a", "#17142a", 0.46, 0.16); warn.position.set(BREAKER.x + 0.28, by + BREAKER.y - 0.05, BREAKER.z); warn.rotation.y = Math.PI / 2; scene.add(warn);
-  const handle = new THREE.Group(); { strut(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0.28, 0, 0), 0.03, "red", handle); handle.position.set(BREAKER.x + 0.28, by + BREAKER.y - 0.25, BREAKER.z); outline(handle); scene.add(handle); }
+  // The main breaker on the backlot wall, its handle up (on) or down (off).
+  const by = gy(BREAKER.x, BREAKER.z), bnx = BREAKER.nx, bnz = BREAKER.nz, byaw = Math.atan2(bnx, bnz);
+  const bxAt = (d: number) => [BREAKER.x - bnx * d, BREAKER.z - bnz * d] as const; // d metres back toward the wall
+  { const [cx, cz] = bxAt(0.37); box(0.5, 0.7, 0.3, 0x6c7a89, cx, by + BREAKER.y - 0.55, cz, statics).rotation.y = byaw; }
+  { const [cx, cz] = bxAt(0.21); const warn = sign("⚡ MAIN POWER", "#ffd84a", "#17142a", 0.46, 0.16); warn.position.set(cx, by + BREAKER.y + 0.27, cz); warn.rotation.y = byaw; scene.add(warn); }
+  const handle = new THREE.Group(); { const [cx, cz] = bxAt(0.21); strut(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0.28, 0, 0), 0.03, "red", handle); handle.position.set(cx, by + BREAKER.y - 0.25, cz); handle.rotation.y = byaw - Math.PI / 2; outline(handle); scene.add(handle); }
   // Sparks crawling along the wires while the power is on.
   const sparkMat = new THREE.MeshBasicMaterial({ color: 0xfff27a, transparent: true, depthWrite: false });
   const wirePts = LAYOUT.climb.wires;

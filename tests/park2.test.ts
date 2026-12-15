@@ -178,7 +178,7 @@ const calm = (s: GameState) => s.w.guests.forEach((g) => Object.assign(g, { x: 2
   run(s, 120);
   check("…and you land on the ground", s.raccoons[0].y < 0.5 && s.raccoons[0].grounded);
   const s2 = fresh(); calm(s2);
-  park(s2, 0, BREAKER.x + 0.5, BREAKER.z); park(s2, 1, BREAKER.x + 0.9, BREAKER.z);
+  park(s2, 0, BREAKER.x + BREAKER.nx * 0.5, BREAKER.z + BREAKER.nz * 0.5); park(s2, 1, BREAKER.x + BREAKER.nx * 0.9, BREAKER.z + BREAKER.nz * 0.9);
   step(s2, [{ type: "grab", who: 0 }]);
   check("one raccoon can't reach the breaker", s2.w.att.power);
   step(s2, [{ type: "stack", who: 0 }]); step(s2, [{ type: "grab", who: 0 }]);
