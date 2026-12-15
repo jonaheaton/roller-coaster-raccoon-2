@@ -6,6 +6,7 @@ import { BACKLOT } from "../sim/level";
 import type { GameState } from "../sim/state";
 import { CAROUSEL, COAT_HOOK, FOUNTAIN, OPERATOR, TICKET_WINDOW, type Food, type Guest, type Thing } from "../sim/world";
 import type { Style } from "./styles";
+import { FEST } from "../sim/festival";
 import { makeGuard, makeGuard2, makeGuestLook, makeOperator, makeOwner, type Person } from "../assets/people";
 import { groundAt } from "./terrain";
 import { mergeStatic } from "./merge";
@@ -309,6 +310,9 @@ export function createPeopleView(scene: THREE.Scene, style: Style, outline: Outl
     investigate: ["What was that?", "Hmm?"],
     bear: ["BEAR!!", "Everybody stay calm!", "Who let Bruno out?!"],
     penguins: ["Penguins?!", "Back to the zoo, you lot!", "Aww… I mean, HEY!"],
+    cotton: ["I'm STUCK!", "Ugh, so sticky!", "Get me outta this!"],
+    gaze: ["Ooooh!", "Aaaah!", "Pretty…"],
+    dunk: ["Step right up!", "Can't hit me!", "Three throws a dollar!"],
   };
   const guardTalk = [0, 1].map(() => ({ b: bubble(), mode: "", cue: "", until: 0, n: 0 }));
   // Bubbles grow with distance from the camera so their text stays readable on a phone.
@@ -378,7 +382,7 @@ export function createPeopleView(scene: THREE.Scene, style: Style, outline: Outl
         const o = officers[gi], guard = o.v;
         place(guard, g.x, g.z, g.facing, dt);
         const talk = guardTalk[gi];
-        const cue = g.mode === "investigate" ? g.cue ?? "" : "";
+        const cue = g.mode === "investigate" || g.mode === "slip" ? g.cue ?? "" : "";
         if (g.mode !== talk.mode || cue !== talk.cue) {
           talk.cue = cue;
           const lines = LINES[cue || g.mode];
@@ -394,7 +398,26 @@ export function createPeopleView(scene: THREE.Scene, style: Style, outline: Outl
         head.rotation.y = g.look;
         head.rotation.x = 0;
         guard.p.group.rotation.x = 0;
-        if (g.mode === "slip") {
+        const atTank = g.mode === "dunk" && (w.fest?.duty === "seated" || w.fest?.duty === "wet");
+        if (atTank) {
+          // On the dunk tank's plank, waving at the crowd; or up to the chest in the water, spluttering.
+          guard.speed = 0;
+          const wet = w.fest.duty === "wet";
+          guard.p.group.position.y = wet ? 0.0 : FEST.tank.seatY - 0.62;
+          guard.p.group.rotation.x = wet ? 0 : -0.15;
+          arms[0].rotation.x = wet ? -2.9 + Math.sin(t * 9) * 0.3 : -0.3; arms[1].rotation.x = wet ? -2.9 - Math.sin(t * 9) * 0.3 : -2.6 + Math.sin(t * 6) * 0.5;
+          p.setFace(wet ? "shock" : "happy");
+        } else if (g.mode === "gaze") {
+          // Staring up at the fireworks, mouth open.
+          guard.speed = 0; guard.p.group.position.y = 0;
+          head.rotation.x = -0.55; arms[0].rotation.x = arms[1].rotation.x = 0;
+          p.setFace("shock");
+        } else if (g.mode === "slip" && g.cue === "cotton") {
+          // Stuck fast in the cotton candy, flailing.
+          guard.speed = 0; guard.p.group.position.y = 0;
+          arms[0].rotation.x = -2.4 + Math.sin(t * 7) * 0.5; arms[1].rotation.x = -2.4 - Math.sin(t * 7) * 0.5;
+          p.setFace("shock");
+        } else if (g.mode === "slip") {
           // Flat on her back in the ice cream.
           guard.p.group.rotation.x = -1.45; guard.p.group.position.y = 0.25;
           arms[0].rotation.x = arms[1].rotation.x = -2.8;
@@ -425,7 +448,7 @@ export function createPeopleView(scene: THREE.Scene, style: Style, outline: Outl
         groundBlob(guard);
         lift(guard);
         if (p.parts.hat) { o.hatHop = Math.max(0, o.hatHop - dt); p.parts.hat.position.y = Math.sin((o.hatHop / 0.5) * Math.PI) * 0.25; }
-        o.cone.visible = o.rim.visible = g.mode !== "bag" && g.mode !== "slip" && !(g.mode === "snack" && g.timer > 0);
+        o.cone.visible = o.rim.visible = g.mode !== "bag" && g.mode !== "slip" && g.mode !== "gaze" && g.mode !== "dunk" && !(g.mode === "snack" && g.timer > 0);
         if (o.cone.visible) layCone(o, guard.x, guard.z, guard.facing + g.look - Math.PI / 2);
         o.mat.color.copy(calm).lerp(alarm, g.mode === "chase" ? 1 : sus * 0.8);
         o.mat.opacity = g.mode === "chase" ? 0.3 : 0.18 + sus * 0.12;

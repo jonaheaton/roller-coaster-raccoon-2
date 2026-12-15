@@ -92,3 +92,9 @@ export function growl() { sweep(110, 70, 700, "sawtooth", 0.1); sweep(90, 60, 50
 export function honk(pitch = 1) { sweep(520 * pitch, 380 * pitch, 140, "square", 0.04); }
 /** Monkeys going bananas. */
 export function shriek() { [0, 1, 2].forEach((i) => { sweep(900 + i * 120, 1700 + i * 100, 120, "sawtooth", 0.035, i * 140); }); }
+/** A big splash (the dunk tank). */
+export function splash() { sweep(1400, 200, 320, "sawtooth", 0.05); sweep(600, 120, 500, "triangle", 0.08, 60); sweep(2200, 900, 260, "square", 0.02, 120); }
+/** Fireworks: a whistle up, then a bang, a few times. */
+export function fireworksSound() { [0, 520, 1150, 1500].forEach((d, i) => { sweep(600 + i * 90, 1900, 380, "sine", 0.03, d); sweep(160, 40, 420, "sawtooth", 0.09, d + 400); }); }
+/** The piñata's thwack (and the cotton-candy machine's whirr, pitched up). */
+export function thwack(pitch = 1) { sweep(240 * pitch, 110 * pitch, 120, "square", 0.09); }

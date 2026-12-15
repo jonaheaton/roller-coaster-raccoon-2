@@ -81,9 +81,9 @@ hold(s, 0, -1, 4, (i) => (i % 30 === 0 ? [{ type: "jump", who: 0 }] : []), false
 check("fountain basin unreachable solo", r(s).y < 1.5, `maxY=${r(s).maxY.toFixed(2)}`);
 
 // Fences hold.
-s = fresh(-10, 21);
+s = fresh(-7, 39.5); // (the festival green's south fence, by the street)
 hold(s, 0, 1, 3, () => [], false);
-check("south fence holds", r(s).z < 24.7, `z=${r(s).z.toFixed(2)}`);
+check("south fence holds", r(s).z < 42.2, `z=${r(s).z.toFixed(2)}`);
 
 // ---- Jumping ----
 // A standing jump goes up about jump_height and comes back down.

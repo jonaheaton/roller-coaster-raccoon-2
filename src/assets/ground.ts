@@ -57,8 +57,8 @@ export function makeParkGround(style: Style): THREE.Group {
   const add = (geo: THREE.BufferGeometry, mat: THREE.Material) => { const m = new THREE.Mesh(geo, mat); m.receiveShadow = shadows; g.add(m); return m; };
 
   // Terrain: grass inside the fence (darker in hollows, sunnier up the hills), pavement outside.
-  const W = 132, D = 84, cx = 2, cz = -1; // (wide enough for the zoo to the west)
-  const geo = new THREE.PlaneGeometry(W, D, 264, 168);
+  const W = 132, D = 112, cx = 2, cz = 7; // (wide enough for the zoo to the west and the festival green and street to the south)
+  const geo = new THREE.PlaneGeometry(W, D, 264, 224);
   geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position, cols: number[] = [];
   const grassA = new THREE.Color(style.palette.grass), grassB = new THREE.Color(style.palette.grass2), sun = new THREE.Color(0xd8e07a), pave = new THREE.Color(0xb9b4a8);
@@ -66,7 +66,7 @@ export function makeParkGround(style: Style): THREE.Group {
     const x = pos.getX(i) + cx, z = pos.getZ(i) + cz, h = terrainAt(x, z);
     pos.setY(i, h); pos.setX(i, x); pos.setZ(i, z);
     let c: THREE.Color;
-    if (insidePark(x, z) || z < -26) {
+    if (insidePark(x, z) || z < -26 || z > LAYOUT.outside.street_south.z + 3.2) { // (lawns across the street)
       const n = Math.sin(x * 0.31) * Math.cos(z * 0.27) * 0.5 + 0.5;
       c = grassA.clone().lerp(grassB, n).lerp(sun, Math.max(0, Math.min(0.35, (h - 2) * 0.06)));
     } else c = pave.clone().offsetHSL(0, 0, Math.sin(x * 1.7) * Math.cos(z * 1.3) * 0.015);
@@ -105,10 +105,11 @@ export function makeParkGround(style: Style): THREE.Group {
   // Outside: the street (with a centre line), the sidewalk and the alley are the pavement above;
   // the street itself is darker asphalt.
   const asphalt = style.material(0x6c6f78);
-  add(ribbon([[-42, 29.6], [0, 29.6], [44, 29.6]], 4.4, 0.03), asphalt);
-  add(ribbon([[41.2, 27], [41.2, 0], [41.2, -15]], 4, 0.03), asphalt);
+  const SZ = LAYOUT.outside.street_south.z;
+  add(ribbon([[-42, SZ], [0, SZ], [44, SZ]], 4.4, 0.03), asphalt);
+  add(ribbon([[41.2, SZ - 2], [41.2, 0], [41.2, -15]], 4, 0.03), asphalt);
   const lineMat = style.material("cream");
-  for (let x = -40; x < 42; x += 4) add(ribbon([[x, 29.6], [x + 2, 29.6]], 0.15, 0.05), lineMat);
+  for (let x = -40; x < 42; x += 4) add(ribbon([[x, SZ], [x + 2, SZ]], 0.15, 0.05), lineMat);
   return g;
 }
 

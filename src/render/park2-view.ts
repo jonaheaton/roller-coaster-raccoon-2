@@ -2,6 +2,7 @@
 // footbridges, the old tunnel, manholes, the Ferris wheel, drop tower, bumper cars, the four carnival
 // games and the backlot. Reads state, never writes it.
 import { createZooView } from "./zoo-view";
+import { createFestivalView } from "./festival-view";
 import { OWL, OWL_MOVER, owlSnack } from "../sim/nightowl";
 import { carPlace } from "../sim/movers";
 import { makeThing } from "./people-view";
@@ -441,6 +442,7 @@ export function createPark2View(scene: THREE.Scene, style: Style, outline: Out) 
   });
 
   const zooView = createZooView(scene, style, outline, { m, mesh, box, cyl, strut, sign, gy, statics, addGroup });
+  const festView = createFestivalView(scene, style, { m, mesh, box, cyl, strut, sign, gy, statics, addGroup });
 
   mergeStatic(statics);
   outline(statics);
@@ -453,6 +455,7 @@ export function createPark2View(scene: THREE.Scene, style: Style, outline: Out) 
   // ---------- per frame ----------
   function update(s: GameState, t: number) {
     zooView.update(s, t);
+    festView.update(s, t);
     owlCars.forEach((c, k) => {
       const st = s.w.movers?.[OWL_MOVER];
       if (!st) return;

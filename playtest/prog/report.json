@@ -18,6 +18,50 @@
           "reachable": true
         },
         {
+          "goal": "snatch",
+          "reachable": true
+        },
+        {
+          "goal": "skydrop",
+          "reachable": true
+        },
+        {
+          "goal": "joyride",
+          "reachable": true
+        },
+        {
+          "goal": "monkeys",
+          "reachable": true
+        },
+        {
+          "goal": "penguins",
+          "reachable": true
+        },
+        {
+          "goal": "tagged",
+          "reachable": true
+        },
+        {
+          "goal": "bear",
+          "reachable": true
+        },
+        {
+          "goal": "pinata",
+          "reachable": true
+        },
+        {
+          "goal": "dunk",
+          "reachable": true
+        },
+        {
+          "goal": "cotton",
+          "reachable": true
+        },
+        {
+          "goal": "fireworks",
+          "reachable": true
+        },
+        {
           "goal": "rats",
           "reachable": true
         },

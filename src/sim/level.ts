@@ -12,7 +12,8 @@ export type Kind =
   | "ferrisleg" | "ferrisdeck" | "droppillar" | "dropring" | "bumperrail" | "duckpond" | "tosscounter" | "tosstable"
   | "strikerpad" | "strikerpole" | "strikerrack" | "moletable"
   | "backwall" | "staffdoor" | "desk" | "panel" | "office" | "cage" | "loft" | "bucket" | "seesaw" | "button" | "car" | "owlrail" | "owlsupport" | "owlstation"
-  | "zoofence" | "bearrail" | "poolwall" | "monkeyhouse" | "shed" | "vetcart" | "zoogate";
+  | "zoofence" | "bearrail" | "poolwall" | "monkeyhouse" | "shed" | "vetcart" | "zoogate"
+  | "stage" | "pavpost" | "partytable" | "dunktank" | "dunktarget" | "cottoncart" | "ballooncart" | "giftshop" | "fwrack" | "house" | "parkedcar";
 
 export type ZooLayout = {
   entrance: Pt; bear: { at: Pt; r: number; gate_deg: number; lever: Pt };
@@ -46,7 +47,7 @@ export const LAYOUT = layout as unknown as {
   fence: Pt[]; gate: Pt; lake: Pt[];
   zoo: ZooLayout;
   paths: { name: string; pts: Pt[]; closed?: boolean; stage?: number }[];
-  outside: { dumpsters: Pt[]; crates: [number, number, number][]; spawns: Pt[]; release: Pt; van_stops: Pt[] };
+  outside: { dumpsters: Pt[]; crates: [number, number, number][]; spawns: Pt[]; release: Pt; van_stops: Pt[]; street_south: { z: number } };
   climb: { ivy_walls: { a: Pt; b: Pt }[]; trees: Pt[]; poles: Pt[]; wires: [Pt, Pt][] };
   bushes: Pt[]; benches: Pt[]; lamps: Pt[];
   buildings: { name: string; at: Pt; w?: number; d?: number; r?: number }[];
@@ -100,11 +101,32 @@ export const FENCE_PTS = smoothCurve(L.fence, true, 2.5);
 const GATE_HALF = 2.2;
 const ivy = L.climb.ivy_walls;
 const fenceBoxes: Box[] = [];
+// A fence piece that runs along an ivy patch is clipped where the (lower, climbable) ivy wall takes over,
+// so a raccoon standing on the ivy is never inside a tall fence segment (Jonah's bug #1 again, when an
+// ivy patch sits right on the fence line). The cut leaves 0.2 m of overlap at each end so nothing leaks.
+const IVY_EXT = 1.5;
+function clipToIvy(p: Pt, q: Pt): [Pt, Pt][] {
+  let parts: [Pt, Pt][] = [[p, q]];
+  for (const v of ivy) {
+    const dx = v.b[0] - v.a[0], dz = v.b[1] - v.a[1], len = Math.hypot(dx, dz), ux = dx / len, uz = dz / len;
+    const cx = (v.a[0] + v.b[0]) / 2, cz = (v.a[1] + v.b[1]) / 2, half = len / 2 + IVY_EXT - 0.2;
+    const next: [Pt, Pt][] = [];
+    for (const [a, c] of parts) {
+      const ta = (a[0] - cx) * ux + (a[1] - cz) * uz, tc = (c[0] - cx) * ux + (c[1] - cz) * uz;
+      const na = Math.abs((a[0] - cx) * uz - (a[1] - cz) * ux), nc = Math.abs((c[0] - cx) * uz - (c[1] - cz) * ux);
+      if (na > 1 || nc > 1 || Math.max(ta, tc) <= -half || Math.min(ta, tc) >= half) { next.push([a, c]); continue; }
+      const at = (t: number): Pt => { const f = (t - ta) / (tc - ta); return [a[0] + (c[0] - a[0]) * f, a[1] + (c[1] - a[1]) * f]; };
+      if (ta < -half) next.push([a, at(-half)]); else if (ta > half) next.push([a, at(half)]);
+      if (tc < -half) next.push([at(-half), c]); else if (tc > half) next.push([at(half), c]);
+    }
+    parts = next;
+  }
+  return parts.filter(([a, c]) => Math.hypot(c[0] - a[0], c[1] - a[1]) > 0.05);
+}
 FENCE_PTS.forEach((p, i) => {
   const q = FENCE_PTS[(i + 1) % FENCE_PTS.length], mx = (p[0] + q[0]) / 2, mz = (p[1] + q[1]) / 2;
   if (Math.hypot(mx - L.gate[0], mz - L.gate[1]) < GATE_HALF + 0.6) return; // the front gate
-  if (ivy.some((v) => Math.hypot(mx - (v.a[0] + v.b[0]) / 2, mz - (v.a[1] + v.b[1]) / 2) < Math.hypot(v.b[0] - v.a[0], v.b[1] - v.a[1]) / 2)) return; // ivy patch
-  fenceBoxes.push(seg(`fence-${i}`, "fence", p[0], p[1], q[0], q[1], 0.5, 4, false));
+  clipToIvy(p, q).forEach(([a, c], k) => fenceBoxes.push(seg(k ? `fence-${i}-${k}` : `fence-${i}`, "fence", a[0], a[1], c[0], c[1], 0.5, 4, false)));
 });
 // Ivy patches: lower, climbable bits of wall, a little longer than the gap they fill.
 const ivyBoxes = ivy.map((v, i) => {
@@ -116,10 +138,10 @@ const gate = [b("gatepost-w", "gatepost", gx - GATE_HALF - 0.3, gz, 0.6, 0.6, 3,
 
 // ---------- outside: the dumpster alley and the street, closed off by tall walls ----------
 const bounds: Box[] = [
-  seg("bound-w", "bound", -41.5, 6, -41.5, 32, 1, 6, false),
+  seg("bound-w", "bound", -41.5, 6, -41.5, 59.5, 1, 6, false),
   seg("bound-alley-n", "bound", -41.5, 7.6, -33.4, 7.6, 1, 6, false),
-  seg("bound-s", "bound", -41.5, 32, 44, 32, 1, 6, false),
-  seg("bound-e", "bound", 44, 32, 44, -15, 1, 6, false),
+  seg("bound-s", "bound", -41.5, 59.5, 44, 59.5, 1, 6, false), // behind the houses across the street (Park 3.0: the front moved south)
+  seg("bound-e", "bound", 44, 59.5, 44, -15, 1, 6, false),
   seg("bound-road-n", "bound", 36.4, -15, 44, -15, 1, 6, false),
 ];
 const alley: Box[] = [

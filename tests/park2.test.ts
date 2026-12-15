@@ -34,14 +34,17 @@ const calm = (s: GameState) => s.w.guests.forEach((g) => Object.assign(g, { x: 2
 }
 
 // ---- Jonah's bug #1: stuck on top of an ivy patch where it meets the fence ----
+// (The patch he hit was on the old south fence; the same ends exist on the ivy by the alley, which
+// runs north-south at x = -30 since the front of the park moved south.)
 {
   const s = fresh(); offDuty(s); calm(s); shelve(s, 1);
-  park(s, 0, -20.9, 24.2, 2.2);
-  run(s, 60, () => [move(0, -1, 0)]);
-  check("a raccoon wedged against the fence on an ivy wall can walk away", s.raccoons[0].x < -22, `x=${s.raccoons[0].x.toFixed(2)}`);
-  park(s, 0, -21.6, 25.6); // outside, by the ivy's east end
-  run(s, 150, () => [move(0, 0, -1)]);
-  check("climbing the ivy near its end lands clear of the fence", s.raccoons[0].y > 2 && s.raccoons[0].x < -22.3, `x=${s.raccoons[0].x.toFixed(2)} y=${s.raccoons[0].y.toFixed(2)}`);
+  const ivyX = (_z: number) => -29.76;
+  park(s, 0, ivyX(31.3), 31.3, 2.2); // on the ivy's top, by its end where the fence takes over
+  run(s, 60, () => [move(0, 0, -1)]);
+  check("a raccoon wedged against the fence on an ivy wall can walk away", s.raccoons[0].z < 30.5, `z=${s.raccoons[0].z.toFixed(2)}`);
+  park(s, 0, ivyX(31) - 1.3, 31); // outside in the alley, by the ivy's end
+  run(s, 95, () => [move(0, 1, 0)]); // (long enough to be up and over the top, not to walk off it)
+  check("climbing the ivy near its end lands clear of the fence", s.raccoons[0].y > 2 && s.raccoons[0].z < 30.2, `z=${s.raccoons[0].z.toFixed(2)} y=${s.raccoons[0].y.toFixed(2)}`);
 }
 
 // ---- trees and bushes ----

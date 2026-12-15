@@ -29,7 +29,7 @@ function nearPath(x: number, z: number): number {
 function natural(x: number, z: number): number {
   const r = T.ridge;
   let h = r.h * Math.exp(-(((x - r.at[0]) / r.sx) ** 2 + ((z - r.at[1]) / r.sz) ** 2) / 2);
-  h += T.slope.per_m_x * (x + 34) + T.slope.per_m_north * (25 - z);
+  h += T.slope.per_m_x * (x + 34) + T.slope.per_m_north * (25 - z) * (z > 25 ? 0.35 : 1); // flatter down to the festival green and the street
   h += T.ripple * Math.sin(0.33 * x + 1) * Math.cos(0.27 * z) + 0.25 * Math.sin(0.15 * x - 0.21 * z);
   h -= 1.0 * Math.exp(-(segDist(x, z, T.creek) ** 2) / 2) * (1 - nearPath(x, z)); // the creek runs under the footbridges
   const [lx, lz] = T.lake_low;
@@ -57,10 +57,12 @@ for (const tn of LAYOUT.tunnels) {
   for (let k = 0; k + 1 < tn.pts.length; k++) { const [ax, az] = tn.pts[k], [bx, bz] = tn.pts[k + 1], n = Math.ceil(Math.hypot(bx - ax, bz - az)); for (let i = 0; i <= n; i++) pads.push({ x: ax + ((bx - ax) * i) / n, z: az + ((bz - az) * i) / n, hw: tn.half + 0.6, hd: tn.half + 0.6, round: true, h }); }
 }
 for (const [x, z, r] of [[0, 5, 7.5], [0, 17, 6]] as [number, number, number][]) pads.push({ x, z, hw: r, hd: r, round: true, h: natural(x, z) });
+// The street and the far sidewalk: one level strip.
+pads.push({ x: 1, z: LAYOUT.outside.street_south.z + 1, hw: 46, hd: 4.2, round: false, h: natural(0, LAYOUT.outside.street_south.z) });
 const MARGIN = 2.5;
 
-const G = { x0: -46, z0: -40, step: 0.5, nx: 0, nz: 0, h: null as Float32Array | null };
-G.nx = Math.ceil((48 - G.x0) / G.step) + 1; G.nz = Math.ceil((36 - G.z0) / G.step) + 1;
+const G = { x0: -62, z0: -42, step: 0.5, nx: 0, nz: 0, h: null as Float32Array | null };
+G.nx = Math.ceil((48 - G.x0) / G.step) + 1; G.nz = Math.ceil((62 - G.z0) / G.step) + 1;
 const lakePoly = boxes.find((b) => b.kind === "water")!.poly!;
 
 function build() {

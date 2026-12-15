@@ -80,6 +80,25 @@ export const defaultTunables = {
   bear_raid_time: 30, // seconds he spends raiding the food court (it stays shut a bit longer)
   bear_panic_radius: 8, bear_coins: 6,
   tagged_coins: 3, // caught on purpose with an ear tag
+  // Festival Green (Park 3.0, slice 3)
+  pinata_whacks: 3, // whacks from the top of a stack before the piñata bursts
+  pinata_coins: 4, // for bursting it
+  pinata_coins_scattered: 6, // loose coins that rain down (each one is a coin if you run over it)
+  pinata_crowd_radius: 14, // guests this close dive in for the candy
+  pinata_crowd_time: 9, // seconds they crowd round the pavilion
+  dunk_hour: 12, // Officer Dale's charity dunk tank, from noon till half past two
+  dunk_coins: 4,
+  dunk_wet_time: 7, // seconds he's dripping in the tank before he climbs back on
+  dunk_target_r: 0.5, // how close a thrown thing has to pass to the target
+  dunk_aim_range: 7, // throws within this range (roughly facing it) aim for the target
+  dunk_wobble: 0.04, // how far off an aimed throw lands, per metre of distance
+  cotton_time: 20, // seconds the cotton-candy cloud lasts
+  cotton_radius: 3.2, // from the middle of the cart
+  cotton_stick_time: 12, // seconds an officer is stuck in it
+  cotton_coins: 3,
+  fireworks_hour: 21,
+  fireworks_time: 15, // seconds every officer stares up at the show
+  fireworks_coins: 5, // for lighting the fuse yourself
   owl_speed: 6, // the Night Owl's cars (m/s)
   owl_station_time: 6, // seconds the train waits at its station
   owl_snatch_reach: 1.3, // how close (sideways) a car must pass to grab its rider's snack

@@ -2,6 +2,7 @@
 // backlot puzzles. Pure and deterministic like the rest of src/sim (random numbers from the world).
 import { setZooDynamic } from "./zoo";
 import { stepZoo, zooGrab, zooLabel } from "./zoo-life";
+import { festAim, festGrab, festLabel, stepFest } from "./festival";
 import { OWL, OWL_MOVER, owlCar, owlSnack } from "./nightowl";
 import { fatan2, fcos, fsin, fsqrt } from "./fmath";
 import type { Tunables } from "./tunables";
@@ -154,6 +155,7 @@ export function stepAttractions(w: World, raccoons: R[], tick: number, t: Tunabl
   const a = w.att, tps = t.ticksPerSecond;
   if (!remote) stepOwl(w);
   stepZoo(w, raccoons, { tick, t, w }, remote);
+  stepFest(w, raccoons, { tick, t, w }, remote);
   // Ferris wheel: turns slowly; the brake stops it with the next car exactly at the top.
   const spin = (TAU / t.ferris_turn_time) / tps;
   if (a.brake > 0) {
@@ -344,6 +346,7 @@ export function attractionGrab(w: World, r: R, tick: number, t: Tunables, raccoo
   }
   // The breaker: too high for one raccoon; the top of a stack (or anyone up high enough) reaches the handle.
   if (dist(r.x, r.z, BREAKER.x, BREAKER.z) < 0.95 && r.y + 0.6 + (role === "top" ? t.stack_reach_bonus : 0) >= BREAKER.y) { flipPower(w, tick, t, r.id); return true; }
+  if (festGrab(w, r, tick, t)) return true; // (the piñata wants the top of a stack)
   if (role) return false;
   if (zooGrab(w, r, tick, t)) return true;
   if (owlSnatch(w, r, tick, t)) return true;
@@ -508,7 +511,13 @@ export function throwThing(w: World, r: R, tick: number, t: Tunables) {
   if (!r.holding || r.holding === "coat") return;
   const fx = fsin(r.facing), fz = fcos(r.facing), y0 = r.y + 0.5;
   let vx = fx * t.throw_speed, vz = fz * t.throw_speed, vy = t.throw_up;
-  if (r.holding === "ring") {
+  const dunkAim = r.holding !== "ring" ? festAim(r, r.facing, t) : null;
+  if (dunkAim) {
+    // Aim assist at the dunk tank's target: a lobbed throw that comes down on it (a little wobble).
+    const d = dist(r.x, r.z, dunkAim.x, dunkAim.z), err = (rand(w) - 0.5) * 2 * t.dunk_wobble * d;
+    const tx = dunkAim.x + err * fcos(r.facing), tz = dunkAim.z - err * fsin(r.facing), T = 0.35 + d * 0.08, g = t.item_gravity;
+    vx = (tx - r.x) / T; vz = (tz - r.z) / T; vy = (dunkAim.y - y0 + 0.5 * g * T * T) / T;
+  } else if (r.holding === "ring") {
     // Aim assist: the nearest bottle within the cone in front; the farther it is, the shakier the throw.
     let best: (typeof BOTTLES)[number] | null = null, bd = 7.5;
     for (const b of BOTTLES) { const d = dist(r.x, r.z, b.x, b.z); if (d < bd && d > 1 && Math.abs(angDiff(fatan2(b.x - r.x, b.z - r.z), r.facing)) < 0.7) { bd = d; best = b; } }
@@ -580,6 +589,7 @@ export function grabLabel(w: World, r: R, t: Tunables): string | null {
   if (r.sewer) return r.sewer.to < 0 ? "Climb out" : null;
   if (r.ride) return !a.purse && a.ferrisStop >= 0 && Math.abs(a.ferris - a.ferrisStop) < 0.01 ? "Grab purse" : null;
   if (dist(r.x, r.z, BREAKER.x, BREAKER.z) < 0.95 && r.y + 0.6 + (stackRole(w, r.id) === "top" ? t.stack_reach_bonus : 0) >= BREAKER.y) return a.power ? "Power off" : "Power on";
+  { const fl = festLabel(w, r, t); if (fl) return fl; }
   if (stackRole(w, r.id)) return null;
   { const zl = zooLabel(w, r); if (zl) return zl; }
   if (snatchable(w, r, t) >= 0) return "Snatch snack";
