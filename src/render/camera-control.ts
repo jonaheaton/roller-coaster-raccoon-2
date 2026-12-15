@@ -8,9 +8,11 @@ export type CameraControl = {
   rotate(dYaw: number, dPitch: number): void;
   zoom(factor: number): void;
   reset(): void;
+  /** Cycle the zoom presets (close, normal, far). Returns the new preset's name. */
+  cycleZoom(): "close" | "normal" | "far";
 };
 
-export const CAMERA_LIMITS = { minPitch: 0.3, maxPitch: 1.3, minDist: 5, maxDist: 18 };
+export const CAMERA_LIMITS = { minPitch: 0.3, maxPitch: 1.3, minDist: 3, maxDist: 30 };
 
 export function createCameraControl(): CameraControl {
   const defaults = () => {
@@ -31,6 +33,13 @@ export function createCameraControl(): CameraControl {
       cam.dist = Math.min(CAMERA_LIMITS.maxDist, Math.max(CAMERA_LIMITS.minDist, cam.dist * f));
     },
     reset() { Object.assign(cam, defaults()); },
+    cycleZoom() {
+      const normal = defaults().dist, steps = [{ n: "close" as const, d: normal * 0.55 }, { n: "normal" as const, d: normal }, { n: "far" as const, d: normal * 1.9 }];
+      // Go to the next preset beyond the current distance (pinching in between still lands sensibly).
+      const next = steps.find((p) => p.d > cam.dist * 1.05) ?? steps[0];
+      cam.dist = Math.min(CAMERA_LIMITS.maxDist, Math.max(CAMERA_LIMITS.minDist, next.d));
+      return next.n;
+    },
   };
   return cam;
 }

@@ -233,37 +233,50 @@ export function makeCelRaccoon(player: 0 | 1, style: Style): THREE.Group {
 
   // Springy follow-through state for the tail (render only).
   let sway = 0, swayV = 0;
+  // Walk cycle: the gait advances with distance covered, so feet don't skate at any speed.
+  let gait = 0, lastT = -1;
   // Where held food goes: in the mouth, sticking out sideways.
   const carry = pivot(head, 0.05, -0.2, 0.44);
   carry.rotation.z = Math.PI / 2;
   root.userData.mouth = carry;
   root.userData.tail = tail[0];
   root.userData.head = head;
+  root.userData.legs = legs;
   root.userData.animate = (a: CelActing) => {
     const t = a.t;
     // Squash on landing, stretch while rising, a little bob when walking.
     const landK = a.land < 0.25 ? Math.sin((a.land / 0.25) * Math.PI) : 0;
     let sy = 1 - landK * 0.28;
     if (!a.grounded && !a.climbing) sy = 1 + THREE.MathUtils.clamp(a.vy * 0.035, -0.12, 0.22);
-    const gait = t * (a.sprint ? 15 : 10);
-    if (a.grounded && a.speed > 0.05) sy *= 1 - Math.abs(Math.sin(gait)) * 0.06 * a.speed;
+    const dt = lastT < 0 ? 0 : Math.min(0.1, Math.max(0, t - lastT)); lastT = t;
+    const mps = a.speed * 5; // a.speed is 0..1 of sprint speed (5 m/s)
+    if (a.grounded && !a.climbing) gait += dt * mps * (a.sprint ? 4.6 : 5.2);
+    const bound = a.sprint && a.speed > 0.6; // running: a bounding gallop (front pair, then back pair)
+    const moving = a.grounded && a.speed > 0.05, k = Math.min(1, a.speed * 2.2);
+    if (moving) sy *= 1 - Math.abs(Math.sin(gait)) * (bound ? 0.12 : 0.07) * k;
     const sxz = 1 / Math.sqrt(sy);
     body.scale.set(sxz, sy, sxz);
-    body.position.y = a.grounded && a.speed > 0.05 ? Math.abs(Math.sin(gait)) * 0.07 * a.speed : 0;
-    body.rotation.x = a.climbing ? -1.0 : a.grounded ? a.speed * (a.sprint ? 0.16 : 0.08) : THREE.MathUtils.clamp(-a.vy * 0.05, -0.35, 0.35);
+    body.position.y = moving ? Math.abs(Math.sin(gait)) * (bound ? 0.13 : 0.08) * k : 0;
+    body.rotation.x = a.climbing ? -1.0 : a.grounded ? a.speed * (a.sprint ? 0.16 : 0.08) + (bound && moving ? Math.sin(gait) * 0.18 : 0) : THREE.MathUtils.clamp(-a.vy * 0.05, -0.35, 0.35);
+    body.rotation.z = moving && !bound ? Math.sin(gait) * 0.07 * k : 0; // a waddle side to side
     // Legs: trot when moving, tuck in the air, scrabble when climbing.
     legs.forEach((l, i) => {
-      const ph = i === 0 || i === 3 ? 0 : Math.PI;
+      const ph = bound ? (i < 2 ? 0 : Math.PI * 0.8) : i === 0 || i === 3 ? 0 : Math.PI; // trot: diagonal pairs; gallop: front then back
+      l.position.y = 0.24;
       if (a.climbing) l.rotation.x = Math.sin(t * 22 + ph) * 0.9;
       else if (!a.grounded) l.rotation.x = i < 2 ? -0.9 : 0.8;
-      else l.rotation.x = Math.sin(gait + ph) * 0.8 * Math.min(1, a.speed * 1.6);
+      else {
+        const sw = Math.sin(gait + ph);
+        l.rotation.x = sw * (bound ? 1.15 : 0.95) * k;
+        l.position.y = 0.24 + Math.max(0, Math.cos(gait + ph)) * 0.06 * k; // lift the paw on the way forward
+      }
     });
     // Head leads into turns; ears flatten when sprinting and perk on a chitter.
     head.rotation.y = THREE.MathUtils.clamp(a.turn * 0.25, -0.5, 0.5);
-    head.rotation.x = !a.grounded ? -0.2 : a.chitter < 0.4 ? -0.35 : 0;
+    head.rotation.x = !a.grounded ? -0.2 : a.chitter < 0.4 ? -0.35 : moving ? Math.sin(gait * 2 + 0.6) * 0.06 * k : 0; // a little nod each step
     ears.forEach((e) => (e.rotation.x = a.sprint ? -0.5 : a.chitter < 0.5 ? 0.3 : Math.sin(t * 2.1) * 0.06));
     // Tail: a damped spring chasing the body's motion.
-    const target = (a.speed > 0.05 ? Math.sin(gait * 0.5) * 0.4 : Math.sin(t * 1.7) * 0.2) - a.turn * 0.3;
+    const target = (a.speed > 0.05 ? Math.sin(gait) * 0.45 : Math.sin(t * 1.7) * 0.2) - a.turn * 0.3;
     swayV += (target - sway) * 0.25; swayV *= 0.75; sway += swayV;
     tail.forEach((sg, i) => {
       sg.rotation.y = sway * (0.5 + i * 0.15);

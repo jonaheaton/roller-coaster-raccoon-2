@@ -65,6 +65,7 @@ $("build").textContent = `build ${__BUILD__}`;
 const muteBtn = $("mute");
 muteBtn.textContent = isMuted() ? "🔇" : "🔊";
 muteBtn.onclick = () => { muteBtn.textContent = toggleMute() ? "🔇" : "🔊"; };
+$("zoom").addEventListener("pointerdown", (e) => { e.stopPropagation(); e.preventDefault(); const n = cam.cycleZoom(); toast(`Zoom: ${n}. (Pinch on the right side to zoom too.)`, 1400); });
 
 // ---- Online play ----
 const netLabel: Record<NetStatus, string> = {
@@ -171,8 +172,18 @@ const SIDE: { id: PrankId; label: string; at: { x: number; z: number }; hint: st
   { id: "bucket", label: "Bucket lift", at: loft, hint: "Two-raccoon job (backlot): one stands in the bucket, the other turns the crank. Step off onto the tall shelf and grab the coin jar." },
 ];
 const BACKLOT_HINT = "Getting into the backlot: the staff door opens for Mr. Pembrook (the coat plus his hat), or come up the sewer (Grab at a manhole), or launch off the seesaw.";
-let notePage: "pranks" | "side" = "pranks";
-document.getElementById("notepad")?.addEventListener("pointerdown", (e) => { e.stopPropagation(); notePage = notePage === "pranks" ? "side" : "pranks"; noteHtml = ""; });
+// The notepad sits folded up as a small pill with just the current goal. Tap it to open the full list;
+// tap the tab line to switch to the side jobs; tap anywhere else on it to fold it again. It folds itself after a while.
+let notePage: "pranks" | "side" = "pranks", noteOpenUntil = 0, noteGoal = "";
+const NOTE_OPEN_MS = 9000;
+document.getElementById("notepad")?.addEventListener("pointerdown", (e) => {
+  e.stopPropagation();
+  const open = performance.now() < noteOpenUntil;
+  if (!open) { noteOpenUntil = performance.now() + NOTE_OPEN_MS; notePage = "pranks"; }
+  else if ((e.target as HTMLElement).closest(".tab")) { notePage = notePage === "pranks" ? "side" : "pranks"; noteOpenUntil = performance.now() + NOTE_OPEN_MS; }
+  else noteOpenUntil = 0;
+  noteHtml = "";
+});
 let noteHtml = "", clockShown = "", coinsShown = -1, grabShown = "", stackShown = "";
 const timeIcon: Record<TimeName, string> = { night: "🌙", morning: "🌅", day: "☀️", afternoon: "🌤️", evening: "🌇" };
 // One-time nudges when you first get near each prank's locked thing (client only).
@@ -231,11 +242,16 @@ function hud() {
   const meR = state.raccoons[active];
   const nearest = SIDE.filter((p) => !prankDone(p.id)).sort((a, b) => Math.hypot(a.at.x - meR.x, a.at.z - meR.z) - Math.hypot(b.at.x - meR.x, b.at.z - meR.z))[0];
   const inBacklot = Math.hypot(meR.x - 32, meR.z + 10) < 14;
-  const html = notePage === "pranks"
+  const open = performance.now() < noteOpenUntil;
+  if (next !== noteGoal) { if (noteGoal) { $("notepad").classList.remove("pop"); void $("notepad").offsetWidth; $("notepad").classList.add("pop"); } noteGoal = next ?? ""; }
+  $("notepad").classList.toggle("pill", !open);
+  const html = !open
+    ? `📋 ${PRANKS.find((p) => p.id === next)?.label ?? "All done!"}${sideDone ? ` · ${sideDone}/${SIDE.length} side` : ""}`
+    : notePage === "pranks"
     ? PRANKS.map((p) => (prankDone(p.id) ? `<div><s>${p.label}</s></div>` : p.id === next ? `<div class="next">${p.label}</div><div class="step">${step}</div>` : `<div>${p.label}</div>`)).join("")
-      + `<div class="tab">Side jobs ${sideDone}/${SIDE.length} ▸ tap</div>`
+      + `<div class="tab">Side jobs ${sideDone}/${SIDE.length} ▸</div>`
     : SIDE.map((p) => (prankDone(p.id) ? `<div><s>${p.label}</s></div>` : p === nearest ? `<div class="next">${p.label}</div><div class="step">${p.hint}${["brake", "jackpot", "cameras", "door", "bucket"].includes(p.id) && !inBacklot ? " " + BACKLOT_HINT : ""}</div>` : `<div>${p.label}</div>`)).join("")
-      + `<div class="tab">◂ Pranks (tap)</div>`;
+      + `<div class="tab">◂ Pranks</div>`;
   if (html !== noteHtml) { $("note-text").innerHTML = html; noteHtml = html; }
   if (state.w.coins !== coinsShown) {
     $("coins").textContent = `🪙 ${state.w.coins}` + (state.w.ticket ? " 🎟️" : "");

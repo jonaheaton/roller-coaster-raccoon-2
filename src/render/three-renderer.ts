@@ -290,6 +290,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
   })();
   const rideTmp = { p: new THREE.Vector3(), f: new THREE.Vector3(), q: new THREE.Quaternion(), want: new THREE.Vector3(), look: new THREE.Vector3(), up: new THREE.Vector3(0, 2.2, 0) };
   let rideCamOn = false;
+  let autoZoom = 1; // the camera pulls back when you're high up, and closes in in tight spots (on top of your own zoom)
 
   function resize() {
     const w = parent.clientWidth, h = parent.clientHeight;
@@ -366,7 +367,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
         if (r.grounded && !wasGrounded[i]) landedAt[i] = now;
         wasGrounded[i] = r.grounded;
         const acting: CelActing = {
-          t: now, speed: Math.min(1, Math.hypot(r.vx, r.vz) / s.t.raccoon_sprint_speed), sprint: r.sprint, grounded: r.grounded,
+          t: now, speed: Math.min(1, (Math.hypot(r.vx, r.vz) * tps) / s.t.raccoon_sprint_speed), sprint: r.sprint, grounded: r.grounded, // vx is metres per tick
           vy: r.vy, climbing: !!r.climb, turn: THREE.MathUtils.clamp(d * 8, -3, 3),
           chitter: (s.tick - r.lastChitterTick) / tps, land: now - landedAt[i],
           caught: r.caught, stun: r.stun > 0, holding: !!r.holding,
@@ -475,11 +476,15 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
       camera.lookAt(rideTmp.look.copy(pos).addScaledVector(fwd, 3.5));
     } else {
       rideCamOn = false;
+      const tight = (me.y < 1 && Math.hypot(me.x - 32.5, me.z + 11) < 10 && me.x > 28.5) || (me.y < 1.5 && LAYOUT.tunnels.some((tn) => tn.pts.some(([x, z]) => Math.hypot(me.x - x, me.z - z) < 2.2)));
+      const want = me.ride || me.y > 4 ? 1.45 : me.y > 2 ? 1.2 : tight ? 0.72 : 1;
+      autoZoom += (want - autoZoom) * 0.04;
+      const camDist = cam.dist * autoZoom;
       const cp = Math.cos(cam.pitch);
       camera.position.set(
-        camTarget.x + Math.sin(cam.yaw) * cp * cam.dist,
-        camTarget.y + Math.sin(cam.pitch) * cam.dist,
-        camTarget.z + Math.cos(cam.yaw) * cp * cam.dist);
+        camTarget.x + Math.sin(cam.yaw) * cp * camDist,
+        camTarget.y + Math.sin(cam.pitch) * camDist,
+        camTarget.z + Math.cos(cam.yaw) * cp * camDist);
       camera.lookAt(camTarget.x, camTarget.y + 0.6, camTarget.z);
     }
     if (celSky) celSky.update(lastLight, camera, clock.getElapsedTime());

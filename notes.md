@@ -222,3 +222,9 @@ Append a dated entry with every commit: what changed, why, what was tested, what
 - Open: whether coins need a new use (there's now much more money than the 15-coin ticket); the staff tunnel was dropped; rides have no other riders except the bumper cars.
 - Follow-up (same day): pole on the midway path moved (guests brushed it in a 10-run officer/guest fuzz; now clean). Sewer now shows glowing eyes under the grate and yellow arrows toward the connected manholes. The camera rises with you on the Ferris wheel and wires. Debug teleport clears rides and the sewer.
 - Multiplayer check "guest and host agree on guest raccoon" fails on this machine with this build (guest 1.4 m behind after a snap-back); the instrumented rerun agreed exactly. Both browser pages run near 3 to 4 fps in software rendering here, so the sims drift apart under the 250 ms frame cap. Needs a check on two real phones.
+
+## 2026-12-14 — Zoom, a folded notepad, and a real walk cycle (Jonah's playtest)
+- Jonah: no way to zoom; the notepad takes up a big part of the screen; the raccoon is "just a blob that moves". He picked from a brainstorm: zoom presets + wider pinch + smart camera; collapsed notepad pill.
+- Zoom: 🔍 button cycles close/normal/far; pinch range 3 to 30 m (was 5 to 18); the camera eases out 1.2 to 1.45x when you're up high or riding, in to 0.72x in the tunnel and backlot.
+- Notepad: a pill showing just the current prank (📋 Snag a snack · n/10 side). Tap opens the full list for 9 s; tap the tab line for side jobs; tap again to fold. It pops when the goal changes.
+- Walk cycle bug: the renderer passed the raccoon's speed in metres per tick (60 times too small), so the cel raccoon's trot never switched on. Fixed, and the gait now advances with distance (no skating), trots with diagonal pairs, gallops when sprinting, lifts its paws, waddles, nods and swings its tail. Checked by reading leg angles while walking (about ±0.7 rad) and side-view frames.
