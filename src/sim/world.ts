@@ -5,7 +5,7 @@ import { type MoverState, createMovers } from "./movers";
 import { type OwlState, createOwl } from "./nightowl";
 import { type ZooState, ZOO, createZoo } from "./zoo";
 import { tagCatch, tagRelease, zooChitter } from "./zoo-life";
-import { type FestState, FEST, createFest, festHit } from "./festival";
+import { type FestState, FEST, createFest, festHit, ballHome } from "./festival";
 import { fatan2, fcos, fsin, fsqrt } from "./fmath";
 import type { Tunables } from "./tunables";
 import { blocksWalker, clamp, lineOfSight, overlapsXZ, standingOn, supportAt, walkerClear } from "./geom";
@@ -56,6 +56,8 @@ export const EDGES: [number, number][] = [];
   for (const [x, z] of [[16, 11.5], [-18, 7.5], [-28.5, -2], [24, 4], [0, 18]] as [number, number][]) mark(x, z, "look");
   // At the zoo, guests stop to watch the animals.
   for (const p of [ZOO.poolGateOut, ZOO.bearGateOut, { x: ZOO.monkeys.x, z: ZOO.monkeys.frontZ + 3.5 }]) mark(p.x, p.z, "look");
+  // On Festival Green they stop at the stage, the dunk tank and the party.
+  for (const p of [{ x: FEST.stage.x + 3, z: FEST.stage.z - 4 }, { x: FEST.tank.x, z: FEST.tank.z + 3.2 }, { x: FEST.pavilion.x - 4, z: FEST.pavilion.z - 3 }]) mark(p.x, p.z, "look");
 }
 function clearWalkExact(ax: number, az: number, bx: number, bz: number): boolean {
   const d = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(d / 0.2));
@@ -82,7 +84,7 @@ export const VAN_STOPS = LAYOUT.outside.van_stops.map(([x, z]) => ({ x, z }));
 export type Food = "corndog" | "icecream" | "popcorn";
 export const FOODS: Food[] = ["corndog", "icecream", "popcorn"];
 /** Anything a raccoon can carry: food, Mr. Pembrook's hat, or the trench coat. */
-export type Thing = Food | "hat" | "coat" | "ring" | "coin" | "moneybag" | "keys" | "tag" | "fish" | "peel";
+export type Thing = Food | "hat" | "coat" | "ring" | "coin" | "moneybag" | "keys" | "tag" | "fish" | "peel" | "ball";
 export const isFood = (k: Thing | null): k is Food => k === "corndog" || k === "icecream" || k === "popcorn";
 
 /** Mr. Pembrook's stroll round the carousel gardens (waypoint indices, loops). */
@@ -623,6 +625,7 @@ function stepItems(w: World, raccoons: Carrier[], tick: number, t: Tunables) {
     }
     if ((it.kind === "icecream" || it.kind === "peel") && slipCheck(w, raccoons, it, tick, t)) { w.items.splice(i, 1); continue; }
     if (it.kind === "ring" && it.age > 2.5 * tps) { w.items.splice(i, 1); continue; } // the attendant takes thrown rings back
+    if (it.kind === "ball" && it.age > 4 * tps && !ballHome(it)) { w.items.splice(i, 1); continue; } // ...and the dunk-tank balls
     // Loose change: any raccoon that runs over it pockets it (paws full or not).
     if (it.kind === "coin") {
       const r = raccoons.find((q) => !q.caught && !q.sewer && dist(q.x, q.z, it.x, it.z) < 0.6 && Math.abs(q.y - it.y) < 0.8);

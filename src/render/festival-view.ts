@@ -46,7 +46,11 @@ export function createFestivalView(scene: THREE.Scene, style: Style, k: ZooKit) 
       }
     }
     // Scalloped edge.
-    for (let i = 0; i <= 10; i++) for (const sz of [-1, 1]) mesh(new THREE.SphereGeometry(0.1, 6, 4), stripes[i % 2], P.x - P.w / 2 + (P.w * i) / 10, y + R + 0.02, P.z + sz * (P.d / 2 + 0.2), g);
+    // A pennant valance along both long edges (like a real party tent), not balls.
+    for (let i = 0; i < 12; i++) for (const sz of [-1, 1]) {
+      const pn = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.32, 3), stripes[(i + (sz > 0 ? 1 : 0)) % 2]);
+      pn.scale.z = 0.15; pn.rotation.x = Math.PI; pn.position.set(P.x - P.w / 2 - 0.1 + ((P.w + 0.2) * (i + 0.5)) / 12, y + R - 0.06, P.z + sz * (P.d / 2 + 0.2)); g.add(pn);
+    }
     // Party table, cake, cups.
     const T = FEST.table;
     box(2.2, 0.06, 0.9, white, T.x, gy(T.x, T.z) + 0.72, T.z, g);
@@ -99,6 +103,8 @@ export function createFestivalView(scene: THREE.Scene, style: Style, k: ZooKit) 
     target.position.set(G.x, ty + G.y, G.z);
     for (const [r, c] of [[0.42, red], [0.3, white], [0.18, red], [0.07, white]] as [number, THREE.Material][]) { const d = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.05 + (0.42 - r) * 0.1, 20), c); d.rotation.x = Math.PI / 2; target.add(d); }
     scene.add(target);
+    // The bucket of softballs by the target.
+    { const Bk = FEST.balls, by = gy(Bk.x, Bk.z); cyl(0.3, 0.24, 0.34, m(0x8a8f98), Bk.x, by, Bk.z, g, 12); cyl(0.31, 0.31, 0.04, dark, Bk.x, by + 0.32, Bk.z, g, 12); }
     addGroup(g);
     place(sign("DUNK DALE!", "#1d5fa8", "#ffffff", 1.8, 0.42), T.x, y + T.seatY + 1.25, T.z + 0.05, 0);
   }
@@ -184,13 +190,48 @@ export function createFestivalView(scene: THREE.Scene, style: Style, k: ZooKit) 
   // ---------- flower beds and bunting ----------
   {
     const g = new THREE.Group();
-    const petals = [pink, yellow, red, m(0x9a5ad8), white];
+    // Planted beds, not discs: a soft mound of dark soil with an irregular edge of rounded stones,
+    // leafy clumps of a few sizes, flowers in drifts of one colour, and tall spikes toward the middle.
+    let seed = 7;
+    const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+    const soil = m(0x4a3524), stoneM = m(0xa8a294), leafA = m(0x3f8a3a), leafB = m(0x5aa845), leafC = m(0x3d7d3c);
+    const drifts = [[0xff6fa8, 0xffb3d1], [0xffd23f, 0xfff2a8], [0xe8483a, 0xff8a5c], [0x9a6ad8, 0xc9a8f0], [0xfafafa, 0xffe8f0], [0xff8a3a, 0xffc070]].map(([c1, c2]) => [m(c1), m(c2)]);
+    const leafGeo = new THREE.IcosahedronGeometry(1, 0), bloomGeo = new THREE.IcosahedronGeometry(1, 0), stoneGeo = new THREE.DodecahedronGeometry(1, 0);
     for (const [x, z, r] of FEST.flowers) {
       const y = gy(x, z);
-      cyl(r, r, 0.12, m(0x6a4a2a), x, y, z, g, 18);
-      cyl(r + 0.08, r + 0.08, 0.16, m(0xb8b0a0), x, y - 0.02, z, g, 18);
-      const n = Math.round(r * r * 5);
-      for (let i = 0; i < n; i++) { const a = i * 2.39996, d = Math.sqrt(i / n) * (r - 0.2); const fx = x + Math.cos(a) * d, fz = z + Math.sin(a) * d; cyl(0.015, 0.015, 0.28, green, fx, y + 0.1, fz, g, 3); mesh(new THREE.SphereGeometry(0.09, 6, 4), petals[i % petals.length], fx, y + 0.42, fz, g); }
+      // The bed's outline wobbles a little, and the soil is domed, not a flat cylinder.
+      const edge = (a: number) => r * (0.9 + 0.1 * Math.sin(a * 3 + x) + 0.05 * Math.sin(a * 5 + z));
+      const mound = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 6, 0, Math.PI * 2, 0, Math.PI / 2), soil);
+      mound.scale.set(r * 0.98, 0.16, r * 0.98); mound.position.set(x, y - 0.02, z); g.add(mound);
+      const ns = Math.round(r * 9);
+      for (let i = 0; i < ns; i++) {
+        const a = (i / ns) * Math.PI * 2 + rnd() * 0.2, e = edge(a), sz = 0.1 + rnd() * 0.08;
+        const st = mesh(stoneGeo, stoneM, x + Math.cos(a) * e, y + sz * 0.4, z + Math.sin(a) * e, g);
+        st.scale.set(sz * 1.3, sz * 0.7, sz); st.rotation.set(rnd(), rnd() * 6, rnd());
+      }
+      // Drifts: each a patch of one colour, leaves underneath, blooms of slightly different sizes.
+      const nd = Math.max(2, Math.round(r * 2.2));
+      for (let d = 0; d < nd; d++) {
+        const [c1, c2] = drifts[(((d + Math.round(x * 3)) % drifts.length) + drifts.length) % drifts.length];
+        const da = (d / nd) * Math.PI * 2 + rnd(), dr = r * (0.2 + rnd() * 0.45), dx = x + Math.cos(da) * dr, dz = z + Math.sin(da) * dr;
+        const n = 5 + Math.round(rnd() * 5);
+        for (let i = 0; i < n; i++) {
+          const fx = dx + (rnd() - 0.5) * r * 0.6, fz = dz + (rnd() - 0.5) * r * 0.6;
+          if (Math.hypot(fx - x, fz - z) > r * 0.8) continue;
+          const lh = 0.12 + rnd() * 0.12;
+          const lf = mesh(leafGeo, [leafA, leafB, leafC][i % 3], fx, y + 0.08 + lh * 0.5, fz, g); lf.scale.set(0.2 + rnd() * 0.08, lh, 0.2 + rnd() * 0.08); lf.rotation.y = rnd() * 6;
+          const bs = 0.09 + rnd() * 0.05;
+          const bl = mesh(bloomGeo, rnd() < 0.7 ? c1 : c2, fx + (rnd() - 0.5) * 0.08, y + 0.12 + lh + bs * 0.9, fz + (rnd() - 0.5) * 0.08, g); bl.scale.set(bs, bs * 0.7, bs); bl.rotation.set(rnd(), rnd() * 6, 0);
+        }
+      }
+      // A few tall spikes (like lupins) in the middle, and one round shrub, so it isn't all one height.
+      const tall = [m(0x7a5ad8), m(0x3a7ad8), m(0xff5f9a)][((Math.round(z) % 3) + 3) % 3];
+      for (let i = 0; i < Math.round(r * 2); i++) {
+        const a = rnd() * Math.PI * 2, d = rnd() * r * 0.35, h = 0.45 + rnd() * 0.25, fx = x + Math.cos(a) * d, fz = z + Math.sin(a) * d;
+        cyl(0.012, 0.015, h, leafC, fx, y + 0.1, fz, g, 3);
+        const sp = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.28, 6), tall); sp.position.set(fx, y + 0.1 + h - 0.05, fz); g.add(sp);
+      }
+      if (r > 1.2) { const sh = mesh(leafGeo, leafC, x + r * 0.35, y + 0.35, z - r * 0.3, g); sh.scale.set(0.42, 0.36, 0.4); sh.rotation.y = rnd() * 6; }
     }
     statics.add(g);
     // Bunting: poles at each end, a sagging string of little flags.

@@ -66,6 +66,19 @@ const tps = 60;
   check("after the hour he goes back on patrol", s.w.fest.duty === "done" && dale.mode !== "dunk", `mode=${dale.mode}`);
 }
 
+// ---- the softball bucket ----
+{
+  const s = fresh(); offDuty(s); shelve(s, 1);
+  run(s, 6 * tps);
+  const balls = () => s.w.items.filter((it) => it.kind === "ball");
+  check("the bucket fills with three softballs", balls().length === 3, `${balls().length}`);
+  const b0 = balls()[0];
+  park(s, 0, b0.x, b0.z + 0.3); step(s, [grab(0)]);
+  check("you can take one", s.raccoons[0].holding === "ball");
+  s.raccoons[0].facing = 0; step(s, [{ type: "throw", who: 0 }]); run(s, 8 * tps);
+  check("a thrown one comes back to the bucket", balls().length === 3 && balls().every((b) => Math.hypot(b.x - FEST.balls.x, b.z - FEST.balls.z) < 0.6) && s.raccoons[0].holding === null, `${balls().length}`);
+}
+
 // ---- the cotton-candy cloud ----
 {
   const s = fresh(); offDuty(s); shelve(s, 1);

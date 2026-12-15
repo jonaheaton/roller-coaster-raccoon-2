@@ -44,6 +44,7 @@ export const FEST = {
   balloons: P(F.balloons),
   shop: { ...P(F.gift_shop.at), w: F.gift_shop.w, d: F.gift_shop.d, h: F.gift_shop.h },
   rack: P(F.fireworks.rack), fuse: P(F.fireworks.fuse),
+  balls: { x: F.dunk.target[0] + 1.5, z: F.dunk.target[1] + 1.1 }, // a bucket of softballs by the target
   flowers: F.flowers, bunting: F.bunting,
 };
 
@@ -113,6 +114,7 @@ export function stepFest(w: World, raccoons: Carrier[], clock: Clock, remote: bo
     f.day = day;
   }
   stepDunk(w, clock);
+  refillBalls(w, raccoons, tick, t);
   // The cotton-candy cloud: officers who blunder in are stuck fast.
   if (f.cloud > 0) for (const g of w.guards) {
     if (g.mode === "slip" || g.mode === "bag" || g.mode === "dunk" || f.stuck[g.id] > 0) continue;
@@ -167,6 +169,17 @@ function stepDunk(w: World, clock: Clock) {
       else { f.duty = "done"; g.x = FEST.stand.x; g.z = FEST.stand.z; g.mode = "return"; g.wp = nearestBeat(g); g.path = []; g.navTick = 0; }
     }
   }
+}
+
+/** A softball sitting in (or by) the bucket at the dunk tank. */
+export const ballHome = (it: { x: number; z: number }) => Math.hypot(it.x - FEST.balls.x, it.z - FEST.balls.z) < 0.6;
+/** The bucket keeps three softballs: the attendant brings thrown ones back. */
+function refillBalls(w: World, raccoons: Carrier[], tick: number, t: Tunables) {
+  if (tick % Math.round(1.5 * t.ticksPerSecond)) return;
+  const n = w.items.filter((it) => it.kind === "ball").length + raccoons.filter((r) => r.holding === "ball").length;
+  if (n >= 3) return;
+  const k = w.items.filter((it) => it.kind === "ball" && ballHome(it)).length;
+  dropFood(w, "ball", FEST.balls.x + (k - 1) * 0.18, 0.35, FEST.balls.z + (k % 2) * 0.1, 0, 0, 0, false);
 }
 
 /** Dale sitting on the plank (or dripping in the tank): the renderer puts him there. */

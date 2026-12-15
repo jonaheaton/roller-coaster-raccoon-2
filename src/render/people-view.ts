@@ -44,6 +44,7 @@ export function makeThing(style: Style, kind: Thing): THREE.Group {
   const add = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number) => {
     const me = new THREE.Mesh(geo, mat); me.position.set(x, y, z); me.castShadow = true; g.add(me); return me;
   };
+  if (kind === "ball") { add(new THREE.SphereGeometry(0.1, 10, 8), m("cream"), 0, 0.1, 0); add(new THREE.TorusGeometry(0.1, 0.008, 4, 16), m("red"), 0, 0.1, 0).rotation.y = 0.6; return g; }
   if (kind === "ring") { const r = add(new THREE.TorusGeometry(0.13, 0.025, 6, 18), m(0xff4fa0), 0, 0.03, 0); r.rotation.x = Math.PI / 2; return g; }
   if (kind === "coin") { const c = add(new THREE.CylinderGeometry(0.1, 0.1, 0.025, 14), m("gold"), 0, 0.1, 0); c.rotation.z = Math.PI / 2; return g; }
   if (kind === "moneybag") {
