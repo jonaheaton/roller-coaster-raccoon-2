@@ -66,6 +66,9 @@ export const defaultTunables = {
   cash_coins: 20, jar_coins: 8,
   blackout_coins: 3, sewer_coins: 3, // first blackout; unlocking the sewer with Dale's keyring
   zap_stun: 0.9, // thrown off a live wire
+  mover_knock_speed: 2.5, // a ride car going at least this fast (m/s) knocks a raccoon in its way flying
+  mover_knock_up: 3.5, // ...this fast upward (m/s)
+  mover_knock_stun: 0.8, // ...dazed this long (s)
   rat_food_count: 3, // snacks piled by the food-court bins that draw the rats (once the sewer is open)
   rat_speed: 3, rat_panic_radius: 10,
   closed_time: 45, // seconds the food court stays roped off (more food for the rats keeps it shut longer)

@@ -8,6 +8,7 @@ import { type Box, WIRE_Y, boxes, spawns } from "./level";
 import { clamp, overlapsXZ, segDist, standingOn, supportAt } from "./geom";
 import { honestDeal, type Thing, type World, angDiff, chitterAt, createWorld, grab, misbehave, stackRole, stepWorld, unstack } from "./world";
 import { type Extra, carAngle, carPos, setDynamic, splashOut, stepSewer, throwThing } from "./attractions";
+import { createMovers, stepMovers } from "./movers";
 export { supportAt };
 
 export type Who = 0 | 1;
@@ -130,6 +131,7 @@ export function step(s: GameState, commands: Command[] = []): void {
     return;
   }
   setDynamic(w, s.raccoons); // the drop tower's ring, the bucket and the doors, with anyone standing on them
+  { const mv = stepMovers(w.movers ??= createMovers(), s.raccoons, s.t, w.att.power); if (!s.remoteWorld) w.ev.knocks += mv.knocks; } // ride cars and vehicles, with their riders
   const st = w.stack;
   for (const r of s.raccoons) {
     if (r.caught) continue; // Officer Barb is carrying it (the world moves it)
@@ -421,7 +423,7 @@ export function hourOf(s: GameState): number {
 export function hashState(s: GameState): string {
   const q = (v: number) => Math.round(v * 1000);
   const str = JSON.stringify({ tick: s.tick, r: s.raccoons.map((r) => [q(r.x), q(r.y), q(r.z), q(r.vy), r.climbs, r.chitters, r.holding, r.caught, r.ride, r.sewer]),
-    a: [q(s.w.att.ferris), s.w.att.drop, s.w.att.bumper.map((c) => [q(c.x), q(c.z)]), s.w.att.moles, s.w.coins],
+    a: [q(s.w.att.ferris), s.w.att.drop, (s.w.movers ?? []).map((m) => [q(m.s), m.wait]), s.w.att.bumper.map((c) => [q(c.x), q(c.z)]), s.w.att.moles, s.w.coins],
     w: [s.w.rng, s.w.coins, s.w.guests.map((g) => [q(g.x), q(g.z), g.food]), s.w.guards.map((g) => [q(g.x), q(g.z), g.mode]), s.w.items.map((it) => [it.kind, q(it.x), q(it.z)]),
       q(s.w.owner.x), q(s.w.owner.z), s.w.owner.mode, s.w.owner.hat, s.w.stack, s.w.ticket, s.w.finale, s.w.pranks] });
   let h = 0x811c9dc5;

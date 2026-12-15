@@ -20,6 +20,7 @@ import { lightAt } from "./timeofday";
 import { cast } from "../assets/people";
 import { createPark2View } from "./park2-view";
 import { createCuller } from "./cull";
+import { createMoversView } from "./movers-view";
 import { FERRIS } from "../sim/level";
 import { MANHOLES, inBush, pipesFrom } from "../sim/attractions";
 import { carouselAngle, hourOf } from "../sim/state";
@@ -66,6 +67,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
 
   let boxMeshes: THREE.Object3D[];
   let park2: ReturnType<typeof createPark2View> | null = null;
+  let moversView: ReturnType<typeof createMoversView> | null = null;
   let coasterFront: THREE.Group | null = null; // the front car, for the finale ride
   if (style.id === "greybox") {
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), mat(palette.grass));
@@ -157,6 +159,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     // Park 2.0: poles and wires, climbable trees, bridges, the tunnel, rides, games and the backlot.
     park2 = createPark2View(scene, style, style.outline === null ? () => {} : (o) => outlineFn(o, style.outline!, 0.03));
     boxMeshes.push(...park2.fadeables);
+    moversView = createMoversView(scene, style, style.outline === null ? () => {} : (o) => outlineFn(o, style.outline!, 0.03));
     // Every bulb (unlit material in the bulb colour) dims and brightens with the lamps.
     scene.traverse((o) => {
       const me = o as THREE.Mesh;
@@ -410,7 +413,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     applyTime(hourOverride() ?? hourOf(s), new THREE.Vector3(s.raccoons[active].x, 0, s.raccoons[active].z));
     // Animate the park first, so the raccoons ride the coaster car where it is this frame.
     const sim: SimClock | undefined = s.phase !== "title" ? { carousel: carouselAngle(s), ride: s.w.finale >= 0 ? (s.tick - s.w.finale) / tps : undefined } : undefined;
-    { const t = clock.getElapsedTime(); for (const a of animators) a(t, sim); park2?.update(s, t); stepParticles(s, Math.min(0.1, frameDt)); }
+    { const t = clock.getElapsedTime(); for (const a of animators) a(t, sim); park2?.update(s, t); moversView?.update(s); stepParticles(s, Math.min(0.1, frameDt)); }
     const st = s.w.stack;
     const riding = s.w.finale >= 0 && !!coasterFront && (s.phase === "playing" || s.phase === "done");
     const wobble = st ? Math.min(1, st.wobble / (s.t.stack_wobble_time * tps)) : 0;

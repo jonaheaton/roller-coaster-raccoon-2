@@ -268,3 +268,9 @@ Append a dated entry with every commit: what changed, why, what was tested, what
 - Baseline: mean 519 draws, worst 754 (gate, close). Now: mean 383, worst 633 (fountain, far zoom).
 - Changes (render only): fixed attraction parts and low props (benches, counters, crates) flattened into a few meshes; the shadow box follows the player and grows with the zoom (was a fixed box over the whole park); props under 0.3 m don't cast shadows; tiny people details (nose, cheeks, badges) hidden beyond ~22 m; new distance culler (src/render/cull.ts) skips small things deeper in the fog than its far end, through layers so it never fights .visible. Slower phones (quality 2 and 3) get thicker fog, so the culler does more there. In today's park the culler barely triggers (1 unit); it is there for the bigger park.
 - Tested: npm test passes; before/after screenshots at 4 spots look the same apart from shadow framing.
+
+## 2026-12-15 — Foundations 2: moving platforms
+- New src/sim/movers.ts: a mover is a track (points with a deck height, closed loop or out-and-back), some cars (round collision boxes, kind "car") and optional stations. Its place along the track lives in w.movers, so snapshots and the state hash carry it. Standing on a car carries you (and turns you with it); standing in a car's way shoves you clear, and a car at 2.5 m/s or more knocks you flying (new tunables mover_knock_speed/up/stun, ev.knocks). Powered movers stop in a blackout. Movers come from a "movers" list in park-layout.json (none yet).
+- Stand-in drawing in src/render/movers-view.ts (plain cars, optional rail); checked with a temporary demo loop over the plaza, then removed.
+- Tests: tests/movers.test.ts (riding, corners, stations, blackout, out-and-back, knocked flying, determinism), added to npm test. All suites pass.
+- Open: guests and officers walk through cars for now; the walk grid (geom.ts) covers only x -43..45, z -34..34 and must grow with the park.
