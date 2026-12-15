@@ -232,3 +232,7 @@ Append a dated entry with every commit: what changed, why, what was tested, what
 ## 2026-12-14 — Fixed Jonah's GitHub bugs #1 and #2
 - #1 "Stuck on the wall" (x=-20.9 y=2.2 z=24.2): climbing an ivy patch near its end landed the raccoon where the ivy tucks under the 4 m fence, so every move counted as "into a wall". Ivy landings now keep clear of the ends, and a raccoon already overlapping a wall may always move away from it (a general unstick). Regression tests in tests/park2.test.ts.
 - #2 "Arrows aren't visible at this time of day": the sewer's yellow arrows vanished on yellow paving in daylight. Now big white arrows with a dark rim, drawn on top of everything, bobbing.
+
+## 2026-12-14 — Solo stacks need a swap; walkthrough dropped
+- Jonah did the Hat trick himself, so the recorded walkthrough was stopped (the drive hook it needed, window.__game.drive, stays for tests and future recordings).
+- Jonah: stacked, the bottom raccoon moves and the top acts, and solo you should have to swap (or have a friend). Solo stacks now control only the selected raccoon; the bottom's Grab, Chitter and Jump dim; a toast explains on stacking.

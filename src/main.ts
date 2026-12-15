@@ -43,22 +43,13 @@ timeSelect.addEventListener("change", () => {
   history.replaceState(null, "", u.toString());
   frozenHour = timeSelect.value === "cycle" ? null : TIME_HOURS[timeSelect.value as TimeName];
 });
-/** In solo play a stack is driven as one: the stick moves the bottom raccoon, the buttons act for the top one. */
-const soloStack = () => (state.w.stack && !session.friendHere ? state.w.stack : null);
-const hands = (): Who => (soloStack()?.top as Who | undefined) ?? active;
+/** Stacked, each raccoon has one job (Jonah: the two-raccoon teamwork is the heart of it): the bottom one is the legs
+ *  (it moves the stack), the top one is the hands and mouth (grab, throw, chitter, hop off). Solo, you swap between them. */
+const hands = (): Who => active;
 const input = createInput(container, cam, () => !!state.raccoons[hands()].holding);
-function remap(cmds: Command[]): Command[] {
-  const st = soloStack();
-  if (!st) return cmds;
-  const out: Command[] = [];
-  for (const c of cmds) {
-    if (c.type === "move") out.push({ ...c, who: st.bottom as Who }, { type: "move", who: st.top as Who, dx: 0, dz: 0 });
-    else if (c.type === "grab" || c.type === "throw" || c.type === "chitter" || c.type === "jump") out.push({ ...c, who: st.top as Who });
-    else out.push(c);
-  }
-  return out;
-}
+function remap(cmds: Command[]): Command[] { return cmds; } // (solo used to drive both halves of a stack at once)
 const queue: Command[] = [];
+let autopilot: ((s: typeof state) => Command[]) | null = null; // tests and recorded walkthroughs drive the raccoon through window.__game.drive
 
 const $ = (id: string) => document.getElementById(id)!;
 $("build").textContent = `build ${__BUILD__}`;
@@ -272,12 +263,15 @@ function hud() {
   const canGrab = !!me.holding || !!extra || atWindow || (top && Math.hypot(me.x - FOUNTAIN.x, me.z - FOUNTAIN.z) <= FOUNTAIN.reach && !prankDone("wish"))
     || state.w.items.some((it) => Math.hypot(it.x - me.x, it.z - me.z) < state.t.grab_reach + 0.3 && it.y - me.y < (top ? 2.2 : 1.2) && it.y - me.y > -1)
     || state.w.guests.some((gu) => gu.food && Math.hypot(gu.x - me.x, gu.z - me.z) < state.t.grab_reach + 0.4);
-  $("btn-grab").classList.toggle("dim", !canGrab || st?.bottom === active && !!session.friendHere);
+  const legs = st?.bottom === active; // the bottom of a stack only walks
+  $("btn-grab").classList.toggle("dim", !canGrab || legs);
+  $("btn-chitter").classList.toggle("dim", legs);
+  $("btn-jump").classList.toggle("dim", legs);
   // The Stack button shows when your partner is close enough to climb on, or to hop off.
   const mine = state.raccoons[active], other = state.raccoons[active === 0 ? 1 : 0];
   const ready = (q: typeof mine) => !q.caught && q.stun <= 0 && !q.climb && q.grounded; // same test as the sim's tryStack
   const canStack = !st && ready(mine) && ready(other) && Math.hypot(mine.x - other.x, mine.z - other.z) <= state.t.stack_range && Math.abs(mine.y - other.y) <= 0.35;
-  const label = st ? (session.friendHere && st.bottom === active ? "Unstack" : "Hop off") : canStack ? "Stack" : "";
+  const label = st ? (st.bottom === active ? "Unstack" : "Hop off") : canStack ? "Stack" : "";
   if (label !== stackShown) { $("btn-stack").textContent = label; $("btn-stack").classList.toggle("hidden", !label); stackShown = label; }
   // Nudges.
   for (const h of PLACE_HINTS) {
@@ -359,7 +353,12 @@ function sounds() {
   if (ev.doorOpens > seenEv.doorOpens) { hmm(); toast("\"Evening, Mr. Pembrook! Go right in.\"", 2600); }
   if (ev.splashes > seenEv.splashes) { yelp(); toast("Splash! Raccoons don't swim in this park. Use the bridge.", 2200); }
   if (ev.bursts > seenEv.bursts) bump();
-  if (ev.stacks > seenEv.stacks) { scrabble(); if (state.w.stack?.coat) toast("Two raccoons in a trench coat. Totally a human.", 2600); }
+  if (ev.stacks > seenEv.stacks) {
+    scrabble();
+    const solo = !session.friendHere, onTop = state.w.stack?.top === active;
+    const how = solo ? (onTop ? " You're the hands: Grab, Chitter, Throw. Swap 🦝 to the bottom one to walk." : " You're the legs: you walk. Swap 🦝 to the top one to grab or chitter.") : "";
+    toast((state.w.stack?.coat ? "Two raccoons in a trench coat. Totally a human." : "Stacked!") + how, solo ? 4200 : 2600);
+  }
   if (ev.unstacks > seenEv.unstacks) blip(330, 80);
   if (ev.topples > seenEv.topples) { bump(); if (ev.blown === seenEv.blown) toast(state.w.items.some((it) => it.kind === "coat" && it.flying) ? "The stack toppled! The coat fell off." : "The stack toppled!", 2200); }
   if (ev.blown > seenEv.blown) { whistle(); toast("Disguise blown! Barb saw that.", 2400); }
@@ -394,6 +393,7 @@ void feedback;
 installDebug(() => state, {
   start, queue: (c) => queue.push(c), redraw: () => { renderer.render(state, active); hud(); },
   getActive: () => active, swap, cam,
+  drive: (fn: ((s: typeof state) => Command[]) | null) => { autopilot = fn; },
   net: () => ({ role: session.role, room: session.room, status: session.status }),
   setHour: (h: number | null) => { frozenHour = h; },
   goals: {
@@ -541,7 +541,7 @@ function frame(now: number) {
   const snapEvery = Math.round(state.t.ticksPerSecond / state.t.net_tick_rate);
   if ((noteOpen || uprightPhone.matches) && !session.online) acc = 0; // the world waits while you write, or while the phone is upright
   while (acc >= TICK_MS) {
-    const mine = remap(input.poll(active));
+    const mine = remap(autopilot ? autopilot(state) : input.poll(active));
     if (session.role === "guest") session.sendCommands(mine, now);
     step(state, [...queue.splice(0), ...mine, ...(session.role === "host" ? session.takeRemote() : [])]);
     if (session.role === "host" && ++hostSteps % snapEvery === 0) session.sendSnapshot(state); // counted in steps, so the "done" phase (tick frozen) still goes out

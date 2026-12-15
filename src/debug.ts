@@ -7,7 +7,7 @@ declare global {
 }
 
 export function installDebug(get: () => GameState, opts: {
-  start: () => void; queue: (c: Command) => void; redraw: () => void; getActive: () => Who; swap: () => void; cam: CameraControl; net: () => unknown; setHour: (h: number | null) => void;
+  start: () => void; queue: (c: Command) => void; redraw: () => void; getActive: () => Who; swap: () => void; cam: CameraControl; drive: (fn: ((s: GameState) => Command[]) | null) => void; net: () => unknown; setHour: (h: number | null) => void;
   goals: { list: () => { id: string; label: string; done: boolean }[]; complete: (id: string) => boolean };
 }) {
   window.__game = {
@@ -16,6 +16,8 @@ export function installDebug(get: () => GameState, opts: {
     get active() { return opts.getActive(); },
     start: opts.start,
     swap: opts.swap,
+    /** Drive the active raccoon from a function called every tick instead of the touch/keyboard input (null hands control back). */
+    drive: opts.drive,
     step: (ticks = 1) => { for (let i = 0; i < ticks; i++) step(get()); opts.redraw(); },
     getState: () => JSON.parse(JSON.stringify(get())),
     setState: (partial: Partial<GameState>) => { Object.assign(get(), partial); opts.redraw(); },
