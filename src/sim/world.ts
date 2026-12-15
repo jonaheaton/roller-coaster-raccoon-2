@@ -3,7 +3,7 @@
 // kept inside the world itself, so the host can send the whole world to the guest phone.
 import { type MoverState, createMovers } from "./movers";
 import { type OwlState, createOwl } from "./nightowl";
-import { type ZooState, createZoo } from "./zoo";
+import { type ZooState, ZOO, createZoo } from "./zoo";
 import { tagCatch, tagRelease, zooChitter } from "./zoo-life";
 import { fatan2, fcos, fsin, fsqrt } from "./fmath";
 import type { Tunables } from "./tunables";
@@ -53,6 +53,8 @@ export const EDGES: [number, number][] = [];
   mark(LAYOUT.coaster_entrance.queue_spot[0], LAYOUT.coaster_entrance.queue_spot[1], "queue");
   for (const [x, z] of LAYOUT.benches) mark(x, z + 1.2, "bench");
   for (const [x, z] of [[16, 11.5], [-18, 7.5], [-28.5, -2], [24, 4], [0, 18]] as [number, number][]) mark(x, z, "look");
+  // At the zoo, guests stop to watch the animals.
+  for (const p of [ZOO.poolGateOut, ZOO.bearGateOut, { x: ZOO.monkeys.x, z: ZOO.monkeys.frontZ + 3.5 }]) mark(p.x, p.z, "look");
 }
 function clearWalkExact(ax: number, az: number, bx: number, bz: number): boolean {
   const d = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(d / 0.2));
@@ -135,6 +137,7 @@ export type Guard = {
   wp: number; // index into her beat (BEATS[id])
   timer: number; // ticks left in pause / search
   tx: number; tz: number; // where she is heading (investigate, return, chase)
+  cue?: string; // why she's investigating, for her speech bubble ("bear", "penguins")
   sus: [number, number]; // suspicion of each raccoon, 0..1
   ignore: [number, number]; // ticks she ignores a raccoon she gave up on (while it stays out of reach)
   grace: [number, number];

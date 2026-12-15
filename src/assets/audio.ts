@@ -85,3 +85,10 @@ export function hmm() { sweep(330, 300, 200, "triangle", 0.07); sweep(300, 380, 
 
 /** A short, bright fanfare for a finished prank. */
 export function fanfare() { [523, 659, 784, 1047].forEach((f, i) => sweep(f, f, 120, "square", 0.045, i * 90)); [523, 659, 784].forEach((f) => sweep(f * 2, f * 2, 420, "triangle", 0.04, 380)); }
+
+/** Bruno: a low, rumbling growl. */
+export function growl() { sweep(110, 70, 700, "sawtooth", 0.1); sweep(90, 60, 500, "square", 0.05, 250); }
+/** A penguin honk (they honk as they waddle after the fish). */
+export function honk(pitch = 1) { sweep(520 * pitch, 380 * pitch, 140, "square", 0.04); }
+/** Monkeys going bananas. */
+export function shriek() { [0, 1, 2].forEach((i) => { sweep(900 + i * 120, 1700 + i * 100, 120, "sawtooth", 0.035, i * 140); }); }

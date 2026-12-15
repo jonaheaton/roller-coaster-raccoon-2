@@ -307,8 +307,10 @@ export function createPeopleView(scene: THREE.Scene, style: Style, outline: Outl
     slip: ["WHOA!", "My back!"],
     snack: ["Ooh, a corn dog!", "Just one bite…"],
     investigate: ["What was that?", "Hmm?"],
+    bear: ["BEAR!!", "Everybody stay calm!", "Who let Bruno out?!"],
+    penguins: ["Penguins?!", "Back to the zoo, you lot!", "Aww… I mean, HEY!"],
   };
-  const guardTalk = [0, 1].map(() => ({ b: bubble(), mode: "", until: 0, n: 0 }));
+  const guardTalk = [0, 1].map(() => ({ b: bubble(), mode: "", cue: "", until: 0, n: 0 }));
   // Bubbles grow with distance from the camera so their text stays readable on a phone.
   let camPos = new THREE.Vector3();
   const bubbleH = (x: number, y: number, z: number, base: number) => Math.max(base, Math.hypot(x - camPos.x, y - camPos.y, z - camPos.z) * 0.055);
@@ -376,8 +378,10 @@ export function createPeopleView(scene: THREE.Scene, style: Style, outline: Outl
         const o = officers[gi], guard = o.v;
         place(guard, g.x, g.z, g.facing, dt);
         const talk = guardTalk[gi];
-        if (g.mode !== talk.mode) {
-          const lines = LINES[g.mode];
+        const cue = g.mode === "investigate" ? g.cue ?? "" : "";
+        if (g.mode !== talk.mode || cue !== talk.cue) {
+          talk.cue = cue;
+          const lines = LINES[cue || g.mode];
           if (lines && !(g.mode === "investigate" && talk.mode === "chase")) { talk.n++; talk.until = t + (g.mode === "bag" ? 2.2 : 1.6); talk.b.userData.line = lines[(talk.n + gi) % lines.length]; }
           talk.mode = g.mode;
         }

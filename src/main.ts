@@ -11,7 +11,7 @@ import { installDebug } from "./debug";
 import { createSession, DEFAULT_RELAY, type NetStatus } from "./net/session";
 import { joinUrl } from "./net/client";
 import qrcode from "qrcode-generator";
-import { blip, bump, caughtSound, chitterSound, coinsSound, fanfare, gulp, hmm, isMuted, scrabble, toggleMute, unlockAudio, whistle, whoosh, yelp } from "./assets/audio";
+import { blip, bump, caughtSound, chitterSound, coinsSound, fanfare, growl, gulp, hmm, honk, shriek, isMuted, scrabble, toggleMute, unlockAudio, whistle, whoosh, yelp } from "./assets/audio";
 import { CAROUSEL, COAT_HOOK, FOUNTAIN, OPERATOR, TICKET_WINDOW, type PrankId, WAYPOINTS, disguised, route } from "./sim/world";
 import { setupFeedback } from "./feedback";
 import { BACKLOT, BUMPER, DROP, DUCKS, FERRIS, LAYOUT, MOLES, SEESAW, STRIKER, TOSS } from "./sim/level";
@@ -422,8 +422,13 @@ function sounds() {
   if (ev.zaps > seenEv.zaps) { yelp(); bump(); }
   if ((ev.snatches ?? 0) > (seenEv.snatches ?? 0)) { gulp(); yelp(); }
   if ((ev.skydrops ?? 0) > (seenEv.skydrops ?? 0)) whoosh();
-  if ((ev.peels ?? 0) > (seenEv.peels ?? 0)) { whoosh(); yelp(); }
-  if ((ev.bearOut ?? 0) > (seenEv.bearOut ?? 0)) { bump(); yelp(); }
+  if ((ev.peels ?? 0) > (seenEv.peels ?? 0)) { shriek(); whoosh(); }
+  if ((ev.bearOut ?? 0) > (seenEv.bearOut ?? 0)) growl();
+  if ((ev.bearSnacks ?? 0) > (seenEv.bearSnacks ?? 0)) { gulp(); growl(); }
+  { // Penguins honk now and then while they're out and about.
+    const out = state.w.zoo?.penguins.filter((p) => p.mode !== "home").length ?? 0;
+    if (out && state.tick % 47 === 0) honk(0.9 + (state.tick % 3) * 0.1);
+  }
   if (ev.unlocks > seenEv.unlocks) { blip(660, 80); blip(990, 140); }
   if (ev.ratPanics > seenEv.ratPanics) { yelp(); whistle(); }
   if (ev.stacks > seenEv.stacks) {

@@ -25,6 +25,7 @@ export function stepZoo(w: World, raccoons: Carrier[], clock: Clock, remote: boo
   // Holding the bolt lever means staying at it.
   if (z.leverBy >= 0) { const r = raccoons[z.leverBy]; if (!r || r.caught || r.sewer || dist(r.x, r.z, ZOO.lever.x, ZOO.lever.z) > 0.9 || r.y > 0.6) z.leverBy = -1; }
   stepPenguins(w, raccoons, clock, remote);
+  if (!remote && z.bear.mode === "home" && z.penguins.every((p) => p.mode === "home")) for (const g of w.guards) g.cue = "";
   stepBear(w, raccoons, tick, t, remote);
   if (remote) return;
   // Feeding time: the keeper leaves a bucket of fish by the pool gate (and takes it away again after).
@@ -117,7 +118,7 @@ function stepPenguins(w: World, raccoons: Carrier[], clock: Clock, remote: boole
     for (const g of w.guards) {
       if (g.mode !== "patrol" && g.mode !== "return" && g.mode !== "pause" && g.mode !== "search") continue;
       if (dist(g.x, g.z, lead.x, lead.z) > t.penguin_notice_radius) continue;
-      g.mode = "investigate"; g.tx = lead.x; g.tz = lead.z; g.path = []; g.navTick = 0; w.ev.herds++;
+      g.mode = "investigate"; g.tx = lead.x; g.tz = lead.z; g.path = []; g.navTick = 0; g.cue = "penguins"; w.ev.herds++;
     }
   }
 }
@@ -160,7 +161,7 @@ function stepBear(w: World, raccoons: Carrier[], tick: number, t: Tunables, remo
       if (tick % 10 === 0) for (const gu of w.guests) if (dist(gu.x, gu.z, B.x, B.z) < t.bear_panic_radius) startleAt(w, gu, B.x, B.z, t);
       if (tick % Math.round(2 * tps) === 0) for (const g of w.guards) {
         if (g.mode === "chase" || g.mode === "bag" || g.mode === "slip") continue;
-        g.mode = "investigate"; g.tx = B.x; g.tz = B.z; g.path = []; g.navTick = 0;
+        g.mode = "investigate"; g.tx = B.x; g.tz = B.z; g.path = []; g.navTick = 0; g.cue = "bear";
       }
       break;
     }

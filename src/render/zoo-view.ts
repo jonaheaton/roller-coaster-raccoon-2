@@ -22,15 +22,21 @@ export type ZooKit = {
 export function createZooView(scene: THREE.Scene, style: Style, outline: (o: THREE.Object3D, c?: number, w?: number) => void, k: ZooKit) {
   const { m, mesh, box, cyl, strut, sign, gy, statics, addGroup } = k;
   const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
-  const fenceMat = m(0x6f7d74), postMat = m(0x4a5650), water = m(0x5bb4e8), rock = m(0x9a9a9a), dirt = m(0xb39563), wood = m("wood");
-  const placeSign = (text: string, bg: string, fg: string, w: number, h: number, x: number, y: number, z: number, yaw: number) => { const s = sign(text, bg, fg, w, h); s.position.set(x, y, z); s.rotation.y = yaw; scene.add(s); return s; };
+  const fenceMat = m(0xa5b0a8), postMat = m(0x5c6862), water = m(0x5bb4e8), rock = m(0x9a9a9a), dirt = m(0xb39563), wood = m("wood");
+  // Signs read from both sides, on a post when they're low.
+  const placeSign = (text: string, bg: string, fg: string, w: number, h: number, x: number, y: number, z: number, yaw: number) => {
+    const s = sign(text, bg, fg, w, h); s.position.set(x, y, z); s.rotation.y = yaw; scene.add(s);
+    const b2 = sign(text, bg, fg, w, h); b2.position.set(x - Math.sin(yaw) * 0.03, y, z - Math.cos(yaw) * 0.03); b2.rotation.y = yaw + Math.PI; scene.add(b2);
+    if (y - gy(x, z) < 2.6) cyl(0.04, 0.04, y - gy(x, z) - h / 2, postMat, x - Math.sin(yaw) * 0.06, gy(x, z), z - Math.cos(yaw) * 0.06, statics, 5);
+    return s;
+  };
 
   /** A chain-link fence run from a to b: posts, rails, and close vertical wires (merged later). */
   const chainFence = (ax: number, az: number, bx: number, bz: number, h: number, p: THREE.Object3D) => {
     const len = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(len / 1.6));
     for (let i = 0; i <= n; i++) { const x = ax + ((bx - ax) * i) / n, z = az + ((bz - az) * i) / n; cyl(0.05, 0.05, h, postMat, x, gy(x, z), z, p, 6); }
     for (const y of [0.15, h - 0.05]) strut(V(ax, gy(ax, az) + y, az), V(bx, gy(bx, bz) + y, bz), 0.03, postMat, p, 4);
-    const nb = Math.round(len / 0.22);
+    const nb = Math.round(len / 0.34);
     for (let i = 1; i < nb; i++) { const x = ax + ((bx - ax) * i) / nb, z = az + ((bz - az) * i) / nb; box(0.02, h - 0.2, 0.02, fenceMat, x, gy(x, z) + 0.15, z, p); }
   };
 
@@ -115,7 +121,7 @@ export function createZooView(scene: THREE.Scene, style: Style, outline: (o: THR
       const l = Math.hypot(bx - ax, bz - az), me = box(l + 0.02, 0.9, 0.08, wallMat, (ax + bx) / 2, gy(ax, az), (az + bz) / 2, g); me.rotation.y = -Math.atan2(bz - az, bx - ax);
     }
     addGroup(g);
-    placeSign("PENGUINS", "#1f3b57", "#ffffff", 1.4, 0.36, ZOO.poolGate.x + 0.15, gy(ZOO.poolGate.x, ZOO.poolGate.z) + 1.25, ZOO.poolGate.z - 1.25, Math.PI / 2);
+    placeSign("PENGUINS", "#1f3b57", "#ffffff", 1.4, 0.36, ZOO.poolGate.x + 0.6, gy(ZOO.poolGate.x, ZOO.poolGate.z) + 1.5, ZOO.poolGate.z - 1.5, Math.PI / 2);
   }
   const pg = gate(ZOO.poolGate.x, ZOO.poolGate.z - 0.75, ZOO.poolGate.x, ZOO.poolGate.z + 0.75, 0.9, 5, m(0x9fc8dd));
   const penguins = [0, 1, 2, 3].map(() => {
