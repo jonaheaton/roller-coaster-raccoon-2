@@ -122,6 +122,7 @@ function walkTo(s: GameState, who: 0 | 1, x: number, z: number, maxSecs = 60, sp
   step(s, [{ type: "grab", who: 1 }]);
   check("one holds the lever, the other lifts the latch: the gate opens", s.w.zoo.gates.beargate);
   s.w.guards.forEach((g) => Object.assign(g, { mode: "patrol", timer: 0 }));
+  for (const g of s.w.guests) g.food = null; // (a guest on the zoo-gate path can drop a snack by the pit, and Bruno stops to eat it)
   run(s, 6 * tps);
   const B = s.w.zoo.bear;
   check("Bruno comes out", B.mode === "out" && Math.hypot(B.x - ZOO.bear.x, B.z - ZOO.bear.z) > ZOO.bear.railR, `${B.mode} at ${B.x.toFixed(1)},${B.z.toFixed(1)}`);

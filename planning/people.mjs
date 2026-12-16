@@ -15,6 +15,8 @@ export const ACTS = {
   rest: { label: "sitting about", secs: 0.4, at: ["benches_plaza", "bench_lake", "picnic_green", "fountain", "lake_bridge"] },
 };
 const MEALS = ["food_court", "snack_stand", "picnic_green", "food_court"];
+export const GATES = ["gate", "gate_zoo", "gate_east"]; // the front gate, the zoo gate (west), the east gate
+const GATE_PREF = { family: [6, 2, 2], grand: [5, 3, 2], teens: [4, 2, 4], couple: [5, 2, 3], early: [3, 4, 3], solo: [4, 3, 3], friends: [5, 1, 4], owls: [5, 1, 4], band: [7, 1, 2], school: [1, 0, 0], regular: [6, 2, 2] };
 
 // ---------- seeded randomness ----------
 const hashStr = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) } return h >>> 0 };
@@ -67,12 +69,14 @@ const KINDS = {
   grand: { w: 9, label: "grandparent outing", days: DAYK(0.4, 0.35, 0.3, 0.35, 0.35, 0.3, 0.4), arrive: [9, 13.5], stay: [3.5, 5.5], likes: ["animals", "gentle", "rest", "food", "shows"] },
   teens: { w: 14, label: "teenagers", days: DAYK(0.35, 0.15, 0.15, 0.2, 0.15, 0.55, 0.6), arrive: [13, 17], stay: [3.5, 6], likes: ["thrill", "games", "food", "water"] },
   couple: { w: 12, label: "couple", days: DAYK(0.35, 0.2, 0.2, 0.2, 0.25, 0.45, 0.5), arrive: [10, 20.5], stay: [3, 5.5], likes: ["gentle", "food", "shows", "rest", "games"] },
+  early: { w: 10, label: "early birds", days: DAYK(0.45, 0.5, 0.5, 0.5, 0.5, 0.45, 0.45), arrive: [6, 7.75], stay: [0.75, 2], likes: ["rest", "animals", "food", "gentle"] },
   solo: { w: 15, label: "on their own", days: DAYK(0.35, 0.4, 0.35, 0.35, 0.4, 0.3, 0.35), arrive: [6, 10], stay: [1.5, 4.5], likes: ["rest", "animals", "food", "shows"] },
   friends: { w: 16, label: "friends", days: DAYK(0.3, 0.12, 0.15, 0.15, 0.2, 0.55, 0.6), arrive: [16.5, 21], stay: [3.5, 6], likes: ["thrill", "food", "shows", "games", "gentle"] },
   owls: { w: 9, label: "night owls", days: DAYK(0.15, 0.1, 0.1, 0.1, 0.15, 0.55, 0.55), arrive: [20.5, 23], stay: [2, 3.5], likes: ["thrill", "food", "gentle", "rest"] },
   band: { w: 6, label: "here for the band", days: DAYK(0.02, 0.01, 0.01, 0.01, 0.02, 1, 0.05), arrive: [18.8, 20.5], stay: [4.5, 6], likes: ["shows", "food", "thrill"], spot: "stage" },
 };
 const HABITS = { regular: 0.16, sometimes: 0.64, once: 0.2 };
+const EARLY_WHAT = ["a morning jog round the lake path", "walking the dog before work (the dog waits at the gate)", "first coffee at the snack stand", "a season-pass stroll before the crowds", "early zoo visit to see the animals fed"];
 const ONCE_WHY = ["tourists, first visit", "a birthday treat", "visiting from out of town", "won free tickets on the radio", "a work outing", "a first visit since they were kids", "an anniversary trip", "a reward for a good school report"];
 
 function members(r, kind) {
@@ -82,6 +86,7 @@ function members(r, kind) {
   else if (kind === "grand") { add(64, 82); if (r() < 0.5) add(64, 82); const n = 1 + Math.floor(r() * 2); for (let i = 0; i < n; i++) add(4, 11) }
   else if (kind === "teens") { const n = 2 + Math.floor(r() * 3); for (let i = 0; i < n; i++) add(13, 17) }
   else if (kind === "couple") { const a = range(r, 20, 75); add(a - 2, a + 2); add(a - 4, a + 4) }
+  else if (kind === "early") { const n = r() < 0.6 ? 1 : 2; for (let i = 0; i < n; i++) add(r() < 0.5 ? 25 : 55, r() < 0.5 ? 45 : 80) }
   else if (kind === "solo") { add(r() < 0.55 ? 65 : 22, r() < 0.55 ? 86 : 64) }
   else if (kind === "friends" || kind === "band") { const n = 2 + Math.floor(r() * 3); const a = range(r, 18, 45); for (let i = 0; i < n; i++) add(a - 3, a + 3) }
   else if (kind === "owls") { const n = 1 + Math.floor(r() * 3); for (let i = 0; i < n; i++) add(18, 30) }
@@ -134,6 +139,7 @@ export function makePeople(D) {
     const leadAge = people.find((p) => p.id === party.members[0]).age;
     party.favs = favsFrom(g.class ? ["animals", "gentle", "games"] : [...new Set([likeOf(leadAge), likeOf(leadAge), likeOf(leadAge)])], g.spot);
     party.meal = g.class ? "picnic" : g.spot === "food_court" || g.spot === "snack_stand" ? g.spot : pick(r, MEALS);
+    party.gate = g.class ? 0 : Number(weighted(r, { 0: 6, 1: 2, 2: 2 }));
     parties.push(party); storied[g.id] = party;
   }
 
@@ -161,6 +167,8 @@ export function makePeople(D) {
     const likes = [...new Set([...K.likes.filter(() => r() < 0.6), ...party.members.map((m) => people.find((p) => p.id === m).loves)])];
     party.favs = favsFrom(likes.length ? likes : K.likes, party.spot);
     party.meal = pick(r, MEALS);
+    if (kind === "early") party.habitText += `: ${pick(r, EARLY_WHAT)}`;
+    party.gate = Number(weighted(r, Object.fromEntries((GATE_PREF[kind] ?? [6, 2, 2]).map((w, i) => [i, w]))));
     lead.lead = true;
     parties.push(party);
   }
@@ -188,23 +196,30 @@ export function makePeople(D) {
     }
     arrive = Math.max(OPEN[0], arrive); leave = Math.min(OPEN[1] - 0.05, leave);
     if (leave - arrive < 0.5) return null;
-    // today's order: the usual favourites, lightly shuffled, sometimes one skipped or a spur-of-the-moment extra
-    const order = [...party.favs];
-    for (let k = 0; k < 2; k++) { const i = Math.floor(r2() * (order.length - 1)); if (order[i] !== party.spot && order[i + 1] !== party.spot) [order[i], order[i + 1]] = [order[i + 1], order[i]] }
-    if (r2() < 0.3 && order.length > 3) { const i = Math.floor(r2() * order.length); if (order[i] !== party.spot) order.splice(i, 1) }
-    if (r2() < 0.35) { const act = ACTS[pick(r2, Object.keys(ACTS))]; order.splice(Math.floor(r2() * order.length), 0, pick(r2, act.at)) }
-    const secs = (at) => { if (at === party.spot) return party.fixed ? range(r2, 0.9, 1.6) : range(r2, 0.6, 1.0); for (const a of Object.values(ACTS)) if (a.at.includes(at)) return a.secs * range(r2, 0.8, 1.35); return 0.4 };
-    const stops = []; let t = arrive + 0.1, k = 0, lunch = false, dinner = false;
-    while (t < leave - 0.2) {
-      let at, len;
-      if (!lunch && t >= 11.75 && t < 13.5 && leave - t > 0.8) { at = party.meal; len = range(r2, 0.45, 0.75); lunch = true }
-      else if (!dinner && t >= 17.6 && t < 19 && leave - t > 0.8 && arrive < 17.5) { at = party.meal === "picnic" ? "food_court" : party.meal; len = range(r2, 0.45, 0.7); dinner = true }
-      else { at = order[k % order.length]; if (k >= order.length && party.spot) at = party.spot; k++; len = secs(at) }
-      const end = Math.min(t + len, leave - 0.1);
-      if (end - t > 0.08) stops.push([at, Math.round(t * 100) / 100, Math.round(end * 100) / 100]);
-      t = end + range(r2, 0.05, 0.14);
-    }
-    return { party, arrive, leave, stops };
+    // Today's plan: a few of their favourite things (2 to 4, different each day), plus lunch or dinner if they're
+    // in at mealtime, with walking time between stops (at walking pace, in the park's squeezed day).
+    const at = (id) => placeAt(id) ?? placeAt("gate");
+    const mph = (D.guestSpeed ?? 1.4) / (24 / ((D.clock?.dayMinutes ?? 18) * 60)); // metres per park hour
+    const walkH = (a, b) => { const p = at(a), q = at(b); return Math.sqrt((p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2) * 1.5 / mph };
+    const pool = [...party.favs].filter((x) => x !== party.spot);
+    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(r2() * (i + 1));[pool[i], pool[j]] = [pool[j], pool[i]] }
+    let wants = party.spot ? [party.spot, pool[0], party.spot].filter(Boolean) : pool.slice(0, 2 + Math.floor(r2() * 3));
+    if (r2() < 0.25 && !party.spot) { const act = ACTS[pick(r2, Object.keys(ACTS))]; wants.splice(Math.floor(r2() * wants.length), 0, pick(r2, act.at)) } // spur of the moment
+    const span = leave - arrive;
+    const meal = (h, place) => { if (arrive < h - 0.3 && leave > h + 0.5) { const k = Math.max(0, Math.min(wants.length, Math.round(((h - arrive) / span) * wants.length))); wants.splice(k, 0, place) } };
+    meal(12.5, party.meal); meal(18.5, party.meal === "picnic" ? "food_court" : party.meal);
+    const inGate = GATES[party.gate ?? 0];
+    const route = () => { let w = 0, prev = inGate; for (const x of wants) { w += walkH(prev, x); prev = x } return w };
+    const outGate = (last) => GATES.reduce((best, g) => (walkH(last, g) < walkH(last, best) ? g : best), inGate);
+    let walking = route() + walkH(wants[wants.length - 1] ?? inGate, outGate(wants[wants.length - 1] ?? inGate));
+    while (wants.length > 1 && span - walking < wants.length * 0.3) { wants.splice(wants.findIndex((x) => x !== party.meal) >= 0 ? wants.length - 1 : 0, 1); walking = route() + walkH(wants[wants.length - 1], outGate(wants[wants.length - 1])) }
+    const out = outGate(wants[wants.length - 1] ?? inGate);
+    const shares = wants.map((x) => (x === party.spot ? 2 : x === party.meal ? 0.8 : 1) * range(r2, 0.75, 1.25)), total = shares.reduce((a, b) => a + b, 0);
+    const stayAll = Math.max(0, span - walking);
+    const stops = []; let t = arrive, prev = inGate;
+    wants.forEach((x, k) => { t += walkH(prev, x); const len = (stayAll * shares[k]) / total; stops.push([x, Math.round(t * 100) / 100, Math.round((t + len) * 100) / 100]); t += len; prev = x });
+    return { party, arrive, leave, stops, inGate, outGate: out };
+
   }
 
   // tune "now and then" visits so each day's crowd follows the planned attendance curve
@@ -232,18 +247,18 @@ export function makePeople(D) {
     if (h >= 24 + OPEN[0]) { dd = (d + 1) % 7; hh = h - 24 }
     const person = byId[pid]; const x = plansFor(dd).find((q) => q.party.id === person.party);
     if (!x || hh < x.arrive || hh >= x.leave) return null;
-    const gate = placeAt("gate");
+    const gIn = placeAt(x.inGate ?? "gate"), gOut = placeAt(x.outGate ?? "gate");
     const i = x.party.members.indexOf(pid), n = x.party.members.length;
     const jit = (s) => { const rr = rng(hashStr(x.party.id + s)); return [rr(), rr()] };
     const spotOf = (st, si) => { const c = placeAt(st[0]); const [a, b] = jit("@" + si); const ang = a * 6.283, rad = 1.2 + b * 2.4, ang2 = (i / Math.max(1, n)) * 6.283; const rr = n > 6 ? 0.5 + (i % 5) * 0.35 : 0.55; return { x: c[0] + Math.cos(ang) * rad + Math.cos(ang2) * rr, y: c[1] + Math.sin(ang) * rad + Math.sin(ang2) * rr } };
-    const pts = [{ t0: x.arrive, t1: x.arrive, p: { x: gate[0] + (i % 3) * 0.4, y: gate[1] - 1 }, at: "gate" }];
+    const pts = [{ t0: x.arrive, t1: x.arrive, p: { x: gIn[0] + (i % 3) * 0.4, y: gIn[1] }, at: x.inGate ?? "gate" }];
     x.stops.forEach((s, si) => pts.push({ t0: s[1], t1: s[2], p: spotOf(s, si), at: s[0] }));
-    pts.push({ t0: x.leave, t1: x.leave, p: { x: gate[0] + (i % 3) * 0.4, y: gate[1] - 1 }, at: "gate" });
+    pts.push({ t0: x.leave, t1: x.leave, p: { x: gOut[0] + (i % 3) * 0.4, y: gOut[1] }, at: x.outGate ?? "gate" });
     for (let k = 0; k < pts.length; k++) {
       const a = pts[k];
       if (hh >= a.t0 && hh <= a.t1) return { ...a.p, at: a.at, doing: k === 0 ? "arriving" : "at", plan: x };
       const b = pts[k + 1];
-      if (b && hh > a.t1 && hh < b.t0) { const f = (hh - a.t1) / Math.max(0.01, b.t0 - a.t1); return { x: a.p.x + (b.p.x - a.p.x) * f, y: a.p.y + (b.p.y - a.p.y) * f, at: b.at, doing: b.at === "gate" ? "heading home" : "walking to", plan: x } }
+      if (b && hh > a.t1 && hh < b.t0) { const f = (hh - a.t1) / Math.max(0.01, b.t0 - a.t1); return { x: a.p.x + (b.p.x - a.p.x) * f, y: a.p.y + (b.p.y - a.p.y) * f, at: b.at, doing: b.at.startsWith("gate") ? "heading home" : "walking to", plan: x } }
     }
     return null;
   }

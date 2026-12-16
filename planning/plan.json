@@ -6345,7 +6345,7 @@
   }
  ],
  "attendance": {
-  "note": "Open 6 am to about 1:30 am. Guests filter in from opening, peak in the early afternoon, dip at dinner, swell again for the fireworks and the evening, and trickle out after midnight. From about 1:30 to 6 am there are only staff and guards. The numbers are a planning guess.",
+  "note": "Open 6 am to about 1:30 am. Early birds (joggers, dog walkers, early families) come from opening; guests filter in, peak in the early afternoon, dip at dinner, swell again for the fireworks and the evening, and trickle out after midnight. From about 1:30 to 6 am there are only staff and guards. The numbers are a planning guess.",
   "max": 120,
   "hours": [
    [
@@ -6354,11 +6354,11 @@
    ],
    [
     7,
-    0.15
+    0.25
    ],
    [
     8,
-    0.3
+    0.4
    ],
    [
     9,

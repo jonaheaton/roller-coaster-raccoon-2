@@ -7,7 +7,7 @@ import { fsin, fcos, fatan2 } from "./fmath";
 import { WAYPOINTS, EDGES } from "./world";
 import { walkerClear } from "./geom";
 
-export type CrowdDay = { day: string; gate: number[]; groups: { m: number[]; a: number; l: number; s: number[][] }[] };
+export type CrowdDay = { day: string; gate: number[]; gates?: number[][]; groups: { m: number[]; a: number; l: number; s: number[][]; g?: number[] }[] };
 export type Agent = {
   g: number; // group index (into the day, after copies)
   look: number; ox: number; oz: number; // outfit, and where in the group it stands
@@ -25,7 +25,7 @@ export type Crowd = { groups: Group[]; agents: Agent[]; gate: number[]; awakeCou
 export const CROWD = {
   wake_radius: 12, // a guest this close to either raccoon wakes up and acts for itself
   sleep_margin: 4, // and goes back to sleep this much further away (so it doesn't flicker)
-  walk_speed: 1.1, // m/s, matches guest_walk_speed
+  walk_speed: 1.4, // m/s (the game passes its guest_walk_speed)
   personal_space: 0.7, // awake guests keep this far apart
   scare_radius: 2.6, // a raccoon this close makes an awake guest run
   flee_steps: 30, // how long it runs (crowd steps)
@@ -65,33 +65,33 @@ const polyLen = (pts: number[][]) => { const len = [0]; for (let i = 1; i < pts.
 
 /** Lay out a group's day: walk to each stop along the paths at walking pace, stay until the stop's planned end
  *  (or a few seconds, if they got there late), skip stops they're too late for, and walk out at the end. */
-function layDay(g: { a: number; l: number; s: number[][] }, gate: number[], hoursPerSec: number, shift: number): Omit<Group, "dx" | "dz"> {
-  const speedH = CROWD.walk_speed / hoursPerSec; // metres per park hour
+function layDay(g: { a: number; l: number; s: number[][] }, gateIn: number[], gateOut: number[], hoursPerSec: number, shift: number, speed: number): Omit<Group, "dx" | "dz"> {
+  const speedH = speed / hoursPerSec; // metres per park hour
   const legs: Leg[] = [];
-  const gateWp = nearestGuestWp(gate[0], gate[1] - 2);
+  const gateWp = nearestGuestWp(gateIn[0], gateIn[1]), exitWp = nearestGuestWp(gateOut[0], gateOut[1]);
   let t = g.a + shift, w = gateWp, made = 0;
   const leave = g.l + shift;
   const walkH = (a: number, b: number) => { const r = route(a, b); let d = 0; for (let i = 1; i < r.length; i++) { const p = WAYPOINTS[r[i - 1]], q = WAYPOINTS[r[i]]; d += Math.sqrt((p.x - q.x) ** 2 + (p.z - q.z) ** 2) } return d / speedH };
   const walkTo = (to: number, tail?: number[]) => { const pts = route(w, to).map((i) => [WAYPOINTS[i].x, WAYPOINTS[i].z]); if (tail) pts.push(tail); if (pts.length === 1) pts.push(pts[0]); const len = polyLen(pts); const t1 = t + len[len.length - 1] / speedH; legs.push({ t0: t, t1, pts, len }); t = t1; w = to };
-  legs.push({ t0: t, t1: t, pts: [[gate[0], gate[1] - 1]], len: [0] });
+  legs.push({ t0: t, t1: t, pts: [[gateIn[0], gateIn[1]]], len: [0] });
   for (const st of g.s) {
     const s0 = st[2] + shift, s1 = st[3] + shift;
     if (t >= s1 - 0.02 || t >= leave) continue; // too late for this one
     const to = nearestGuestWp(st[0], st[1]), minStay = CROWD.min_stay * hoursPerSec;
-    if (t + walkH(w, to) + minStay + walkH(to, gateWp) > leave) continue; // no time left for it and the walk out
+    if (t + walkH(w, to) + minStay + walkH(to, exitWp) > leave) continue; // no time left for it and the walk out
     walkTo(to);
-    const t1 = Math.min(Math.max(t + minStay, s1), leave - walkH(to, gateWp));
+    const t1 = Math.min(Math.max(t + minStay, s1), leave - walkH(to, exitWp));
     legs.push({ t0: t, t1, pts: [[WAYPOINTS[to].x, WAYPOINTS[to].z]], len: [0] }); t = t1; made++;
     void s0;
   }
-  const out = leave - walkH(w, gateWp); // set off for the gate in time to be out by the leaving time
+  const out = leave - walkH(w, exitWp); // set off for the gate in time to be out by the leaving time
   if (t < out) { legs.push({ t0: t, t1: out, pts: [[WAYPOINTS[w].x, WAYPOINTS[w].z]], len: [0] }); t = out }
-  walkTo(gateWp, [gate[0], gate[1] - 1]);
+  walkTo(exitWp, [gateOut[0], gateOut[1]]);
   return { a: g.a + shift, end: t, legs, stopsPlanned: g.s.length, stopsMade: made };
 }
 
 /** Build the crowd. copies > 1 adds more groups (time-shifted, nudged sideways) to test bigger days. */
-export function createCrowd(day: CrowdDay, copies = 1, hoursPerSec = 1 / 30): Crowd {
+export function createCrowd(day: CrowdDay, copies = 1, hoursPerSec = 1 / 45, speed = CROWD.walk_speed): Crowd {
   const groups: Group[] = [], agents: Agent[] = [];
   const whole = Math.floor(copies), part = copies - whole;
   for (let c = 0; c < Math.ceil(copies); c++) {
@@ -101,7 +101,8 @@ export function createCrowd(day: CrowdDay, copies = 1, hoursPerSec = 1 / 30): Cr
       const ang = (gi * 2.399 + c * 1.7) % 6.283;
       const dx = c === 0 ? 0 : fcos(ang) * 1.8, dz = c === 0 ? 0 : fsin(ang) * 1.8;
       const gi2 = groups.length;
-      groups.push({ ...layDay(g, day.gate, hoursPerSec, shift), dx, dz });
+      const gates = day.gates ?? [[day.gate[0], day.gate[1] - 1]], gi1 = g.g?.[0] ?? 0, gi2o = g.g?.[1] ?? gi1;
+      groups.push({ ...layDay(g, gates[gi1] ?? gates[0], gates[gi2o] ?? gates[0], hoursPerSec, shift, speed), dx, dz });
       const n = g.m.length;
       g.m.forEach((look, i) => {
         const a = (i / n) * 6.283 + gi * 0.7, r = n > 6 ? 0.6 + (i % 5) * 0.4 : 0.55;

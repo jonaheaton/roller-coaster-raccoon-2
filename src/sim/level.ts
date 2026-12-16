@@ -135,6 +135,12 @@ const ivyBoxes = ivy.map((v, i) => {
 });
 const [gx, gz] = L.gate;
 const gate = [b("gatepost-w", "gatepost", gx - GATE_HALF - 0.3, gz, 0.6, 0.6, 3, false), b("gatepost-e", "gatepost", gx + GATE_HALF + 0.3, gz, 0.6, 0.6, 3, false)];
+// Guest gates (zoo, east): turnstiles in the fence. Guests come and go there; the fence stays shut for raccoons.
+export const GUEST_GATES = (L as unknown as { guest_gates?: { name: string; at: Pt; inside: Pt }[] }).guest_gates ?? [];
+for (const [i, g] of GUEST_GATES.entries()) {
+  const dx = g.inside[0] - g.at[0], dz = g.inside[1] - g.at[1], d = Math.hypot(dx, dz), tx = -dz / d, tz = dx / d; // along the fence
+  gate.push(b(`guestgate-${i}-a`, "gatepost", g.at[0] + tx * 1.7, g.at[1] + tz * 1.7, 0.5, 0.5, 3, false), b(`guestgate-${i}-b`, "gatepost", g.at[0] - tx * 1.7, g.at[1] - tz * 1.7, 0.5, 0.5, 3, false));
+}
 
 // ---------- outside: the dumpster alley and the street, closed off by tall walls ----------
 const bounds: Box[] = [

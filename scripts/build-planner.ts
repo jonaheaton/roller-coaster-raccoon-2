@@ -3,7 +3,7 @@
 // Writes planning/out/index.html (published as the planner artifact) and planning/out/data.json.
 // Run: npx tsx scripts/build-planner.ts   (also checks the plan: unknown places, states and items)
 import fs from "node:fs";
-import { LAYOUT, FENCE_PTS, FERRIS, DROP, BUMPER, DUCKS, TOSS, STRIKER, MOLES, BACKLOT, SEESAW } from "../src/sim/level";
+import { GUEST_GATES, LAYOUT, FENCE_PTS, FERRIS, DROP, BUMPER, DUCKS, TOSS, STRIKER, MOLES, BACKLOT, SEESAW } from "../src/sim/level";
 import { FOUNTAIN, COAT_HOOK, TICKET_WINDOW, OPERATOR } from "../src/sim/world";
 import { BINS, BREAKER, DESK, CASH } from "../src/sim/attractions";
 import { OWL } from "../src/sim/nightowl";
@@ -37,6 +37,7 @@ const game: Record<string, { name: string; at: number[] }> = {
   pool_gate: { name: "Pool gate", at: pt(ZOO.poolGate) }, vet_cart: { name: "Vet cart", at: pt(ZOO.vetCart) }, pen: { name: "Quarantine pen", at: pt(ZOO.penCentre) },
   stage: { name: "Stage", at: pt(FEST.stage) }, pinata: { name: "Piñata", at: pt(FEST.pinata) }, dunk_tank: { name: "Dunk tank", at: pt(FEST.tank) }, dunk_target: { name: "Dunk target", at: pt(FEST.target) },
   ball_bucket: { name: "Softball bucket", at: pt(FEST.balls) }, cotton_cart: { name: "Cotton-candy cart", at: pt(FEST.cart) }, cotton_crank: { name: "Cotton-candy crank", at: pt(FEST.crank) },
+  gate_zoo: { name: "Zoo gate (guests only)", at: GUEST_GATES[0].inside }, gate_east: { name: "East gate (guests only)", at: GUEST_GATES[1].inside },
   fireworks_rack: { name: "Fireworks rack", at: pt(FEST.rack) }, fireworks_fuse: { name: "Fireworks fuse", at: pt(FEST.fuse) }, gift_shop: { name: "Gift shop", at: pt(FEST.shop) },
 };
 const places = { ...game, ...plan.places };
@@ -83,17 +84,18 @@ for (const sf of plan.staff ?? []) if (!places[sf.home]) problems.push(`staff ${
 for (const it of plan.items) for (const m of it.makes ? [it.makes] : []) if (!stateIds.has(m)) problems.push(`item ${it.id}: unknown state ${m}`);
 for (const a of Object.values(ACTS) as any[]) for (const at of a.at) if (!places[at]) problems.push(`guest activities: unknown place ${at}`);
 if (problems.length) { console.error(problems.join("\n")); process.exit(1); }
-const POP = makePeople({ ...plan, places });
+const POP = makePeople({ ...plan, places, guestSpeed: TUNABLES.guest_walk_speed, clock: { dayMinutes: TUNABLES.day_length_minutes } });
 const popStats = plan.week.map((d: string, i: number) => { const pl = POP.plansFor(i); const peak = Math.max(...Array.from({ length: 40 }, (_, k) => POP.crowdAt(i, 6 + k / 2))); const tpk = Math.max(...Array.from({ length: 40 }, (_, k) => POP.target(i, 6 + k / 2))); return `${d} ${pl.reduce((s: number, x: any) => s + x.party.members.length, 0)} visit (peak ${peak}, aim ~${Math.round(tpk)})` });
 
-const data = { ...plan, places, events, geo, popScale: POP.scale, clock: { start: T.start_hour, dayMinutes: T.day_length_minutes }, built: new Date().toISOString().slice(0, 16).replace("T", " ") + " UTC" };
+const data = { ...plan, places, events, geo, popScale: POP.scale, guestSpeed: TUNABLES.guest_walk_speed, clock: { start: T.start_hour, dayMinutes: T.day_length_minutes }, built: new Date().toISOString().slice(0, 16).replace("T", " ") + " UTC" };
 fs.mkdirSync("planning/out", { recursive: true });
 fs.writeFileSync("planning/out/data.json", JSON.stringify(data, null, 1));
 // The game's crowd: every planner guest, day by day (index 0 = Sunday, the day a round starts).
 {
   const look = (p: any) => (p.group === "kid" ? 3 : p.group === "senior" ? 4 : p.group === "teen" ? 2 : [0, 1, 5][Number(p.id.slice(1)) % 3]);
   const r3 = (v: number) => Math.round(v * 1000) / 1000;
-  const days = plan.week.map((_: string, d: number) => ({ day: plan.week[d], gate: places.gate.at, groups: POP.plansFor(d).map((x: any) => ({ m: x.party.members.map((id: string) => look(POP.byId[id])), a: r3(x.arrive), l: r3(x.leave), s: x.stops.map((st: any) => [places[st[0]].at[0], places[st[0]].at[1], r3(st[1]), r3(st[2])]) })) }));
+  const gates = ["gate", "gate_zoo", "gate_east"];
+  const days = plan.week.map((_: string, d: number) => ({ day: plan.week[d], gate: places.gate.at, gates: gates.map((g) => (g === "gate" ? [places.gate.at[0], places.gate.at[1] - 1] : places[g].at)), groups: POP.plansFor(d).map((x: any) => ({ m: x.party.members.map((id: string) => look(POP.byId[id])), a: r3(x.arrive), l: r3(x.leave), g: [gates.indexOf(x.inGate), gates.indexOf(x.outGate)], s: x.stops.map((st: any) => [places[st[0]].at[0], places[st[0]].at[1], r3(st[1]), r3(st[2])]) })) }));
   fs.writeFileSync("src/sim/crowd-week.json", JSON.stringify({ days }));
   if (fs.existsSync("src/sim/crowd-day.json")) fs.unlinkSync("src/sim/crowd-day.json");
 }

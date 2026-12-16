@@ -350,6 +350,20 @@
     36.2
    ]
   },
+  "gate_zoo": {
+   "name": "Zoo gate (guests only)",
+   "at": [
+    -55.6,
+    -23
+   ]
+  },
+  "gate_east": {
+   "name": "East gate (guests only)",
+   "at": [
+    34,
+    11.4
+   ]
+  },
   "fireworks_rack": {
    "name": "Fireworks rack",
    "at": [
@@ -6717,7 +6731,7 @@
   }
  ],
  "attendance": {
-  "note": "Open 6 am to about 1:30 am. Guests filter in from opening, peak in the early afternoon, dip at dinner, swell again for the fireworks and the evening, and trickle out after midnight. From about 1:30 to 6 am there are only staff and guards. The numbers are a planning guess.",
+  "note": "Open 6 am to about 1:30 am. Early birds (joggers, dog walkers, early families) come from opening; guests filter in, peak in the early afternoon, dip at dinner, swell again for the fireworks and the evening, and trickle out after midnight. From about 1:30 to 6 am there are only staff and guards. The numbers are a planning guess.",
   "max": 120,
   "hours": [
    [
@@ -6726,11 +6740,11 @@
    ],
    [
     7,
-    0.15
+    0.25
    ],
    [
     8,
-    0.3
+    0.4
    ],
    [
     9,
@@ -8453,6 +8467,34 @@
      16,
      33.4
     ]
+   ],
+   [
+    [
+     -47.8,
+     -18
+    ],
+    [
+     -52,
+     -21
+    ],
+    [
+     -55.6,
+     -23
+    ]
+   ],
+   [
+    [
+     29,
+     6
+    ],
+    [
+     32,
+     9
+    ],
+    [
+     34,
+     11.4
+    ]
    ]
   ],
   "street": 46.6,
@@ -9704,44 +9746,45 @@
  },
  "popScale": [
   [
-   2.3177079432542467,
-   0.03679696212104247,
-   1.2278878612933533
+   2.4273748936860104,
+   0.12938224337036816,
+   1.1388909226818789
   ],
   [
-   1.5055075443272654,
-   0.7913741966321673,
-   1.0047962041061362
+   1.2284334234142662,
+   1.5511243555602374,
+   1.112899181704724
   ],
   [
-   2.075801578045181,
-   0.36938412545879884,
-   1.8700248238374857
+   1.6177511684806278,
+   0.7249153282121501,
+   1.4394178552150692
   ],
   [
-   1.5972133418595598,
-   0.15235067408614947,
-   0.8342131324039204
+   0.6803695427114101,
+   0.40150578870518133,
+   1.1138259643945505
   ],
   [
-   2.1598556100406596,
-   0.293188520843992,
-   1.8569399502571842
+   1.7031959375154304,
+   1.3587627908737072,
+   0.9564205556891381
   ],
   [
-   2.6310549535295773,
-   0.1415418413026428,
-   0.11485976191383328
+   1.9996959565448422,
+   0.6624567934479415,
+   0.0005910996290408059
   ],
   [
-   2.6249006889072035,
-   0.16661148465788095,
-   0.439929851565189
+   2.405167669311661,
+   0.3227483763919073,
+   0.4104176403646864
   ]
  ],
+ "guestSpeed": 1.4,
  "clock": {
   "start": 7,
-  "dayMinutes": 12
+  "dayMinutes": 18
  },
- "built": "2026-12-16 03:18 UTC"
+ "built": "2026-12-16 04:46 UTC"
 }

@@ -40,7 +40,7 @@ export const defaultTunables = {
   carry_capacity: 1,
   prank_count: 5,
   net_tick_rate: 20,
-  day_length_minutes: 12, // one full day-night cycle, in real minutes
+  day_length_minutes: 18, // one full day-night cycle, in real minutes
   start_hour: 7, // the clock when a round starts (24 h)
   carousel_spin: 0.35, // radians per second; anything standing on the platform rides along
   // Guests and food
@@ -115,7 +115,7 @@ export const defaultTunables = {
   closed_time: 45, // seconds the food court stays roped off (more food for the rats keeps it shut longer)
   till_coins: 10, // the unattended snack stand's till
   seesaw_stomp_speed: 9.5, seesaw_launch_speed: 12.8, seesaw_coins: 3,
-  guest_walk_speed: 1.1,
+  guest_walk_speed: 1.4,
   first_guest_wait: 14, // the corn-dog guest outside the yard waits this long before wandering off
   food_eat_time: 40, // seconds a guest takes to finish their food
   startle_time: 0.8, // seconds a startled guest freezes

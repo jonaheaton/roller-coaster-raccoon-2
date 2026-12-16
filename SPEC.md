@@ -108,7 +108,7 @@ As built (stages 2 to 4):
 
 ## Foundations for Park 3.0 (built 2026-12-15, before any Park 3.0 content)
 - **Movers** (src/sim/movers.ts): anything on a fixed track (coaster trains, the parade float, log boats, the animal-control van). A track is a list of points with a deck height, a closed loop or out-and-back, with optional stations where the train waits. Cars are round collision boxes; standing on one carries you (and turns you with it); standing in a car's way shoves you clear, and a car at mover_knock_speed or faster knocks you flying. Powered movers stop in a blackout. Defined in park-layout.json ("movers"); none in the park yet.
-- **The park's schedule** (src/sim/schedule.ts): events at set park hours, each "soon" (warn hours before), "on" (len hours) or "off", all worked out from the sim clock so both phones agree. An event announces itself as it starts; the clock chip shows the next one ("· The parade 12:00 pm"). Defined in park-layout.json ("schedule"); none yet. One game hour is day_length_minutes / 24 real minutes (30 s).
+- **The park's schedule** (src/sim/schedule.ts): events at set park hours, each "soon" (warn hours before), "on" (len hours) or "off", all worked out from the sim clock so both phones agree. An event announces itself as it starts; the clock chip shows the next one ("· The parade 12:00 pm"). Defined in park-layout.json ("schedule"); none yet. One game hour is day_length_minutes / 24 real minutes (45 s).
 - **Drawing budget:** `npm run perf` measures draw calls at 8 spots and 2 zooms. Fixed props are flattened, the shadow box follows the player, tiny props cast no shadows, and small things deeper in the fog than its far end are skipped (slower phones get thicker fog). Mean 383 draws, worst 633, down from 519 and 754.
 
 ## The Night Owl (Park 3.0 slice 1, built 2026-12-15)
@@ -175,10 +175,10 @@ Online, host-authoritative. Player 1 taps "Play with a friend" and gets a link a
 | carry_capacity | 1 | item | Per raccoon | |
 | prank_count | 5 | pranks | Plus the finale | |
 | net_tick_rate | 20 | Hz | Host state updates | 15 to 30 |
-| day_length_minutes | 12 | min | Real minutes for one full day-night cycle | Open: ask Jonah |
+| day_length_minutes | 18 | min | Real minutes for one full day-night cycle | Jonah chose 18 (2026-12-15) |
 | start_hour | 7 | h | Park clock when a round starts (early morning) | Open: ask Jonah |
 | carousel_spin | 0.35 | rad/s | How fast the merry-go-round turns; raccoons on the platform are carried round | Decided |
-| guest_walk_speed | 1.1 | m/s | Guests stroll the path network | |
+| guest_walk_speed | 1.4 | m/s | Guests walk the path network (a brisk walk, still well under raccoon speed) | Jonah chose 1.4 |
 | first_guest_wait | 14 | s | The corn-dog guest waits outside the dumpster yard at the start | |
 | food_eat_time | 40 | s | How long a guest's food lasts | |
 | startle_time / startle_cooldown | 0.8 / 4 | s | A chittered-at guest freezes, then can't be startled again for a while | |
@@ -290,6 +290,7 @@ Online, host-authoritative. Player 1 taps "Play with a friend" and gets a link a
 3. **Pranks feel samey or confusing again.** Check: run the prank review table (verbs used, the locked thing you can see, the reaction) before building each prank, and get Jonah's "fun or not" verdict on each one from his phone before starting the next.
 
 ## Changelog
+- 2026-12-15: Jonah's calls after trying the crowd: a park day lasts 18 real minutes (was 12); guests walk at 1.4 m/s (was 1.1); two more guest gates, a zoo gate (west) and an east gate, turnstiles in the fence that raccoons can't use; more early visitors (joggers, dog walkers, early families) from opening; each visit is a short plan (2 to 4 favourite things, different each day, plus a meal if they're in at mealtime) with real walking time, so guests now reach about 95% of their plans.
 - 2026-12-15: The crowd. The planner's guests (about 1,300 named people over the week, each group with a routine) replace the 15 wandering guests. Far from both raccoons a guest follows its routine along the park's paths (worked out from the clock on each phone, never sent); within 8 m of a raccoon it wakes as a full guest (startles, points, eats, chases popcorn) and goes back to its routine once the raccoons leave. Each day brings that day's guests (Sunday first). Drawing: up to 16 full guest models (busy ones first, then the nearest; fewer on slower phones), everyone else batched in ~40 draws. Two-player: the host sends awake guests as compact arrays. Because a park day is 12 real minutes, guests walk at walking pace and reach about a third of their planned stops. Open for Jonah: the park is nearly empty for the first minutes (7-8:30 am).
 - 2026-12-15: Planner: every guest is a named person with a personality and a routine that varies a little each day (not 18 regulars in an anonymous crowd). For the game this means many simulated guests; near-player guests can be fully simulated and distant ones cheaply.
 - 2026-12-15: More of Jonah's direction, in the planner only: guests with moods (RCT-style) that drive their behaviour; guests filtering in and out by hour and day, named regulars with personalities; park hours 6 am to about 1:30 am; security that grows with incidents (two officers at first); chaos aimed at everyone, not only officers.

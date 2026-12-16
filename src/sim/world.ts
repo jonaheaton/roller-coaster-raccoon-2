@@ -547,7 +547,7 @@ function stepCrowdWorld(w: World, raccoons: Carrier[], tick: number, t: Tunables
   const { day, hour } = crowdClock(w, tick, t);
   if (!w.crowd || w.crowdDay !== day) {
     if (w.crowd) w.guests = w.guests.filter((g) => g.ag === undefined);
-    w.crowd = createCrowd((WEEK.days as CrowdDay[])[((day % 7) + 7) % 7], t.crowd_size, 24 / (t.day_length_minutes * 60)); w.crowdDay = day;
+    w.crowd = createCrowd((WEEK.days as CrowdDay[])[((day % 7) + 7) % 7], t.crowd_size, 24 / (t.day_length_minutes * 60), t.guest_walk_speed); w.crowdDay = day;
   }
   const c = w.crowd; w.crowdHour = hour;
   const awake = new Set<number>(); for (const g of w.guests) if (g.ag !== undefined) awake.add(g.ag);

@@ -5,7 +5,7 @@
 import * as THREE from "three";
 import type { GameState } from "../sim/state";
 import { FEST, HOUSES, PARKED } from "../sim/festival";
-import { LAYOUT } from "../sim/level";
+import { GUEST_GATES, LAYOUT } from "../sim/level";
 import type { ZooKit } from "./zoo-view";
 import type { Style } from "./styles";
 import { makeNaturalTree } from "../assets/foliage";
@@ -300,6 +300,11 @@ export function createFestivalView(scene: THREE.Scene, style: Style, k: ZooKit) 
 
   // The front gate's arch gets a welcome sign, both sides.
   { const [gx, gz] = LAYOUT.gate, y = gy(gx, gz) + 3.6; for (const side of [1, -1]) { const w = sign("WELCOME!", "#ffd84a", "#c8302a", 3.2, 0.55); w.position.set(gx, y, gz + side * 0.17); w.rotation.y = side > 0 ? 0 : Math.PI; scene.add(w); } }
+  // The guest gates (zoo, east): a sign over each turnstile, facing in and out.
+  for (const g of GUEST_GATES) {
+    const [x, z] = g.at, rot = Math.atan2(g.inside[0] - x, g.inside[1] - z), y = gy(x, z) + 3.3;
+    for (const side of [1, -1]) { const w = sign(g.name.toUpperCase(), "#ffd84a", "#c8302a", 2.6, 0.5); w.position.set(x + Math.sin(rot) * 0.17 * side, y, z + Math.cos(rot) * 0.17 * side); w.rotation.y = side > 0 ? rot : rot + Math.PI; scene.add(w); }
+  }
 
   // ---------- per frame ----------
   function update(s: GameState, t: number) {
