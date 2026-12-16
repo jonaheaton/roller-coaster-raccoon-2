@@ -21,7 +21,7 @@ Live game: https://jonaheaton.github.io/roller-coaster-raccoon-2/
 11. **Money:** with coins from rides, games and puzzles, is there now too much money for one ticket? Should coins buy something more?
 12. **Stacking and the coat:** is "the one who presses Stack climbs on top" clear? With two phones, does splitting legs (bottom) and hands (top) feel fun? Does the coat read as "two raccoons pretending to be a man"?
 13. **Stolen things:** did you try the corn dog on Barb, ice cream as a slip trap, popcorn for crowds, and selling snacks in the coat? Which ones were fun? And the hat trick: with the notepad hints, can you get the hat?
-14. **Phone speed:** does it stay smooth? About 470 draw calls on average on my test machine (down from 520 before the speed-up, even with the Night Owl, the zoo and Festival Green). The 📝 note adds your frame rate. Also: do the shouts and speech bubbles read at phone size, and is 12 real minutes for a full day about right?
+14. **Phone speed:** after the performance pass, is it smoother than before? Turn on the 📝 note to see your frame rate. Does the picture look any softer (phones now start at 1.5x resolution and sharpen if they're fast enough)? Also: do the shouts and speech bubbles read at phone size, and is 12 real minutes for a full day about right?
 15. **Two phones:** does the other raccoon move smoothly (on rides, in the sewer, in a Night Owl car)? Is joining quick, and does posting a 📝 note work?
 
 ## Answered

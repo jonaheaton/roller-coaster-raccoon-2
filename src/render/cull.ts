@@ -9,10 +9,11 @@ import * as THREE from "three";
 
 type Unit = { obj: THREE.Object3D; off: THREE.Vector3; r: number; meshes: THREE.Object3D[]; masks: number[]; culled: boolean };
 
-export type Culler = { update(camera: THREE.Camera, limit: number): void; stats(): { units: number; culled: number } };
+export type Culler = { update(camera: THREE.Camera, limit: number): void; stats(): { units: number; culled: number }; setDetail(base: number, perM: number): void };
 
-export function createCuller(scene: THREE.Scene, opts: { maxRadius?: number; maxHeight?: number } = {}): Culler {
+export function createCuller(scene: THREE.Scene, opts: { maxRadius?: number; maxHeight?: number; detailBase?: number; detailPerM?: number } = {}): Culler {
   const maxRadius = opts.maxRadius ?? 4, maxHeight = opts.maxHeight ?? 4;
+  let detailBase = opts.detailBase ?? 35, detailPerM = opts.detailPerM ?? 12;
   const units = new Map<THREE.Object3D, Unit>();
   const skipped = new Set<THREE.Object3D>();
   const box = new THREE.Box3(), sph = new THREE.Sphere(), p = new THREE.Vector3(), fwd = new THREE.Vector3(), camPos = new THREE.Vector3();
@@ -60,10 +61,13 @@ export function createCuller(scene: THREE.Scene, opts: { maxRadius?: number; max
     camera.getWorldDirection(fwd);
     for (const u of units.values()) {
       p.copy(u.obj.position).add(u.off).sub(camPos);
-      const cull = p.dot(fwd) - u.r > limit;
+      // Past the fog's end, or past this unit's detail distance: the smaller it is, the sooner it goes
+      // (a raccoon-sized thing at ~47 m is a few pixels). A metre of slack stops flicker at the edge.
+      const reach = Math.min(limit, detailBase + u.r * detailPerM) + (u.culled ? 0 : 1);
+      const cull = p.dot(fwd) - u.r > reach;
       if (cull !== u.culled) setCulled(u, cull);
     }
   }
 
-  return { update, stats: () => ({ units: units.size, culled: [...units.values()].filter((u) => u.culled).length }) };
+  return { update, setDetail: (b: number, k: number) => { detailBase = b; detailPerM = k; }, stats: () => ({ units: units.size, culled: [...units.values()].filter((u) => u.culled).length }) };
 }

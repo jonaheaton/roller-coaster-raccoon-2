@@ -25,13 +25,15 @@ import { FERRIS } from "../sim/level";
 import { MANHOLES, inBush, pipesFrom } from "../sim/attractions";
 import { carouselAngle, hourOf } from "../sim/state";
 
-export type Renderer = { render(s: GameState, active: Who): void; resize(): void; info(): { calls: number; triangles: number; units?: number; culled?: number }; setQuality(level: number): void };
+export type Renderer = { render(s: GameState, active: Who): void; resize(): void; info(): { calls: number; triangles: number; units?: number; culled?: number }; setQuality(level: number): void; breakdown(): [string, number][] };
 
 export function createRenderer(parent: HTMLElement, cam: CameraControl, style: Style, hourOverride: () => number | null = () => null, opts: { cast?: boolean } = {}): Renderer {
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  const renderer = new THREE.WebGLRenderer({ antialias: false });
   renderer.info.autoReset = false; // count draw calls across all post-processing passes; reset once per frame
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = style.shadows;
+  renderer.shadowMap.autoUpdate = false;
+  let shadowFrame = 0;
   const isCel = style.id === "cel";
   renderer.shadowMap.type = isCel ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; // cel: hard-edged (unblurred) shadows
   parent.appendChild(renderer.domElement);
@@ -48,7 +50,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
   const sunLight = new THREE.DirectionalLight(0xffffff, 1);
   if (style.shadows) {
     sunLight.castShadow = true;
-    sunLight.shadow.mapSize.set(2048, 2048);
+    sunLight.shadow.mapSize.set(1536, 1536); // (the shadow box follows you, so this is still ~4-5 cm per texel close up)
     sunLight.shadow.radius = style.grade.shadowSoft;
     sunLight.shadow.bias = -0.0005;
     sunLight.shadow.normalBias = 0.03;
@@ -85,6 +87,12 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
   } else {
     const ground = makeParkGround(style);
     ground.userData.noOutline = true;
+    // One draw per material instead of one per path ribbon, plaza and road dash (~60 draws to ~8).
+    const keep = ground.children.filter((o) => ((o as THREE.Mesh).material as THREE.MeshStandardMaterial)?.vertexColors); // (the grass: its colours live in the vertices)
+    keep.forEach((o) => ground.remove(o));
+    mergeStatic(ground);
+    keep.forEach((o) => ground.add(o));
+    ground.traverse((o) => { const me = o as THREE.Mesh; if (me.isMesh && (me.material as THREE.MeshStandardMaterial).map) me.renderOrder = 1; }); // paths over the grass
     scene.add(ground);
     const fence = makeFence(style);
     mergeFlatten(fence);
@@ -603,6 +611,9 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     lastT = t;
     // In play the sim drives the carousel (riders move with it); on the title screen it just idles.
 
+    // Shadows are redrawn every other frame: the shadow pass draws every shadow-casting thing again,
+    // and at 30-60 fps a shadow a frame behind can't be seen.
+    renderer.shadowMap.needsUpdate = (++shadowFrame & 1) === 0 || shadowFrame < 3;
     post.render();
   }
 
@@ -611,11 +622,23 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     const dpr = Math.min(window.devicePixelRatio, 2);
     renderer.setPixelRatio(level >= 3 ? 1 : level >= 2 ? Math.min(dpr, 1.25) : level >= 1 ? Math.min(dpr, 1.5) : dpr);
     setPeopleInkDistance(level >= 2 ? 6 : 11);
+    culler.setDetail(level >= 2 ? 26 : 35, level >= 2 ? 10 : 12); // (slower phones: small things drop out a little sooner)
     if (level >= 3) { sunLight.castShadow = false; }
     // Slower phones see a little less far: thicker fog, and the culler skips what it hides.
     const fogK = level >= 3 ? 0.6 : level >= 2 ? 0.75 : 1;
     (scene.fog as THREE.Fog).near = style.grade.fogNear * fogK; (scene.fog as THREE.Fog).far = style.grade.fogFar * fogK;
     resize();
   }
-  return { render, resize, setQuality, info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, ...culler.stats() }) };
+  /** Debug: which top-level objects make the most visible meshes (draw calls) right now. */
+  function breakdown() {
+    const fr = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    const out = new Map<string, number>();
+    for (const top of scene.children) {
+      let n = 0;
+      top.traverseVisible((o) => { const me = o as THREE.Mesh; if ((me.isMesh || (o as THREE.Line).isLine || (o as THREE.Sprite).isSprite) && o.layers.mask && (!me.geometry?.boundingSphere || fr.intersectsObject(o))) n++; });
+      if (n) { const k = top.name || `${top.type}@${Math.round(top.position.x)},${Math.round(top.position.z)}#${top.children.length}:${top.children.slice(0, 3).map((c) => c.name || c.type).join('/')}`; out.set(k, (out.get(k) ?? 0) + n); }
+    }
+    return [...out.entries()].sort((a, b) => b[1] - a[1]).slice(0, 30);
+  }
+  return { render, resize, setQuality, breakdown, info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, ...culler.stats() }) };
 }

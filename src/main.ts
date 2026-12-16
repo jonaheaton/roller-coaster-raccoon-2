@@ -487,7 +487,7 @@ installDebug(() => state, {
   start, queue: (c) => queue.push(c), redraw: () => { renderer.render(state, active); hud(); },
   getActive: () => active, swap, cam,
   drive: (fn: ((s: typeof state) => Command[]) | null) => { autopilot = fn; },
-  renderInfo: () => renderer.info(),
+  renderInfo: () => ({ ...renderer.info(), top: renderer.breakdown() }),
   net: () => ({ role: session.role, room: session.room, status: session.status }),
   setHour: (h: number | null) => { frozenHour = h; },
   goals: {
@@ -692,14 +692,20 @@ let fpsAvg = 60, fpsShownAt = 0;
 const fpsEl = params.has("fps") ? document.body.appendChild(Object.assign(document.createElement("div"), { id: "fps" })) : null;
 // Adaptive quality: if the frame rate stays under 27 (iPhones in Low Power Mode cap at 30) for a few seconds of play, step down
 // (lower resolution, then fewer outlines, then no shadows). ?quality=N forces a level.
-let quality = Number(params.get("quality") ?? 0), slowFor = 0, hostSteps = 0;
+// Phones with sharp screens start one step down (1.5x resolution: hard to tell apart at phone size, and
+// about a third fewer pixels to draw than 2x) and step up to full sharpness once, if they keep a smooth
+// 55+ fps for a while.
+const phoneStart = !params.has("quality") && !testMode && matchMedia("(pointer: coarse)").matches && window.devicePixelRatio > 1.5;
+let quality = params.has("quality") ? Number(params.get("quality")) : phoneStart ? 1 : 0, slowFor = 0, fastFor = 0, promoted = false, hostSteps = 0;
 if (quality) renderer.setQuality(quality);
 function frame(now: number) {
   const dt = Math.min(250, now - last);
   if (dt > 0) fpsAvg += (1000 / dt - fpsAvg) * 0.03;
   if (state.phase === "playing" && !testMode && !params.has("quality") && quality < 3 && !document.hidden) {
     slowFor = fpsAvg < 27 ? slowFor + dt : 0;
-    if (slowFor > 4000) { quality++; renderer.setQuality(quality); slowFor = 0; fpsAvg = 50; }
+    if (slowFor > 4000) { quality++; renderer.setQuality(quality); slowFor = 0; fastFor = 0; fpsAvg = 50; promoted = true; }
+    fastFor = phoneStart && !promoted && quality === 1 && fpsAvg > 55 ? fastFor + dt : 0;
+    if (fastFor > 8000) { quality = 0; renderer.setQuality(0); promoted = true; fastFor = 0; }
   }
   if (fpsEl && now - fpsShownAt > 500) { fpsEl.textContent = `${fpsAvg.toFixed(0)} fps · ${renderer.info().calls} draws`; fpsShownAt = now; }
   acc += dt;

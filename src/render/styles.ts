@@ -157,10 +157,15 @@ function composer(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THR
   const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0, 0.45, 0.82);
   bloom.enabled = false;
   c.addPass(bloom);
+  const before = c.passes.length;
   passes(c);
+  const ownPasses = c.passes.length > before;
   c.addPass(new OutputPass());
   return {
-    render: () => c.render(),
+    // With no passes of its own and the bloom off (daytime), draw straight to the screen: the composer
+    // would render into an offscreen buffer (without antialiasing) and copy it across, a whole extra
+    // screenful of pixels every frame. Tone mapping and colour space are the same either way.
+    render: () => (ownPasses || bloom.enabled ? c.render() : renderer.render(scene, camera)),
     setSize: (w, h) => { c.setPixelRatio(renderer.getPixelRatio()); c.setSize(w, h); bloom.setSize(w, h); onSize?.(w, h); },
     setGlow: (k) => { bloom.strength = k; bloom.enabled = k > 0.04; },
   };
