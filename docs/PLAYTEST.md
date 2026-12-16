@@ -23,7 +23,6 @@ Live game: https://jonaheaton.github.io/roller-coaster-raccoon-2/
 13. **Phone speed:** after the performance pass, is it smoother than before? Turn on the 📝 note to see your frame rate. Does the picture look any softer (phones now start at 1.5x resolution and sharpen if they're fast enough)? Also: do the shouts and speech bubbles read at phone size, and is 12 real minutes for a full day about right?
 14. **Two phones:** does the other raccoon move smoothly (on rides, in the sewer, in a Night Owl car)? Is joining quick, and does posting a 📝 note work?
 
-15. **Crowd test (not the game, see docs/CROWD-TEST.md):** open https://jonaheaton.github.io/roller-coaster-raccoon-2/?crowd&autostart=1 on your phone, start a round, run to the fountain, and note the fps for ×1 and ×2 in both Draw modes (which phone?). Does 150+ guests look lively or cluttered?
 
 ## Answered
 Moved to notes.md.
