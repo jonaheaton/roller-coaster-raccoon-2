@@ -104,6 +104,167 @@
     17,
     -19.5
    ]
+  },
+  "carousel_booth": {
+   "name": "Carousel booth",
+   "at": [
+    11,
+    1.5
+   ]
+  },
+  "ferris_motor": {
+   "name": "Ferris motor house",
+   "at": [
+    -15.5,
+    -11
+   ]
+  },
+  "junction_box": {
+   "name": "Phone junction box",
+   "at": [
+    -36.2,
+    10
+   ]
+  },
+  "flume_station": {
+   "name": "Log flume station",
+   "at": [
+    9,
+    -26
+   ]
+  },
+  "flume_splash": {
+   "name": "Flume splash pool",
+   "at": [
+    -9.5,
+    -7.5
+   ]
+  },
+  "pump_house": {
+   "name": "Flume pump house",
+   "at": [
+    3.5,
+    -26.8
+   ]
+  },
+  "boathouse": {
+   "name": "Swan boat boathouse",
+   "at": [
+    -25.5,
+    3.5
+   ]
+  },
+  "kitchen": {
+   "name": "Snack stand kitchen",
+   "at": [
+    -10,
+    15.8
+   ]
+  },
+  "staff_building": {
+   "name": "Staff building (locker rooms)",
+   "at": [
+    33,
+    9
+   ]
+  },
+  "restrooms": {
+   "name": "Restrooms",
+   "at": [
+    30,
+    13
+   ]
+  },
+  "workshop": {
+   "name": "Mechanics' workshop",
+   "at": [
+    24,
+    -23.3
+   ]
+  },
+  "janitor_closet": {
+   "name": "Janitor's closet",
+   "at": [
+    -7.5,
+    -7.5
+   ]
+  },
+  "pa_booth": {
+   "name": "PA booth (above the tickets)",
+   "at": [
+    8,
+    18.4
+   ]
+  },
+  "green_room": {
+   "name": "Entertainers' green room",
+   "at": [
+    -23.5,
+    40.6
+   ]
+  },
+  "beehive": {
+   "name": "Gardener's beehive",
+   "at": [
+    -25.5,
+    31.5
+   ]
+  },
+  "splash_pad": {
+   "name": "Splash pad",
+   "at": [
+    12,
+    29.5
+   ]
+  },
+  "lake_bridge": {
+   "name": "Lake bridge",
+   "at": [
+    -18,
+    -1
+   ]
+  },
+  "janitor_cart": {
+   "name": "Janitor's cart (roams)",
+   "at": [
+    2,
+    -1
+   ]
+  },
+  "toolbox": {
+   "name": "Mechanic's toolbox (follows the mechanic)",
+   "at": [
+    24,
+    -21
+   ]
+  },
+  "juggler": {
+   "name": "The juggler's corner",
+   "at": [
+    6,
+    11
+   ]
+  },
+  "balloon_cart": {
+   "name": "Balloon cart",
+   "at": [
+    -3.5,
+    35.8
+   ]
+  },
+  "sub_ride": {
+   "name": "Submarine voyage dock",
+   "at": [
+    -21,
+    -5.5
+   ]
+  },
+  "van_front": {
+   "name": "Animal Control van (front stop)",
+   "at": [
+    0,
+    45.8
+   ]
   }
  },
  "actors": {
@@ -155,7 +316,7 @@
    "id": "power_off",
    "name": "Power off (blackout)",
    "built": true,
-   "desc": "The main breaker is down: rides stop, lights out, the wires are safe to walk, cameras dark. Every officer goes to look.",
+   "desc": "The main breaker is down: rides stop, lights out, the wires are safe to walk, cameras dark. Every officer goes to look. Proposal: split into the park lights breaker (lights only), each ride's own power, and the wire-trap box.",
    "map": [
     {
      "t": "dark"
@@ -185,7 +346,11 @@
      "color": "calm",
      "text": "Cameras off"
     }
-   ]
+   ],
+   "fix": {
+    "by": "officer",
+    "secs": 40
+   }
   },
   {
    "id": "have_keys",
@@ -232,7 +397,11 @@
      "at": "snack_stand",
      "text": "Closed"
     }
-   ]
+   ],
+   "fix": {
+    "by": "janitor",
+    "secs": 60
+   }
   },
   {
    "id": "bear_loose",
@@ -261,7 +430,11 @@
      "to": "food_court",
      "text": "after the bear"
     }
-   ]
+   ],
+   "fix": {
+    "by": "animal control",
+    "secs": 100
+   }
   },
   {
    "id": "penguins_out",
@@ -283,7 +456,11 @@
      "to": "fountain",
      "text": "Penguin parade"
     }
-   ]
+   ],
+   "fix": {
+    "by": "animal control",
+    "secs": 80
+   }
   },
   {
    "id": "feeding",
@@ -355,7 +532,11 @@
      "color": "pink",
      "text": "Sticky cloud"
     }
-   ]
+   ],
+   "fix": {
+    "by": "time",
+    "secs": 20
+   }
   },
   {
    "id": "disguised",
@@ -373,7 +554,11 @@
      "t": "crowd",
      "at": "pinata"
     }
-   ]
+   ],
+   "fix": {
+    "by": "janitor",
+    "secs": 40
+   }
   },
   {
    "id": "kids_here",
@@ -502,6 +687,275 @@
     "mascot_out"
    ],
    "desc": "Officers wave. Kids want hugs."
+  },
+  {
+   "id": "lights_off",
+   "name": "Park lights off",
+   "built": false,
+   "fix": {
+    "by": "mechanic",
+    "secs": 60
+   },
+   "desc": "Proposal (replaces the blackout): only the lights. Rides keep running; at night the park goes dark.",
+   "map": [
+    {
+     "t": "dark"
+    }
+   ]
+  },
+  {
+   "id": "wires_safe",
+   "name": "Wire trap disarmed",
+   "built": false,
+   "fix": {
+    "by": "mechanic",
+    "secs": 120
+   },
+   "desc": "The telephone wires are safe to walk: a highway in the sky. Nothing else turns off.",
+   "map": [
+    {
+     "t": "label",
+     "at": "junction_box",
+     "text": "Trap off"
+    }
+   ]
+  },
+  {
+   "id": "phone_van",
+   "name": "Phone company van",
+   "auto": "event",
+   "built": false,
+   "desc": "Wednesday: a van with a bucket lift parked under the alley pole.",
+   "map": [
+    {
+     "t": "marker",
+     "at": "junction_box",
+     "text": "Phone van"
+    }
+   ]
+  },
+  {
+   "id": "carousel_turbo",
+   "name": "Carousel on TURBO",
+   "built": false,
+   "fix": {
+    "by": "mechanic",
+    "secs": 60
+   },
+   "desc": "Riders and hats fly off. A hat buffet.",
+   "map": [
+    {
+     "t": "zone",
+     "at": "carousel",
+     "r": 6,
+     "color": "alarm",
+     "text": "TURBO"
+    },
+    {
+     "t": "crowd",
+     "away": "carousel"
+    }
+   ]
+  },
+  {
+   "id": "ferris_stuck",
+   "name": "Ferris wheel stopped",
+   "built": false,
+   "fix": {
+    "by": "mechanic",
+    "secs": 90
+   },
+   "desc": "Just the wheel; riders stuck at the top.",
+   "map": [
+    {
+     "t": "label",
+     "at": "ferris",
+     "text": "Stuck!"
+    },
+    {
+     "t": "crowd",
+     "at": "ferris"
+    }
+   ]
+  },
+  {
+   "id": "flume_flood",
+   "name": "Flume flooding",
+   "built": false,
+   "fix": {
+    "by": "mechanic",
+    "secs": 90
+   },
+   "desc": "The splash pool overflows down to the lake.",
+   "map": [
+    {
+     "t": "zone",
+     "at": "flume_splash",
+     "r": 5,
+     "color": "water",
+     "text": "Flood"
+    }
+   ]
+  },
+  {
+   "id": "swans_loose",
+   "name": "Swan boats loose",
+   "built": false,
+   "fix": {
+    "by": "mechanic",
+    "secs": 75
+   },
+   "desc": "Drifting swans make a moving bridge across the lake.",
+   "map": [
+    {
+     "t": "label",
+     "at": "lake_bridge",
+     "text": "Swans adrift"
+    }
+   ]
+  },
+  {
+   "id": "kitchen_smoke",
+   "name": "Smoke in the kitchen",
+   "built": false,
+   "fix": {
+    "by": "janitor",
+    "secs": 45
+   },
+   "desc": "The snack stand shuts; guests cough off.",
+   "map": [
+    {
+     "t": "zone",
+     "at": "kitchen",
+     "r": 4,
+     "color": "alarm",
+     "text": "Smoke"
+    },
+    {
+     "t": "label",
+     "at": "snack_stand",
+     "text": "Closed"
+    }
+   ]
+  },
+  {
+   "id": "pa_stampede",
+   "name": "'Free ice cream' stampede",
+   "built": false,
+   "desc": "Every guest heads for the carousel for about 30 s.",
+   "map": [
+    {
+     "t": "crowd",
+     "at": "carousel",
+     "big": true
+    }
+   ]
+  },
+  {
+   "id": "foam_fountain",
+   "name": "Foam in the fountain",
+   "built": false,
+   "fix": {
+    "by": "janitor",
+    "secs": 90
+   },
+   "desc": "A mountain of foam: raccoons hide in it, guests play in it.",
+   "map": [
+    {
+     "t": "zone",
+     "at": "fountain",
+     "r": 6,
+     "color": "calm",
+     "text": "Foam"
+    },
+    {
+     "t": "crowd",
+     "at": "fountain"
+    }
+   ]
+  },
+  {
+   "id": "mess_popcorn",
+   "name": "Popcorn everywhere",
+   "built": false,
+   "fix": {
+    "by": "janitor",
+    "secs": 40
+   },
+   "desc": "A spill draws a crowd and pigeons.",
+   "map": [
+    {
+     "t": "crowd",
+     "at": "popcorn_cart"
+    }
+   ]
+  },
+  {
+   "id": "greased",
+   "name": "Greased path",
+   "built": false,
+   "fix": {
+    "by": "janitor",
+    "secs": 45
+   },
+   "desc": "Grease on a path: officers skid, you slide.",
+   "map": [
+    {
+     "t": "zone",
+     "at": "juggler",
+     "r": 3,
+     "color": "water",
+     "text": "Greased"
+    }
+   ]
+  },
+  {
+   "id": "mascot_bees",
+   "name": "Bees in the mascot suit",
+   "built": false,
+   "desc": "Rocco runs screaming for the green room, the head flies off.",
+   "map": [
+    {
+     "t": "label",
+     "at": "entry_plaza",
+     "text": "AAAH BEES"
+    }
+   ]
+  },
+  {
+   "id": "fake_call",
+   "name": "Fake radio call",
+   "built": false,
+   "desc": "'Raccoon at the zoo!' Both officers head west for a while.",
+   "map": [
+    {
+     "t": "officers",
+     "to": "zoo",
+     "text": "chasing a fake call"
+    }
+   ]
+  },
+  {
+   "id": "lake_monster",
+   "name": "Lake monster sighting",
+   "built": false,
+   "fix": {
+    "by": "time",
+    "secs": 45
+   },
+   "desc": "A raccoon in scuba gear surfaces by the swans: every guest runs to the lake to look, officers too.",
+   "map": [
+    {
+     "t": "crowd",
+     "at": "lake_bridge",
+     "big": true
+    },
+    {
+     "t": "officers",
+     "to": "lake_bridge",
+     "text": "looking for the monster"
+    }
+   ]
   }
  ],
  "events": [
@@ -664,6 +1118,21 @@
    ],
    "built": false,
    "note": "Rocco the mascot parades from the gate round the fountain and back; between passes the head sits behind the stage."
+  },
+  {
+   "id": "phonevan",
+   "name": "Phone company van",
+   "days": [
+    "Wed"
+   ],
+   "at": 13,
+   "len": 1.5,
+   "place": "junction_box",
+   "sets": [
+    "phone_van"
+   ],
+   "built": false,
+   "note": "A repair van parks under the alley pole: its bucket lift reaches the junction box."
   }
  ],
  "puzzles": [
@@ -1546,6 +2015,525 @@
      }
     }
    ]
+  },
+  {
+   "id": "turbo",
+   "name": "Turbo carousel",
+   "kind": "idea",
+   "built": false,
+   "raccoons": 1,
+   "steps": [
+    {
+     "at": "carousel_booth",
+     "do": "Crawl under the stopped carousel's skirt into the booth",
+     "needs": {
+      "area": "carousel_booth"
+     }
+    },
+    {
+     "at": "carousel_booth",
+     "do": "Dial it to TURBO",
+     "makes": {
+      "states": [
+       "carousel_turbo"
+      ]
+     }
+    },
+    {
+     "at": "carousel",
+     "do": "Hats blow off everyone nearby: grab one before Ines arrives to fix it",
+     "needs": {
+      "states": [
+       "carousel_turbo"
+      ]
+     },
+     "makes": {
+      "items": [
+       "chef_hat"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "wirehighway",
+   "name": "Highway in the sky",
+   "kind": "idea",
+   "built": false,
+   "raccoons": 1,
+   "steps": [
+    {
+     "at": "workshop",
+     "do": "Take rubber gloves while both mechanics are out on jobs",
+     "needs": {
+      "area": "workshop"
+     },
+     "makes": {
+      "items": [
+       "gloves"
+      ]
+     }
+    },
+    {
+     "at": "junction_box",
+     "do": "Climb the alley pole and switch off the wire trap",
+     "needs": {
+      "items": [
+       "gloves"
+      ]
+     },
+     "makes": {
+      "states": [
+       "wires_safe"
+      ]
+     }
+    },
+    {
+     "at": "pembrook",
+     "do": "Walk the wires to above Pembrook before a mechanic re-arms it",
+     "needs": {
+      "states": [
+       "wires_safe"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "stuckboss",
+   "name": "Boss at the top",
+   "kind": "idea",
+   "built": false,
+   "raccoons": 2,
+   "steps": [
+    {
+     "at": "workshop",
+     "do": "Bolt cutters from the workshop",
+     "needs": {
+      "area": "workshop"
+     },
+     "makes": {
+      "items": [
+       "bolt_cutters"
+      ]
+     }
+    },
+    {
+     "at": "ferris_motor",
+     "do": "At 4 pm, when Pembrook rides the wheel, cut in and kill the power",
+     "needs": {
+      "items": [
+       "bolt_cutters"
+      ]
+     },
+     "makes": {
+      "states": [
+       "ferris_stuck"
+      ]
+     }
+    },
+    {
+     "at": "pa_booth",
+     "do": "With the boss stuck up there, his office and the PA booth are free (the other raccoon goes)",
+     "needs": {
+      "states": [
+       "ferris_stuck"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "flood",
+   "name": "Flume flood",
+   "kind": "idea",
+   "built": false,
+   "raccoons": 2,
+   "steps": [
+    {
+     "at": "pump_house",
+     "do": "One raccoon pushes the other up the flume channel into the pump house",
+     "needs": {
+      "area": "pump_house"
+     }
+    },
+    {
+     "at": "pump_house",
+     "do": "Pump to MAX",
+     "makes": {
+      "states": [
+       "flume_flood"
+      ]
+     }
+    },
+    {
+     "at": "flume_splash",
+     "do": "Everyone near the lake gets soaked and both janitors and a mechanic come running: the food court is empty",
+     "needs": {
+      "states": [
+       "flume_flood"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "bees",
+   "name": "Bees in the suit",
+   "kind": "idea",
+   "built": false,
+   "raccoons": 2,
+   "steps": [
+    {
+     "at": "beehive",
+     "do": "At dusk (the bees are sleepy) scoop some into a jar",
+     "needs": {
+      "states": [
+       "night"
+      ]
+     },
+     "makes": {
+      "items": [
+       "bee_jar"
+      ]
+     }
+    },
+    {
+     "at": "entry_plaza",
+     "do": "One raccoon distracts Rocco with a hug, the other tips the jar into the suit's neck",
+     "needs": {
+      "items": [
+       "bee_jar"
+      ]
+     },
+     "makes": {
+      "states": [
+       "mascot_bees",
+       "mascot_out"
+      ]
+     }
+    },
+    {
+     "at": "entry_plaza",
+     "do": "The head flies off as he runs: grab it, you're the mascot now",
+     "needs": {
+      "states": [
+       "mascot_out"
+      ]
+     },
+     "makes": {
+      "states": [
+       "mascot_disguise"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "foam",
+   "name": "Foam party",
+   "kind": "idea",
+   "built": false,
+   "raccoons": 1,
+   "steps": [
+    {
+     "at": "janitor_cart",
+     "do": "Grab the soap off the janitor's cart while Mo is mopping",
+     "makes": {
+      "items": [
+       "soap"
+      ]
+     }
+    },
+    {
+     "at": "fountain",
+     "do": "Into the fountain: foam everywhere",
+     "needs": {
+      "items": [
+       "soap"
+      ]
+     },
+     "makes": {
+      "states": [
+       "foam_fountain"
+      ]
+     }
+    },
+    {
+     "at": "fountain",
+     "do": "Hide in the foam right under the officers' noses and collect the coins guests drop",
+     "needs": {
+      "states": [
+       "foam_fountain"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "fakecall",
+   "name": "Fake call",
+   "kind": "idea",
+   "built": false,
+   "raccoons": 1,
+   "steps": [
+    {
+     "at": "dunk_target",
+     "do": "Dunk Dale: his radio flies out with his keys",
+     "needs": {
+      "states": [
+       "dale_dunk"
+      ]
+     },
+     "makes": {
+      "items": [
+       "radio"
+      ]
+     }
+    },
+    {
+     "at": "alley",
+     "do": "Chitter into the radio: 'raccoon at the zoo!'",
+     "needs": {
+      "items": [
+       "radio"
+      ]
+     },
+     "makes": {
+      "states": [
+       "fake_call"
+      ]
+     }
+    },
+    {
+     "at": "backlot_door",
+     "do": "Both officers head west: the backlot's wide open",
+     "needs": {
+      "states": [
+       "fake_call"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "swanbridge",
+   "name": "Swan bridge",
+   "kind": "idea",
+   "built": false,
+   "raccoons": 1,
+   "steps": [
+    {
+     "at": "boathouse",
+     "do": "Swim under the boathouse doors and untie the swans",
+     "needs": {
+      "area": "boathouse"
+     },
+     "makes": {
+      "states": [
+       "swans_loose"
+      ]
+     }
+    },
+    {
+     "at": "lake_bridge",
+     "do": "Hop swan to swan across the lake to the zoo side, unseen",
+     "needs": {
+      "states": [
+       "swans_loose"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "hatbuffet",
+   "name": "Hat collector",
+   "kind": "idea",
+   "built": false,
+   "raccoons": 2,
+   "steps": [
+    {
+     "at": "carousel_booth",
+     "do": "TURBO the carousel",
+     "needs": {
+      "area": "carousel_booth"
+     },
+     "makes": {
+      "states": [
+       "carousel_turbo"
+      ]
+     }
+    },
+    {
+     "at": "carousel",
+     "do": "Collect three different hats before the mechanic fixes it",
+     "needs": {
+      "states": [
+       "carousel_turbo"
+      ]
+     },
+     "makes": {
+      "items": [
+       "chef_hat",
+       "captain_hat"
+      ]
+     }
+    },
+    {
+     "at": "kitchen",
+     "do": "Chef's hat on: straight into the kitchen",
+     "needs": {
+      "items": [
+       "chef_hat"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "busystaff",
+   "name": "Everyone's busy",
+   "kind": "idea",
+   "built": false,
+   "raccoons": 2,
+   "steps": [
+    {
+     "at": "carousel_booth",
+     "do": "Break two things at once: TURBO the carousel...",
+     "needs": {
+      "area": "carousel_booth"
+     },
+     "makes": {
+      "states": [
+       "carousel_turbo"
+      ]
+     }
+    },
+    {
+     "at": "ferris_motor",
+     "do": "...and stop the Ferris wheel (the roof vent from a car)",
+     "makes": {
+      "states": [
+       "ferris_stuck"
+      ]
+     }
+    },
+    {
+     "at": "workshop",
+     "do": "Both mechanics are out: the workshop's tool wall is yours",
+     "needs": {
+      "area": "workshop"
+     }
+    }
+   ]
+  },
+  {
+   "id": "monster",
+   "name": "Lake monster",
+   "kind": "idea",
+   "built": false,
+   "raccoons": 2,
+   "steps": [
+    {
+     "at": "boathouse",
+     "do": "Take the spare scuba set from the boathouse",
+     "needs": {
+      "area": "boathouse"
+     },
+     "makes": {
+      "items": [
+       "scuba"
+      ]
+     }
+    },
+    {
+     "at": "lake_bridge",
+     "do": "Surface next to the swan boats: LAKE MONSTER",
+     "needs": {
+      "items": [
+       "scuba"
+      ]
+     },
+     "makes": {
+      "states": [
+       "lake_monster"
+      ]
+     }
+    },
+    {
+     "at": "snack_stand",
+     "do": "Every guest and officer is at the lake: the other raccoon empties the snack stand",
+     "needs": {
+      "states": [
+       "lake_monster"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "pipe",
+   "name": "The filter pipe",
+   "kind": "idea",
+   "built": false,
+   "raccoons": 1,
+   "steps": [
+    {
+     "at": "penguin_pool",
+     "do": "In scuba gear, dive into the penguin pool and through the filter pipe",
+     "needs": {
+      "items": [
+       "scuba"
+      ]
+     }
+    },
+    {
+     "at": "yard_gate",
+     "do": "Come up inside the keepers' yard, no keys needed",
+     "needs": {
+      "area": "zoo_yard"
+     }
+    }
+   ]
+  },
+  {
+   "id": "skylight",
+   "name": "Skylight",
+   "kind": "idea",
+   "built": false,
+   "raccoons": 1,
+   "steps": [
+    {
+     "at": "junction_box",
+     "do": "Disarm the wire trap",
+     "needs": {
+      "area": "junction_box"
+     },
+     "makes": {
+      "states": [
+       "wires_safe"
+      ]
+     }
+    },
+    {
+     "at": "staff_building",
+     "do": "Walk the wire to the staff building and drop through the skylight",
+     "needs": {
+      "area": "staff_building"
+     }
+    },
+    {
+     "at": "staff_building",
+     "do": "The dress and the spare police cap are in the lockers",
+     "makes": {
+      "items": [
+       "dress",
+       "police_cap"
+      ]
+     }
+    }
+   ]
   }
  ],
  "items": [
@@ -1716,12 +2704,12 @@
   {
    "id": "hat",
    "name": "Pembrook's top hat",
-   "kind": "prize",
+   "kind": "hat",
    "built": true,
    "found": [
     "pembrook"
    ],
-   "does": "Knock it off him by dropping something on his head from above. Mostly bragging rights.",
+   "does": "Knock it off him by dropping something on his head from above. Proposal: wearing it, the staff take you for the boss: the PA booth opens and the ride operator lets you skip the queue.",
    "earned": true
   },
   {
@@ -1751,6 +2739,1045 @@
    ],
    "does": "Saturday only: one raccoon in it is the mascot. Officers wave, kids bring snacks.",
    "gives": "mascot_disguise"
+  },
+  {
+   "id": "dress",
+   "name": "Sundress",
+   "kind": "disguise",
+   "built": false,
+   "found": [
+    "staff_building"
+   ],
+   "does": "The other disguise: a stacked pair in a dress passes as a lady. Coat on one pair and dress on the other... you only have two raccoons, so it's one or the other: the dress gets you where the coat can't (the swan boats' 'ladies ride free' Sunday, the wedding cake)."
+  },
+  {
+   "id": "police_cap",
+   "name": "Police cap",
+   "kind": "hat",
+   "built": false,
+   "found": [
+    "dunk_target",
+    "staff_building"
+   ],
+   "does": "Officers take you for a colleague (from a distance): walk past them, and the backlot door opens for you.",
+   "note": "Knocked off Dale when he goes in the dunk tank; the spare in the staff lockers"
+  },
+  {
+   "id": "mechanic_cap",
+   "name": "Mechanic's cap",
+   "kind": "hat",
+   "built": false,
+   "found": [
+    "carousel",
+    "workshop"
+   ],
+   "does": "Ride booths and the workshop let you in: 'maintenance'.",
+   "note": "Ines takes hers off to wipe her brow after each fix; the workshop's peg"
+  },
+  {
+   "id": "janitor_cap",
+   "name": "Janitor's cap",
+   "kind": "hat",
+   "built": false,
+   "found": [
+    "janitor_cart"
+   ],
+   "does": "Nobody looks twice at a janitor: the closet and the staff building open. Push the mop bucket and you're invisible.",
+   "note": "Hangs on the janitor's cart while they mop"
+  },
+  {
+   "id": "chef_hat",
+   "name": "Chef's hat",
+   "kind": "hat",
+   "built": false,
+   "found": [
+    "kitchen"
+   ],
+   "does": "The snack stand kitchen is yours.",
+   "note": "On the hook inside the kitchen door; blows off in the carousel's TURBO wind"
+  },
+  {
+   "id": "captain_hat",
+   "name": "Captain's hat",
+   "kind": "hat",
+   "built": false,
+   "found": [
+    "boathouse"
+   ],
+   "does": "The boathouse and the flume attendant: you're from the boats.",
+   "note": "The swan-boat captain naps in the boathouse after lunch"
+  },
+  {
+   "id": "propeller_cap",
+   "name": "Propeller beanie",
+   "kind": "hat",
+   "built": false,
+   "found": [
+    "gift_shop"
+   ],
+   "does": "Kids follow you anywhere. Tuesday's school trip becomes a parade.",
+   "note": "Gift shop, or snatch one off a kid"
+  },
+  {
+   "id": "keycard",
+   "name": "Keeper's keycard",
+   "kind": "key",
+   "built": false,
+   "found": [
+    "vet_cart"
+   ],
+   "does": "Proposal: the zoo yard's own key, so Dale's keys only do the sewer."
+  },
+  {
+   "id": "bolt_cutters",
+   "name": "Bolt cutters",
+   "kind": "tool",
+   "built": false,
+   "found": [
+    "toolbox",
+    "workshop"
+   ],
+   "does": "Snip any padlock: the Ferris motor house, the bike rack, the dunk tank's ladder chain."
+  },
+  {
+   "id": "grease",
+   "name": "Grease can",
+   "kind": "trap",
+   "built": false,
+   "found": [
+    "toolbox",
+    "workshop"
+   ],
+   "does": "A slick on a path (officers skid), the Night Owl support (nobody can climb after you), the carousel pole.",
+   "makes": "greased"
+  },
+  {
+   "id": "gloves",
+   "name": "Rubber gloves",
+   "kind": "tool",
+   "built": false,
+   "found": [
+    "workshop",
+    "gift_shop"
+   ],
+   "does": "Touch the junction box without getting zapped."
+  },
+  {
+   "id": "soap",
+   "name": "Soap concentrate",
+   "kind": "trap",
+   "built": false,
+   "found": [
+    "janitor_closet",
+    "janitor_cart"
+   ],
+   "does": "Into the fountain: FOAM.",
+   "makes": "foam_fountain"
+  },
+  {
+   "id": "bee_jar",
+   "name": "Jar of bees",
+   "kind": "trap",
+   "built": false,
+   "found": [
+    "beehive"
+   ],
+   "does": "Released anywhere: guests scatter. Into a mascot suit: Rocco runs.",
+   "makes": "mascot_bees"
+  },
+  {
+   "id": "radio",
+   "name": "Officer's radio",
+   "kind": "lure",
+   "built": false,
+   "found": [
+    "dunk_target"
+   ],
+   "does": "Chitter into it: 'raccoon at the zoo!' Both officers go west.",
+   "makes": "fake_call"
+  },
+  {
+   "id": "balloons",
+   "name": "Balloon bunch",
+   "kind": "tool",
+   "built": false,
+   "found": [
+    "balloon_cart"
+   ],
+   "does": "Hold a big bunch and you float down slowly from anything (a glide off the Night Owl rail)."
+  },
+  {
+   "id": "fishing_rod",
+   "name": "Fishing rod",
+   "kind": "tool",
+   "built": false,
+   "found": [
+    "lake_bridge"
+   ],
+   "does": "From the lake bridge: hook hats off the heads of people on the swan boats."
+  },
+  {
+   "id": "whoopee",
+   "name": "Whoopee cushion",
+   "kind": "lure",
+   "built": false,
+   "found": [
+    "gift_shop"
+   ],
+   "does": "On a bench: the guest who sits, the crowd laughs, an officer looks round."
+  },
+  {
+   "id": "marbles",
+   "name": "Bag of marbles",
+   "kind": "trap",
+   "built": false,
+   "found": [
+    "gift_shop"
+   ],
+   "does": "Poured on a path: everyone skids. A janitor has to sweep it.",
+   "makes": "greased"
+  },
+  {
+   "id": "juggling_pin",
+   "name": "Juggling pin",
+   "kind": "tool",
+   "built": false,
+   "found": [
+    "juggler"
+   ],
+   "does": "Steal one mid-act and the juggler drops the rest; also a great thing to throw at the dunk target."
+  },
+  {
+   "id": "water_balloon",
+   "name": "Water balloon",
+   "kind": "trap",
+   "built": false,
+   "found": [
+    "splash_pad"
+   ],
+   "does": "From above: the person underneath is soaked and goes to dry off for 30 s."
+  },
+  {
+   "id": "scuba",
+   "name": "Scuba gear",
+   "kind": "tool",
+   "built": false,
+   "found": [
+    "boathouse",
+    "sub_ride"
+   ],
+   "does": "Go underwater: the lake bottom, the Submarine voyage, the flume's intake into the pump house, the penguin pool's filter pipe into the zoo yard. Rise up as a lake monster.",
+   "note": "The sub ride's diver keeps a spare set in the boathouse"
+  },
+  {
+   "id": "honey",
+   "name": "Honey pot",
+   "kind": "lure",
+   "built": false,
+   "found": [
+    "van_front"
+   ],
+   "does": "Animal Control's bear bait. Left out, it pulls Bruno wherever you like; poured on an officer, bees and a bear both take an interest.",
+   "note": "In the van while Vic is out on a job"
+  }
+ ],
+ "areas": [
+  {
+   "id": "backlot",
+   "name": "Backlot: security & office",
+   "built": true,
+   "at": [
+    32.4,
+    -11
+   ],
+   "r": 6,
+   "access": [
+    {
+     "how": "Through the staff door when it's propped open",
+     "needs": {}
+    },
+    {
+     "how": "Up from the sewer (manhole 6)",
+     "needs": {
+      "states": [
+       "sewer_open"
+      ]
+     }
+    },
+    {
+     "how": "Seesaw launch over the wall",
+     "needs": {}
+    },
+    {
+     "how": "Wearing a police cap: the officer at the door waves you in",
+     "needs": {
+      "items": [
+       "police_cap"
+      ]
+     },
+     "idea": true
+    }
+   ],
+   "controls": [
+    {
+     "name": "Security desk",
+     "does": "Cameras off for a while",
+     "makes": [
+      "cameras_off"
+     ]
+    },
+    {
+     "name": "Office cage",
+     "does": "Pembrook's cash (yellow button holds it open)"
+    },
+    {
+     "name": "Ride levers",
+     "does": "Ferris brake, drop-tower jackpot"
+    },
+    {
+     "name": "Park lights breaker",
+     "does": "Proposal: the old main breaker now only turns off the park's lights (dark nights), not the rides or the wires",
+     "makes": [
+      "lights_off"
+     ],
+     "idea": true
+    }
+   ]
+  },
+  {
+   "id": "zoo_yard",
+   "name": "Zoo keepers' yard",
+   "built": true,
+   "at": [
+    -39.5,
+    -19.5
+   ],
+   "r": 5,
+   "access": [
+    {
+     "how": "Keeper's keycard (from the vet cart's clipboard)",
+     "needs": {
+      "items": [
+       "keycard"
+      ]
+     },
+     "idea": true
+    },
+    {
+     "how": "Get caught wearing an ear tag: the van drops you in the pen, then lift the pen's latch",
+     "needs": {
+      "items": [
+       "tag"
+      ]
+     }
+    },
+    {
+     "how": "Dale's keys (in the game now; proposal: the yard gets its own keycard instead)",
+     "needs": {
+      "states": [
+       "have_keys"
+      ]
+     }
+    },
+    {
+     "how": "Up the moat drain from the sewer",
+     "needs": {
+      "states": [
+       "sewer_open"
+      ]
+     }
+    },
+    {
+     "how": "Through the penguin pool's filter pipe, underwater",
+     "needs": {
+      "items": [
+       "scuba"
+      ]
+     }
+    }
+   ],
+   "controls": [
+    {
+     "name": "Bolt lever + bear gate",
+     "does": "Bruno gets out",
+     "makes": [
+      "bear_loose"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sewer",
+   "name": "The sewer",
+   "built": true,
+   "at": [
+    5,
+    9
+   ],
+   "r": 3,
+   "access": [
+    {
+     "how": "Dale's keys open a manhole",
+     "needs": {
+      "states": [
+       "have_keys"
+      ]
+     }
+    },
+    {
+     "how": "The storm grate in the den alley (from inside, once it's open)",
+     "needs": {
+      "states": [
+       "sewer_open"
+      ]
+     }
+    }
+   ],
+   "controls": [
+    {
+     "name": "Tunnels",
+     "does": "Alley, plaza, lake, midway, backlot: nobody can see you down there"
+    }
+   ]
+  },
+  {
+   "id": "carousel_booth",
+   "name": "Carousel booth",
+   "built": false,
+   "at": [
+    11,
+    1.5
+   ],
+   "r": 2.2,
+   "access": [
+    {
+     "how": "Mechanic's cap: the operator lets 'maintenance' in",
+     "needs": {
+      "items": [
+       "mechanic_cap"
+      ]
+     }
+    },
+    {
+     "how": "Crawl under the platform skirt while the carousel's stopped",
+     "needs": {}
+    }
+   ],
+   "controls": [
+    {
+     "name": "Speed dial",
+     "does": "TURBO: riders fly off, hats blow off everyone nearby (a hat source), the horses go round too fast to board",
+     "makes": [
+      "carousel_turbo"
+     ]
+    },
+    {
+     "name": "Organ volume",
+     "does": "Max volume: nobody near the carousel hears chittering or footsteps"
+    }
+   ]
+  },
+  {
+   "id": "ferris_motor",
+   "name": "Ferris motor house",
+   "built": false,
+   "at": [
+    -15.5,
+    -11
+   ],
+   "r": 2,
+   "access": [
+    {
+     "how": "Bolt cutters on the padlock (mechanic's toolbox)",
+     "needs": {
+      "items": [
+       "bolt_cutters"
+      ]
+     }
+    },
+    {
+     "how": "Drop through the roof vent from a passing car",
+     "needs": {}
+    },
+    {
+     "how": "Along the wire that feeds it, onto the roof vent",
+     "needs": {
+      "states": [
+       "wires_safe"
+      ]
+     }
+    }
+   ],
+   "controls": [
+    {
+     "name": "Wheel power",
+     "does": "Stops just the Ferris wheel, riders stuck where they are (Pembrook rides it at 4 pm)",
+     "makes": [
+      "ferris_stuck"
+     ]
+    },
+    {
+     "name": "Reverse",
+     "does": "Runs it backwards, fast: dizzy guests, dropped snacks under it"
+    }
+   ]
+  },
+  {
+   "id": "junction_box",
+   "name": "Phone junction box",
+   "built": false,
+   "at": [
+    -36.2,
+    10
+   ],
+   "r": 1.6,
+   "access": [
+    {
+     "how": "Climb the alley pole with rubber gloves (mechanic's toolbox or the gift shop's joke gloves)",
+     "needs": {
+      "items": [
+       "gloves"
+      ]
+     }
+    },
+    {
+     "how": "Wait for the phone company van (Wednesdays) and ride up in its bucket",
+     "needs": {
+      "states": [
+       "phone_van"
+      ]
+     }
+    }
+   ],
+   "controls": [
+    {
+     "name": "Anti-raccoon trap",
+     "does": "Disarms the zapper on the telephone wires: the whole wire network is a highway in the sky. Rides and lights stay on.",
+     "makes": [
+      "wires_safe"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pump_house",
+   "name": "Flume pump house",
+   "built": false,
+   "at": [
+    3.5,
+    -26.8
+   ],
+   "r": 2,
+   "access": [
+    {
+     "how": "Swim up the flume channel against the current (two raccoons: one pushes)",
+     "needs": {}
+    },
+    {
+     "how": "Captain's hat: the flume attendant thinks you're from the boathouse",
+     "needs": {
+      "items": [
+       "captain_hat"
+      ]
+     }
+    },
+    {
+     "how": "Swim the flume's underwater intake",
+     "needs": {
+      "items": [
+       "scuba"
+      ]
+     }
+    }
+   ],
+   "controls": [
+    {
+     "name": "Pump to MAX",
+     "does": "Logs race, the splash pool floods the path to the lake: everyone nearby soaked, officers slip",
+     "makes": [
+      "flume_flood"
+     ]
+    },
+    {
+     "name": "Pump off",
+     "does": "Logs stall halfway up the hill: riders stranded, the channel is a dry path up Raccoon Ridge"
+    }
+   ]
+  },
+  {
+   "id": "boathouse",
+   "name": "Swan boat boathouse",
+   "built": false,
+   "at": [
+    -25.5,
+    3.5
+   ],
+   "r": 2,
+   "access": [
+    {
+     "how": "Captain's hat",
+     "needs": {
+      "items": [
+       "captain_hat"
+      ]
+     }
+    },
+    {
+     "how": "Swim under the boathouse doors from the lake",
+     "needs": {}
+    },
+    {
+     "how": "Under the boathouse doors, scuba or not (scuba: without getting soaked and seen)",
+     "needs": {
+      "items": [
+       "scuba"
+      ]
+     }
+    }
+   ],
+   "controls": [
+    {
+     "name": "Untie the swans",
+     "does": "Swan boats drift loose across the lake: a moving bridge to the zoo side",
+     "makes": [
+      "swans_loose"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "kitchen",
+   "name": "Snack stand kitchen",
+   "built": false,
+   "at": [
+    -10,
+    15.8
+   ],
+   "r": 1.8,
+   "access": [
+    {
+     "how": "Chef's hat",
+     "needs": {
+      "items": [
+       "chef_hat"
+      ]
+     }
+    },
+    {
+     "how": "Back door on delivery day",
+     "needs": {
+      "states": [
+       "truck_here"
+      ]
+     }
+    },
+    {
+     "how": "Up the floor drain from the sewer",
+     "needs": {
+      "states": [
+       "sewer_open"
+      ]
+     }
+    }
+   ],
+   "controls": [
+    {
+     "name": "Fryer",
+     "does": "Smoke! The stand closes, guests cough off, an officer comes to look",
+     "makes": [
+      "kitchen_smoke"
+     ]
+    },
+    {
+     "name": "Freezer",
+     "does": "Ice cream by the armful"
+    }
+   ]
+  },
+  {
+   "id": "staff_building",
+   "name": "Staff building & locker rooms",
+   "built": false,
+   "at": [
+    33,
+    9
+   ],
+   "r": 3,
+   "access": [
+    {
+     "how": "Air vent from the public restrooms next door",
+     "needs": {}
+    },
+    {
+     "how": "Janitor's cap: you're just here to mop",
+     "needs": {
+      "items": [
+       "janitor_cap"
+      ]
+     }
+    },
+    {
+     "how": "Down through the roof skylight, from the wires",
+     "needs": {
+      "states": [
+       "wires_safe"
+      ]
+     }
+    }
+   ],
+   "controls": [
+    {
+     "name": "Lockers",
+     "does": "The dress, uniform caps, a spare mascot head, the juggler's spare pins"
+    },
+    {
+     "name": "Staff noticeboard",
+     "does": "Today's rota: tells you where each mechanic and janitor is (in the planner: the Staff list)"
+    }
+   ]
+  },
+  {
+   "id": "janitor_closet",
+   "name": "Janitor's closet",
+   "built": false,
+   "at": [
+    -7.5,
+    -7.5
+   ],
+   "r": 1.4,
+   "access": [
+    {
+     "how": "Janitor's cap",
+     "needs": {
+      "items": [
+       "janitor_cap"
+      ]
+     }
+    },
+    {
+     "how": "Follow a janitor in when they restock",
+     "needs": {}
+    }
+   ],
+   "controls": [
+    {
+     "name": "Supplies",
+     "does": "Soap concentrate, wet-floor signs, a mop bucket on wheels (you can ride it)"
+    }
+   ]
+  },
+  {
+   "id": "pa_booth",
+   "name": "PA booth",
+   "built": false,
+   "at": [
+    8,
+    18.4
+   ],
+   "r": 1.6,
+   "access": [
+    {
+     "how": "Pembrook's top hat: the ticket clerk lets the boss upstairs",
+     "needs": {
+      "items": [
+       "hat"
+      ]
+     }
+    },
+    {
+     "how": "Climb the drainpipe at night",
+     "needs": {
+      "states": [
+       "night"
+      ]
+     }
+    },
+    {
+     "how": "Off the wire onto its roof hatch",
+     "needs": {
+      "states": [
+       "wires_safe"
+      ]
+     }
+    }
+   ],
+   "controls": [
+    {
+     "name": "Announcement",
+     "does": "'FREE ICE CREAM AT THE CAROUSEL!' Every guest, and one officer, heads there",
+     "makes": [
+      "pa_stampede"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "green_room",
+   "name": "Entertainers' green room",
+   "built": false,
+   "at": [
+    -23.5,
+    40.6
+   ],
+   "r": 2,
+   "access": [
+    {
+     "how": "Trapdoor under the stage",
+     "needs": {}
+    },
+    {
+     "how": "Through the back during the Friday band, nobody's looking",
+     "needs": {
+      "states": [
+       "band_playing"
+      ]
+     }
+    }
+   ],
+   "controls": [
+    {
+     "name": "Costume rack",
+     "does": "Mascot heads, the stilt walker's trousers, the magician's rabbit"
+    }
+   ]
+  },
+  {
+   "id": "workshop",
+   "name": "Mechanics' workshop",
+   "built": false,
+   "at": [
+    24,
+    -23.3
+   ],
+   "r": 2.4,
+   "access": [
+    {
+     "how": "While both mechanics are out on repairs (anything broken elsewhere)",
+     "needs": {
+      "anyStates": [
+       "carousel_turbo",
+       "ferris_stuck",
+       "flume_flood",
+       "swans_loose",
+       "wires_safe"
+      ]
+     }
+    },
+    {
+     "how": "Mechanic's cap",
+     "needs": {
+      "items": [
+       "mechanic_cap"
+      ]
+     }
+    }
+   ],
+   "controls": [
+    {
+     "name": "Tool wall",
+     "does": "Bolt cutters, grease can, rubber gloves, spare fuses"
+    }
+   ]
+  },
+  {
+   "id": "lake_bottom",
+   "name": "Lake bottom",
+   "built": false,
+   "at": [
+    -18.5,
+    -1
+   ],
+   "r": 4.5,
+   "access": [
+    {
+     "how": "Scuba gear",
+     "needs": {
+      "items": [
+       "scuba"
+      ]
+     }
+    }
+   ],
+   "controls": [
+    {
+     "name": "Lost property",
+     "does": "Coins, a dropped watch, Pembrook's spare hat, keys guests dropped off the bridge"
+    },
+    {
+     "name": "Swan boats from below",
+     "does": "Rock a swan, untie its anchor, or rise next to it as a LAKE MONSTER",
+     "makes": [
+      "lake_monster"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sub_ride",
+   "name": "Submarine voyage (the underwater ride)",
+   "built": false,
+   "at": [
+    -21,
+    -5.5
+   ],
+   "r": 2,
+   "access": [
+    {
+     "how": "Scuba: swim into the ride's track from the lake",
+     "needs": {
+      "items": [
+       "scuba"
+      ]
+     }
+    },
+    {
+     "how": "In the coat, with a ticket",
+     "needs": {
+      "states": [
+       "disguised"
+      ]
+     }
+    }
+   ],
+   "controls": [
+    {
+     "name": "Porthole",
+     "does": "Press your face to a passing sub's window: the passengers scream, the ride is shut for a check"
+    },
+    {
+     "name": "Treasure chest prop",
+     "does": "The ride's fake treasure is real coins (the park's float)"
+    }
+   ]
+  }
+ ],
+ "staff": [
+  {
+   "id": "mech1",
+   "name": "Gus",
+   "role": "mechanic",
+   "home": "workshop",
+   "does": "Walks the rides with a toolbox. Fixes whatever's broken, nearest first; sets down his toolbox to work (grab from it then)."
+  },
+  {
+   "id": "mech2",
+   "name": "Ines",
+   "role": "mechanic",
+   "home": "carousel",
+   "does": "Same job. Takes her cap off to wipe her brow after every fix (a mechanic's cap, for the taking)."
+  },
+  {
+   "id": "jan1",
+   "name": "Mo",
+   "role": "janitor",
+   "home": "janitor_closet",
+   "does": "Pushes the janitor's cart. Cleans up messes: popcorn, foam, floods, rat-panic litter. Leaves the cart behind while mopping."
+  },
+  {
+   "id": "jan2",
+   "name": "Pat",
+   "role": "janitor",
+   "home": "food_court",
+   "does": "Empties bins. A mess near the bins jumps the queue."
+  },
+  {
+   "id": "ent1",
+   "name": "Rocco the mascot",
+   "role": "entertainer",
+   "home": "entry_plaza",
+   "does": "Hugs kids, dances. Keeps nearby guests happy. Can't see well out of the head."
+  },
+  {
+   "id": "ent2",
+   "name": "Zippo the juggler",
+   "role": "entertainer",
+   "home": "juggler",
+   "does": "Juggles pins; a crowd always watches. Swap a pin for a snack and the act falls apart."
+  },
+  {
+   "id": "ent3",
+   "name": "Stilt walker",
+   "role": "entertainer",
+   "home": "midway_wet",
+   "does": "Very tall, very wobbly. A raccoon under the stilts is a disaster."
+  },
+  {
+   "id": "ac1",
+   "name": "Animal Control (Vic and the van)",
+   "role": "animal control",
+   "home": "van_front",
+   "does": "When an officer catches a raccoon, Vic drives up, bags it and drops it back in the den alley (or, with an ear tag, in the zoo pen). Also the one who comes for a loose bear or escaped penguins: with a net, a pole and a bucket of fish. The van's back doors are open while he's working (nets, a spare ear tag, a honey pot)."
+  }
+ ],
+ "roles": {
+  "officer": "Catches raccoons",
+  "mechanic": "Fixes broken rides",
+  "janitor": "Cleans up messes",
+  "entertainer": "Keeps guests happy; doesn't chase",
+  "animal control": "Drives caught raccoons out of the park; rounds up loose animals"
+ },
+ "new_rides": [
+  {
+   "name": "Log flume",
+   "kind": "flume",
+   "pts": [
+    [
+     9,
+     -26
+    ],
+    [
+     13,
+     -22
+    ],
+    [
+     8,
+     -17.5
+    ],
+    [
+     5,
+     -13
+    ],
+    [
+     0,
+     -10
+    ],
+    [
+     -5,
+     -9
+    ],
+    [
+     -9.5,
+     -7.5
+    ]
+   ],
+   "note": "Down Raccoon Ridge along the creek into a splash pool by the lake."
+  },
+  {
+   "name": "Swan boats",
+   "kind": "boats",
+   "at": [
+    -19,
+    -1
+   ],
+   "note": "Pedal swans on the lake, from the boathouse on the west bank."
+  },
+  {
+   "name": "Splash pad",
+   "kind": "splash",
+   "at": [
+    12,
+    29.5
+   ],
+   "note": "Fountains in the ground on Festival Green; kids everywhere; water balloons for sale."
+  },
+  {
+   "name": "Submarine voyage",
+   "kind": "sub",
+   "at": [
+    -21,
+    -5.5
+   ],
+   "note": "Little yellow subs on a track through the lake's west end; portholes, a fake treasure chest."
   }
  ]
 }

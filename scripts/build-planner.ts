@@ -71,6 +71,12 @@ const itemIds = new Set(plan.items.map((i: any) => i.id));
 for (const it of plan.items) { for (const f of it.found) if (!places[f]) problems.push(`item ${it.id}: unknown place ${f}`); for (const n of [...(it.when ?? []), ...(it.gives ? [it.gives] : [])]) if (!stateIds.has(n)) problems.push(`item ${it.id}: unknown state ${n}`); }
 for (const p of plan.puzzles) for (const st of p.steps) for (const i of [...(st.needs?.items ?? []), ...(st.makes?.items ?? [])]) if (i !== "anything" && !itemIds.has(i)) problems.push(`puzzle ${p.id}: unknown item ${i}`);
 for (const s of plan.states) for (const m of s.map ?? []) for (const k of ["at", "to", "from", "away"]) if (typeof m[k] === "string" && !places[m[k]]) problems.push(`state ${s.id}: map effect names unknown place ${m[k]}`);
+const areaIds = new Set((plan.areas ?? []).map((a: any) => a.id));
+const chk = (where: string, n: any) => { for (const x of [...(n?.states ?? []), ...(n?.anyStates ?? [])]) if (!stateIds.has(x.replace("!", ""))) problems.push(`${where}: unknown state ${x}`); for (const i of n?.items ?? []) if (i !== "anything" && !itemIds.has(i)) problems.push(`${where}: unknown item ${i}`); if (n?.area && !areaIds.has(n.area)) problems.push(`${where}: unknown area ${n.area}`); };
+for (const ar of plan.areas ?? []) { ar.access.forEach((w: any, i: number) => chk(`area ${ar.id} way ${i}`, w.needs)); for (const c of ar.controls) for (const m of c.makes ?? []) if (!stateIds.has(m)) problems.push(`area ${ar.id}: unknown state ${m}`); }
+for (const p of plan.puzzles) for (const st of p.steps) chk(`puzzle ${p.id}`, st.needs);
+for (const sf of plan.staff ?? []) if (!places[sf.home]) problems.push(`staff ${sf.id}: unknown place ${sf.home}`);
+for (const it of plan.items) for (const m of it.makes ? [it.makes] : []) if (!stateIds.has(m)) problems.push(`item ${it.id}: unknown state ${m}`);
 if (problems.length) { console.error(problems.join("\n")); process.exit(1); }
 
 const data = { ...plan, places, events, geo, clock: { start: T.start_hour, dayMinutes: T.day_length_minutes }, built: new Date().toISOString().slice(0, 16).replace("T", " ") + " UTC" };
@@ -78,4 +84,4 @@ fs.mkdirSync("planning/out", { recursive: true });
 fs.writeFileSync("planning/out/data.json", JSON.stringify(data, null, 1));
 const page = fs.readFileSync("planning/page.html", "utf8").replace("/*__PLAN_DATA__*/null", JSON.stringify(data).replace(/</g, "\\u003c"));
 fs.writeFileSync("planning/out/index.html", page);
-console.log(`planner: ${Object.keys(places).length} places, ${events.length} events, ${plan.states.length} states, ${plan.puzzles.length} puzzles, ${plan.items.length} items -> planning/out/index.html`);
+console.log(`planner: ${Object.keys(places).length} places, ${events.length} events, ${plan.states.length} states, ${plan.puzzles.length} puzzles, ${plan.items.length} items, ${(plan.areas ?? []).length} areas, ${(plan.staff ?? []).length} staff -> planning/out/index.html`);

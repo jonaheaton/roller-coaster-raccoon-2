@@ -69,13 +69,13 @@ svg text{font-family:Inter,sans-serif;paint-order:stroke;stroke:light-dark(#fff,
   <svg id="map" aria-label="Park map"></svg>
   <div id="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zfit" aria-label="Show whole park">⤢</button></div>
   <div id="card" role="dialog"><button id="cardX" aria-label="Close">×</button><div id="cardBody"></div></div>
-  <div id="legend"><span><i style="background:#2b6fd6"></i>Barb</span><span><i style="background:#d6752b"></i>Dale</span><span><i style="background:#6b4a2b"></i>Bear</span><span><i style="background:#222"></i>Penguins</span><span><i style="background:#e85aa0"></i>Guests</span></div>
+  <div id="legend"><span><i style="background:#2b6fd6"></i>Barb</span><span><i style="background:#d6752b"></i>Dale</span><span><i style="background:#6b4a2b"></i>Bear</span><span><i style="background:#222"></i>Penguins</span><span><i style="background:#e85aa0"></i>Guests</span><span><i style="background:#5b6b7a"></i>Mechanic</span><span><i style="background:#2ea36b"></i>Janitor</span><span><i style="background:#f0a020"></i>Entertainer</span><span><i style="background:#8a2be2"></i>Animal Control</span></div>
 </div>
 
 <style>
 #side{background:var(--bg)}
-#tabs{display:flex;gap:4px;padding:8px 10px 0;position:sticky;top:0;background:var(--bg);z-index:2;border-bottom:1px solid var(--line)}
-#tabs button{flex:1;height:44px;border:0;background:none;border-bottom:3px solid transparent;font-weight:600;color:var(--mute)}
+#tabs{display:flex;gap:4px;padding:8px 10px 0;overflow-x:auto;scrollbar-width:none;position:sticky;top:0;background:var(--bg);z-index:2;border-bottom:1px solid var(--line)}
+#tabs button{flex:1 0 auto;padding:0 10px;height:44px;border:0;background:none;border-bottom:3px solid transparent;font-weight:600;color:var(--mute)}
 #tabs button[aria-selected=true]{color:var(--ink);border-color:var(--red)}
 .pane{padding:12px 14px 40px;display:none}.pane.show{display:block}
 .pane h2{font-size:19px;margin:14px 0 8px}.pane h2:first-child{margin-top:2px}
@@ -117,12 +117,14 @@ textarea{width:100%;min-height:120px;font:13px/1.4 ui-monospace,monospace;border
     <button role="tab" data-tab="toggles">Toggles</button>
     <button role="tab" data-tab="puzzles">Puzzles</button>
     <button role="tab" data-tab="items">Items</button>
+    <button role="tab" data-tab="areas">Areas</button>
     <button role="tab" data-tab="week">Week</button>
   </div>
   <div class="pane show" id="p-now"></div>
   <div class="pane" id="p-toggles"></div>
   <div class="pane" id="p-puzzles"></div>
   <div class="pane" id="p-items"></div>
+  <div class="pane" id="p-areas"></div>
   <div class="pane" id="p-week"></div>
 </div>
 </main>
@@ -192,6 +194,13 @@ const itemMakers=(id)=>D.puzzles.filter((p)=>p.steps.some((s)=>(s.makes?.items??
 const itemUsers=(id)=>D.puzzles.filter((p)=>p.steps.some((s)=>(s.needs?.items??[]).includes(id)||(id!=="snack"&&IT[id]?.counts_as&&(s.needs?.items??[]).includes(IT[id].counts_as))||(IT[id]?.gives&&(s.needs?.states??[]).includes(IT[id].gives))));
 let selItem=store.get("selItem",null);
 
+// ---------- restricted areas ----------
+const AR=Object.fromEntries((D.areas??[]).map((a)=>[a.id,a]));
+function wayOK(x,have,items){const n=x.needs??{};return (n.states??[]).every((k)=>k.startsWith("!")?!have.has(k.slice(1)):have.has(k))&&(!n.anyStates||n.anyStates.some((k)=>have.has(k)))&&(n.items??[]).every((i)=>items.has(i))}
+function nowSets(w){const items=new Set(["anything"]);for(const it of D.items) if(itemNow(it,w.on).ok){items.add(it.id);if(it.counts_as)items.add(it.counts_as)}return {have:new Set(w.on),items}}
+let selArea=store.get("selArea",null);
+const wayText=(x)=>{const n=x.needs??{};const bits=[...(n.items??[]).map((i)=>IT[i]?.name??i),...(n.states??[]).map((k)=>(k.startsWith("!")?"not ":"")+ST[k.replace("!","")].name.toLowerCase()),...(n.anyStates?["one of: "+n.anyStates.map((k)=>ST[k].name.toLowerCase()).join(", ")]:[])];return bits.join(" + ")};
+
 // ---------- puzzles ----------
 const makers=(id,kind)=>[
   ...D.puzzles.filter((p)=>p.steps.some((s)=>(s.makes?.[kind]??[]).includes(id))).map((p)=>({t:"p",p})),
@@ -206,6 +215,8 @@ function evaluate(p,w){
       if(n.startsWith("!")){const k=n.slice(1); if(have.has(k)) why.push({k,txt:`not while ${ST[k].name.toLowerCase()}`,neg:true})}
       else if(!have.has(n)) why.push({k:n,txt:`needs ${ST[n].name.toLowerCase()}`});
     }
+    if(st.needs?.anyStates&&!st.needs.anyStates.some((k)=>have.has(k))) why.push({k:st.needs.anyStates[0],txt:`needs one of: ${st.needs.anyStates.map((k)=>ST[k].name.toLowerCase()).join(", ")}`});
+    if(st.needs?.area){const a=AR[st.needs.area],ok=a.access.some((x)=>wayOK(x,have,items));if(!ok)why.push({area:a.id,txt:`no way into ${a.name.toLowerCase()} yet`})}
     for(const it of st.needs?.items??[]) if(!items.has(it)) why.push({item:it,txt:`needs ${(IT[it]?.name??it).toLowerCase()}`});
     steps.push({st,why});
     for(const s of st.makes?.states??[]) have.add(s);
@@ -216,6 +227,7 @@ function evaluate(p,w){
 }
 function fixText(why){
   if(why.neg) return `Undo it, or wait it out.`;
+  if(why.area) return `<span class="lk" role="button" tabindex="0" data-area="${why.area}">Ways in</span>`;
   if(why.item){const it=IT[why.item];if(!it)return "";const n=itemNow(it,world().on);return `<span class="lk" role="button" tabindex="0" data-item="${it.id}">${esc(it.name)}</span>: ${esc(n.why??"")}`}
   const s=ST[why.k], ms=makers(why.k,"states");
   if(!ms.length) return "";
@@ -258,6 +270,10 @@ function baseMap(){
   for(const k of ["stage","pav","shop"]){const r=f[k];o.push(`<rect x="${r.at[0]-r.w/2}" y="${r.at[1]-r.d/2}" width="${r.w}" height="${r.d}" fill="${k==="pav"?"#ffe0ec":"#c98b4a"}" stroke="#8a3a3a" stroke-width=".25"/>`)}
   for(const b of G.bushes) o.push(`<circle cx="${b[0]}" cy="${b[1]}" r="1" fill="#3f8a3a"/>`);
   for(const t of G.trees) o.push(`<circle cx="${t[0]}" cy="${t[1]}" r="1.6" fill="#2f6e34" opacity=".85"/>`);
+  for(const r of D.new_rides??[]){
+    if(r.pts) o.push(`<polyline points="${poly(r.pts)}" fill="none" stroke="#2a8fd6" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="2.4 1" opacity=".85"/><text x="${r.pts[0][0]+1.5}" y="${r.pts[0][1]-1.4}" font-size="1.5" font-weight="600" fill="#1d5fa8">${esc(r.name)} (idea)</text>`);
+    else o.push(`<circle cx="${r.at[0]}" cy="${r.at[1]}" r="2.3" fill="#2a8fd633" stroke="#2a8fd6" stroke-width=".4" stroke-dasharray="1 .6"/><text x="${r.at[0]}" y="${r.at[1]+3.8}" font-size="1.4" text-anchor="middle" font-weight="600" fill="#1d5fa8">${esc(r.name)}</text>`);
+  }
   o.push(`<polygon points="${poly(G.owl)}" fill="none" stroke="#2c8a4a" stroke-width=".55" stroke-dasharray="1.5 .6" opacity=".9"/>`);
   for(const w of G.wires) o.push(`<line x1="${w[0][0]}" y1="${w[0][1]}" x2="${w[1][0]}" y2="${w[1][1]}" stroke="#333" stroke-width=".12" opacity=".6"/>`);
   for(const p of G.poles) o.push(`<circle cx="${p[0]}" cy="${p[1]}" r=".35" fill="#6b4a2b"/>`);
@@ -304,6 +320,16 @@ function drawMap(){
   who("pembrook","#7a3aa8","Pembrook",.8);
   who("barb","#2b6fd6","Barb"+(note.barb?`: ${note.barb}`:""));
   who("dale","#d6752b","Dale"+(note.dale?`: ${note.dale}`:""),1.05,true);
+  // restricted areas (locked: grey ring; one you can get into right now: teal)
+  {const ns=nowSets(w);for(const a of D.areas??[]){const open=a.access.some((x)=>wayOK(x,ns.have,ns.items)),hi=selArea===a.id;o.push(`<circle cx="${a.at[0]}" cy="${a.at[1]}" r="${a.r}" fill="${hi?"#ffc53155":"none"}" stroke="${open?"#1e8c8a":"#555"}" stroke-width="${hi?.7:.4}" stroke-dasharray="${a.built?"":"1 .6"}" opacity=".9"/>`);if(hi||a.r>=2)o.push(`<text x="${a.at[0]}" y="${a.at[1]-a.r-.5}" font-size="1.15" text-anchor="middle" fill="${open?"#146b69":"#444"}">${open?"":"locked: "}${esc(a.name.split(" (")[0].split(":")[0])}</text>`)}}
+  // staff: who's on what (each piece of chaos lasts until its fixer gets there)
+  {const jobs={};for(const id of w.on){const f=ST[id]?.fix;if(f&&f.by!=="time"&&f.by!=="officer")(jobs[f.by]??=[]).push(id)}
+   const col={mechanic:"#5b6b7a",janitor:"#2ea36b",entertainer:"#f0a020","animal control":"#8a2be2"};
+   const busy={};
+   for(const sf of D.staff??[]){let at=P(sf.home),note="";const role=sf.role==="animal control"?"animal control":sf.role;const list=jobs[role]??[];const k=busy[role]??0;
+     if(list[k]){const target=ST[list[k]].map?.find((m)=>m.at||m.to);if(target){const c=P(target.at??target.to);at={x:c.x+2.2,y:c.y+2.2}}note=`fixing: ${ST[list[k]].name.toLowerCase()}`;busy[role]=k+1}
+     if(sf.id==="ent1"&&w.on.has("mascot_bees")){at=P("green_room");note="hiding from bees"}
+     o.push(`<rect x="${at.x-.8}" y="${at.y-.8}" width="1.6" height="1.6" rx=".35" fill="${col[sf.role]}" stroke="#fff" stroke-width=".3"/>${note?`<text x="${at.x}" y="${at.y+2.3}" font-size="1.3" text-anchor="middle" font-weight="600" fill="${col[sf.role]}">${esc(sf.name.split(" (")[0])}: ${esc(note)}</text>`:""}<title>${esc(sf.name)}</title>`)}}
   // the selected puzzle's steps
   const pz=D.puzzles.find((p)=>p.id===sel);
   if(pz){
@@ -318,6 +344,7 @@ function drawMap(){
   if(lvl) o.push(`<rect x="-70" y="-46" width="122" height="116" fill="var(--night)" opacity="${lvl}" pointer-events="none"/>`);
   if(w.on.has("power_off")) o.push(`<text x="${vb.x+vb.w/2}" y="${vb.y+vb.h*.12}" font-size="${vb.w/26}" text-anchor="middle" font-weight="700" fill="#ffc531" stroke="#000">Power off</text>`);
   // tap targets for places
+  for(const a of D.areas??[]) o.push(`<circle data-areatap="${a.id}" cx="${a.at[0]}" cy="${a.at[1]}" r="${Math.min(a.r,2.4)}" fill="transparent"/>`);
   for(const [id,p] of Object.entries(PL)) o.push(`<circle data-place="${id}" cx="${p.at[0]}" cy="${p.at[1]}" r="1.6" fill="transparent"/>`);
   svg.innerHTML=o.join("");
   setVB();
@@ -332,7 +359,7 @@ svg.addEventListener("pointermove",(e)=>{if(!ptrs.has(e.pointerId)||!start)retur
   if(pts.length===1&&start.pts.length===1){const dx=pts[0].x-start.pts[0].x,dy=pts[0].y-start.pts[0].y;if(Math.hypot(dx,dy)>6)start.moved=true;vb={...start.vb,x:start.vb.x-dx*s,y:start.vb.y-dy*s}}
   else if(pts.length>=2&&start.pts.length>=2){start.moved=true;const d0=Math.hypot(start.pts[0].x-start.pts[1].x,start.pts[0].y-start.pts[1].y),d1=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);zoomAt((start.pts[0].x+start.pts[1].x)/2,(start.pts[0].y+start.pts[1].y)/2,d0/d1,start.vb)}
   setVB()});
-const up=(e)=>{if(start&&!start.moved&&ptrs.size===1){const id=start.target?.dataset?.place;if(id)showPlace(id)}ptrs.delete(e.pointerId);start=ptrs.size?{vb:{...vb},pts:[...ptrs.values()].map((p)=>({...p})),moved:true}:null};
+const up=(e)=>{if(start&&!start.moved&&ptrs.size===1){const id=start.target?.dataset?.place,ar=start.target?.dataset?.areatap;if(id)showPlace(id);else if(ar){selArea=ar;showTab("areas");render()}}ptrs.delete(e.pointerId);start=ptrs.size?{vb:{...vb},pts:[...ptrs.values()].map((p)=>({...p})),moved:true}:null};
 svg.addEventListener("pointerup",up);svg.addEventListener("pointercancel",up);
 svg.addEventListener("wheel",(e)=>{e.preventDefault();zoomAt(e.clientX,e.clientY,e.deltaY>0?1.15:1/1.15,vb);setVB()},{passive:false});
 function zoomAt(cx,cy,k,base){const old=vb;vb=base;const p=toWorld(cx,cy);vb=old;const w=Math.min(FULL.w*1.4,Math.max(12,base.w*k)),h=w*base.h/base.w;vb={x:p.x-(p.x-base.x)*(w/base.w),y:p.y-(p.y-base.y)*(h/base.h),w,h}}
@@ -375,15 +402,18 @@ function paneNow(w,wr){
   <h2>World state</h2>
   ${states.length?states.map((id)=>`<div class="row"><div><b>${esc(ST[id].name)}</b> ${w.auto.has(id)?`<span class="pill auto">scheduled</span>`:`<span class="pill">toggled</span>`}${(wr[id]??[]).map((t)=>`<div class="warn">${esc(t)}</div>`).join("")}</div></div>`).join(""):`<div class="muted">An ordinary moment. Flip things in Toggles.</div>`}
   ${Object.keys(wr).filter((k)=>!w.on.has(k)).map((k)=>`<div class="warn">${esc(ST[k].name)}: ${esc(wr[k].join(" "))}</div>`).join("")}
+  ${(()=>{const ch=[...w.on].filter((id)=>ST[id]?.fix);if(!ch.length)return "";return `<h2>Chaos right now</h2>`+ch.map((id)=>{const f=ST[id].fix,opens=D.puzzles.filter((p)=>p.steps.some((s)=>(s.needs?.states??[]).includes(id)||(s.needs?.anyStates??[]).includes(id))),ar=(D.areas??[]).filter((a)=>a.access.some((x)=>(x.needs?.states??[]).includes(id)||(x.needs?.anyStates??[]).includes(id)));
+   return `<div class="row"><div><b>${esc(ST[id].name)}</b> <span class="pill">${f.by==="time"?"wears off":"until the "+esc(f.by)+" fixes it"}: ~${f.secs} s</span>${opens.length||ar.length?`<div class="fix">While it lasts: ${[...opens.map((p)=>`<span class="lk" role="button" tabindex="0" data-pz="${p.id}">${esc(p.name)}</span>`),...ar.map((a)=>`<span class="lk" role="button" tabindex="0" data-area="${a.id}">into ${esc(a.name.toLowerCase())}</span>`)].join(", ")}</div>`:""}</div></div>`}).join("")})()}
   <h2>Items you can pick up now</h2>
   <div>${D.items.filter((i)=>itemNow(i,w.on).ok).map((i)=>`<button class="lk" data-item="${i.id}" style="margin:3px 10px 3px 0">${esc(i.name)}</button>`).join("")}</div>
   <h2>Possible right now: ${ready.length} of ${D.puzzles.length}</h2>
   <div>${ready.map((p)=>`<button class="lk" data-pz="${p.id}" style="margin:3px 10px 3px 0">${esc(p.name)}</button>`).join("")}</div>
+  <h2>Park staff</h2>${(D.staff??[]).map((sf)=>`<div class="row"><div><b>${esc(sf.name)}</b> <span class="pill">${esc(sf.role)}</span><div class="muted">${esc(sf.does)}</div></div></div>`).join("")}
   <p class="muted" style="margin-top:14px">Officers walk their beats at about the game's pace; guests are spread along the paths. Plan built ${esc(D.built)}.</p>`;
 }
 function paneToggles(w,wr){
   const group=(title,list)=>`<h2>${title}</h2>`+list.map((s)=>{const on=w.on.has(s.id),f=s.id in forced;
-    return `<div class="row"><button class="sw${f?" forced":""}" role="switch" aria-checked="${on}" data-st="${s.id}" aria-label="${esc(s.name)}"></button><div style="flex:1"><b>${esc(s.name)}</b> ${s.built?"":`<span class="pill idea">idea</span>`}${w.auto.has(s.id)?`<span class="pill auto">on by schedule</span>`:""}${f?` <button class="lk" data-reset="${s.id}" style="font-size:12.5px">back to schedule</button>`:""}<div class="muted">${esc(s.desc??"")}${s.auto?` <i>When: ${esc(whenText(s.id))}.</i>`:""}</div>${(wr[s.id]??[]).map((t)=>`<div class="warn">${esc(t)}</div>`).join("")}</div></div>`}).join("");
+    return `<div class="row"><button class="sw${f?" forced":""}" role="switch" aria-checked="${on}" data-st="${s.id}" aria-label="${esc(s.name)}"></button><div style="flex:1"><b>${esc(s.name)}</b> ${s.built?"":`<span class="pill idea">idea</span>`}${w.auto.has(s.id)?`<span class="pill auto">on by schedule</span>`:""}${f?` <button class="lk" data-reset="${s.id}" style="font-size:12.5px">back to schedule</button>`:""}<div class="muted">${esc(s.desc??"")}${s.auto?` <i>When: ${esc(whenText(s.id))}.</i>`:""}${s.fix?` <i>${s.fix.by==="time"?"Wears off":"Ends when the "+esc(s.fix.by)+" fixes it"} (~${s.fix.secs} s).</i>`:""}</div>${(wr[s.id]??[]).map((t)=>`<div class="warn">${esc(t)}</div>`).join("")}</div></div>`}).join("");
   return `<p class="muted">Flip anything, even combinations the game can't make: you'll get a warning instead of a refusal. A red ring means you've overridden the schedule.</p>
   <div style="margin:8px 0"><button class="btn" id="resetAll">Back to schedule</button></div>
   ${group("By the clock",D.states.filter((s)=>s.auto))}${group("Made by raccoons",D.states.filter((s)=>!s.auto&&s.built))}${group("Ideas",D.states.filter((s)=>!s.auto&&!s.built))}`;
@@ -403,7 +433,7 @@ function panePuzzles(w){
   ${list.map((p)=>puzzleCard(p,w)).join("")}`;
 }
 function paneItems(w){
-  const kinds={food:"Food",money:"Money",tool:"Tool",disguise:"Disguise",key:"Key",lure:"Lure",trap:"Trap",prize:"Prize"};
+  const kinds={food:"Food",money:"Money",tool:"Tool",disguise:"Disguise",key:"Key",lure:"Lure",trap:"Trap",prize:"Prize",hat:"Hat"};
   return `<p class="muted">What the raccoons can pick up, what it's good for, and where it is. Tap an item to mark where it's found on the map.</p>
   ${D.items.map((it)=>{const n=itemNow(it,w.on),open=selItem===it.id,use=itemUsers(it.id),mk=itemMakers(it.id);
    return `<button class="pz" data-item="${it.id}" aria-pressed="${open}"><b>${esc(it.name)}</b> <span class="pill ${n.ok?"ok":"no"}">${n.ok?"can get it now":"not right now"}</span><span class="pill">${esc(kinds[it.kind]??it.kind)}</span>${it.built?"":`<span class="pill idea">idea</span>`}
@@ -412,6 +442,15 @@ function paneItems(w){
    ${it.tip?`<div class="fix">${esc(it.tip)}</div>`:""}
    ${mk.length?`<div class="fix">Got by: ${mk.map((q)=>`<span class="lk" role="button" tabindex="0" data-pz="${q.id}">${esc(q.name)}</span>`).join(", ")}</div>`:""}
    ${use.length?`<div class="fix">Used in: ${use.map((q)=>`<span class="lk" role="button" tabindex="0" data-pz="${q.id}">${esc(q.name)}</span>`).join(", ")}</div>`:`<div class="fix">No puzzle needs it yet: room for one.</div>`}`:""}</button>`}).join("")}`;
+}
+function paneAreas(w){
+  const ns=nowSets(w);
+  return `<p class="muted">Each restricted area has its own ways in (no master key) and its own controls. Teal: you can get in right now. Getting into the sewer or onto the wires opens more of them.</p>
+  ${(D.areas??[]).map((a)=>{const ways=a.access.map((x)=>({x,ok:wayOK(x,ns.have,ns.items)})),open=ways.some((v)=>v.ok),sel=selArea===a.id;
+   return `<button class="pz" data-area="${a.id}" aria-pressed="${sel}"><b>${esc(a.name)}</b> <span class="pill ${open?"ok":"no"}">${open?"you can get in":"locked"}</span>${a.built?"":`<span class="pill idea">idea</span>`}
+   <div class="fix" style="margin-top:4px">${a.controls.map((c)=>esc(c.name)).join(" · ")}</div>
+   ${sel?`<h3 style="font-size:15px;margin:10px 0 2px">Ways in</h3><ul style="margin:0;padding-left:18px">${ways.map((v)=>`<li>${v.ok?"✓":"✗"} ${esc(v.x.how)}${wayText(v.x)?` <span class="muted">(${esc(wayText(v.x))})</span>`:""}${v.x.idea?` <span class="pill idea">idea</span>`:""}</li>`).join("")}</ul>
+   <h3 style="font-size:15px;margin:10px 0 2px">What you can do inside</h3><ul style="margin:0;padding-left:18px">${a.controls.map((c)=>`<li><b>${esc(c.name)}:</b> ${esc(c.does)}${c.idea?` <span class="pill idea">proposal</span>`:""}${(c.makes??[]).length?` <span class="muted">(makes: ${c.makes.map((m)=>esc(ST[m].name.toLowerCase())).join(", ")})</span>`:""}</li>`).join("")}</ul>`:""}</button>`}).join("")}`;
 }
 function paneWeek(){
   const evs=[...D.events].sort((a,b)=>a.at-b.at);
@@ -425,16 +464,16 @@ function paneWeek(){
 
 function render(){
   hour=Math.max(START,Math.min(END-0.01,hour));
-  store.set("day",day);store.set("hour",hour);store.set("forced",forced);store.set("sel",sel);store.set("selItem",selItem);
+  store.set("day",day);store.set("hour",hour);store.set("forced",forced);store.set("sel",sel);store.set("selItem",selItem);store.set("selArea",selArea);
   const w=world(), wr=warnings(w);
   $("#clock").textContent=`${DAYS[day]} ${fmt(hour)}`;
   document.querySelectorAll("#days button").forEach((b,i)=>b.setAttribute("aria-pressed",String(i===day)));
   drawTimeline(); drawMap();
-  $("#p-now").innerHTML=paneNow(w,wr); $("#p-toggles").innerHTML=paneToggles(w,wr); $("#p-puzzles").innerHTML=panePuzzles(w); $("#p-week").innerHTML=paneWeek(); $("#p-items").innerHTML=paneItems(w);
+  $("#p-now").innerHTML=paneNow(w,wr); $("#p-toggles").innerHTML=paneToggles(w,wr); $("#p-puzzles").innerHTML=panePuzzles(w); $("#p-week").innerHTML=paneWeek(); $("#p-items").innerHTML=paneItems(w); $("#p-areas").innerHTML=paneAreas(w);
 }
 function showTab(t){tab=t;document.querySelectorAll("#tabs button").forEach((b)=>b.setAttribute("aria-selected",String(b.dataset.tab===t)));document.querySelectorAll(".pane").forEach((p)=>p.classList.toggle("show",p.id==="p-"+t))}
 document.addEventListener("click",(e)=>{
-  const t=e.target.closest("[data-tab],[data-day],[data-st],[data-reset],[data-pz],[data-item],[data-filter],[data-jump],#resetAll");if(!t)return;
+  const t=e.target.closest("[data-tab],[data-day],[data-st],[data-reset],[data-pz],[data-item],[data-area],[data-filter],[data-jump],#resetAll");if(!t)return;
   if(t.dataset.tab){showTab(t.dataset.tab);return}
   if(t.dataset.day){day=+t.dataset.day}
   else if(t.dataset.st){const id=t.dataset.st,w=world(),on=!w.on.has(id);if(on===w.auto.has(id))delete forced[id];else forced[id]=on}
@@ -442,10 +481,12 @@ document.addEventListener("click",(e)=>{
   else if(t.id==="resetAll"){forced={}}
   else if(t.dataset.pz){const id=t.dataset.pz;sel=sel===id&&t.classList.contains("pz")?null:id;if(!t.classList.contains("pz"))showTab("puzzles");filter="all";if(sel){const p=D.puzzles.find((q)=>q.id===sel);const pts=p.steps.map((s)=>PL[s.at].at);const xs=pts.map((q)=>q[0]),ys=pts.map((q)=>q[1]);const pad=10,x0=Math.min(...xs)-pad,y0=Math.min(...ys)-pad,w=Math.max(46,Math.max(...xs)+pad-x0),h=Math.max(40,Math.max(...ys)+pad-y0);vb={x:(x0+Math.max(...xs)+pad)/2-w/2,y:(y0+Math.max(...ys)+pad)/2-h/2,w,h}}$("#card").style.display="none"}
   else if(t.dataset.item){const id=t.dataset.item;const inList=t.classList.contains("pz");selItem=selItem===id&&inList?null:id;if(!inList)showTab("items");if(selItem){const pts=IT[selItem].found.map((f)=>PL[f].at);const xs=pts.map((q)=>q[0]),ys=pts.map((q)=>q[1]);const pad=12,x0=Math.min(...xs)-pad,y0=Math.min(...ys)-pad;const W=Math.max(52,Math.max(...xs)+pad-x0),H=Math.max(44,Math.max(...ys)+pad-y0);vb={x:(x0+Math.max(...xs)+pad)/2-W/2,y:(y0+Math.max(...ys)+pad)/2-H/2,w:W,h:H}}$("#card").style.display="none"}
+  else if(t.dataset.area){const id=t.dataset.area,inList=t.classList.contains("pz");selArea=selArea===id&&inList?null:id;if(!inList)showTab("areas");if(selArea){const a=AR[selArea];vb={x:a.at[0]-36,y:a.at[1]-30,w:72,h:60}}$("#card").style.display="none"}
   else if(t.dataset.filter){filter=t.dataset.filter}
   else if(t.dataset.jump){const [d,h]=t.dataset.jump.split(":");day=+d;hour=+h+0.1}
   render();
   if(t.dataset.pz&&!t.classList.contains("pz")){document.querySelector(`.pz[data-pz="${sel}"]`)?.scrollIntoView({block:"nearest"})}
+  if(t.dataset.area&&!t.classList.contains("pz")){document.querySelector(`.pz[data-area="${selArea}"]`)?.scrollIntoView({block:"nearest"})}
   if(t.dataset.item&&!t.classList.contains("pz")){document.querySelector(`.pz[data-item="${selItem}"]`)?.scrollIntoView({block:"nearest"})}
 });
 render();
