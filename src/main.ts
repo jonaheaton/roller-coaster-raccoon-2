@@ -507,6 +507,7 @@ installDebug(() => state, {
         const calm = (g: (typeof state.w.guests)[number]) => g.startled === 0 && Math.hypot(g.x - TILL.x, g.z - TILL.z) > 3 && !MANHOLES.some((m) => Math.hypot(g.x - m.x, g.z - m.z) < 2);
         let gu = state.w.guests.find((g) => g.food && calm(g));
         if (!gu) { gu = state.w.guests.find(calm); if (gu) { gu.food = "corndog"; gu.bites = 1e4; } } // (after a rat panic nobody's eating: someone buys a corn dog)
+        if (!gu) { gu = state.w.guests.find((g) => g.startled === 0); if (gu && !gu.food) { gu.food = "corndog"; gu.bites = 1e4; } } // (with the crowd, early on the corn-dog guest may be the only one about)
         if (!gu) return false;
         unstackFirst();
         state.raccoons[A].holding = null;

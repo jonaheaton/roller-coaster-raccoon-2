@@ -77,9 +77,10 @@ check("swap hidden while a friend is here", await host.isHidden("#btn-swap"));
 
 // The park's people and pranks are the host's, and the guest sees the same world.
 await guest.waitForTimeout(400);
-const worldOf = (pg) => pg.evaluate(() => { const w = window.__game.getState().w; return { guard: [w.guards[0].x, w.guards[0].z], g3: [w.guests[3].x, w.guests[3].z], n: w.guests.length, coins: w.coins }; });
+const worldOf = (pg) => pg.evaluate(() => { const w = window.__game.getState().w; const sleep = (w.crowd?.agents ?? []).filter((a) => a.here && !a.awake); return { guard: [w.guards[0].x, w.guards[0].z], g3: [w.guests[0].x, w.guests[0].z], n: w.guests.length, ids: w.guests.map((g) => g.id).sort().join(), here: w.crowd?.hereCount ?? 0, sleepSum: sleep.reduce((s, a) => s + a.x + a.z, 0), coins: w.coins }; });
 let hw = await worldOf(host), gw = await worldOf(guest);
 check("guest sees the same guests", gw.n === hw.n && Math.hypot(hw.g3[0] - gw.g3[0], hw.g3[1] - gw.g3[1]) < 1.0, `host ${hw.g3.map((v) => v.toFixed(1))} guest ${gw.g3.map((v) => v.toFixed(1))}`);
+check("guest sees the same crowd (awake and on their routines)", hw.here > 0 && Math.abs(hw.here - gw.here) <= 2 && Math.abs(hw.sleepSum - gw.sleepSum) / Math.max(1, hw.here) < 0.5, `host ${hw.here} in, guest ${gw.here}; awake ${hw.n} / ${gw.n}`);
 check("guest sees Officer Barb where the host has her", Math.hypot(hw.guard[0] - gw.guard[0], hw.guard[1] - gw.guard[1]) < 1.0, `host ${hw.guard.map((v) => v.toFixed(1))} guest ${gw.guard.map((v) => v.toFixed(1))}`);
 // The host completes Snag a snack: the guest's notepad and coins follow.
 await host.evaluate(() => window.__game.completeGoal("snack"));
