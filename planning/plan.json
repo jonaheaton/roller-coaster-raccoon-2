@@ -265,6 +265,62 @@
     0,
     45.8
    ]
+  },
+  "scrambler": {
+   "name": "The Scrambler",
+   "at": [
+    -22,
+    20.5
+   ]
+  },
+  "scrambler_booth": {
+   "name": "Scrambler control box",
+   "at": [
+    -17.6,
+    22.4
+   ]
+  },
+  "condiments": {
+   "name": "Condiment station",
+   "at": [
+    -14.8,
+    11.2
+   ]
+  },
+  "paint_cans": {
+   "name": "Paint cans (Monday repaint)",
+   "at": [
+    13,
+    0.5
+   ]
+  },
+  "confetti_cannon": {
+   "name": "Confetti cannon (stage)",
+   "at": [
+    -18.2,
+    38.2
+   ]
+  },
+  "duck_pond_drain": {
+   "name": "Duck pond",
+   "at": [
+    -8.5,
+    21
+   ]
+  },
+  "bread_bin": {
+   "name": "Day-old bread bin (behind the snack stand)",
+   "at": [
+    -12.8,
+    15.2
+   ]
+  },
+  "lunch": {
+   "name": "Food court",
+   "at": [
+    -12,
+    11
+   ]
   }
  },
  "actors": {
@@ -956,6 +1012,631 @@
      "text": "looking for the monster"
     }
    ]
+  },
+  {
+   "id": "lunch_rush",
+   "name": "Lunch rush",
+   "auto": "event",
+   "built": false,
+   "desc": "Packed food court, staff taking breaks.",
+   "map": [
+    {
+     "t": "crowd",
+     "at": "food_court",
+     "big": true
+    }
+   ]
+  },
+  {
+   "id": "paint_out",
+   "name": "Paint cans out",
+   "auto": "event",
+   "built": false,
+   "desc": "Monday morning repaint at the carousel.",
+   "map": [
+    {
+     "t": "label",
+     "at": "paint_cans",
+     "text": "Wet paint"
+    }
+   ]
+  },
+  {
+   "id": "scrambler_turbo",
+   "name": "Scrambler on TURBO",
+   "built": false,
+   "fix": {
+    "by": "mechanic",
+    "secs": 60
+   },
+   "desc": "One ride at double speed.",
+   "map": [
+    {
+     "t": "zone",
+     "at": "scrambler",
+     "r": 5,
+     "color": "alarm",
+     "text": "TURBO"
+    }
+   ]
+  },
+  {
+   "id": "mess_bins",
+   "name": "Litter everywhere",
+   "mess": true,
+   "built": false,
+   "cause": "Hide or tip over the food-court bins during the lunch rush: every wrapper goes on the ground, and it spreads.",
+   "recipe": {
+    "states": [
+     "lunch_rush"
+    ]
+   },
+   "opens": [
+    "Pigeons arrive (and follow the litter)",
+    "With the sewer open, rats come up for it",
+    "Pat the janitor is stuck sweeping for ages: his cart and cap sit unattended"
+   ],
+   "fix": {
+    "by": "janitor",
+    "secs": 90
+   },
+   "desc": "Hide or tip over the food-court bins during the lunch rush: every wrapper goes on the ground, and it spreads.",
+   "map": [
+    {
+     "t": "zone",
+     "at": "bins",
+     "r": 6,
+     "color": "mess",
+     "text": "Litter everywhere"
+    }
+   ]
+  },
+  {
+   "id": "mess_foodfight",
+   "name": "Food fight",
+   "mess": true,
+   "built": false,
+   "cause": "From hiding, lob a cream pie (or anything squishy) at a guest during the lunch rush. They blame the next table. It escalates.",
+   "recipe": {
+    "states": [
+     "lunch_rush"
+    ],
+    "items": [
+     "snack"
+    ]
+   },
+   "opens": [
+    "The snack stand is abandoned: free food",
+    "Officers wade in and slip",
+    "Everyone's covered: a raccoon covered in food blends right in"
+   ],
+   "fix": {
+    "by": "janitor",
+    "secs": 120
+   },
+   "desc": "From hiding, lob a cream pie (or anything squishy) at a guest during the lunch rush. They blame the next table. It escalates.",
+   "map": [
+    {
+     "t": "zone",
+     "at": "food_court",
+     "r": 7,
+     "color": "mess",
+     "text": "Food fight"
+    },
+    {
+     "t": "crowd",
+     "at": "food_court",
+     "big": true
+    },
+    {
+     "t": "officers",
+     "to": "food_court",
+     "text": "breaking up the food fight"
+    }
+   ]
+  },
+  {
+   "id": "mess_scrambler",
+   "name": "Scrambler sick",
+   "mess": true,
+   "built": false,
+   "cause": "TURBO the Scrambler right after the lunch rush (full stomachs): everyone off the ride is sick on the exit path.",
+   "recipe": {
+    "states": [
+     "scrambler_turbo"
+    ]
+   },
+   "opens": [
+    "The whole west path is out of bounds for guests: a clear run from the den to the plaza",
+    "Janitors and a mechanic both come running",
+    "Pembrook comes out to apologise to guests (office and hat unguarded)"
+   ],
+   "fix": {
+    "by": "janitor",
+    "secs": 100
+   },
+   "desc": "TURBO the Scrambler right after the lunch rush (full stomachs): everyone off the ride is sick on the exit path.",
+   "map": [
+    {
+     "t": "zone",
+     "at": "scrambler",
+     "r": 6,
+     "color": "sick",
+     "text": "Scrambler sick"
+    },
+    {
+     "t": "crowd",
+     "away": "scrambler"
+    }
+   ]
+  },
+  {
+   "id": "mess_carousel",
+   "name": "Dizzy carousel",
+   "mess": true,
+   "built": false,
+   "cause": "Carousel on TURBO: riders stagger off dizzy and a few are sick.",
+   "recipe": {
+    "states": [
+     "carousel_turbo"
+    ]
+   },
+   "opens": [
+    "Hats everywhere (see Turbo carousel)",
+    "Dizzy officers can't run straight"
+   ],
+   "fix": {
+    "by": "janitor",
+    "secs": 60
+   },
+   "desc": "Carousel on TURBO: riders stagger off dizzy and a few are sick.",
+   "map": [
+    {
+     "t": "zone",
+     "at": "carousel",
+     "r": 5,
+     "color": "sick",
+     "text": "Dizzy carousel"
+    }
+   ]
+  },
+  {
+   "id": "mess_seasick",
+   "name": "Seasick swans",
+   "mess": true,
+   "built": false,
+   "cause": "Rock the swan boats from underneath (scuba) or loose them in the wind: seasick boaters at the dock.",
+   "recipe": {
+    "items": [
+     "scuba"
+    ]
+   },
+   "opens": [
+    "The boathouse captain runs to help: boathouse open",
+    "The lake bank is clear of guests"
+   ],
+   "fix": {
+    "by": "janitor",
+    "secs": 60
+   },
+   "desc": "Rock the swan boats from underneath (scuba) or loose them in the wind: seasick boaters at the dock.",
+   "map": [
+    {
+     "t": "zone",
+     "at": "boathouse",
+     "r": 4,
+     "color": "sick",
+     "text": "Seasick swans"
+    }
+   ]
+  },
+  {
+   "id": "mess_tummy",
+   "name": "Tummy trouble",
+   "mess": true,
+   "built": false,
+   "cause": "Swap the ketchup for the kitchen's ghost-pepper hot sauce. A wave of guests suddenly needs the restrooms.",
+   "recipe": {
+    "area": "kitchen"
+   },
+   "opens": [
+    "A queue round the restrooms: a crowd that doesn't move, right next to the staff building vent",
+    "An officer is sent to keep the queue in order"
+   ],
+   "fix": {
+    "by": "time",
+    "secs": 120
+   },
+   "desc": "Swap the ketchup for the kitchen's ghost-pepper hot sauce. A wave of guests suddenly needs the restrooms.",
+   "map": [
+    {
+     "t": "zone",
+     "at": "restrooms",
+     "r": 5,
+     "color": "mess",
+     "text": "Tummy trouble"
+    },
+    {
+     "t": "crowd",
+     "at": "restrooms",
+     "big": true
+    }
+   ]
+  },
+  {
+   "id": "mess_clog",
+   "name": "Clogged toilets",
+   "mess": true,
+   "built": false,
+   "cause": "Flush a pocketful of rubber ducks (from the duck pond): the restrooms flood out the door.",
+   "recipe": {
+    "items": [
+     "rubber_ducks"
+    ]
+   },
+   "opens": [
+    "The water runs down to the staff building: the locker room's floor vent is now a way in",
+    "A mechanic and a janitor both busy for a long time"
+   ],
+   "fix": {
+    "by": "mechanic",
+    "secs": 120
+   },
+   "desc": "Flush a pocketful of rubber ducks (from the duck pond): the restrooms flood out the door.",
+   "map": [
+    {
+     "t": "zone",
+     "at": "restrooms",
+     "r": 5,
+     "color": "water",
+     "text": "Clogged toilets"
+    }
+   ]
+  },
+  {
+   "id": "mess_fountain",
+   "name": "Fountain overflow",
+   "mess": true,
+   "built": false,
+   "cause": "Block the fountain's drain with rubber ducks: it overflows across the plaza.",
+   "recipe": {
+    "items": [
+     "rubber_ducks"
+    ]
+   },
+   "opens": [
+    "Coins wash out of the basins across the plaza",
+    "Slippery plaza: officers skid",
+    "Add soap and it's a foam party"
+   ],
+   "fix": {
+    "by": "mechanic",
+    "secs": 90
+   },
+   "desc": "Block the fountain's drain with rubber ducks: it overflows across the plaza.",
+   "map": [
+    {
+     "t": "zone",
+     "at": "fountain",
+     "r": 7,
+     "color": "water",
+     "text": "Fountain overflow"
+    }
+   ]
+  },
+  {
+   "id": "mess_bumper",
+   "name": "Bumper car breakout",
+   "mess": true,
+   "built": false,
+   "cause": "Flip the bumper cars to 'free roam' (workshop's spare key) and prop the gate: cars careen across the midway.",
+   "recipe": {
+    "area": "workshop"
+   },
+   "opens": [
+    "The ring toss and whack-a-mole get flattened: rings and prizes everywhere",
+    "Dale's beat is blocked by abandoned cars"
+   ],
+   "fix": {
+    "by": "mechanic",
+    "secs": 120
+   },
+   "desc": "Flip the bumper cars to 'free roam' (workshop's spare key) and prop the gate: cars careen across the midway.",
+   "map": [
+    {
+     "t": "zone",
+     "at": "bumper",
+     "r": 8,
+     "color": "mess",
+     "text": "Bumper car breakout"
+    }
+   ]
+  },
+  {
+   "id": "mess_popcorn",
+   "name": "Popcorn avalanche",
+   "mess": true,
+   "built": false,
+   "cause": "Turn the popcorn cart's heater to max (needs power) and jam the lid: it erupts.",
+   "recipe": {
+    "states": [
+     "!power_off"
+    ]
+   },
+   "opens": [
+    "A crowd and a flock of pigeons",
+    "The smell reaches the zoo: if Bruno's loose he comes straight here"
+   ],
+   "fix": {
+    "by": "janitor",
+    "secs": 50
+   },
+   "desc": "Turn the popcorn cart's heater to max (needs power) and jam the lid: it erupts.",
+   "map": [
+    {
+     "t": "zone",
+     "at": "popcorn_cart",
+     "r": 5,
+     "color": "mess",
+     "text": "Popcorn avalanche"
+    }
+   ]
+  },
+  {
+   "id": "mess_paint",
+   "name": "Paint everywhere",
+   "mess": true,
+   "built": false,
+   "cause": "Monday morning: knock over the repaint cans and run through them.",
+   "recipe": {
+    "states": [
+     "paint_out"
+    ]
+   },
+   "opens": [
+    "Rainbow paw prints lead officers wherever you walk: lay a fake trail into the lake",
+    "Mechanics have to redo the horses (they're busy all morning)"
+   ],
+   "fix": {
+    "by": "janitor",
+    "secs": 150
+   },
+   "desc": "Monday morning: knock over the repaint cans and run through them.",
+   "map": [
+    {
+     "t": "zone",
+     "at": "paint_cans",
+     "r": 4,
+     "color": "paint",
+     "text": "Paint everywhere"
+    }
+   ]
+  },
+  {
+   "id": "mess_garbage",
+   "name": "Garbage truck spill",
+   "mess": true,
+   "built": false,
+   "cause": "At opening, pull the garbage truck's dump lever early: the alley is a buffet.",
+   "recipe": {
+    "states": []
+   },
+   "opens": [
+    "A week's worth of food at the den (stock up)",
+    "Animal Control's van can't get down the alley: caught raccoons are dropped at the front instead"
+   ],
+   "fix": {
+    "by": "janitor",
+    "secs": 150
+   },
+   "desc": "At opening, pull the garbage truck's dump lever early: the alley is a buffet.",
+   "map": [
+    {
+     "t": "zone",
+     "at": "garbage_truck",
+     "r": 5,
+     "color": "mess",
+     "text": "Garbage truck spill"
+    }
+   ]
+  },
+  {
+   "id": "mess_freezer",
+   "name": "Ice cream river",
+   "mess": true,
+   "built": false,
+   "cause": "Unplug the kitchen freezer: melted ice cream runs out under the door.",
+   "recipe": {
+    "area": "kitchen"
+   },
+   "opens": [
+    "The slipperiest mess in the park: officers go down like bowling pins",
+    "Ants (they don't do anything; it's just gross)"
+   ],
+   "fix": {
+    "by": "janitor",
+    "secs": 70
+   },
+   "desc": "Unplug the kitchen freezer: melted ice cream runs out under the door.",
+   "map": [
+    {
+     "t": "zone",
+     "at": "snack_stand",
+     "r": 4,
+     "color": "mess",
+     "text": "Ice cream river"
+    }
+   ]
+  },
+  {
+   "id": "mess_glitter",
+   "name": "Glitter bomb",
+   "mess": true,
+   "built": false,
+   "cause": "Set off the stage's confetti cannon mid-show.",
+   "recipe": {
+    "area": "green_room"
+   },
+   "opens": [
+    "Everyone sparkles: officers can't tell who's who for a while",
+    "Careful: a glittery raccoon sparkles too, easy to spot"
+   ],
+   "fix": {
+    "by": "janitor",
+    "secs": 120
+   },
+   "desc": "Set off the stage's confetti cannon mid-show.",
+   "map": [
+    {
+     "t": "zone",
+     "at": "stage",
+     "r": 7,
+     "color": "mess",
+     "text": "Glitter bomb"
+    }
+   ]
+  },
+  {
+   "id": "mess_mud",
+   "name": "Mud slide",
+   "mess": true,
+   "built": false,
+   "cause": "Flume flood over the flower beds: mud everywhere.",
+   "recipe": {
+    "states": [
+     "flume_flood"
+    ]
+   },
+   "opens": [
+    "Muddy paw prints (like paint, but brown)",
+    "Guests go home to change: a quieter park"
+   ],
+   "fix": {
+    "by": "janitor",
+    "secs": 100
+   },
+   "desc": "Flume flood over the flower beds: mud everywhere.",
+   "map": [
+    {
+     "t": "zone",
+     "at": "flume_splash",
+     "r": 6,
+     "color": "mud",
+     "text": "Mud slide"
+    }
+   ]
+  },
+  {
+   "id": "mess_waterfight",
+   "name": "Water balloon war",
+   "mess": true,
+   "built": false,
+   "cause": "Lob one water balloon at the splash pad's kids from a tree: they retaliate on anyone nearby, then on everyone.",
+   "recipe": {
+    "items": [
+     "water_balloon"
+    ]
+   },
+   "opens": [
+    "Officers get soaked and go to dry off (30 s each)",
+    "Festival Green is a no-go zone for anyone dry"
+   ],
+   "fix": {
+    "by": "time",
+    "secs": 90
+   },
+   "desc": "Lob one water balloon at the splash pad's kids from a tree: they retaliate on anyone nearby, then on everyone.",
+   "map": [
+    {
+     "t": "zone",
+     "at": "splash_pad",
+     "r": 6,
+     "color": "water",
+     "text": "Water balloon war"
+    }
+   ]
+  },
+  {
+   "id": "mess_pigeons",
+   "name": "Pigeon party",
+   "mess": true,
+   "built": false,
+   "cause": "Spread the day-old bread from behind the snack stand around the fountain.",
+   "recipe": {
+    "items": [
+     "bread"
+    ]
+   },
+   "opens": [
+    "Pigeons over everything, including Pembrook's hat: he goes off to clean it (office unguarded)",
+    "Guests flee the plaza"
+   ],
+   "fix": {
+    "by": "janitor",
+    "secs": 80
+   },
+   "desc": "Spread the day-old bread from behind the snack stand around the fountain.",
+   "map": [
+    {
+     "t": "zone",
+     "at": "fountain",
+     "r": 6,
+     "color": "mess",
+     "text": "Pigeon party"
+    }
+   ]
+  },
+  {
+   "id": "mess_condiments",
+   "name": "Condiment carnage",
+   "mess": true,
+   "built": false,
+   "cause": "Stomp on the condiment station's pump bottles: ketchup and mustard lanes across the path.",
+   "recipe": {},
+   "opens": [
+    "A slick lane officers skid on",
+    "Yellow and red paw prints, like paint"
+   ],
+   "fix": {
+    "by": "janitor",
+    "secs": 45
+   },
+   "desc": "Stomp on the condiment station's pump bottles: ketchup and mustard lanes across the path.",
+   "map": [
+    {
+     "t": "zone",
+     "at": "condiments",
+     "r": 3,
+     "color": "mess",
+     "text": "Condiment carnage"
+    }
+   ]
+  },
+  {
+   "id": "mess_balloons",
+   "name": "Balloon cart release",
+   "mess": true,
+   "built": false,
+   "cause": "Untie the balloon cart: dozens of balloons tangle in the Night Owl rail and the wires.",
+   "recipe": {},
+   "opens": [
+    "A balloon tangle on the rail is a hiding spot up high",
+    "The cart's seller chases balloons: the cart is yours"
+   ],
+   "fix": {
+    "by": "mechanic",
+    "secs": 120
+   },
+   "desc": "Untie the balloon cart: dozens of balloons tangle in the Night Owl rail and the wires.",
+   "map": [
+    {
+     "t": "zone",
+     "at": "balloon_cart",
+     "r": 4,
+     "color": "mess",
+     "text": "Balloon cart release"
+    }
+   ]
   }
  ],
  "events": [
@@ -1133,6 +1814,34 @@
    ],
    "built": false,
    "note": "A repair van parks under the alley pole: its bucket lift reaches the junction box."
+  },
+  {
+   "id": "lunch",
+   "name": "Lunch rush",
+   "days": "daily",
+   "at": 12,
+   "len": 1.5,
+   "place": "food_court",
+   "sets": [
+    "lunch_rush"
+   ],
+   "built": false,
+   "note": "The food court is packed; the Scrambler operator and the snack-stand cook take turns on break."
+  },
+  {
+   "id": "repaint",
+   "name": "Carousel repaint",
+   "days": [
+    "Mon"
+   ],
+   "at": 7.5,
+   "len": 3,
+   "place": "paint_cans",
+   "sets": [
+    "paint_out"
+   ],
+   "built": false,
+   "note": "Two mechanics touch up the carousel horses; open paint cans on a dust sheet."
   }
  ],
  "puzzles": [
@@ -2534,6 +3243,202 @@
      }
     }
    ]
+  },
+  {
+   "id": "faketrail",
+   "name": "Fake trail",
+   "kind": "idea",
+   "built": false,
+   "raccoons": 1,
+   "steps": [
+    {
+     "at": "paint_cans",
+     "do": "Monday morning: tip the paint and run through it",
+     "needs": {
+      "states": [
+       "paint_out"
+      ]
+     },
+     "makes": {
+      "states": [
+       "mess_paint"
+      ]
+     }
+    },
+    {
+     "at": "lake_bridge",
+     "do": "Leave a rainbow trail to the lake and off the bridge; wipe your paws in the water",
+     "needs": {
+      "states": [
+       "mess_paint"
+      ]
+     }
+    },
+    {
+     "at": "backlot_door",
+     "do": "Both officers follow the prints to the lake: double back to the backlot"
+    }
+   ]
+  },
+  {
+   "id": "greenpath",
+   "name": "Green path",
+   "kind": "idea",
+   "built": false,
+   "raccoons": 2,
+   "steps": [
+    {
+     "at": "food_court",
+     "do": "Feed the Scrambler queue: drop snacks along it during the lunch rush",
+     "needs": {
+      "states": [
+       "lunch_rush"
+      ],
+      "items": [
+       "snack"
+      ]
+     }
+    },
+    {
+     "at": "scrambler_booth",
+     "do": "TURBO the Scrambler",
+     "needs": {
+      "area": "scrambler_booth"
+     },
+     "makes": {
+      "states": [
+       "scrambler_turbo",
+       "mess_scrambler"
+      ]
+     }
+    },
+    {
+     "at": "pembrook",
+     "do": "Pembrook comes out to say sorry to green guests: his hat, his office, his PA booth",
+     "needs": {
+      "states": [
+       "mess_scrambler"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "pigeonhat",
+   "name": "Pigeon hat",
+   "kind": "idea",
+   "built": false,
+   "raccoons": 1,
+   "steps": [
+    {
+     "at": "bread_bin",
+     "do": "Take the day-old bread",
+     "makes": {
+      "items": [
+       "bread"
+      ]
+     }
+    },
+    {
+     "at": "fountain",
+     "do": "Spread it round the fountain when Pembrook walks by",
+     "needs": {
+      "items": [
+       "bread"
+      ]
+     },
+     "makes": {
+      "states": [
+       "mess_pigeons"
+      ]
+     }
+    },
+    {
+     "at": "pa_booth",
+     "do": "He goes off to clean his hat: the PA booth is empty",
+     "needs": {
+      "states": [
+       "mess_pigeons"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "foodfight",
+   "name": "Start a food fight",
+   "kind": "idea",
+   "built": false,
+   "raccoons": 2,
+   "steps": [
+    {
+     "at": "food_court",
+     "do": "During the lunch rush, one raccoon lobs a snack at a guest from under a table",
+     "needs": {
+      "states": [
+       "lunch_rush"
+      ],
+      "items": [
+       "snack"
+      ]
+     },
+     "makes": {
+      "states": [
+       "mess_foodfight"
+      ]
+     }
+    },
+    {
+     "at": "snack_stand",
+     "do": "Everyone's fighting: the other walks in and empties the stand",
+     "needs": {
+      "states": [
+       "mess_foodfight"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "duckflood",
+   "name": "Duck flood",
+   "kind": "idea",
+   "built": false,
+   "raccoons": 1,
+   "steps": [
+    {
+     "at": "duck_pond_drain",
+     "do": "Pocket a handful of rubber ducks",
+     "makes": {
+      "items": [
+       "rubber_ducks"
+      ]
+     }
+    },
+    {
+     "at": "restrooms",
+     "do": "Flush them",
+     "needs": {
+      "items": [
+       "rubber_ducks"
+      ]
+     },
+     "makes": {
+      "states": [
+       "mess_clog"
+      ]
+     }
+    },
+    {
+     "at": "staff_building",
+     "do": "The flood opens the locker room's floor vent: in you go",
+     "needs": {
+      "states": [
+       "mess_clog"
+      ]
+     }
+    }
+   ]
   }
  ],
  "items": [
@@ -2979,6 +3884,36 @@
    ],
    "does": "Animal Control's bear bait. Left out, it pulls Bruno wherever you like; poured on an officer, bees and a bear both take an interest.",
    "note": "In the van while Vic is out on a job"
+  },
+  {
+   "id": "rubber_ducks",
+   "name": "Rubber ducks",
+   "kind": "trap",
+   "built": false,
+   "found": [
+    "duck_pond_drain"
+   ],
+   "does": "A pocketful from the duck pond. Flush them, or stuff them in a drain: floods."
+  },
+  {
+   "id": "bread",
+   "name": "Day-old bread",
+   "kind": "lure",
+   "built": false,
+   "found": [
+    "bread_bin"
+   ],
+   "does": "Pigeon magnet. Spread it and they come from all over."
+  },
+  {
+   "id": "hot_sauce",
+   "name": "Ghost-pepper hot sauce",
+   "kind": "trap",
+   "built": false,
+   "found": [
+    "kitchen"
+   ],
+   "does": "Swap it into the ketchup: a restroom stampede."
   }
  ],
  "areas": [
@@ -3423,6 +4358,14 @@
        "wires_safe"
       ]
      }
+    },
+    {
+     "how": "Through the floor vent the restroom flood opened",
+     "needs": {
+      "states": [
+       "mess_clog"
+      ]
+     }
     }
    ],
    "controls": [
@@ -3497,6 +4440,14 @@
      "needs": {
       "states": [
        "wires_safe"
+      ]
+     }
+    },
+    {
+     "how": "While Pembrook's off cleaning pigeon mess off his hat",
+     "needs": {
+      "states": [
+       "mess_pigeons"
       ]
      }
     }
@@ -3649,6 +4600,51 @@
      "does": "The ride's fake treasure is real coins (the park's float)"
     }
    ]
+  },
+  {
+   "id": "scrambler_booth",
+   "name": "Scrambler control box",
+   "built": false,
+   "at": [
+    -17.6,
+    22.4
+   ],
+   "r": 1.4,
+   "access": [
+    {
+     "how": "Mechanic's cap",
+     "needs": {
+      "items": [
+       "mechanic_cap"
+      ]
+     }
+    },
+    {
+     "how": "While the operator's on his lunch break (12-1)",
+     "needs": {
+      "states": [
+       "lunch_rush"
+      ]
+     }
+    },
+    {
+     "how": "Under the ride's skirt from the sewer drain beside it",
+     "needs": {
+      "states": [
+       "sewer_open"
+      ]
+     }
+    }
+   ],
+   "controls": [
+    {
+     "name": "TURBO",
+     "does": "Twice as fast for one ride: everyone comes off green",
+     "makes": [
+      "scrambler_turbo"
+     ]
+    }
+   ]
   }
  ],
  "staff": [
@@ -3778,6 +4774,53 @@
     -5.5
    ],
    "note": "Little yellow subs on a track through the lake's west end; portholes, a fake treasure chest."
+  },
+  {
+   "name": "The Scrambler",
+   "kind": "scrambler",
+   "at": [
+    -22,
+    20.5
+   ],
+   "note": "Arms that whip riders round in two circles at once. Has a TURBO setting in its control box. Riders come off green."
+  }
+ ],
+ "systems": [
+  {
+   "id": "hunger",
+   "name": "Hunger and litter",
+   "does": "Guests buy food at the stands and carts. When they finish they look for a bin within a few steps: no bin (or a full one) and the wrapper goes on the ground. Litter builds up where people eat; janitors sweep it.",
+   "lever": "Hide, tip over or overfill the bins and litter spreads on its own."
+  },
+  {
+   "id": "nausea",
+   "name": "Nausea",
+   "does": "Every ride has a wildness. Guests come off a wild ride a bit green; green enough and they're sick on the exit path. Turbo settings, rough water and spinning push it up; a full stomach makes it worse.",
+   "lever": "Feed them first, then turbo the ride."
+  },
+  {
+   "id": "restroom",
+   "name": "Restroom needs",
+   "does": "Food and drink fill a 'need the restroom' bar; guests queue at the restrooms. A long queue is a crowd that doesn't move.",
+   "lever": "Hot sauce in the snacks, or a clogged toilet, and the line wraps round the building."
+  },
+  {
+   "id": "mood",
+   "name": "Mood",
+   "does": "Entertainers, rides and clean paths keep guests happy. Unhappy guests complain to officers and staff (pulling them over) or leave. A park full of messes fills the complaint queue at the office.",
+   "lever": "Enough unhappy guests and Pembrook comes out of his office to see why."
+  },
+  {
+   "id": "crowds",
+   "name": "Crowds",
+   "does": "Guests move toward excitement (a show, free food, a monster) and away from trouble (a bear, smoke, sick). Crowds hide raccoons and block officers.",
+   "lever": "Every mess either pulls a crowd in or pushes one out: both are useful."
+  },
+  {
+   "id": "mess_spread",
+   "name": "Messes spread and track",
+   "does": "Wet, sticky and painty messes get carried: footprints, wheel tracks, slime trails. Janitors clean the source first, the tracks later.",
+   "lever": "A raccoon who walks through paint leaves a trail officers can follow (or a fake one)."
   }
  ]
 }
