@@ -1,5 +1,6 @@
 // Headless checks for stacking, the trench coat and pranks 2 to 6. Run: npx tsx tests/pranks.test.ts
 import { createState, step, hashState, type GameState, type Command } from "../src/sim/state";
+import { CLASSIC } from "./classic";
 import { CAROUSEL, COAT_HOOK, OPERATOR, TICKET_WINDOW, disguised, guardSees } from "../src/sim/world";
 import { supportAt } from "../src/sim/geom";
 
@@ -7,7 +8,7 @@ let fails = 0;
 const check = (name: string, ok: boolean, info = "") => { console.log(`${ok ? "PASS" : "FAIL"} ${name} ${info}`); if (!ok) fails++; };
 
 function fresh(seed = 1): GameState {
-  const s = createState(seed);
+  const s = createState(seed, CLASSIC);
   step(s, [{ type: "start" }]);
   return s;
 }

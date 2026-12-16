@@ -2,6 +2,7 @@
 // The host (who tapped "Play with a friend") runs the real sim and sends snapshots.
 // The guest runs the same sim locally so its own raccoon responds instantly, sends its
 // commands to the host, and blends toward the host's snapshots.
+import { packWorld, unpackWorld, type PackedWorld } from "./pack";
 import { connect, newRoomCode, type RelayMessage } from "./client";
 import type { Command, GameState, Raccoon } from "../sim/state";
 import type { World } from "../sim/world";
@@ -9,7 +10,7 @@ import type { World } from "../sim/world";
 export type Role = "solo" | "host" | "guest";
 export type NetStatus = "offline" | "connecting" | "unreachable" | "disconnected" | "waiting" | "connected" | "full" | "host-left" | "friend-left";
 
-type Snap = { t: "snap"; tick: number; phase: GameState["phase"]; r: Raccoon[]; w: World };
+type Snap = { t: "snap"; tick: number; phase: GameState["phase"]; r: Raccoon[]; w: PackedWorld };
 type Msg = Snap | { t: "cmd"; cmds: Command[] } | { t: "assign" } | { t: "full" };
 
 export const DEFAULT_RELAY = (import.meta as { env?: Record<string, string> }).env?.VITE_RELAY_URL || "wss://roller-coaster-raccoon-relay.fly.dev";
@@ -86,7 +87,7 @@ export function createSession(opts: { relay: string; onStatus: (s: NetStatus) =>
     sendSnapshot(s: GameState) {
       if (role !== "host" || !guestSeat) return;
       // The world (guests, guard, food) rides along, rounded to keep the message small.
-      link?.send({ t: "snap", tick: s.tick, phase: s.phase, r: s.raccoons, w: rounded(s.w) } satisfies Snap);
+      link?.send({ t: "snap", tick: s.tick, phase: s.phase, r: s.raccoons, w: packWorld(s.w) } satisfies Snap);
     },
 
     /** Guest: forward this tick's commands. Moves are sent when they change, or 10 times a second. */
@@ -133,7 +134,7 @@ export function createSession(opts: { relay: string; onStatus: (s: NetStatus) =>
       });
       // The world is the host's: take it whole. The guest keeps stepping it between snapshots,
       // so people keep walking smoothly, and the renderer eases out the small corrections.
-      if (snap.w) s.w = snap.w;
+      if (snap.w) s.w = unpackWorld(snap.w, s.w);
       s.remoteWorld = true;
       return snap.phase;
     },
@@ -142,8 +143,6 @@ export function createSession(opts: { relay: string; onStatus: (s: NetStatus) =>
   };
 }
 
-/** A copy of the world with numbers rounded to millimetres (about half the bytes). */
-const rounded = (w: World): World => JSON.parse(JSON.stringify(w, (_k, v) => (typeof v === "number" && !Number.isInteger(v) ? Math.round(v * 1000) / 1000 : v)));
 
 // Keep my own sound counters so a correction doesn't replay my jumps and chitters.
 const countersOf = (r: Raccoon) => ({ jumps: r.jumps, climbs: r.climbs, chitters: r.chitters, lands: r.lands, lastChitterTick: r.lastChitterTick });

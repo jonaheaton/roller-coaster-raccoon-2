@@ -1,13 +1,14 @@
 // Park 2.0 stages 2-4: climbing poles, wires and trees, bushes, the sewer, the lake bridge, the tunnel,
 // the rides and the backlot door and cameras. Run: npx tsx tests/park2.test.ts
 import { createState, step, hashState, type GameState, type Command } from "../src/sim/state";
+import { CLASSIC } from "./classic";
 import { guardSees } from "../src/sim/world";
 import { BACKLOT, DROP, FERRIS, LAYOUT, WIRE_Y, BUMPER } from "../src/sim/level";
 import { BINS, BREAKER, BUSHES, CAMERAS, DESK, MANHOLES, PIPES, TILL } from "../src/sim/attractions";
 
 let fails = 0;
 const check = (name: string, ok: boolean, info = "") => { console.log(`${ok ? "PASS" : "FAIL"} ${name} ${info}`); if (!ok) fails++; };
-function fresh(seed = 1): GameState { const s = createState(seed); step(s, [{ type: "start" }]); return s; }
+function fresh(seed = 1): GameState { const s = createState(seed, CLASSIC); step(s, [{ type: "start" }]); return s; }
 const run = (s: GameState, ticks: number, cmds: (i: number) => Command[] = () => []) => { for (let i = 0; i < ticks; i++) step(s, cmds(i)); };
 const park = (s: GameState, who: 0 | 1, x: number, z: number, y = 0) => Object.assign(s.raccoons[who], { x, y, z, vx: 0, vy: 0, vz: 0, climb: null, grounded: true, ride: null, sewer: null });
 const shelve = (s: GameState, who: 0 | 1) => park(s, who, -10, 12.4, 2.8);
@@ -242,7 +243,7 @@ const calm = (s: GameState) => s.w.guests.forEach((g) => Object.assign(g, { x: 2
 // ---- determinism with everything moving ----
 {
   const runOnce = () => {
-    const s = createState(5); step(s, [{ type: "start" }]);
+    const s = createState(5, CLASSIC); step(s, [{ type: "start" }]);
     park(s, 0, FERRIS.x, FERRIS.z, 0.3); park(s, 1, DROP.x + 1.3, DROP.z, 0.3);
     run(s, 60 * 40, (i) => (i % 300 === 299 ? [{ type: "jump", who: 0 }] : []));
     return hashState(s);

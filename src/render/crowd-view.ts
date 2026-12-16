@@ -4,13 +4,14 @@
 //  "separate": today's way, one full guest model per person (as people-view does), animated.
 import * as THREE from "three";
 import type { Crowd } from "../sim/crowd";
+import type { Guest } from "../sim/world";
 import type { Style } from "./styles";
 import { makeGuestLook, type Person } from "../assets/people";
 import { mergeStatic } from "./merge";
 import { mergeGeometries, mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { groundAt } from "./terrain";
 
-export type CrowdView = { mode: "batched" | "separate"; update(c: Crowd, timeS: number): void; setMode(m: "batched" | "separate"): void; dispose(): void };
+export type CrowdView = { mode: "batched" | "separate"; update(c: Crowd, timeS: number, awake?: Guest[], full?: Set<number>): void; setMode(m: "batched" | "separate"): void; dispose(): void };
 
 export function createCrowdView(scene: THREE.Scene, style: Style, outline: (o: THREE.Object3D) => void, max: number): CrowdView {
   const root = new THREE.Group(); root.name = "crowd-test"; scene.add(root);
@@ -29,26 +30,31 @@ export function createCrowdView(scene: THREE.Scene, style: Style, outline: (o: T
   return {
     get mode() { return mode },
     setMode(m) { mode = m; hideBatched(); hideSeparate() },
-    update(c, t) {
-      const here = c.agents.filter((a) => a.here);
+    update(c, t, awake = [], full) {
+      // Who to draw: sleeping crowd guests on their routines, plus awake ones that aren't full models this frame.
+      const byAg = new Map<number, Guest>(); for (const g of awake) if (g.ag !== undefined) byAg.set(g.ag, g);
+      const show = (a: Crowd["agents"][number], i: number) => a.here && (!a.awake || (byAg.has(i) && !full?.has(byAg.get(i)!.id)));
+      const at = (a: Crowd["agents"][number], i: number) => { const g = a.awake ? byAg.get(i) : undefined; return g ? { x: g.x, z: g.z, facing: g.facing, hop: g.startled > 0 ? 0.3 : 0 } : { x: a.x, z: a.z, facing: a.facing, hop: 0 } };
+      const here = c.agents.map((a, i) => (show(a, i) ? { ...at(a, i), look: a.look } : null)).filter((v): v is NonNullable<typeof v> => !!v);
       if (mode === "batched") {
         const n = looks.map(() => 0);
         c.agents.forEach((a, idx) => {
-          if (!a.here) { last.delete(idx); return }
+          if (!show(a, idx)) { last.delete(idx); return }
+          const P = at(a, idx);
           const L = looks[a.look % 6], k = n[a.look % 6]++;
-          const p = last.get(idx), moved = p ? Math.hypot(a.x - p[0], a.z - p[1]) : 0; last.set(idx, [a.x, a.z, p ? p[2] * 0.8 + Math.min(1, moved * 25) * 0.2 : 0]);
-          const walk = last.get(idx)![2], y = groundAt(a.x, a.z), swing = Math.sin(t * 9 + idx) * 0.55 * walk;
-          q.setFromAxisAngle(up, a.facing); pos.set(a.x, y + Math.abs(Math.sin(t * 9 + idx)) * 0.03 * walk, a.z);
+          const p = last.get(idx), moved = p ? Math.hypot(P.x - p[0], P.z - p[1]) : 0; last.set(idx, [P.x, P.z, p ? p[2] * 0.8 + Math.min(1, moved * 25) * 0.2 : 0]);
+          const walk = last.get(idx)![2], y = groundAt(P.x, P.z), swing = Math.sin(t * 9 + idx) * 0.55 * walk;
+          q.setFromAxisAngle(up, P.facing); pos.set(P.x, y + P.hop + Math.abs(Math.sin(t * 9 + idx)) * 0.03 * walk, P.z);
           m4.compose(pos, q, one);
           for (const m of L.body) m.setMatrixAt(k, m4);
           L.legs.forEach((leg, s) => { rot.makeRotationX(s ? swing : -swing); legM.copy(m4).multiply(leg.at).multiply(rot); for (const m of leg.meshes) m.setMatrixAt(k, legM) });
-          pos.set(a.x, y + 0.03, a.z); m4.compose(pos, q.identity(), one); blob.setMatrixAt(n.reduce((s2, v) => s2 + v, 0) - 1, m4);
+          pos.set(P.x, y + 0.03, P.z); m4.compose(pos, q.identity(), one); blob.setMatrixAt(n.reduce((s2, v) => s2 + v, 0) - 1, m4);
         });
-        looks.forEach((L, li) => { for (const m of L.meshes) { m.count = n[li]; m.instanceMatrix.needsUpdate = true } });
+        looks.forEach((L, li) => { for (const m of L.meshes) { m.count = n[li]; m.visible = n[li] > 0; m.instanceMatrix.needsUpdate = true } });
         blob.count = n.reduce((s2, v) => s2 + v, 0); blob.instanceMatrix.needsUpdate = true;
       } else {
         while (pool.length < here.length) { const p = makeGuestLook(style, pool.length % 6); mergeStatic(p.group); p.group.traverse((o) => { o.castShadow = false }); outline(p.group); root.add(p.group); pool.push(p) }
-        here.forEach((a, i) => { const p = pool[i]; p.group.visible = true; p.animate(t + i * 0.37); p.group.position.set(a.x, p.group.position.y + groundAt(a.x, a.z), a.z); p.group.rotation.y = a.facing });
+        here.forEach((a, i) => { const p = pool[i]; p.group.visible = true; p.animate(t + i * 0.37); p.group.position.set(a.x, p.group.position.y + groundAt(a.x, a.z) + a.hop, a.z); p.group.rotation.y = a.facing });
         for (let i = here.length; i < pool.length; i++) pool[i].group.visible = false;
       }
     },

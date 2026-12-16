@@ -3,6 +3,7 @@
 // Run: npx tsx tests/movers.test.ts
 import { registerMover, TRACKS, trackAt } from "../src/sim/movers";
 import { createState, step, hashState, type GameState, type Command } from "../src/sim/state";
+import { CLASSIC } from "./classic";
 
 // A square loop high above the plaza (nothing else is up there), with a station at the start.
 const SKY = registerMover({ id: "test-sky", pts: [[-6, 8, -6], [0, 8, -6], [0, 8, 0], [-6, 8, 0]], closed: true, speed: 2, cars: 2, gap: 2, carR: 0.8, carH: 0.4, powered: true, stops: [{ s: 12, secs: 2 }] });
@@ -11,7 +12,7 @@ const LOW = registerMover({ id: "test-low", pts: [[-5, 0.5, -3.4], [5, 0.5, -3.4
 
 let fails = 0;
 const check = (name: string, ok: boolean, info = "") => { console.log(`${ok ? "PASS" : "FAIL"} ${name} ${info}`); if (!ok) fails++; };
-function fresh(seed = 1): GameState { const s = createState(seed); step(s, [{ type: "start" }]); return s; }
+function fresh(seed = 1): GameState { const s = createState(seed, CLASSIC); step(s, [{ type: "start" }]); return s; }
 const run = (s: GameState, ticks: number, cmds: (i: number) => Command[] = () => []) => { for (let i = 0; i < ticks; i++) step(s, cmds(i)); };
 const park = (s: GameState, who: 0 | 1, x: number, z: number, y = 0) => Object.assign(s.raccoons[who], { x, y, z, vx: 0, vy: 0, vz: 0, climb: null, grounded: true, ride: null, sewer: null, stun: 0 });
 const offDuty = (s: GameState) => s.w.guards.forEach((g, i) => Object.assign(g, { x: -30 + i * 60, z: 20, mode: "pause", timer: 1e9, grace: [1e9, 1e9] }));

@@ -1,5 +1,8 @@
 # Crowd test: can a phone handle every guest being a person?
 
+**Update (later on 2026-12-15):** the crowd is now part of the game (SPEC changelog). `?crowd` shows a panel over the
+real game's crowd; `&size=2` doubles it. The tables below are from the first prototype.
+
 The planner gives every guest a name and a routine: about 1,300 people over the week, and up to ~170 in the park at
 once (Saturday afternoon). The game has 15 guests today. This test asks whether the game can carry the planner's crowd,
 before we build it for real. It is a prototype layered on the game and only switches on with `?crowd`.
@@ -13,7 +16,7 @@ before we build it for real. It is a prototype layered on the game and only swit
   model each (today's way). The batched guests are rough stand-ins (they test the cost, not the look).
 
 Code: `src/sim/crowd.ts` (sim, deterministic), `src/render/crowd-view.ts` (both drawing modes), `src/crowd-test.ts`
-(the on-screen panel). Saturday's real guest groups come from the planner build (`src/sim/crowd-day.json`).
+(the on-screen panel). Saturday's real guest groups come from the planner build (`src/sim/crowd-week.json`, the whole week).
 
 ## Part 1: no phone needed (`npm run crowd:bench`)
 Saturday 2 pm, two raccoons running laps through the busy middle for 60 s, run twice to check the runs agree.

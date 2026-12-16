@@ -1,5 +1,6 @@
 // Headless checks for guests, food, the first prank and the two officers. Run: npx tsx tests/world.test.ts
 import { createState, step, hashState, type GameState, type Command } from "../src/sim/state";
+import { CLASSIC } from "./classic";
 import { BEATS, EDGES, RELEASE, VAN_STOPS, WAYPOINTS, guardSees, route } from "../src/sim/world";
 import { walkerClear } from "../src/sim/geom";
 import { LAYOUT, insidePark, spawns } from "../src/sim/level";
@@ -8,7 +9,7 @@ let fails = 0;
 const check = (name: string, ok: boolean, info = "") => { console.log(`${ok ? "PASS" : "FAIL"} ${name} ${info}`); if (!ok) fails++; };
 
 function fresh(seed = 1): GameState {
-  const s = createState(seed);
+  const s = createState(seed, CLASSIC);
   step(s, [{ type: "start" }]);
   return s;
 }
@@ -218,7 +219,7 @@ const calmGuests = (s: GameState) => s.w.guests.forEach((g) => Object.assign(g, 
   for (const s of [a, b]) { park(s, 0, 0, 13); park(s, 1, 4, 13); }
   run(a, 6000, script); run(b, 6000, script);
   check("deterministic over 100 s of play", hashState(a) === hashState(b) && JSON.stringify(a.w) === JSON.stringify(b.w));
-  const moved = a.w.guests.filter((g, i) => Math.hypot(g.x - createState(7).w.guests[i].x, g.z - createState(7).w.guests[i].z) > 1).length;
+  const moved = a.w.guests.filter((g, i) => Math.hypot(g.x - createState(7, CLASSIC).w.guests[i].x, g.z - createState(7, CLASSIC).w.guests[i].z) > 1).length;
   check("guests wander the park", moved >= 10, `${moved}/15 moved`);
 }
 

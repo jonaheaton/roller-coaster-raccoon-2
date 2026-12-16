@@ -2,6 +2,7 @@
 // before any world is made. Run: npx tsx tests/schedule.test.ts
 import { registerEvent, isOn, nextEvent, phaseOf, EVENTS, skipTo, startedNow } from "../src/sim/schedule";
 import { createState, step, hashState, hourOf, type GameState } from "../src/sim/state";
+import { CLASSIC } from "./classic";
 
 registerEvent({ id: "parade", name: "The parade", at: 18, len: 1 }); // (the zoo's feedings, the dunk tank and the fireworks are on the schedule too)
 registerEvent({ id: "late-show", name: "Late show", at: 21, len: 0.5, warn: 1 });
@@ -9,7 +10,7 @@ registerEvent({ id: "midnight", name: "The midnight snack", at: 23.5, len: 1 });
 
 let fails = 0;
 const check = (name: string, ok: boolean, info = "") => { console.log(`${ok ? "PASS" : "FAIL"} ${name} ${info}`); if (!ok) fails++; };
-function fresh(seed = 1): GameState { const s = createState(seed); step(s, [{ type: "start" }]); return s; }
+function fresh(seed = 1): GameState { const s = createState(seed, CLASSIC); step(s, [{ type: "start" }]); return s; }
 const t = fresh().t, tps = t.ticksPerSecond, ticksPerHour = (t.day_length_minutes * 60 * tps) / 24;
 
 check("a round starts at the start hour", Math.abs(hourOf(fresh()) - t.start_hour) < 0.01, `${hourOf(fresh()).toFixed(3)}`);

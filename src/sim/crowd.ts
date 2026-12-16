@@ -35,9 +35,13 @@ export const CROWD = {
 };
 
 // ---------- the guests' path network (the game's own waypoints, without the staff-only backlot) ----------
-const NB: [number, number][][] = WAYPOINTS.map(() => []);
-for (const [a, b] of EDGES) { if (WAYPOINTS[a].staff || WAYPOINTS[b].staff) continue; const dx = WAYPOINTS[a].x - WAYPOINTS[b].x, dz = WAYPOINTS[a].z - WAYPOINTS[b].z, d = Math.sqrt(dx * dx + dz * dz); NB[a].push([b, d]); NB[b].push([a, d]) }
+let NB: [number, number][][] = [];
+function graph() {
+  if (NB.length) return; NB = WAYPOINTS.map(() => []);
+  for (const [a, b] of EDGES) { if (WAYPOINTS[a].staff || WAYPOINTS[b].staff) continue; const dx = WAYPOINTS[a].x - WAYPOINTS[b].x, dz = WAYPOINTS[a].z - WAYPOINTS[b].z, d = Math.sqrt(dx * dx + dz * dz); NB[a].push([b, d]); NB[b].push([a, d]) }
+}
 function nearestGuestWp(x: number, z: number): number {
+  graph();
   let best = -1, bd = Infinity;
   WAYPOINTS.forEach((p, i) => { if (p.staff || !NB[i].length) return; const d = (p.x - x) ** 2 + (p.z - z) ** 2; if (d < bd) { bd = d; best = i } });
   return best;
@@ -45,6 +49,7 @@ function nearestGuestWp(x: number, z: number): number {
 const routeCache = new Map<number, number[]>();
 /** Shortest walk between two waypoints (Dijkstra; ties broken by index so it is the same everywhere). */
 function route(a: number, b: number): number[] {
+  graph();
   const key = a * 1000 + b; const hit = routeCache.get(key); if (hit) return hit;
   const dist = WAYPOINTS.map(() => Infinity), prev = WAYPOINTS.map(() => -1), done = WAYPOINTS.map(() => false);
   dist[a] = 0;
@@ -65,18 +70,22 @@ function layDay(g: { a: number; l: number; s: number[][] }, gate: number[], hour
   const legs: Leg[] = [];
   const gateWp = nearestGuestWp(gate[0], gate[1] - 2);
   let t = g.a + shift, w = gateWp, made = 0;
+  const leave = g.l + shift;
+  const walkH = (a: number, b: number) => { const r = route(a, b); let d = 0; for (let i = 1; i < r.length; i++) { const p = WAYPOINTS[r[i - 1]], q = WAYPOINTS[r[i]]; d += Math.sqrt((p.x - q.x) ** 2 + (p.z - q.z) ** 2) } return d / speedH };
   const walkTo = (to: number, tail?: number[]) => { const pts = route(w, to).map((i) => [WAYPOINTS[i].x, WAYPOINTS[i].z]); if (tail) pts.push(tail); if (pts.length === 1) pts.push(pts[0]); const len = polyLen(pts); const t1 = t + len[len.length - 1] / speedH; legs.push({ t0: t, t1, pts, len }); t = t1; w = to };
   legs.push({ t0: t, t1: t, pts: [[gate[0], gate[1] - 1]], len: [0] });
   for (const st of g.s) {
     const s0 = st[2] + shift, s1 = st[3] + shift;
-    if (t >= s1 - 0.02 || t >= g.l + shift) continue; // too late for this one
-    const to = nearestGuestWp(st[0], st[1]);
+    if (t >= s1 - 0.02 || t >= leave) continue; // too late for this one
+    const to = nearestGuestWp(st[0], st[1]), minStay = CROWD.min_stay * hoursPerSec;
+    if (t + walkH(w, to) + minStay + walkH(to, gateWp) > leave) continue; // no time left for it and the walk out
     walkTo(to);
-    const t1 = Math.max(t + CROWD.min_stay * hoursPerSec, s1);
+    const t1 = Math.min(Math.max(t + minStay, s1), leave - walkH(to, gateWp));
     legs.push({ t0: t, t1, pts: [[WAYPOINTS[to].x, WAYPOINTS[to].z]], len: [0] }); t = t1; made++;
     void s0;
   }
-  if (t < g.l + shift) { legs.push({ t0: t, t1: g.l + shift, pts: [[WAYPOINTS[w].x, WAYPOINTS[w].z]], len: [0] }); t = g.l + shift }
+  const out = leave - walkH(w, gateWp); // set off for the gate in time to be out by the leaving time
+  if (t < out) { legs.push({ t0: t, t1: out, pts: [[WAYPOINTS[w].x, WAYPOINTS[w].z]], len: [0] }); t = out }
   walkTo(gateWp, [gate[0], gate[1] - 1]);
   return { a: g.a + shift, end: t, legs, stopsPlanned: g.s.length, stopsMade: made };
 }
@@ -175,7 +184,8 @@ export function stepCrowd(c: Crowd, hour: number, raccoons: { x: number; z: numb
 /** A fingerprint of every guest's position: equal on two machines means they agree exactly. */
 export function crowdHash(c: Crowd): string {
   let h = 2166136261;
-  for (const ag of c.agents) { if (!ag.here) continue; for (const v of [Math.round(ag.x * 1000), Math.round(ag.z * 1000), ag.awake ? 1 : 0]) { h ^= v & 0xffff; h = Math.imul(h, 16777619); h ^= v >>> 16; h = Math.imul(h, 16777619) } }
+  // (awake guests are left out: in the game they're full guests, sent by the host, not worked out on each phone)
+  for (const ag of c.agents) { if (!ag.here || ag.awake) continue; for (const v of [Math.round(ag.x * 1000), Math.round(ag.z * 1000)]) { h ^= v & 0xffff; h = Math.imul(h, 16777619); h ^= v >>> 16; h = Math.imul(h, 16777619) } }
   return (h >>> 0).toString(16).padStart(8, "0");
 }
 

@@ -223,6 +223,7 @@ function inkLod(v: PersonView, cam: THREE.Vector3) {
 
 export function createPeopleView(scene: THREE.Scene, style: Style, outline: Outline, sightRange: number, sightAngle: number) {
   const guests = new Map<number, PersonView>();
+  const spare: PersonView[][] = [[], [], [], [], [], []], looks = new Map<PersonView, number>();
   // People get a soft blob shadow instead of real-time shadows: one draw each, instead of
   // drawing every limb a second time into the shadow map.
   const blobGeo = new THREE.CircleGeometry(0.38, 18).rotateX(-Math.PI / 2);
@@ -364,13 +365,18 @@ export function createPeopleView(scene: THREE.Scene, style: Style, outline: Outl
   const calm = new THREE.Color(0xffe14a), alarm = new THREE.Color(0xff3b2a);
 
   return {
-    update(s: GameState, dt: number, t: number, cam: THREE.Vector3) {
+    /** full: the guests to draw as full models (the rest of the crowd is drawn in batches); all of them if not given. */
+    update(s: GameState, dt: number, t: number, cam: THREE.Vector3, full?: Set<number>) {
       const w = s.w;
       camPos = cam;
       // ---- guests ----
+      // Crowd guests come and go (they wake near a raccoon and go back to sleep): reuse their models.
+      const seen = new Set<number>();
       for (const gu of w.guests) {
+        if (full && !full.has(gu.id)) continue;
+        seen.add(gu.id);
         let v = guests.get(gu.id);
-        if (!v) { v = make(makeGuestLook(style, gu.look)); v.x = gu.x; v.z = gu.z; v.facing = gu.facing; guests.set(gu.id, v); }
+        if (!v) { v = spare[gu.look % 6].pop() ?? make(makeGuestLook(style, gu.look)); v.p.group.visible = true; v.x = gu.x; v.z = gu.z; v.facing = gu.facing; looks.set(v, gu.look % 6); guests.set(gu.id, v); }
         place(v, gu.x, gu.z, gu.facing, dt);
         drawGuest(v, gu, dt, t, s.t.ticksPerSecond);
         groundBlob(v);
@@ -378,6 +384,7 @@ export function createPeopleView(scene: THREE.Scene, style: Style, outline: Outl
         inkLod(v, cam);
         setHeld(v, gu.food, food);
       }
+      for (const [id, v] of guests) if (!seen.has(id)) { v.p.group.visible = false; setHeld(v, null, food); spare[looks.get(v) ?? 0].push(v); guests.delete(id); const b = weird.get(id); if (b) { b.visible = false; } }
       // ---- the officers ----
       w.guards.forEach((g, gi) => {
         const o = officers[gi], guard = o.v;
@@ -516,7 +523,7 @@ export function createPeopleView(scene: THREE.Scene, style: Style, outline: Outl
       const coat = w.stack?.coat ? s.raccoons[w.stack.bottom] : null;
       let oneKid = false; // one remark at a time
       for (const gu of w.guests) {
-        const v = guests.get(gu.id)!;
+        const v = guests.get(gu.id); if (!v) continue;
         let b = weird.get(gu.id);
         const near = !oneKid && coat && gu.look === 3 && gu.startled === 0 && Math.hypot(gu.x - coat.x, gu.z - coat.z) < 4;
         if (near) oneKid = true;

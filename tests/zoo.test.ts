@@ -1,6 +1,7 @@
 // Wildside Zoo (Park 3.0 slice 2): the land, monkey business, the penguin parade, caught on
 // purpose, and Bruno the bear. Run: npx tsx tests/zoo.test.ts
 import { createState, step, hashState, type GameState, type Command } from "../src/sim/state";
+import { CLASSIC } from "./classic";
 import { WAYPOINTS, route } from "../src/sim/world";
 import { insidePark } from "../src/sim/level";
 import { walkerClear } from "../src/sim/geom";
@@ -10,7 +11,7 @@ import { FOOD_COURT, grabLabel } from "../src/sim/attractions";
 
 let fails = 0;
 const check = (name: string, ok: boolean, info = "") => { console.log(`${ok ? "PASS" : "FAIL"} ${name} ${info}`); if (!ok) fails++; };
-function fresh(seed = 1): GameState { const s = createState(seed); step(s, [{ type: "start" }]); return s; }
+function fresh(seed = 1): GameState { const s = createState(seed, CLASSIC); step(s, [{ type: "start" }]); return s; }
 const run = (s: GameState, ticks: number, cmds: (i: number) => Command[] = () => []) => { for (let i = 0; i < ticks; i++) step(s, cmds(i)); };
 const park = (s: GameState, who: 0 | 1, x: number, z: number, y = 0) => Object.assign(s.raccoons[who], { x, y, z, vx: 0, vy: 0, vz: 0, climb: null, grounded: true, ride: null, sewer: null, stun: 0, holding: null });
 const offDuty = (s: GameState) => s.w.guards.forEach((g, i) => Object.assign(g, { x: 20 + i * 5, z: 20, mode: "pause", timer: 1e9, grace: [1e9, 1e9] }));

@@ -27,7 +27,7 @@ const params = new URLSearchParams(location.search);
 const seed = Number(params.get("seed") ?? Math.floor(Math.random() * 1e9)); // randomness outside sim is fine
 const testMode = params.has("test");
 
-const state = createState(seed);
+const state = createState(seed, params.has("size") ? { crowd_size: Number(params.get("size")) } : {}); // ?size: crowd test
 let active: Who = 0;
 const container = document.getElementById("game")!;
 const cam = createCameraControl();

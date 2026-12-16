@@ -33,7 +33,10 @@ export const defaultTunables = {
   rescue_radius: 2.5, // your partner chitters this close to the officer and she drops the sack
   chitter_radius: 7,
   chitter_cooldown: 3,
-  guest_count: 15,
+  guest_count: 1, // the game's own scripted guests (just the corn-dog guest by the gate); everyone else is the crowd
+  crowd_size: 1, // the planner's whole week of guests (1 = as planned, 0 = none, 2 = twice as many)
+  crowd_wake_radius: 8, // a crowd guest this close to a raccoon becomes a full guest (snacks, startles, points)
+  crowd_sleep_margin: 4, // and goes back to its routine once both raccoons are this much further away
   carry_capacity: 1,
   prank_count: 5,
   net_tick_rate: 20,

@@ -11,6 +11,9 @@ import { groundAt } from "./terrain";
 import { LAYOUT } from "../sim/level";
 import { RELEASE, VAN_STOPS } from "../sim/world";
 import { addOutlines, type Style } from "./styles";
+import { createCrowdView, type CrowdView } from "./crowd-view";
+import type { CrowdDay } from "../sim/crowd";
+import WEEK from "../sim/crowd-week.json";
 import { inkOutlines, makeCelRaccoon, makeCelSky, type CelActing } from "../assets/cel";
 import { createPeopleView, makeThing, setPeopleInkDistance } from "./people-view";
 import { mergeFlatten, mergeStatic } from "./merge";
@@ -25,7 +28,7 @@ import { FERRIS } from "../sim/level";
 import { MANHOLES, inBush, pipesFrom } from "../sim/attractions";
 import { carouselAngle, hourOf } from "../sim/state";
 
-export type Renderer = { /** for test overlays (the crowd test) */ scene: THREE.Scene; style: Style; outline: (o: THREE.Object3D) => void; render(s: GameState, active: Who): void; resize(): void; info(): { calls: number; triangles: number; units?: number; culled?: number }; setQuality(level: number): void; breakdown(): [string, number][] };
+export type Renderer = { /** for test overlays (the crowd test) */ scene: THREE.Scene; style: Style; outline: (o: THREE.Object3D) => void; setCrowdMode(m: "batched" | "separate"): void; render(s: GameState, active: Who): void; resize(): void; info(): { calls: number; triangles: number; units?: number; culled?: number }; setQuality(level: number): void; breakdown(): [string, number][] };
 
 export function createRenderer(parent: HTMLElement, cam: CameraControl, style: Style, hourOverride: () => number | null = () => null, opts: { cast?: boolean } = {}): Renderer {
   const renderer = new THREE.WebGLRenderer({ antialias: false });
@@ -220,6 +223,9 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
   const wasGrounded = [true, true], landedAt = [-9, -9];
   // Guests, Officer Barb, food and coins.
   const outlineRoot = style.outline === null ? () => {} : isCel ? (o: THREE.Object3D) => inkOutlines(o, style.outline!, 0.02) : (o: THREE.Object3D) => addOutlines(o, style.outline!, 0.018);
+  let fullGuests = 16;
+  let crowdView: CrowdView | null = null, crowdModeWanted: CrowdView["mode"] | null = null;
+  const crowdMax = (s: GameState) => Math.ceil(Math.max(...(WEEK.days as CrowdDay[]).map((d) => d.groups.reduce((n, g) => n + g.m.length, 0))) * Math.max(1, s.t.crowd_size) * 1.1);
   const people = createPeopleView(scene, style, outlineRoot, defaultTunables.guard_sight_range, defaultTunables.guard_sight_angle);
   // Food in each raccoon's mouth, and dizzy stars after being put out at the gate.
   const held: { kind: Thing | null; mesh: THREE.Group | null; onHead?: boolean }[] = [{ kind: null, mesh: null }, { kind: null, mesh: null }];
@@ -607,7 +613,17 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
       for (const o of outlinesOf[i]) o.visible = faded[i] > 0.9;
     });
     const t = clock.getElapsedTime();
-    people.update(s, Math.min(0.1, t - lastT), t, camera.position);
+    // Level of detail for guests: at most fullGuests full models: anyone doing something (startled, pointing,
+    // eating, crowding round popcorn) first, then the nearest. Everyone else is drawn in batches with the crowd.
+    let full: Set<number> | undefined;
+    if (s.w.crowd) {
+      const cx = camera.position.x, cz = camera.position.z;
+      const ranked = s.w.guests.map((g) => ({ id: g.id, k: (g.ag === undefined ? -2e6 : g.startled > 0 || g.pointing > 0 || g.lure !== -1 ? -1e6 : g.food ? -5e5 : 0) + (g.x - cx) ** 2 + (g.z - cz) ** 2 })).sort((a, b) => a.k - b.k);
+      full = new Set(ranked.slice(0, fullGuests).map((r) => r.id));
+    }
+    people.update(s, Math.min(0.1, t - lastT), t, camera.position, full);
+    // The sleeping crowd (everyone not near a raccoon), drawn in batches; awake ones are full guests above.
+    if (s.w.crowd) { crowdView ??= createCrowdView(scene, style, outlineRoot, crowdMax(s)); if (crowdModeWanted && crowdView.mode !== crowdModeWanted) crowdView.setMode(crowdModeWanted); crowdView.update(s.w.crowd, t, s.w.guests, full); }
     lastT = t;
     // In play the sim drives the carousel (riders move with it); on the title screen it just idles.
 
@@ -622,6 +638,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     const dpr = Math.min(window.devicePixelRatio, 2);
     renderer.setPixelRatio(level >= 3 ? 1 : level >= 2 ? Math.min(dpr, 1.25) : level >= 1 ? Math.min(dpr, 1.5) : dpr);
     setPeopleInkDistance(level >= 2 ? 6 : 11);
+    fullGuests = level >= 3 ? 6 : level >= 2 ? 10 : 16; // slower phones: fewer full-model guests (the rest join the batched crowd)
     culler.setDetail(level >= 2 ? 26 : 35, level >= 2 ? 10 : 12); // (slower phones: small things drop out a little sooner)
     if (level >= 3) { sunLight.castShadow = false; }
     // Slower phones see a little less far: thicker fog, and the culler skips what it hides.
@@ -640,5 +657,5 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     }
     return [...out.entries()].sort((a, b) => b[1] - a[1]).slice(0, 30);
   }
-  return { scene, style, outline: outlineRoot, render, resize, setQuality, breakdown, info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, ...culler.stats() }) };
+  return { scene, style, outline: outlineRoot, setCrowdMode: (m: "batched" | "separate") => { crowdModeWanted = m; }, render, resize, setQuality, breakdown, info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, ...culler.stats() }) };
 }

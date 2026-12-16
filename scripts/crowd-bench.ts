@@ -4,7 +4,7 @@ import fs from "node:fs";
 import { defaultTunables } from "../src/sim/tunables";
 import { createCrowd, stepCrowd, crowdHash, netCost, CROWD, type CrowdDay } from "../src/sim/crowd";
 
-const day: CrowdDay = JSON.parse(fs.readFileSync("src/sim/crowd-day.json", "utf8"));
+const day: CrowdDay = JSON.parse(fs.readFileSync("src/sim/crowd-week.json", "utf8")).days[6]; // Saturday
 // Two raccoons on a loop through the busiest part of the park (plaza, fountain, food court, midway).
 const loop = [[0, 22], [0, 9], [-12, 12], [-8, 2], [10, 0], [20, 4], [12, 16], [0, 22]];
 function racAt(t: number, off: number) { const speed = 3.2; let d = ((t + off) * speed) % 140; for (let i = 0; i < loop.length - 1; i++) { const a = loop[i], b = loop[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (d <= l) return { x: a[0] + (b[0] - a[0]) * d / l, z: a[1] + (b[1] - a[1]) * d / l }; d -= l } return { x: 0, z: 22 } }

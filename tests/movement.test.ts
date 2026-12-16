@@ -1,11 +1,12 @@
 // Headless checks that the park's climb routes work. Run: npx tsx tests/movement.test.ts
 import { createState, step, hourOf, type GameState, type Command } from "../src/sim/state";
+import { CLASSIC } from "./classic";
 
 let fails = 0;
 const check = (name: string, ok: boolean, info = "") => { console.log(`${ok ? "PASS" : "FAIL"} ${name} ${info}`); if (!ok) fails++; };
 
 function fresh(x: number, z: number, y = 0): GameState {
-  const s = createState(1);
+  const s = createState(1, CLASSIC);
   step(s, [{ type: "start" }]);
   Object.assign(s.raccoons[0], { x, y, z, vx: 0, vy: 0, vz: 0 });
   Object.assign(s.raccoons[1], { x: 20, z: 16, y: 0 });
@@ -147,7 +148,7 @@ for (let i = 0; i < 90; i++) {
 check("climb-over is smooth", maxJumpXZ < 0.12, `max step=${maxJumpXZ.toFixed(3)}m`);
 
 // ---- Day cycle ----
-s = createState(1);
+s = createState(1, CLASSIC);
 step(s, [{ type: "start" }]);
 check("round starts at start_hour", Math.abs(hourOf(s) - s.t.start_hour) < 0.01, `h=${hourOf(s).toFixed(2)}`);
 for (let i = 0; i < s.t.day_length_minutes * 60 * 60 / 4; i++) step(s);

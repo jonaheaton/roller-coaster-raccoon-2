@@ -8,6 +8,8 @@ import { tagCatch, tagRelease, zooChitter } from "./zoo-life";
 import { type FestState, FEST, createFest, festHit, ballHome } from "./festival";
 import { fatan2, fcos, fsin, fsqrt } from "./fmath";
 import type { Tunables } from "./tunables";
+import { type Crowd, type CrowdDay, createCrowd, routinePos } from "./crowd";
+import WEEK from "./crowd-week.json";
 import { blocksWalker, clamp, lineOfSight, overlapsXZ, standingOn, supportAt, walkerClear } from "./geom";
 import { LAYOUT, boxes, insidePark, smoothCurve } from "./level";
 import { type Att, type Extra, BINS, attractionGrab, createAtt, dropKeys, hiddenFrom, inFoodCourt, manholeGrab, ringCatch, stepAttractions } from "./attractions";
@@ -104,6 +106,7 @@ export type Guest = {
   lureT: number; // ticks left crowding round it
   rx: number; rz: number; // where it left its path, to go back to
   back: boolean; // walking back to its path
+  ag?: number; // a crowd guest that woke up near a raccoon: its crowd index (it follows its routine, and goes back to sleep later)
 };
 
 export type Item = {
@@ -160,6 +163,8 @@ export type World = {
   rng: number; // seed state for this world's random numbers
   nextId: number;
   guests: Guest[];
+  /** The planner's guests (sim/crowd.ts). Rebuilt from the clock on each phone, never sent between phones. */
+  crowd?: Crowd; crowdDay?: number; crowdHour?: number;
   items: Item[];
   coins: number;
   pranks: Record<PrankId, number>; // tick each prank was done, -1 if not yet
@@ -521,11 +526,62 @@ export function grab(w: World, r: Carrier, tick: number, t: Tunables, all: Carri
 /** remote: the guest phone's in-between steps. People keep moving, but nothing that changes
  *  who holds what (catches, hat snatches, boarding) happens there: that only comes from the host. */
 export function stepWorld(w: World, raccoons: Carrier[], tick: number, t: Tunables, remote = false) {
+  stepCrowdWorld(w, raccoons, tick, t, remote);
   for (const gu of w.guests) stepGuest(w, gu, t);
   stepAttractions(w, raccoons, tick, t, remote);
   stepItems(w, remote ? [] : raccoons, tick, t);
   stepGuards(w, raccoons, tick, t);
   if (!remote) { stepOwner(w, raccoons, tick, t); stepOperator(w, raccoons, tick, t); }
+}
+
+// ---------- the crowd: every planner guest, asleep on its routine until a raccoon comes near ----------
+/** Park hours since the round began, counted from 6 am on day 0 (so 1 am is 25). */
+function crowdClock(w: World, tick: number, t: Tunables) {
+  const H = t.start_hour + ((tick + (w.clock?.shift ?? 0)) / t.ticksPerSecond / 60 / t.day_length_minutes) * 24;
+  const day = Math.floor((H - 6) / 24);
+  return { day, hour: H - day * 24 };
+}
+const CROWD_ID = 100000; // crowd guests' ids: CROWD_ID + their crowd index
+function stepCrowdWorld(w: World, raccoons: Carrier[], tick: number, t: Tunables, remote: boolean) {
+  if (t.crowd_size <= 0) return;
+  const { day, hour } = crowdClock(w, tick, t);
+  if (!w.crowd || w.crowdDay !== day) {
+    if (w.crowd) w.guests = w.guests.filter((g) => g.ag === undefined);
+    w.crowd = createCrowd((WEEK.days as CrowdDay[])[((day % 7) + 7) % 7], t.crowd_size, 24 / (t.day_length_minutes * 60)); w.crowdDay = day;
+  }
+  const c = w.crowd; w.crowdHour = hour;
+  const awake = new Set<number>(); for (const g of w.guests) if (g.ag !== undefined) awake.add(g.ag);
+  const near = (x: number, z: number) => { let d = Infinity; for (const r of raccoons) if (!r.caught) d = Math.min(d, (r.x - x) * (r.x - x) + (r.z - z) * (r.z - z)); return d };
+  const wake2 = t.crowd_wake_radius ** 2, sleep2 = (t.crowd_wake_radius + t.crowd_sleep_margin) ** 2;
+  let here = 0;
+  c.agents.forEach((ag, i) => {
+    const p = routinePos(c, ag, hour);
+    ag.here = !!p; if (!p) return; here++;
+    ag.awake = awake.has(i);
+    if (!ag.awake) { ag.x = p.x; ag.z = p.z; }
+    // Waking happens on the host (or alone); the other phone learns about it from the next snapshot.
+    if (!remote && !ag.awake && near(p.x, p.z) < wake2) {
+      const k = (i * 2654435761) >>> 0, food = k % 100 < 30 ? FOODS[(k >>> 8) % FOODS.length] : null;
+      w.guests.push({ id: CROWD_ID + i, x: p.x, z: p.z, facing: ag.facing, look: ag.look, from: 0, to: 0, wait: 0, food, bites: food ? Math.round(t.food_eat_time * t.ticksPerSecond * (0.3 + (k % 70) / 100)) : 0,
+        startled: 0, pointing: 0, pointX: 0, pointZ: 0, calm: 0, lure: -1, lureT: 0, rx: 0, rz: 0, back: false, ag: i });
+      ag.awake = true;
+    }
+  });
+  c.hereCount = here;
+  if (remote) return;
+  // Back to sleep: gone home, or both raccoons far away and nothing going on (once it's back on its route, or after a few tries).
+  w.guests = w.guests.filter((g) => {
+    if (g.ag === undefined) return true;
+    const ag = c.agents[g.ag], p = ag && routinePos(c, ag, hour);
+    if (!p) { if (ag) ag.awake = false; return false; }
+    const busy = g.startled > 0 || g.pointing > 0 || g.lure !== -1 || g.back;
+    if (near(g.x, g.z) > sleep2 && !busy) {
+      const home = (g.x - p.x) ** 2 + (g.z - p.z) ** 2 < 2.25;
+      if (home || ++ag.stuck > 3 * t.ticksPerSecond) { ag.awake = false; ag.stuck = 0; ag.facing = g.facing; return false; }
+    } else ag.stuck = 0;
+    return true;
+  });
+  c.awakeCount = w.guests.length;
 }
 
 function stepGuest(w: World, gu: Guest, t: Tunables) {
@@ -560,6 +616,12 @@ function stepGuest(w: World, gu: Guest, t: Tunables) {
   if (gu.wait > 0) {
     gu.wait--;
     if (gu.wait % 90 === 45) gu.facing += (rand(w) - 0.5) * 1.6; // glance around
+    return;
+  }
+  // A crowd guest walks its own day (the routine it had while asleep), sliding round anything in the way.
+  if (gu.ag !== undefined && w.crowd) {
+    const ag = w.crowd.agents[gu.ag], p = ag && routinePos(w.crowd, ag, w.crowdHour ?? 12);
+    if (p && dist(gu.x, gu.z, p.x, p.z) > 0.15) walk(gu, p.x, p.z, t.guest_walk_speed * (dist(gu.x, gu.z, p.x, p.z) > 2 ? 1.3 : 1), tps, true);
     return;
   }
   const to = WAYPOINTS[gu.to];
