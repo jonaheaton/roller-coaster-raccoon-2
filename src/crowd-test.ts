@@ -8,14 +8,16 @@ import type { Renderer } from "./render/three-renderer";
 import type { GameState } from "./sim/state";
 import { defaultTunables } from "./sim/tunables";
 
+const hourPerMs = 24 / (defaultTunables.day_length_minutes * 60 * 1000); // park hours per real millisecond, as in the game
+const make = (size: number) => createCrowd(day as CrowdDay, size, hourPerMs * 1000);
+
 export function startCrowdTest(renderer: Renderer, params: URLSearchParams) {
   let size = Number(params.get("size") ?? 1), hour = Number(params.get("hour") ?? 14);
-  let crowd = createCrowd(day as CrowdDay, size);
+  let crowd = make(size);
   const view = createCrowdView(renderer.scene, renderer.style, renderer.outline, Math.ceil((day as CrowdDay).groups.reduce((s, g) => s + g.m.length, 0) * 3.2));
   view.setMode(params.get("mode") === "separate" ? "separate" : "batched");
   let check300 = "(after 10 s)", acc = 0, t = 0, simMs = 0, frames: number[] = [], shownAt = 0, net = { today: 0, sleepWake: 0 };
-  const hourPerMs = 24 / (defaultTunables.day_length_minutes * 60 * 1000); // park hours per real millisecond, as in the game
-
+  
   const panel = document.body.appendChild(document.createElement("div"));
   panel.id = "crowd-panel";
   panel.style.cssText = "position:fixed;left:max(8px,env(safe-area-inset-left));top:max(8px,env(safe-area-inset-top));z-index:50;background:#000b;color:#fff;font:12px/1.35 system-ui,sans-serif;padding:8px 10px;border-radius:10px;max-width:250px;pointer-events:auto";
@@ -39,9 +41,9 @@ export function startCrowdTest(renderer: Renderer, params: URLSearchParams) {
   panel.addEventListener("click", (e) => {
     const a = (e.target as HTMLElement).closest("[data-c]")?.getAttribute("data-c"); if (!a) return;
     const [k, v] = a.split(":");
-    if (k === "size") { size = Number(v); crowd = createCrowd(day as CrowdDay, size); check300 = "(after 10 s)" }
+    if (k === "size") { size = Number(v); crowd = make(size); check300 = "(after 10 s)" }
     else if (k === "mode") view.setMode(v as "batched" | "separate");
-    else if (k === "hour") { hour = Number(v); crowd = createCrowd(day as CrowdDay, size); check300 = "(after 10 s)" }
+    else if (k === "hour") { hour = Number(v); crowd = make(size); check300 = "(after 10 s)" }
     else if (k === "close") collapsed = true; else if (k === "open") collapsed = false;
     frames = []; draw();
   });

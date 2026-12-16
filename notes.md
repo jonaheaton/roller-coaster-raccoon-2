@@ -381,3 +381,9 @@ Append a dated entry with every commit: what changed, why, what was tested, what
 
 ## 2026-12-15 — Jonah's phone run of the crowd test
 - Jonah: "mostly working fine": even at ×3 crowd the lowest he saw was about 45 fps. Guests walk into the water, through hedges and through the bear enclosure (expected: straight lines, no boundaries yet). Not yet known: which drawing mode, which phone. Removed PLAYTEST q15.
+
+## 2026-12-15 — Crowd stage 1: guests follow the paths
+- Jonah saw crowd-test guests walking into the lake, hedges and the bear pen; and said go ahead with the full crowd (paths, real looks, lean two-player data, crowd replaces the 15 guests).
+- Each group's day is now laid out on the game's own waypoint network (staff-only backlot excluded): shortest walks between stops at walking pace (1.1 m/s), a stop is skipped if they'd arrive after it ends, stays last until the planned end (at least 4 s), and the group walks back out to the gate. Group members stand apart only where it's walkable. Awake guests slide along anything in the way; one that can't get back to its route goes back to sleep after 3 s once the raccoons have gone.
+- Also fixed: in the first crowd test, sleeping guests zipped between stops (up to ~10 m/s) because a whole planner day is squeezed into 12 real minutes. Now they walk, and reach about 44% of their planned stops (566 of 1,297 on Saturday). Design point for Jonah: a guest's whole visit lasts only 2-3 real minutes.
+- tests/crowd.test.ts (in npm test): no routine position inside anything all day (10,424 samples), awake guests never inside anything, two runs identical. crowd:bench ×1: sim 0.06 ms/step, sleep/wake send 57 KB/s worst case.

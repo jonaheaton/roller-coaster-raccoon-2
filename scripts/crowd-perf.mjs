@@ -12,7 +12,7 @@ for (const mode of ["batched", "separate"]) for (const size of [1, 2]) {
   page.on("pageerror", (e) => errs.push(e.message));
   await page.goto(base + `?seed=7&quality=0&autostart=1&crowd&size=${size}&mode=${mode}&hour=14`);
   await page.waitForFunction(() => window.__game?.ready && document.querySelector("#crowd-panel"), null, { timeout: 60000 });
-  await page.evaluate(() => { window.__game.teleport(0, 20, 0); window.__game.camera(0, 0.55, 14) });
+  await page.evaluate(() => { window.__game.teleport(-6, 14, 0); window.__game.camera(0.6, 0.75, 22) });
   await page.waitForTimeout(6000);
   const txt = await page.locator("#crowd-panel").innerText();
   const num = (re) => Number((txt.match(re) ?? [])[1]);
