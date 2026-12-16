@@ -89,6 +89,13 @@ const popStats = plan.week.map((d: string, i: number) => { const pl = POP.plansF
 const data = { ...plan, places, events, geo, popScale: POP.scale, clock: { start: T.start_hour, dayMinutes: T.day_length_minutes }, built: new Date().toISOString().slice(0, 16).replace("T", " ") + " UTC" };
 fs.mkdirSync("planning/out", { recursive: true });
 fs.writeFileSync("planning/out/data.json", JSON.stringify(data, null, 1));
+// The crowd test (?crowd in the game) loads one real day of guests: Saturday, the busiest.
+{
+  const look = (p: any) => (p.group === "kid" ? 3 : p.group === "senior" ? 4 : p.group === "teen" ? 2 : [0, 1, 5][Number(p.id.slice(1)) % 3]);
+  const SAT = plan.week.indexOf("Sat");
+  const groups = POP.plansFor(SAT).map((x: any) => ({ m: x.party.members.map((id: string) => look(POP.byId[id])), a: +x.arrive.toFixed(3), l: +x.leave.toFixed(3), s: x.stops.map((st: any) => [places[st[0]].at[0], places[st[0]].at[1], st[1], st[2]]) }));
+  fs.writeFileSync("src/sim/crowd-day.json", JSON.stringify({ day: "Sat", gate: places.gate.at, groups }));
+}
 const peopleJs = fs.readFileSync("planning/people.mjs", "utf8").replace(/^export /gm, "");
 const page = fs.readFileSync("planning/page.html", "utf8").replace("/*__PLAN_DATA__*/null", JSON.stringify(data).replace(/</g, "\\u003c")).replace("/*__PEOPLE__*/", () => peopleJs);
 fs.writeFileSync("planning/out/index.html", page);

@@ -25,7 +25,7 @@ import { FERRIS } from "../sim/level";
 import { MANHOLES, inBush, pipesFrom } from "../sim/attractions";
 import { carouselAngle, hourOf } from "../sim/state";
 
-export type Renderer = { render(s: GameState, active: Who): void; resize(): void; info(): { calls: number; triangles: number; units?: number; culled?: number }; setQuality(level: number): void; breakdown(): [string, number][] };
+export type Renderer = { /** for test overlays (the crowd test) */ scene: THREE.Scene; style: Style; outline: (o: THREE.Object3D) => void; render(s: GameState, active: Who): void; resize(): void; info(): { calls: number; triangles: number; units?: number; culled?: number }; setQuality(level: number): void; breakdown(): [string, number][] };
 
 export function createRenderer(parent: HTMLElement, cam: CameraControl, style: Style, hourOverride: () => number | null = () => null, opts: { cast?: boolean } = {}): Renderer {
   const renderer = new THREE.WebGLRenderer({ antialias: false });
@@ -640,5 +640,5 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     }
     return [...out.entries()].sort((a, b) => b[1] - a[1]).slice(0, 30);
   }
-  return { render, resize, setQuality, breakdown, info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, ...culler.stats() }) };
+  return { scene, style, outline: outlineRoot, render, resize, setQuality, breakdown, info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, ...culler.stats() }) };
 }

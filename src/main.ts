@@ -726,12 +726,16 @@ function frame(now: number) {
     acc -= TICK_MS;
   }
   sounds();
+  crowdTest?.update(state, dt);
   renderer.render(state, active);
   if (state.phase !== "title") hud();
   window.__game.ready = true;
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+// ?crowd: the crowd test (a whole Saturday of planner guests, sleep/wake). Loaded only when asked for.
+let crowdTest: { update(s: typeof state, dtMs: number): void } | null = null;
+if (params.has("crowd")) import("./crowd-test").then((m) => { crowdTest = m.startCrowdTest(renderer, params) });
 
 document.addEventListener("visibilitychange", () => { last = performance.now(); acc = 0; });
 if ("serviceWorker" in navigator && !testMode && location.hostname !== "localhost") {
