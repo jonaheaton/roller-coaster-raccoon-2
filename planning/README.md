@@ -1,0 +1,15 @@
+# Puzzle planner
+
+Live page: https://claude.ai/artifact/WWE3YgrMkncCGUNEDpdLvL (artifact slug eeeda10a-143f-454c-b7fa-0da4b4653f91)
+
+A what-if machine for designing puzzles without building them: pick a weekday and a time, flip world
+states (bear loose, power off, ...), and the park map shows who is where and which puzzles are possible,
+what blocks the rest, and which events or puzzles make the missing pieces.
+
+- `plan.json` is the plan: extra places, weekly events, world states (with what they need, what ends
+  them, and how they change the map) and puzzles as chains of steps (where, needs, makes).
+- `page.html` is the page template. `npm run plan` (scripts/build-planner.ts) checks the plan (every
+  place, state and item must exist), joins it with the real park layout and the game's own positions and
+  tunable event times, and writes `out/index.html`, which is republished to the artifact.
+- Rules of the week: a round starts at 7:00 on Sunday; one park day is 12 real minutes; days run
+  7 am to 7 am. Purple = idea, teal = built.

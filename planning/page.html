@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Raccoon puzzle planner</title>
+<meta name="claude:search" content="An interactive planning board for a raccoon prank game set in an amusement park. Pick a weekday and a time on a timeline, flip world states like a loose bear or a blackout, and the park map shows who is where and which puzzles are possible. Like a game designer's level map with a schedule and a puzzle dependency checker.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf6,#14181d);--panel:light-dark(#ffffff,#1d232a);--ink:light-dark(#1d2430,#eef1f4);--mute:light-dark(#5d6672,#a3acb8);--line:light-dark(#e3e0d6,#2f3740);--sun:#ffc531;--sunInk:#3a2a00;--red:#e2432f;--teal:#1e8c8a;--grass:light-dark(#9fd27a,#3f6b35);--grass2:light-dark(#8cc56a,#375f2f);--path:light-dark(#f3d48a,#8a7a52);--water:light-dark(#7cc7ea,#2c6a8a);--night:#0c1530}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fredoka,Inter,sans-serif;font-weight:600;line-height:1.1;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--sun);color:var(--sunInk);padding:12px 14px 10px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+header h1{font-size:24px;margin-right:auto}
+#clock{font:600 20px Fredoka,sans-serif;white-space:nowrap}
+#days{display:flex;gap:4px;flex-wrap:wrap;width:100%}
+#days button{flex:1 1 0;min-width:40px;height:40px;border:0;border-radius:10px;background:#ffffff88;font-weight:600;color:var(--sunInk)}
+#days button[aria-pressed=true]{background:var(--sunInk);color:var(--sun)}
+</style>
+<header>
+  <h1>Raccoon puzzle planner</h1>
+  <div id="clock">Sun 7:00 am</div>
+  <div id="days" role="group" aria-label="Day of the week"></div>
+</header>
+
+<style>
+#tl{position:relative;background:var(--panel);border-bottom:1px solid var(--line);padding:6px 10px 4px;touch-action:none;user-select:none}
+#tlLanes{position:relative;height:60px}
+#tlNight{position:absolute;top:0;bottom:0;background:light-dark(#1d2a5a22,#0b143a88);border-radius:6px}
+.ev{position:absolute;height:17px;border-radius:5px;font-size:11px;line-height:17px;padding:0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:0;color:#fff;background:var(--teal)}
+.ev.idea{background:repeating-linear-gradient(135deg,#7a5ad8,#7a5ad8 6px,#8f72e6 6px,#8f72e6 12px)}
+.ev.on{box-shadow:0 0 0 2px var(--ink)}
+#tlHead{position:absolute;top:0;bottom:16px;width:2px;background:var(--red);pointer-events:none}
+#tlHead::after{content:"";position:absolute;top:-4px;left:-5px;border:6px solid transparent;border-top-color:var(--red)}
+#tlTicks{position:relative;height:16px;font-size:11px;color:var(--mute)}
+#tlTicks span{position:absolute;transform:translateX(-50%)}
+</style>
+<section id="tl" aria-label="Timeline: tap or drag to set the time">
+  <div id="tlLanes"><div id="tlNight"></div><div id="tlHead"></div></div>
+  <div id="tlTicks"></div>
+</section>
+
+<style>
+main{display:grid;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){main{grid-template-columns:minmax(0,1.35fr) minmax(340px,1fr);height:calc(100vh - 178px)}#side{overflow:auto}#mapWrap{height:100%!important}}
+#mapWrap{position:relative;height:58vh;min-height:320px;background:light-dark(#cfe7f2,#10202a);overflow:hidden}
+#map{width:100%;height:100%;display:block;touch-action:none}
+#zoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
+#zoom button{width:44px;height:44px;border-radius:12px;border:0;background:var(--panel);box-shadow:0 1px 4px #0003;font-size:20px;font-weight:600}
+#legend{position:absolute;left:10px;bottom:10px;background:color-mix(in srgb,var(--panel) 88%,transparent);border-radius:10px;padding:6px 9px;font-size:12px;display:flex;gap:10px;flex-wrap:wrap;max-width:calc(100% - 20px)}
+#legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+#card{position:absolute;left:10px;right:64px;top:10px;background:var(--panel);border-radius:12px;padding:10px 12px;box-shadow:0 2px 10px #0003;font-size:14px;display:none}
+#card h3{font-size:17px;margin-bottom:4px}
+#card button{position:absolute;right:4px;top:2px;border:0;background:none;width:40px;height:40px;font-size:18px}
+svg text{font-family:Inter,sans-serif;paint-order:stroke;stroke:light-dark(#fff,#111);stroke-width:.45px;stroke-linejoin:round}
+</style>
+<main>
+<div id="mapWrap">
+  <svg id="map" aria-label="Park map"></svg>
+  <div id="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zfit" aria-label="Show whole park">⤢</button></div>
+  <div id="card" role="dialog"><button id="cardX" aria-label="Close">×</button><div id="cardBody"></div></div>
+  <div id="legend"><span><i style="background:#2b6fd6"></i>Barb</span><span><i style="background:#d6752b"></i>Dale</span><span><i style="background:#6b4a2b"></i>Bear</span><span><i style="background:#222"></i>Penguins</span><span><i style="background:#e85aa0"></i>Guests</span></div>
+</div>
+
+<style>
+#side{background:var(--bg)}
+#tabs{display:flex;gap:4px;padding:8px 10px 0;position:sticky;top:0;background:var(--bg);z-index:2;border-bottom:1px solid var(--line)}
+#tabs button{flex:1;height:44px;border:0;background:none;border-bottom:3px solid transparent;font-weight:600;color:var(--mute)}
+#tabs button[aria-selected=true]{color:var(--ink);border-color:var(--red)}
+.pane{padding:12px 14px 40px;display:none}.pane.show{display:block}
+.pane h2{font-size:19px;margin:14px 0 8px}.pane h2:first-child{margin-top:2px}
+.muted{color:var(--mute);font-size:13px}
+.row{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.pill{display:inline-block;font-size:11.5px;font-weight:600;padding:2px 7px;border-radius:99px;background:light-dark(#eef0f3,#2a313a);color:var(--mute);margin:2px 4px 0 0;white-space:nowrap}
+.pill.ok{background:light-dark(#dff3e1,#1f3a25);color:light-dark(#1d6b2c,#8fd99c)}
+.pill.no{background:light-dark(#fde3df,#3e221e);color:light-dark(#a8291a,#f3a094)}
+.pill.idea{background:light-dark(#ece6fb,#2e2648);color:light-dark(#5a3db8,#c4b2ff)}
+.pill.auto{background:light-dark(#e0f1f1,#1c3534);color:light-dark(#146b69,#8fd6d4)}
+.warn{color:light-dark(#a8291a,#f3a094);font-size:13px;margin-top:3px}
+.sw{flex:none;width:52px;height:30px;border-radius:99px;border:0;background:light-dark(#d4d8de,#3a434d);position:relative}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}
+.sw[aria-checked=true]{background:var(--teal)}.sw[aria-checked=true]::after{left:25px}
+.sw.forced{box-shadow:0 0 0 2px var(--red)}
+.lk{border:0;background:none;padding:0;text-decoration:underline;text-underline-offset:2px;color:inherit;font-weight:600;text-align:left}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.chips button{height:36px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:var(--panel);font-weight:600;font-size:13px}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.pz{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:10px 12px;margin-bottom:8px;width:100%;text-align:left;display:block}
+.pz[aria-pressed=true]{border-color:var(--red);box-shadow:0 0 0 1px var(--red)}
+.pz b{font-family:Fredoka,sans-serif;font-size:16px;font-weight:600}
+ol.steps{margin:8px 0 0;padding-left:22px}ol.steps li{margin:6px 0}
+.why{font-size:13px;color:light-dark(#a8291a,#f3a094)}
+.fix{font-size:13px;color:var(--mute)}
+.wk{width:100%;border-collapse:collapse;font-size:12.5px}
+.wk th,.wk td{border:1px solid var(--line);padding:4px;text-align:center}
+.wk th:first-child,.wk td:first-child{text-align:left}
+.wk td button{width:100%;min-height:34px;border:0;border-radius:6px;background:var(--teal);color:#fff;font-size:11.5px;font-weight:600}
+.wk td button.idea{background:#7a5ad8}
+.scroll{overflow-x:auto}
+textarea{width:100%;min-height:120px;font:13px/1.4 ui-monospace,monospace;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:8px}
+.btn{height:40px;padding:0 14px;border-radius:10px;border:0;background:var(--ink);color:var(--bg);font-weight:600}
+</style>
+<div id="side">
+  <div id="tabs" role="tablist">
+    <button role="tab" data-tab="now" aria-selected="true">Now</button>
+    <button role="tab" data-tab="toggles">Toggles</button>
+    <button role="tab" data-tab="puzzles">Puzzles</button>
+    <button role="tab" data-tab="week">Week</button>
+  </div>
+  <div class="pane show" id="p-now"></div>
+  <div class="pane" id="p-toggles"></div>
+  <div class="pane" id="p-puzzles"></div>
+  <div class="pane" id="p-week"></div>
+</div>
+</main>
+
+<script>
+{
+const D=/*__PLAN_DATA__*/null;
+const $=(s)=>document.querySelector(s);
+const esc=(s)=>String(s??"").replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const DAYS=D.week, START=D.clock.start, END=START+24;
+const ST=Object.fromEntries(D.states.map((s)=>[s.id,s]));
+const PL=D.places;
+const store={get(k,d){try{const v=localStorage.getItem("rp:"+k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem("rp:"+k,JSON.stringify(v))}catch{}}};
+let day=store.get("day",0), hour=store.get("hour",10.5), forced=store.get("forced",{}), tab="now", sel=store.get("sel",null), filter="all", card=null;
+
+// ---------- time ----------
+const fmt=(h)=>{h=((h%24)+24)%24;const H=Math.floor(h),M=Math.round((h-H)*60);const hh=(M===60?H+1:H)%24, mm=M===60?0:M;return `${(hh%12)||12}:${String(mm).padStart(2,"0")} ${hh<12?"am":"pm"}`};
+const evDays=(e)=>e.days==="daily"?DAYS:e.days;
+const onDay=(e,d)=>e.days==="daily"||e.days.includes(DAYS[d]);
+const evOn=(e,d,h)=>onDay(e,d)&&h>=e.at&&h<e.at+e.len;
+const isNight=(h)=>h>=D.night[0]&&h<D.night[1];
+
+// ---------- world state at (day, hour) ----------
+function scheduled(d,h){
+  const on=new Set(), why={};
+  if(isNight(h)){on.add("night");why.night="after dark"}
+  for(const e of D.events) if(evOn(e,d,h)) for(const s of e.sets??[]){on.add(s);why[s]=e.name}
+  return {on,why};
+}
+function world(){
+  const {on:auto,why}=scheduled(day,hour);
+  const on=new Set(auto);
+  for(const [k,v] of Object.entries(forced)){if(v)on.add(k);else on.delete(k)}
+  return {on,auto,why};
+}
+// When can a scheduled state happen? (for warnings and "how to get it")
+function whenText(id){
+  if(id==="night")return "after dark (7:30 pm to 6:30 am)";
+  const evs=D.events.filter((e)=>(e.sets??[]).includes(id));
+  return evs.map((e)=>`${e.name}: ${e.days==="daily"?"daily":e.days.join(", ")} ${fmt(e.at)} to ${fmt(e.at+e.len)}`).join("; ");
+}
+function warnings(w){
+  const out={};
+  const add=(id,t)=>(out[id]??=[]).push(t);
+  for(const id of w.on){
+    const s=ST[id]; if(!s)continue;
+    for(const n of s.needs??[]){
+      if(n.startsWith("!")){ if(w.on.has(n.slice(1))) add(id,`Can't happen while ${ST[n.slice(1)].name.toLowerCase()}.`) }
+      else if(!w.on.has(n)) add(id,`Needs ${ST[n].name.toLowerCase()} first${ST[n].auto?` (${whenText(n)})`:""}.`);
+    }
+    for(const c of s.conflicts??[]) if(w.on.has(c)) add(id,`Ends as soon as ${ST[c].name.toLowerCase()} happens.`);
+    if(s.auto&&!w.auto.has(id)) add(id,`Normally only ${whenText(id)}.`);
+  }
+  for(const id of w.auto) if(!w.on.has(id)) add(id,`Switched off, but the schedule has it on now (${w.why[id]}).`);
+  return out;
+}
+
+// ---------- puzzles ----------
+const makers=(id,kind)=>[
+  ...D.puzzles.filter((p)=>p.steps.some((s)=>(s.makes?.[kind]??[]).includes(id))).map((p)=>({t:"p",p})),
+  ...(kind==="states"?D.events.filter((e)=>(e.sets??[]).includes(id)).map((e)=>({t:"e",e})):[]),
+];
+function evaluate(p,w){
+  const have=new Set(w.on), items=new Set(D.free_items), steps=[];
+  for(const st of p.steps){
+    const why=[];
+    for(const n of st.needs?.states??[]){
+      if(n.startsWith("!")){const k=n.slice(1); if(have.has(k)) why.push({k,txt:`not while ${ST[k].name.toLowerCase()}`,neg:true})}
+      else if(!have.has(n)) why.push({k:n,txt:`needs ${ST[n].name.toLowerCase()}`});
+    }
+    for(const it of st.needs?.items??[]) if(!items.has(it)) why.push({item:it,txt:`needs ${it.replace("_"," ")}`});
+    steps.push({st,why});
+    for(const s of st.makes?.states??[]) have.add(s);
+    for(const i of st.makes?.items??[]) items.add(i);
+  }
+  const blocked=steps.filter((s)=>s.why.length);
+  return {steps,ok:!blocked.length,blocked};
+}
+function fixText(why){
+  if(why.neg) return `Undo it, or wait it out.`;
+  if(why.item) return "";
+  const s=ST[why.k], ms=makers(why.k,"states");
+  if(!ms.length) return "";
+  return "Comes from: "+ms.map((m)=>m.t==="e"?`${esc(m.e.name)} (${esc(m.e.days==="daily"?"daily":m.e.days.join(", "))} ${fmt(m.e.at)})`:`<button class="lk" data-pz="${m.p.id}">${esc(m.p.name)}</button>`).join(", ");
+}
+const leadsTo=(p)=>{const made=new Set(p.steps.flatMap((s)=>s.makes?.states??[]));return D.puzzles.filter((q)=>q!==p&&q.steps.some((s)=>(s.needs?.states??[]).some((n)=>made.has(n))))};
+
+// ---------- map ----------
+const svg=$("#map"), NS="http://www.w3.org/2000/svg";
+const FULL={x:-64,y:-40,w:110,h:104};
+let vb=store.get("vb",{...FULL});
+const P=(id)=>{const p=Array.isArray(id)?id:PL[id]?.at;return p?{x:p[0],y:p[1]}:null};
+const poly=(pts)=>pts.map((p)=>p.join(",")).join(" ");
+const G=D.geo;
+const beatPos=(name,h)=>{const pts=G.beats[name];let L=0;const seg=pts.map((a,i)=>{const b=pts[(i+1)%pts.length],l=Math.hypot(b[0]-a[0],b[1]-a[1]);L+=l;return l});let d=((h-START)*42)%L;for(let i=0;i<pts.length;i++){if(d<=seg[i]){const a=pts[i],b=pts[(i+1)%pts.length],f=d/seg[i];return{x:a[0]+(b[0]-a[0])*f,y:a[1]+(b[1]-a[1])*f}}d-=seg[i]}return{x:pts[0][0],y:pts[0][1]}};
+const crowdAt=(c,n,r,seed)=>Array.from({length:n},(_,i)=>{const a=i*2.39+seed,d=r*Math.sqrt((i+0.5)/n);return{x:c.x+Math.cos(a)*d,y:c.y+Math.sin(a)*d}});
+
+function baseMap(){
+  const o=[];
+  o.push(`<rect x="-70" y="-46" width="122" height="116" fill="var(--grass2)"/>`);
+  o.push(`<rect x="-44" y="${G.street-2.2}" width="90" height="4.4" fill="#6b6f78"/><line x1="-44" y1="${G.street}" x2="46" y2="${G.street}" stroke="#fff" stroke-width=".2" stroke-dasharray="2 2"/>`);
+  o.push(`<rect x="39.2" y="-15" width="4" height="${G.street+2-(-15)}" fill="#6b6f78"/>`);
+  o.push(`<polygon points="${poly(G.alley)}" fill="#8b8f96"/>`);
+  for(const h of G.houses) o.push(`<rect x="${h.at[0]-h.w/2}" y="${h.at[1]-h.d/2}" width="${h.w}" height="${h.d}" fill="#d9c7a8" stroke="#8a3a3a" stroke-width=".3"/>`);
+  for(const c of G.cars) o.push(`<rect x="${c[0]-1.8}" y="${c[1]-.85}" width="3.6" height="1.7" rx=".5" fill="#9aa3b0"/>`);
+  o.push(`<polygon points="${poly(G.fence)}" fill="var(--grass)" stroke="#6b5130" stroke-width=".5"/>`);
+  o.push(`<ellipse cx="${G.ridge.at[0]}" cy="${G.ridge.at[1]}" rx="${G.ridge.sx}" ry="${G.ridge.sz}" fill="#000" opacity=".06"/>`);
+  if(G.creek.length) o.push(`<polyline points="${poly(G.creek)}" fill="none" stroke="var(--water)" stroke-width="1.2" stroke-linecap="round"/>`);
+  o.push(`<polygon points="${poly(G.lake)}" fill="var(--water)"/>`);
+  for(const p of G.paths) o.push(`<polyline points="${poly(p)}" fill="none" stroke="var(--path)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`);
+  o.push(`<polygon points="${poly(G.backlot)}" fill="#c9c3b6" stroke="#6b6f78" stroke-width=".4"/><text x="32.4" y="-17.5" font-size="1.4" text-anchor="middle" fill="#444">Backlot</text>`);
+  const z=G.zoo;
+  o.push(`<circle cx="${z.bear.at[0]}" cy="${z.bear.at[1]}" r="${z.bear.r}" fill="#b49a72" stroke="#6b5130" stroke-width=".4"/>`);
+  o.push(`<ellipse cx="${z.pool.at[0]}" cy="${z.pool.at[1]}" rx="${z.pool.rx}" ry="${z.pool.rz}" fill="#9fdcf5" stroke="#fff" stroke-width=".5"/>`);
+  o.push(`<rect x="${z.monkeys.at[0]-z.monkeys.w/2}" y="${z.monkeys.at[1]-z.monkeys.d/2}" width="${z.monkeys.w}" height="${z.monkeys.d}" fill="#c98b4a"/>`);
+  o.push(`<rect x="${z.yard[0]}" y="${z.yard[1]}" width="${z.yard[2]-z.yard[0]}" height="${z.yard[3]-z.yard[1]}" fill="none" stroke="#7b8590" stroke-width=".35" stroke-dasharray=".8 .5"/>`);
+  for(const r of G.rides) o.push(`<circle cx="${r.at[0]}" cy="${r.at[1]}" r="${r.r}" fill="#f2f2f2" stroke="#d24a8a" stroke-width=".5"/><text x="${r.at[0]}" y="${r.at[1]+.5}" font-size="1.5" text-anchor="middle" fill="#333">${esc(r.name)}</text>`);
+  for(const b of G.buildings) o.push(b.round?`<circle cx="${b.at[0]}" cy="${b.at[1]}" r="${b.w/2}" fill="#8fd0ee" stroke="#fff" stroke-width=".4"/>`:`<rect x="${b.at[0]-b.w/2}" y="${b.at[1]-b.d/2}" width="${b.w}" height="${b.d}" fill="#e8553a"/>`);
+  const f=G.fest;
+  for(const k of ["stage","pav","shop"]){const r=f[k];o.push(`<rect x="${r.at[0]-r.w/2}" y="${r.at[1]-r.d/2}" width="${r.w}" height="${r.d}" fill="${k==="pav"?"#ffe0ec":"#c98b4a"}" stroke="#8a3a3a" stroke-width=".25"/>`)}
+  for(const b of G.bushes) o.push(`<circle cx="${b[0]}" cy="${b[1]}" r="1" fill="#3f8a3a"/>`);
+  for(const t of G.trees) o.push(`<circle cx="${t[0]}" cy="${t[1]}" r="1.6" fill="#2f6e34" opacity=".85"/>`);
+  o.push(`<polygon points="${poly(G.owl)}" fill="none" stroke="#2c8a4a" stroke-width=".55" stroke-dasharray="1.5 .6" opacity=".9"/>`);
+  for(const w of G.wires) o.push(`<line x1="${w[0][0]}" y1="${w[0][1]}" x2="${w[1][0]}" y2="${w[1][1]}" stroke="#333" stroke-width=".12" opacity=".6"/>`);
+  for(const p of G.poles) o.push(`<circle cx="${p[0]}" cy="${p[1]}" r=".35" fill="#6b4a2b"/>`);
+  o.push(`<rect x="${G.gate[0]-2.4}" y="${G.gate[1]-.5}" width="4.8" height="1" fill="#ffc531"/><text x="${G.gate[0]}" y="${G.gate[1]+2.6}" font-size="1.5" text-anchor="middle" font-weight="600">Front gate</text>`);
+  o.push(`<text x="-36" y="21" font-size="1.4" text-anchor="middle" fill="#fff" stroke="#0005">Den</text><text x="-44" y="-36" font-size="1.8" text-anchor="middle" font-weight="600" fill="#3d5a2b">Wildside Zoo</text><text x="0" y="28.5" font-size="1.8" text-anchor="middle" font-weight="600" fill="#3d5a2b">Festival Green</text>`);
+  return o.join("");
+}
+const BASE=baseMap();
+
+function drawMap(){
+  const w=world(), o=[BASE];
+  const lvl=w.on.has("power_off")?(w.on.has("night")?.62:.3):w.on.has("night")?.42:0;
+  // sewer
+  const sewer=w.on.has("sewer_open");
+  for(const [a,b] of G.pipes){const A=G.manholes[a],B=G.manholes[b];o.push(`<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="#7a5a2a" stroke-width="${sewer?.6:.25}" stroke-dasharray="${sewer?"":"1 1"}" opacity="${sewer?.9:.35}"/>`)}
+  for(const m of G.manholes) o.push(`<circle cx="${m[0]}" cy="${m[1]}" r=".7" fill="${sewer?"#7a5a2a":"#555"}" stroke="#fff" stroke-width=".2"/>`);
+  // who is where
+  const pos={barb:beatPos("Barb",hour),dale:beatPos("Dale",hour),bear:P("bear_pit"),penguins:P("penguin_pool"),pembrook:P("pembrook"),operator:P("operator")};
+  const note={}, zones=[], labels=[], markers=[], trails=[]; let crowds=[], away=null;
+  for(const id of w.on) for(const m of ST[id]?.map??[]){
+    if(m.t==="move") pos[m.who]=P(m.to);
+    else if(m.t==="officers"){ if(m.to){const c=P(m.to);pos.barb={x:c.x-3.2,y:c.y+2.2};pos.dale={x:c.x+3.2,y:c.y+2.2}} note.barb=note.dale=m.text }
+    else if(m.t==="zone") zones.push(m);
+    else if(m.t==="label") labels.push(m);
+    else if(m.t==="marker") markers.push(m);
+    else if(m.t==="trail") trails.push(m);
+    else if(m.t==="crowd"){ if(m.away) away=P(m.away); else crowds.push(m) }
+  }
+  if(w.on.has("dale_dunk")&&!w.on.has("bear_loose")&&!w.on.has("power_off")){pos.dale=P("dunk_tank");note.dale="on the dunk tank (blind)"}
+  for(const z of zones){const c=P(z.at),col={alarm:"#e2432f",pink:"#ff7ab8",water:"#4aa8e0",calm:"#1e8c8a"}[z.color]??"#e2432f";o.push(`<circle cx="${c.x}" cy="${c.y}" r="${z.r}" fill="${col}" opacity=".28" stroke="${col}" stroke-width=".4"/><text x="${c.x}" y="${c.y-z.r-.6}" font-size="1.6" text-anchor="middle" font-weight="600" fill="${col}">${esc(z.text)}</text>`)}
+  for(const t of trails){const a=P(t.from),b=P(t.to);o.push(`<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#222" stroke-width=".35" stroke-dasharray="1 .7"/>`)}
+  // guests: spread on the paths, pushed away from trouble, gathered at crowds
+  let guests=[];
+  G.paths.forEach((p,i)=>{const n=Math.max(1,Math.round(p.length/2));for(let k=0;k<n;k++){const a=p[(k*3+i)%p.length],b=p[(k*3+i+1)%p.length]??a;const f=((k*7+i*3)%10)/10;guests.push({x:a[0]+(b[0]-a[0])*f,y:a[1]+(b[1]-a[1])*f})}});
+  guests=guests.filter((g,i)=>i%(w.on.has("night")?3:1)===0);
+  if(away) guests=guests.map((g)=>{const d=Math.hypot(g.x-away.x,g.y-away.y);if(d>12)return g;const k=(12-d)/Math.max(d,.5)*.9;return{x:g.x+(g.x-away.x)*k,y:g.y+(g.y-away.y)*k}});
+  crowds.forEach((c,i)=>{const at=P(c.at);guests.push(...crowdAt(at,c.big?22:10,c.big?4.5:2.6,i))});
+  for(const g of guests) o.push(`<circle cx="${g.x.toFixed(1)}" cy="${g.y.toFixed(1)}" r=".42" fill="#e85aa0" opacity=".85"/>`);
+  for(const m of markers){const c=P(m.at);o.push(`<rect x="${c.x-2.4}" y="${c.y-1.1}" width="4.8" height="2.2" rx=".5" fill="#ffc531" stroke="#3a2a00" stroke-width=".25"/><text x="${c.x}" y="${c.y+2.9}" font-size="1.5" text-anchor="middle" font-weight="600">${esc(m.text)}</text>`)}
+  // people
+  const who=(k,col,label,r=1.05,below=false)=>{const p=pos[k];if(!p)return;o.push(`<circle cx="${p.x}" cy="${p.y}" r="${r}" fill="${col}" stroke="#fff" stroke-width=".35"/><text x="${p.x}" y="${below?p.y+r+1.6:p.y-r-.5}" font-size="1.5" text-anchor="middle" font-weight="600" fill="${col}">${esc(label)}</text>`)};
+  if(w.on.has("penguins_out")){const p=pos.penguins;for(let i=0;i<4;i++)o.push(`<circle cx="${p.x-3+i*.9}" cy="${p.y-1.6-i*.5}" r=".45" fill="#222" stroke="#fff" stroke-width=".15"/>`)} else who("penguins","#222","",.6);
+  who("bear","#6b4a2b",w.on.has("bear_loose")?"Bruno (loose!)":"Bruno",1.4);
+  who("pembrook","#7a3aa8","Pembrook",.8);
+  who("barb","#2b6fd6","Barb"+(note.barb?`: ${note.barb}`:""));
+  who("dale","#d6752b","Dale"+(note.dale?`: ${note.dale}`:""),1.05,true);
+  // the selected puzzle's steps
+  const pz=D.puzzles.find((p)=>p.id===sel);
+  if(pz){
+    const ev=evaluate(pz,w), pts=pz.steps.map((s)=>P(s.at));
+    for(let i=1;i<pts.length;i++)o.push(`<line x1="${pts[i-1].x}" y1="${pts[i-1].y}" x2="${pts[i].x}" y2="${pts[i].y}" stroke="var(--red)" stroke-width=".5" stroke-dasharray="1.2 .7"/>`);
+    pts.forEach((p,i)=>{const bad=ev.steps[i].why.length;const dup=pts.slice(0,i).filter((q)=>q.x===p.x&&q.y===p.y).length;o.push(`<g transform="translate(${p.x+dup*2.4},${p.y})"><circle r="1.7" fill="${bad?"#fff":"var(--red)"}" stroke="var(--red)" stroke-width=".45"/><text y=".6" font-size="1.7" text-anchor="middle" font-weight="700" fill="${bad?"var(--red)":"#fff"}" stroke="none">${i+1}</text></g>`)});
+  }
+  for(const l of labels){const c=P(l.at);o.push(`<text x="${c.x}" y="${c.y+2.8}" font-size="1.5" text-anchor="middle" font-weight="600" fill="#a8291a">${esc(l.text)}</text>`)}
+  // event places happening now
+  for(const e of D.events) if(evOn(e,day,hour)){const c=P(e.place);o.push(`<circle cx="${c.x}" cy="${c.y}" r="2.6" fill="none" stroke="${e.built?"#1e8c8a":"#7a5ad8"}" stroke-width=".5"><animate attributeName="r" values="2;3.4;2" dur="2s" repeatCount="indefinite"/></circle>`)}
+  if(lvl) o.push(`<rect x="-70" y="-46" width="122" height="116" fill="var(--night)" opacity="${lvl}" pointer-events="none"/>`);
+  if(w.on.has("power_off")) o.push(`<text x="${vb.x+vb.w/2}" y="${vb.y+vb.h*.12}" font-size="${vb.w/26}" text-anchor="middle" font-weight="700" fill="#ffc531" stroke="#000">Power off</text>`);
+  // tap targets for places
+  for(const [id,p] of Object.entries(PL)) o.push(`<circle data-place="${id}" cx="${p.at[0]}" cy="${p.at[1]}" r="1.6" fill="transparent"/>`);
+  svg.innerHTML=o.join("");
+  setVB();
+}
+function setVB(){svg.setAttribute("viewBox",`${vb.x} ${vb.y} ${vb.w} ${vb.h}`);store.set("vb",vb)}
+
+// pan + pinch zoom
+const ptrs=new Map(); let start=null;
+const toWorld=(cx,cy)=>{const r=svg.getBoundingClientRect(),s=Math.max(vb.w/r.width,vb.h/r.height),ox=(r.width*s-vb.w)/2,oy=(r.height*s-vb.h)/2;return{x:vb.x-ox+(cx-r.left)*s,y:vb.y-oy+(cy-r.top)*s,s}};
+svg.addEventListener("pointerdown",(e)=>{svg.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});start={vb:{...vb},pts:[...ptrs.values()].map((p)=>({...p})),moved:false,target:e.target}});
+svg.addEventListener("pointermove",(e)=>{if(!ptrs.has(e.pointerId)||!start)return;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});const pts=[...ptrs.values()];const r=svg.getBoundingClientRect(),s=Math.max(start.vb.w/r.width,start.vb.h/r.height);
+  if(pts.length===1&&start.pts.length===1){const dx=pts[0].x-start.pts[0].x,dy=pts[0].y-start.pts[0].y;if(Math.hypot(dx,dy)>6)start.moved=true;vb={...start.vb,x:start.vb.x-dx*s,y:start.vb.y-dy*s}}
+  else if(pts.length>=2&&start.pts.length>=2){start.moved=true;const d0=Math.hypot(start.pts[0].x-start.pts[1].x,start.pts[0].y-start.pts[1].y),d1=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);zoomAt((start.pts[0].x+start.pts[1].x)/2,(start.pts[0].y+start.pts[1].y)/2,d0/d1,start.vb)}
+  setVB()});
+const up=(e)=>{if(start&&!start.moved&&ptrs.size===1){const id=start.target?.dataset?.place;if(id)showPlace(id)}ptrs.delete(e.pointerId);start=ptrs.size?{vb:{...vb},pts:[...ptrs.values()].map((p)=>({...p})),moved:true}:null};
+svg.addEventListener("pointerup",up);svg.addEventListener("pointercancel",up);
+svg.addEventListener("wheel",(e)=>{e.preventDefault();zoomAt(e.clientX,e.clientY,e.deltaY>0?1.15:1/1.15,vb);setVB()},{passive:false});
+function zoomAt(cx,cy,k,base){const old=vb;vb=base;const p=toWorld(cx,cy);vb=old;const w=Math.min(FULL.w*1.4,Math.max(12,base.w*k)),h=w*base.h/base.w;vb={x:p.x-(p.x-base.x)*(w/base.w),y:p.y-(p.y-base.y)*(h/base.h),w,h}}
+$("#zin").onclick=()=>{const r=svg.getBoundingClientRect();zoomAt(r.left+r.width/2,r.top+r.height/2,1/1.4,vb);setVB()};
+$("#zout").onclick=()=>{const r=svg.getBoundingClientRect();zoomAt(r.left+r.width/2,r.top+r.height/2,1.4,vb);setVB()};
+$("#zfit").onclick=()=>{vb={...FULL};setVB()};
+
+function showPlace(id){
+  const p=PL[id], uses=D.puzzles.filter((q)=>q.steps.some((s)=>s.at===id)), evs=D.events.filter((e)=>e.place===id);
+  $("#cardBody").innerHTML=`<h3>${esc(p.name)}</h3>${evs.map((e)=>`<div class="muted">${esc(e.name)}: ${esc(e.days==="daily"?"daily":e.days.join(", "))} ${fmt(e.at)}</div>`).join("")}${uses.length?`<div style="margin-top:4px">${uses.map((q)=>`<button class="lk" data-pz="${q.id}">${esc(q.name)}</button>`).join(", ")}</div>`:`<div class="muted">No puzzle uses this yet.</div>`}`;
+  $("#card").style.display="block";
+}
+$("#cardX").onclick=()=>{$("#card").style.display="none"};
+
+// ---------- header + timeline ----------
+$("#days").innerHTML=DAYS.map((d,i)=>`<button data-day="${i}" aria-pressed="${i===day}">${d}</button>`).join("");
+const X=(h)=>((h-START)/24*100);
+function drawTimeline(){
+  const evs=D.events.filter((e)=>onDay(e,day)).sort((a,b)=>a.at-b.at), lanes=[];
+  const html=evs.map((e)=>{let l=lanes.findIndex((end)=>end<=e.at-0.2);if(l<0){l=lanes.length;lanes.push(0)}lanes[l]=e.at+Math.max(e.len,3);
+    return `<button class="ev${e.built?"":" idea"}${evOn(e,day,hour)?" on":""}" data-ev="${e.id}" style="left:${X(e.at)}%;width:max(${(e.len/24*100).toFixed(2)}%,44px);top:${l*20+1}px" title="${esc(e.name)}">${esc(e.name)}</button>`}).join("");
+  $("#tlLanes").style.height=Math.max(40,lanes.length*20+2)+"px";
+  $("#tlLanes").innerHTML=`<div id="tlNight" style="left:${X(D.night[0])}%;width:${X(D.night[1])-X(D.night[0])}%"></div>${html}<div id="tlHead" style="left:${X(hour)}%"></div>`;
+  $("#tlTicks").innerHTML=[7,10,13,16,19,22,25,28].map((h)=>`<span style="left:${X(h)}%">${fmt(h).replace(":00","")}</span>`).join("");
+}
+const tl=$("#tl");let tlDrag=false;
+const setFromX=(cx)=>{const r=$("#tlLanes").getBoundingClientRect();hour=Math.max(START,Math.min(END-0.01,START+(cx-r.left)/r.width*24));hour=Math.round(hour*4)/4;render()};
+tl.addEventListener("pointerdown",(e)=>{const b=e.target.closest(".ev");if(b){const ev=D.events.find((x)=>x.id===b.dataset.ev);hour=ev.at+Math.min(0.25,ev.len/2);render();return}tlDrag=true;tl.setPointerCapture(e.pointerId);setFromX(e.clientX)});
+tl.addEventListener("pointermove",(e)=>{if(tlDrag)setFromX(e.clientX)});
+tl.addEventListener("pointerup",()=>{tlDrag=false});
+document.addEventListener("keydown",(e)=>{if(e.target.closest("textarea"))return;if(e.key==="ArrowRight"){hour=Math.min(END-0.25,hour+0.25);render()}if(e.key==="ArrowLeft"){hour=Math.max(START,hour-0.25);render()}});
+
+// ---------- panes ----------
+function paneNow(w,wr){
+  const evs=D.events.filter((e)=>evOn(e,day,hour)), ready=D.puzzles.filter((p)=>evaluate(p,w).ok);
+  const states=[...w.on].filter((id)=>id!=="night");
+  const nextEv=D.events.filter((e)=>onDay(e,day)&&e.at>hour).sort((a,b)=>a.at-b.at)[0];
+  return `<h2>${DAYS[day]} ${fmt(hour)}${w.on.has("night")?", night":""}</h2>
+  ${evs.length?evs.map((e)=>`<div class="row"><div><b>${esc(e.name)}</b> <span class="pill ${e.built?"ok":"idea"}">${e.built?"in the game":"idea"}</span><div class="muted">${fmt(e.at)} to ${fmt(e.at+e.len)} at ${esc(PL[e.place].name)}${e.note?`. ${esc(e.note)}`:""}</div></div></div>`).join(""):`<div class="muted">Nothing scheduled right now.${nextEv?` Next: ${esc(nextEv.name)} at ${fmt(nextEv.at)}.`:""}</div>`}
+  <h2>World state</h2>
+  ${states.length?states.map((id)=>`<div class="row"><div><b>${esc(ST[id].name)}</b> ${w.auto.has(id)?`<span class="pill auto">scheduled</span>`:`<span class="pill">toggled</span>`}${(wr[id]??[]).map((t)=>`<div class="warn">${esc(t)}</div>`).join("")}</div></div>`).join(""):`<div class="muted">An ordinary moment. Flip things in Toggles.</div>`}
+  ${Object.keys(wr).filter((k)=>!w.on.has(k)).map((k)=>`<div class="warn">${esc(ST[k].name)}: ${esc(wr[k].join(" "))}</div>`).join("")}
+  <h2>Possible right now: ${ready.length} of ${D.puzzles.length}</h2>
+  <div>${ready.map((p)=>`<button class="lk" data-pz="${p.id}" style="margin:3px 10px 3px 0">${esc(p.name)}</button>`).join("")}</div>
+  <p class="muted" style="margin-top:14px">Officers walk their beats at about the game's pace; guests are spread along the paths. Plan built ${esc(D.built)}.</p>`;
+}
+function paneToggles(w,wr){
+  const group=(title,list)=>`<h2>${title}</h2>`+list.map((s)=>{const on=w.on.has(s.id),f=s.id in forced;
+    return `<div class="row"><button class="sw${f?" forced":""}" role="switch" aria-checked="${on}" data-st="${s.id}" aria-label="${esc(s.name)}"></button><div style="flex:1"><b>${esc(s.name)}</b> ${s.built?"":`<span class="pill idea">idea</span>`}${w.auto.has(s.id)?`<span class="pill auto">on by schedule</span>`:""}${f?` <button class="lk" data-reset="${s.id}" style="font-size:12.5px">back to schedule</button>`:""}<div class="muted">${esc(s.desc??"")}${s.auto?` <i>When: ${esc(whenText(s.id))}.</i>`:""}</div>${(wr[s.id]??[]).map((t)=>`<div class="warn">${esc(t)}</div>`).join("")}</div></div>`}).join("");
+  return `<p class="muted">Flip anything, even combinations the game can't make: you'll get a warning instead of a refusal. A red ring means you've overridden the schedule.</p>
+  <div style="margin:8px 0"><button class="btn" id="resetAll">Back to schedule</button></div>
+  ${group("By the clock",D.states.filter((s)=>s.auto))}${group("Made by raccoons",D.states.filter((s)=>!s.auto&&s.built))}${group("Ideas",D.states.filter((s)=>!s.auto&&!s.built))}`;
+}
+function puzzleCard(p,w){
+  const ev=evaluate(p,w), open=sel===p.id, lt=leadsTo(p);
+  const st=p.built?"":`<span class="pill idea">idea</span>`;
+  return `<button class="pz" data-pz="${p.id}" aria-pressed="${open}"><b>${esc(p.name)}</b> <span class="pill ${ev.ok?"ok":"no"}">${ev.ok?"possible now":"blocked"}</span>${st}<span class="pill">${p.raccoons===2?"two raccoons":"one raccoon"}</span><span class="pill">${p.kind==="story"?"story":"side job"}</span>
+  ${open?`<ol class="steps">${ev.steps.map((s)=>`<li>${esc(s.st.do)} <span class="muted">(${esc(PL[s.st.at].name)})</span>${s.why.map((y)=>`<div class="why">${esc(y.txt)}</div>${fixText(y)?`<div class="fix">${fixText(y)}</div>`:""}`).join("")}${(s.st.makes?.states??[]).length?`<div class="fix">Makes: ${s.st.makes.states.map((x)=>esc(ST[x].name.toLowerCase())).join(", ")}</div>`:""}</li>`).join("")}</ol>
+  ${lt.length?`<div class="fix" style="margin-top:6px">Leads to: ${lt.map((q)=>`<span class="lk" data-pz="${q.id}">${esc(q.name)}</span>`).join(", ")}</div>`:""}`:`<div class="muted" style="margin-top:4px">${ev.ok?esc(p.steps.length+(p.steps.length>1?" steps":" step")):esc(ev.blocked[0].why[0].txt)}</div>`}</button>`;
+}
+function panePuzzles(w){
+  const F={all:()=>true,now:(p)=>evaluate(p,w).ok,blocked:(p)=>!evaluate(p,w).ok,ideas:(p)=>!p.built};
+  const list=D.puzzles.filter(F[filter]);
+  return `<div class="chips">${[["all","All"],["now","Possible now"],["blocked","Blocked"],["ideas","Ideas"]].map(([k,t])=>`<button data-filter="${k}" aria-pressed="${filter===k}">${t}</button>`).join("")}</div>
+  <p class="muted">Tap a puzzle to see its steps on the map, what blocks it right now, and what makes the missing pieces.</p>
+  ${list.map((p)=>puzzleCard(p,w)).join("")}`;
+}
+function paneWeek(){
+  const evs=[...D.events].sort((a,b)=>a.at-b.at);
+  return `<p class="muted">A round starts at 7 am on Sunday; each park day is ${D.clock.dayMinutes} real minutes. Tap an event to jump there.</p>
+  <div class="scroll"><table class="wk"><thead><tr><th>Event</th>${DAYS.map((d)=>`<th>${d}</th>`).join("")}</tr></thead><tbody>
+  ${evs.map((e)=>`<tr><td><b>${esc(e.name)}</b><br><span class="muted">${fmt(e.at)}${e.from?`, from the game's ${esc(e.from)}`:""}</span></td>${DAYS.map((d,i)=>`<td>${onDay(e,i)?`<button class="${e.built?"":"idea"}" data-jump="${i}:${e.at}" aria-label="${esc(e.name)} on ${d}">${fmt(e.at).replace(":00","").replace(" ","")}</button>`:""}</td>`).join("")}</tr>`).join("")}
+  </tbody></table></div>
+  <h2>How this works</h2>
+  <p class="muted">Everything here comes from one file in the game's repo, planning/plan.json: places, the weekly schedule, world states and puzzles as chains of steps. Each step says where it happens, what it needs and what it makes. Positions of things already in the game come from the game's own code, and the times of built events come from its tunables, so the plan can't drift from the game. Purple is an idea, teal is built.</p>`;
+}
+
+function render(){
+  hour=Math.max(START,Math.min(END-0.01,hour));
+  store.set("day",day);store.set("hour",hour);store.set("forced",forced);store.set("sel",sel);
+  const w=world(), wr=warnings(w);
+  $("#clock").textContent=`${DAYS[day]} ${fmt(hour)}`;
+  document.querySelectorAll("#days button").forEach((b,i)=>b.setAttribute("aria-pressed",String(i===day)));
+  drawTimeline(); drawMap();
+  $("#p-now").innerHTML=paneNow(w,wr); $("#p-toggles").innerHTML=paneToggles(w,wr); $("#p-puzzles").innerHTML=panePuzzles(w); $("#p-week").innerHTML=paneWeek();
+}
+function showTab(t){tab=t;document.querySelectorAll("#tabs button").forEach((b)=>b.setAttribute("aria-selected",String(b.dataset.tab===t)));document.querySelectorAll(".pane").forEach((p)=>p.classList.toggle("show",p.id==="p-"+t))}
+document.addEventListener("click",(e)=>{
+  const t=e.target.closest("[data-tab],[data-day],[data-st],[data-reset],[data-pz],[data-filter],[data-jump],#resetAll");if(!t)return;
+  if(t.dataset.tab){showTab(t.dataset.tab);return}
+  if(t.dataset.day){day=+t.dataset.day}
+  else if(t.dataset.st){const id=t.dataset.st,w=world(),on=!w.on.has(id);if(on===w.auto.has(id))delete forced[id];else forced[id]=on}
+  else if(t.dataset.reset){delete forced[t.dataset.reset]}
+  else if(t.id==="resetAll"){forced={}}
+  else if(t.dataset.pz){const id=t.dataset.pz;sel=sel===id&&t.classList.contains("pz")?null:id;if(!t.classList.contains("pz"))showTab("puzzles");filter="all";if(sel){const p=D.puzzles.find((q)=>q.id===sel);const pts=p.steps.map((s)=>PL[s.at].at);const xs=pts.map((q)=>q[0]),ys=pts.map((q)=>q[1]);const pad=10,x0=Math.min(...xs)-pad,y0=Math.min(...ys)-pad,w=Math.max(30,Math.max(...xs)+pad-x0),h=Math.max(28,Math.max(...ys)+pad-y0);vb={x:x0,y:y0,w,h}}$("#card").style.display="none"}
+  else if(t.dataset.filter){filter=t.dataset.filter}
+  else if(t.dataset.jump){const [d,h]=t.dataset.jump.split(":");day=+d;hour=+h+0.1}
+  render();
+  if(t.dataset.pz&&!t.classList.contains("pz")){document.querySelector(`.pz[data-pz="${sel}"]`)?.scrollIntoView({block:"nearest"})}
+});
+render();
+}
+</script>
+</body>
+</html>

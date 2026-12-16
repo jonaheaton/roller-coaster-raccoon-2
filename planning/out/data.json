@@ -1,0 +1,4212 @@
+{
+ "about": "The puzzle planner's data: places, the weekly schedule, world states and puzzle chains. scripts/build-planner.ts joins it with the real park layout and builds planning/out/index.html (the published planner artifact). Places that exist in the game get their positions from the game's own code; new ideas give theirs here. Times are park hours (24 h; 25 = 1 am). A round starts at 7:00 on Sunday; one park day is 12 real minutes.",
+ "week": [
+  "Sun",
+  "Mon",
+  "Tue",
+  "Wed",
+  "Thu",
+  "Fri",
+  "Sat"
+ ],
+ "night": [
+  19.5,
+  30.5
+ ],
+ "places": {
+  "gate": {
+   "name": "Front gate",
+   "at": [
+    0,
+    42.8
+   ]
+  },
+  "alley": {
+   "name": "The alley (den)",
+   "at": [
+    -36,
+    17
+   ]
+  },
+  "entry_plaza": {
+   "name": "Entry plaza",
+   "at": [
+    0,
+    17
+   ]
+  },
+  "fountain": {
+   "name": "Fountain",
+   "at": [
+    0,
+    5
+   ]
+  },
+  "snack_stand": {
+   "name": "Snack stand",
+   "at": [
+    -10,
+    12.4
+   ]
+  },
+  "bins": {
+   "name": "Food-court bins",
+   "at": [
+    -13.6,
+    12.6
+   ]
+  },
+  "coat_hook": {
+   "name": "Lost & Found hook",
+   "at": [
+    8.8,
+    17.6
+   ]
+  },
+  "ticket_window": {
+   "name": "Ticket window",
+   "at": [
+    8,
+    20.6
+   ]
+  },
+  "pembrook": {
+   "name": "Mr. Pembrook's spot",
+   "at": [
+    19,
+    8
+   ]
+  },
+  "operator": {
+   "name": "Coaster operator",
+   "at": [
+    2.9,
+    -21.5
+   ]
+  },
+  "coaster": {
+   "name": "The Raccoonator",
+   "at": [
+    -3,
+    -23.5
+   ]
+  },
+  "duck_pond": {
+   "name": "Duck pond",
+   "at": [
+    -8.5,
+    21
+   ]
+  },
+  "ring_toss": {
+   "name": "Ring toss",
+   "at": [
+    24,
+    13.6
+   ]
+  },
+  "striker": {
+   "name": "High striker",
+   "at": [
+    -12.5,
+    -15.2
+   ]
+  },
+  "moles": {
+   "name": "Whack-a-mole",
+   "at": [
+    8,
+    -15.5
+   ]
+  },
+  "ferris": {
+   "name": "Ferris wheel",
+   "at": [
+    -20,
+    -17
+   ]
+  },
+  "drop_tower": {
+   "name": "Drop tower",
+   "at": [
+    20,
+    -5
+   ]
+  },
+  "bumper": {
+   "name": "Bumper cars",
+   "at": [
+    17,
+    -19.5
+   ]
+  },
+  "carousel": {
+   "name": "Carousel",
+   "at": [
+    15,
+    4
+   ]
+  },
+  "backlot_door": {
+   "name": "Backlot door",
+   "at": [
+    31.75,
+    -2.75
+   ]
+  },
+  "security_desk": {
+   "name": "Security desk",
+   "at": [
+    34.2,
+    -5.6
+   ]
+  },
+  "ride_panel": {
+   "name": "Ride control levers",
+   "at": [
+    32.9,
+    -9.6
+   ]
+  },
+  "button": {
+   "name": "Yellow button",
+   "at": [
+    30.3,
+    -19
+   ]
+  },
+  "office_cash": {
+   "name": "Office cash",
+   "at": [
+    33.1,
+    -15.8
+   ]
+  },
+  "crank": {
+   "name": "Bucket crank",
+   "at": [
+    30.5,
+    -11.3
+   ]
+  },
+  "breaker": {
+   "name": "Main breaker",
+   "at": [
+    34.6,
+    -11
+   ]
+  },
+  "seesaw": {
+   "name": "Seesaw",
+   "at": [
+    26.6,
+    -13
+   ]
+  },
+  "manhole_plaza": {
+   "name": "Plaza manhole",
+   "at": [
+    -4,
+    20
+   ]
+  },
+  "dale_beat": {
+   "name": "Dale's beat (east)",
+   "at": [
+    22,
+    10
+   ]
+  },
+  "owl_station": {
+   "name": "Night Owl station",
+   "at": [
+    -4.7,
+    -10.3
+   ]
+  },
+  "owl_support": {
+   "name": "Night Owl support",
+   "at": [
+    10.3,
+    -9
+   ]
+  },
+  "zoo": {
+   "name": "Zoo entrance",
+   "at": [
+    -33.5,
+    -6.5
+   ]
+  },
+  "bear_pit": {
+   "name": "Bear pit",
+   "at": [
+    -50,
+    -29.8
+   ]
+  },
+  "bear_gate": {
+   "name": "Bear gate",
+   "at": [
+    -45.7,
+    -25.5
+   ]
+  },
+  "bear_lever": {
+   "name": "Bolt lever",
+   "at": [
+    -43.3,
+    -23.3
+   ]
+  },
+  "yard_gate": {
+   "name": "Keepers' yard gate",
+   "at": [
+    -40.5,
+    -15
+   ]
+  },
+  "monkey_house": {
+   "name": "Monkey house",
+   "at": [
+    -38.5,
+    -32
+   ]
+  },
+  "penguin_pool": {
+   "name": "Penguin pool",
+   "at": [
+    -51.5,
+    -10
+   ]
+  },
+  "pool_gate": {
+   "name": "Pool gate",
+   "at": [
+    -47.1,
+    -10
+   ]
+  },
+  "vet_cart": {
+   "name": "Vet cart",
+   "at": [
+    -38.5,
+    -7.2
+   ]
+  },
+  "pen": {
+   "name": "Quarantine pen",
+   "at": [
+    -36.8,
+    -16.9
+   ]
+  },
+  "stage": {
+   "name": "Stage",
+   "at": [
+    -20.5,
+    38
+   ]
+  },
+  "pinata": {
+   "name": "Piñata",
+   "at": [
+    21.5,
+    36.5
+   ]
+  },
+  "dunk_tank": {
+   "name": "Dunk tank",
+   "at": [
+    -9,
+    30.4
+   ]
+  },
+  "dunk_target": {
+   "name": "Dunk target",
+   "at": [
+    -6.7,
+    31.2
+   ]
+  },
+  "ball_bucket": {
+   "name": "Softball bucket",
+   "at": [
+    -5.2,
+    32.3
+   ]
+  },
+  "cotton_cart": {
+   "name": "Cotton-candy cart",
+   "at": [
+    4.5,
+    36.2
+   ]
+  },
+  "cotton_crank": {
+   "name": "Cotton-candy crank",
+   "at": [
+    5.8,
+    36.2
+   ]
+  },
+  "fireworks_rack": {
+   "name": "Fireworks rack",
+   "at": [
+    27.6,
+    35
+   ]
+  },
+  "fireworks_fuse": {
+   "name": "Fireworks fuse",
+   "at": [
+    26.5,
+    34.4
+   ]
+  },
+  "gift_shop": {
+   "name": "Gift shop",
+   "at": [
+    -10,
+    41.3
+   ]
+  },
+  "bus_stop": {
+   "name": "Bus stop (front)",
+   "at": [
+    0,
+    45.8
+   ]
+  },
+  "truck_bay": {
+   "name": "Delivery bay (behind the snack stand)",
+   "at": [
+    -12.5,
+    15.8
+   ]
+  },
+  "picnic": {
+   "name": "School picnic tables",
+   "at": [
+    17,
+    37.6
+   ]
+  },
+  "cherry_picker": {
+   "name": "Cherry-picker lift",
+   "at": [
+    -14.5,
+    -12.5
+   ]
+  },
+  "stage_back": {
+   "name": "Behind the stage",
+   "at": [
+    -20.5,
+    40.2
+   ]
+  },
+  "midway_wet": {
+   "name": "The midway (washed)",
+   "at": [
+    12,
+    -10
+   ]
+  },
+  "wash_truck": {
+   "name": "Power-washer truck",
+   "at": [
+    7,
+    -12
+   ]
+  },
+  "amp": {
+   "name": "Band's amplifier",
+   "at": [
+    -18,
+    36.2
+   ]
+  },
+  "garbage_truck": {
+   "name": "Garbage truck",
+   "at": [
+    -36,
+    11
+   ]
+  },
+  "food_court": {
+   "name": "Food court",
+   "at": [
+    -12,
+    11
+   ]
+  }
+ },
+ "actors": {
+  "barb": {
+   "name": "Officer Barb",
+   "kind": "officer",
+   "beat": "Barb"
+  },
+  "dale": {
+   "name": "Officer Dale",
+   "kind": "officer",
+   "beat": "Dale"
+  },
+  "pembrook": {
+   "name": "Mr. Pembrook",
+   "kind": "boss",
+   "at": "pembrook"
+  },
+  "operator": {
+   "name": "Ride operator",
+   "kind": "staff",
+   "at": "operator"
+  },
+  "bear": {
+   "name": "Bruno the bear",
+   "kind": "animal",
+   "at": "bear_pit"
+  },
+  "penguins": {
+   "name": "Penguins",
+   "kind": "animal",
+   "at": "penguin_pool"
+  },
+  "monkeys": {
+   "name": "Monkeys",
+   "kind": "animal",
+   "at": "monkey_house"
+  }
+ },
+ "states": [
+  {
+   "id": "night",
+   "name": "Night",
+   "auto": "night",
+   "built": true,
+   "desc": "After dark the park lights come on; the wires and the Night Owl rail are darker places to hide."
+  },
+  {
+   "id": "power_off",
+   "name": "Power off (blackout)",
+   "built": true,
+   "desc": "The main breaker is down: rides stop, lights out, the wires are safe to walk, cameras dark. Every officer goes to look.",
+   "map": [
+    {
+     "t": "dark"
+    },
+    {
+     "t": "label",
+     "at": "breaker",
+     "text": "Breaker down"
+    },
+    {
+     "t": "officers",
+     "to": "breaker",
+     "text": "checking the breaker"
+    }
+   ]
+  },
+  {
+   "id": "cameras_off",
+   "name": "Backlot cameras off",
+   "built": true,
+   "desc": "The security desk's cameras are switched off for a while.",
+   "map": [
+    {
+     "t": "zone",
+     "at": "backlot_door",
+     "r": 4,
+     "color": "calm",
+     "text": "Cameras off"
+    }
+   ]
+  },
+  {
+   "id": "have_keys",
+   "name": "Raccoons have Dale's keys",
+   "built": true,
+   "desc": "Dale's keyring: opens manholes and the zoo keepers' yard."
+  },
+  {
+   "id": "sewer_open",
+   "name": "Sewer open",
+   "built": true,
+   "needs": [
+    "have_keys"
+   ],
+   "desc": "A manhole is unlocked: tunnels link the alley, the plaza, the lake, the midway and the backlot.",
+   "map": [
+    {
+     "t": "sewer"
+    }
+   ]
+  },
+  {
+   "id": "rats_loose",
+   "name": "Rats loose",
+   "built": true,
+   "needs": [
+    "sewer_open"
+   ],
+   "desc": "Rats pour out of the drains at the food court: guests panic, the snack stand shuts.",
+   "map": [
+    {
+     "t": "zone",
+     "at": "bins",
+     "r": 6,
+     "color": "alarm",
+     "text": "Rats!"
+    },
+    {
+     "t": "crowd",
+     "away": "bins"
+    },
+    {
+     "t": "label",
+     "at": "snack_stand",
+     "text": "Closed"
+    }
+   ]
+  },
+  {
+   "id": "bear_loose",
+   "name": "Bear loose",
+   "built": true,
+   "desc": "Bruno is out of his pit and heading for the food court. Guests scatter, officers run to the bear.",
+   "map": [
+    {
+     "t": "move",
+     "who": "bear",
+     "to": "food_court"
+    },
+    {
+     "t": "zone",
+     "at": "food_court",
+     "r": 8,
+     "color": "alarm",
+     "text": "Bear!"
+    },
+    {
+     "t": "crowd",
+     "away": "food_court"
+    },
+    {
+     "t": "officers",
+     "to": "food_court",
+     "text": "after the bear"
+    }
+   ]
+  },
+  {
+   "id": "penguins_out",
+   "name": "Penguins out",
+   "built": true,
+   "needs": [
+    "feeding"
+   ],
+   "desc": "The penguins followed a raccoon out of the pool gate (it's only open at feeding time).",
+   "map": [
+    {
+     "t": "move",
+     "who": "penguins",
+     "to": "fountain"
+    },
+    {
+     "t": "trail",
+     "from": "penguin_pool",
+     "to": "fountain",
+     "text": "Penguin parade"
+    }
+   ]
+  },
+  {
+   "id": "feeding",
+   "name": "Penguin feeding",
+   "auto": "event",
+   "built": true,
+   "desc": "A keeper leaves a fish bucket and the pool gate is open.",
+   "map": [
+    {
+     "t": "label",
+     "at": "pool_gate",
+     "text": "Gate open, fish bucket"
+    }
+   ]
+  },
+  {
+   "id": "dale_dunk",
+   "name": "Dale on the dunk tank",
+   "auto": "event",
+   "built": true,
+   "conflicts": [
+    "bear_loose",
+    "power_off"
+   ],
+   "desc": "Dale sits on the plank and sees nothing. Anything urgent (the bear, a blackout) calls him off.",
+   "map": [
+    {
+     "t": "move",
+     "who": "dale",
+     "to": "dunk_tank"
+    },
+    {
+     "t": "crowd",
+     "at": "dunk_tank"
+    }
+   ]
+  },
+  {
+   "id": "fireworks",
+   "name": "Fireworks going off",
+   "auto": "event",
+   "built": true,
+   "desc": "Every officer stops and stares up for 15 seconds. Light the fuse early and there's no 9 pm show.",
+   "map": [
+    {
+     "t": "officers",
+     "text": "staring up"
+    },
+    {
+     "t": "label",
+     "at": "fireworks_rack",
+     "text": "BANG"
+    }
+   ]
+  },
+  {
+   "id": "cotton_cloud",
+   "name": "Cotton-candy cloud",
+   "built": true,
+   "needs": [
+    "!power_off"
+   ],
+   "desc": "A sticky pink cloud by the cart: an officer who walks in is stuck fast.",
+   "map": [
+    {
+     "t": "zone",
+     "at": "cotton_cart",
+     "r": 3.2,
+     "color": "pink",
+     "text": "Sticky cloud"
+    }
+   ]
+  },
+  {
+   "id": "disguised",
+   "name": "In the trench coat",
+   "built": true,
+   "desc": "Two stacked raccoons in the Lost & Found coat pass as a (short) human."
+  },
+  {
+   "id": "pinata_burst",
+   "name": "Piñata burst",
+   "built": true,
+   "desc": "Coins everywhere at the party pavilion and every guest nearby piles in.",
+   "map": [
+    {
+     "t": "crowd",
+     "at": "pinata"
+    }
+   ]
+  },
+  {
+   "id": "kids_here",
+   "name": "School trip in the park",
+   "auto": "event",
+   "built": false,
+   "desc": "Two classes of kids, a teacher with a whistle, lunchboxes piled on the picnic tables.",
+   "map": [
+    {
+     "t": "marker",
+     "at": "bus_stop",
+     "text": "School bus"
+    },
+    {
+     "t": "crowd",
+     "at": "picnic",
+     "big": true
+    },
+    {
+     "t": "label",
+     "at": "picnic",
+     "text": "Lunchbox pile"
+    }
+   ]
+  },
+  {
+   "id": "truck_here",
+   "name": "Delivery truck at the snack stand",
+   "auto": "event",
+   "built": false,
+   "desc": "The truck backs down the alley to the snack stand's back door, which stands open; crates of ice cream on a dolly.",
+   "map": [
+    {
+     "t": "marker",
+     "at": "truck_bay",
+     "text": "Delivery truck"
+    },
+    {
+     "t": "label",
+     "at": "snack_stand",
+     "text": "Back door open"
+    }
+   ]
+  },
+  {
+   "id": "ferris_closed",
+   "name": "Ferris wheel closed for inspection",
+   "auto": "event",
+   "built": false,
+   "desc": "The wheel is stopped with a car at the top; a cherry-picker lift parked beside it.",
+   "map": [
+    {
+     "t": "label",
+     "at": "ferris",
+     "text": "Closed"
+    },
+    {
+     "t": "marker",
+     "at": "cherry_picker",
+     "text": "Cherry picker"
+    }
+   ]
+  },
+  {
+   "id": "wet_paths",
+   "name": "Midway being washed",
+   "auto": "event",
+   "built": false,
+   "desc": "The power-washer crew soaks the midway: slippery for everyone.",
+   "map": [
+    {
+     "t": "zone",
+     "at": "midway_wet",
+     "r": 9,
+     "color": "water",
+     "text": "Slippery"
+    },
+    {
+     "t": "marker",
+     "at": "wash_truck",
+     "text": "Washer"
+    }
+   ]
+  },
+  {
+   "id": "band_playing",
+   "name": "Band on the stage",
+   "auto": "event",
+   "built": false,
+   "conflicts": [
+    "power_off"
+   ],
+   "desc": "Friday night: a loud band, a big crowd at Festival Green. Chitters can't be heard over it.",
+   "map": [
+    {
+     "t": "crowd",
+     "at": "stage",
+     "big": true
+    },
+    {
+     "t": "label",
+     "at": "stage",
+     "text": "Band"
+    }
+   ]
+  },
+  {
+   "id": "mascot_out",
+   "name": "Mascot head unattended",
+   "auto": "event",
+   "built": false,
+   "desc": "Between parade passes the mascot's big raccoon head sits behind the stage.",
+   "map": [
+    {
+     "t": "label",
+     "at": "stage_back",
+     "text": "Mascot head"
+    }
+   ]
+  },
+  {
+   "id": "mascot_disguise",
+   "name": "A raccoon wearing the mascot head",
+   "built": false,
+   "needs": [
+    "mascot_out"
+   ],
+   "desc": "Officers wave. Kids want hugs."
+  }
+ ],
+ "events": [
+  {
+   "id": "feeding1",
+   "name": "Penguin feeding",
+   "days": "daily",
+   "at": 10.5,
+   "len": 1.5,
+   "place": "pool_gate",
+   "sets": [
+    "feeding"
+   ],
+   "built": true,
+   "from": "feeding_hour_1"
+  },
+  {
+   "id": "dunk",
+   "name": "Dunk Dale!",
+   "days": "daily",
+   "at": 12,
+   "len": 2.5,
+   "place": "dunk_tank",
+   "sets": [
+    "dale_dunk"
+   ],
+   "built": true,
+   "from": "dunk_hour"
+  },
+  {
+   "id": "feeding2",
+   "name": "Penguin feeding",
+   "days": "daily",
+   "at": 15.5,
+   "len": 1.5,
+   "place": "pool_gate",
+   "sets": [
+    "feeding"
+   ],
+   "built": true,
+   "from": "feeding_hour_2"
+  },
+  {
+   "id": "fireworks",
+   "name": "Fireworks",
+   "days": "daily",
+   "at": 21,
+   "len": 0.5,
+   "place": "fireworks_rack",
+   "sets": [
+    "fireworks"
+   ],
+   "built": true,
+   "from": "fireworks_hour"
+  },
+  {
+   "id": "garbage",
+   "name": "Garbage pickup",
+   "days": "daily",
+   "at": 7.25,
+   "len": 0.5,
+   "place": "garbage_truck",
+   "built": false,
+   "note": "The truck empties the alley dumpsters at opening: the raccoons' den is noisy, and anything left in a dumpster is gone.",
+   "from": null
+  },
+  {
+   "id": "family",
+   "name": "Family Sunday",
+   "days": [
+    "Sun"
+   ],
+   "at": 9,
+   "len": 9,
+   "place": "entry_plaza",
+   "built": false,
+   "note": "Extra guests and strollers parked by the entry plaza (a stroller is a ride and a hiding place). The first day is the gentle one.",
+   "from": null
+  },
+  {
+   "id": "inspection",
+   "name": "Maintenance Monday",
+   "days": [
+    "Mon"
+   ],
+   "at": 8,
+   "len": 5,
+   "place": "ferris",
+   "sets": [
+    "ferris_closed"
+   ],
+   "built": false,
+   "note": "The Ferris wheel stops for inspection with a car at the very top, a cherry-picker lift beside it.",
+   "from": null
+  },
+  {
+   "id": "school",
+   "name": "School trip",
+   "days": [
+    "Tue"
+   ],
+   "at": 10,
+   "len": 4,
+   "place": "bus_stop",
+   "sets": [
+    "kids_here"
+   ],
+   "built": false,
+   "note": "A bus of kids. They point and shout at raccoons (officers come running), but they also drop food everywhere.",
+   "from": null
+  },
+  {
+   "id": "wash",
+   "name": "Wash day",
+   "days": [
+    "Wed"
+   ],
+   "at": 7.5,
+   "len": 2,
+   "place": "midway_wet",
+   "sets": [
+    "wet_paths"
+   ],
+   "built": false,
+   "note": "The power-washer crew soaks the midway before the crowds arrive.",
+   "from": null
+  },
+  {
+   "id": "delivery",
+   "name": "Ice cream delivery",
+   "days": [
+    "Thu"
+   ],
+   "at": 9,
+   "len": 0.75,
+   "place": "truck_bay",
+   "sets": [
+    "truck_here"
+   ],
+   "built": false,
+   "note": "The truck refills the snack stand's freezer: back door open, a dolly of ice cream crates.",
+   "from": null
+  },
+  {
+   "id": "band",
+   "name": "Friday night band",
+   "days": [
+    "Fri"
+   ],
+   "at": 19.5,
+   "len": 3,
+   "place": "stage",
+   "sets": [
+    "band_playing"
+   ],
+   "built": false,
+   "note": "The park stays open late; a band and a big crowd on Festival Green.",
+   "from": null
+  },
+  {
+   "id": "mascot",
+   "name": "Mascot parade",
+   "days": [
+    "Sat"
+   ],
+   "at": 13,
+   "len": 2,
+   "place": "stage_back",
+   "sets": [
+    "mascot_out"
+   ],
+   "built": false,
+   "note": "Rocco the mascot parades from the gate round the fountain and back; between passes the head sits behind the stage.",
+   "from": null
+  }
+ ],
+ "free_items": [
+  "snack",
+  "ice_cream",
+  "popcorn",
+  "ring",
+  "ball",
+  "tag",
+  "coat",
+  "anything"
+ ],
+ "puzzles": [
+  {
+   "id": "snack",
+   "name": "Snag a snack",
+   "kind": "story",
+   "built": true,
+   "raccoons": 1,
+   "steps": [
+    {
+     "at": "snack_stand",
+     "do": "Steal a snack from the stand or a guest's hand",
+     "makes": {
+      "items": [
+       "snack"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "wish",
+   "name": "Make a wish",
+   "kind": "story",
+   "built": true,
+   "raccoons": 2,
+   "steps": [
+    {
+     "at": "fountain",
+     "do": "Climb into the fountain together and stack: the top raccoon reaches the coins in the upper basin"
+    }
+   ]
+  },
+  {
+   "id": "hat",
+   "name": "Hat trick",
+   "kind": "story",
+   "built": true,
+   "raccoons": 1,
+   "steps": [
+    {
+     "at": "pembrook",
+     "do": "Get above Mr. Pembrook (a wire, a tree, the Night Owl rail) and drop something on him",
+     "needs": {
+      "items": [
+       "anything"
+      ]
+     },
+     "makes": {
+      "items": [
+       "hat"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "lost",
+   "name": "Lost property",
+   "kind": "story",
+   "built": true,
+   "raccoons": 2,
+   "steps": [
+    {
+     "at": "coat_hook",
+     "do": "Take the trench coat off the Lost & Found hook",
+     "makes": {
+      "items": [
+       "coat"
+      ]
+     }
+    },
+    {
+     "at": "coat_hook",
+     "do": "Stack up and climb into it",
+     "needs": {
+      "items": [
+       "coat"
+      ]
+     },
+     "makes": {
+      "states": [
+       "disguised"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "ticket",
+   "name": "A ticket, please",
+   "kind": "story",
+   "built": true,
+   "raccoons": 2,
+   "steps": [
+    {
+     "at": "ticket_window",
+     "do": "In the coat, buy a coaster ticket with coins",
+     "needs": {
+      "states": [
+       "disguised"
+      ]
+     },
+     "makes": {
+      "items": [
+       "ticket"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "ride",
+   "name": "Ride in the front row",
+   "kind": "story",
+   "built": true,
+   "raccoons": 2,
+   "steps": [
+    {
+     "at": "operator",
+     "do": "Still in the coat, hand the operator the ticket and take the front row",
+     "needs": {
+      "states": [
+       "disguised"
+      ],
+      "items": [
+       "ticket"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "duck",
+   "name": "Duck pond",
+   "kind": "side",
+   "built": true,
+   "raccoons": 1,
+   "steps": [
+    {
+     "at": "duck_pond",
+     "do": "Grab the golden duck as it floats past"
+    }
+   ]
+  },
+  {
+   "id": "rings",
+   "name": "Ring toss",
+   "kind": "side",
+   "built": true,
+   "raccoons": 1,
+   "steps": [
+    {
+     "at": "ring_toss",
+     "do": "Take a ring from the peg and land it on a bottle",
+     "makes": {
+      "items": [
+       "ring"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "striker",
+   "name": "High striker",
+   "kind": "side",
+   "built": true,
+   "raccoons": 1,
+   "steps": [
+    {
+     "at": "striker",
+     "do": "Climb the mallet rack and jump onto the pad"
+    }
+   ]
+  },
+  {
+   "id": "moles",
+   "name": "Whack-a-mole",
+   "kind": "side",
+   "built": true,
+   "raccoons": 1,
+   "steps": [
+    {
+     "at": "moles",
+     "do": "Land on 5 moles before time runs out"
+    }
+   ]
+  },
+  {
+   "id": "brake",
+   "name": "Ferris wheel brake",
+   "kind": "side",
+   "built": true,
+   "raccoons": 2,
+   "steps": [
+    {
+     "at": "ferris",
+     "do": "One raccoon rides a car",
+     "needs": {
+      "states": [
+       "!power_off",
+       "!ferris_closed"
+      ]
+     }
+    },
+    {
+     "at": "ride_panel",
+     "do": "The other pulls the BRAKE lever in the backlot: the car stops at the top"
+    }
+   ]
+  },
+  {
+   "id": "jackpot",
+   "name": "Drop tower jackpot",
+   "kind": "side",
+   "built": true,
+   "raccoons": 2,
+   "steps": [
+    {
+     "at": "drop_tower",
+     "do": "One stands on the ring while it's down",
+     "needs": {
+      "states": [
+       "!power_off"
+      ]
+     }
+    },
+    {
+     "at": "ride_panel",
+     "do": "The other pulls the JACKPOT lever"
+    }
+   ]
+  },
+  {
+   "id": "cameras",
+   "name": "Eyes on the cameras",
+   "kind": "side",
+   "built": true,
+   "raccoons": 1,
+   "steps": [
+    {
+     "at": "backlot_door",
+     "do": "Slip into the backlot"
+    },
+    {
+     "at": "security_desk",
+     "do": "Switch the cameras off",
+     "makes": {
+      "states": [
+       "cameras_off"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "door",
+   "name": "Hold the door",
+   "kind": "side",
+   "built": true,
+   "raccoons": 2,
+   "steps": [
+    {
+     "at": "button",
+     "do": "One stands on the yellow button to open the office cage"
+    },
+    {
+     "at": "office_cash",
+     "do": "The other grabs the cash"
+    }
+   ]
+  },
+  {
+   "id": "seesaw",
+   "name": "Seesaw launch",
+   "kind": "side",
+   "built": true,
+   "raccoons": 2,
+   "steps": [
+    {
+     "at": "seesaw",
+     "do": "One sits on the seesaw's end; the other drops the crate on the far end: up and over the wall"
+    }
+   ]
+  },
+  {
+   "id": "bucket",
+   "name": "Bucket lift",
+   "kind": "side",
+   "built": true,
+   "raccoons": 2,
+   "steps": [
+    {
+     "at": "crank",
+     "do": "One turns the crank while the other rides the bucket up to the loft jar"
+    }
+   ]
+  },
+  {
+   "id": "blackout",
+   "name": "Blackout",
+   "kind": "side",
+   "built": true,
+   "raccoons": 2,
+   "steps": [
+    {
+     "at": "backlot_door",
+     "do": "Get into the backlot"
+    },
+    {
+     "at": "breaker",
+     "do": "Stack under the breaker and pull it",
+     "makes": {
+      "states": [
+       "power_off"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "sewer",
+   "name": "Dale's keys",
+   "kind": "side",
+   "built": true,
+   "raccoons": 1,
+   "steps": [
+    {
+     "at": "dale_beat",
+     "do": "Drop an ice cream on Dale's beat: he slips and his keys fly",
+     "needs": {
+      "items": [
+       "ice_cream"
+      ]
+     },
+     "makes": {
+      "states": [
+       "have_keys"
+      ]
+     }
+    },
+    {
+     "at": "manhole_plaza",
+     "do": "Open a manhole with the keys",
+     "needs": {
+      "states": [
+       "have_keys"
+      ]
+     },
+     "makes": {
+      "states": [
+       "sewer_open"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "snatch",
+   "name": "Drive-by snack",
+   "kind": "side",
+   "built": true,
+   "raccoons": 1,
+   "steps": [
+    {
+     "at": "owl_support",
+     "do": "Climb a Night Owl support to the rail and grab a snack off a passing car",
+     "needs": {
+      "states": [
+       "!power_off"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "skydrop",
+   "name": "Bombs away",
+   "kind": "side",
+   "built": true,
+   "raccoons": 1,
+   "steps": [
+    {
+     "at": "owl_support",
+     "do": "Carry a snack up to the rail",
+     "needs": {
+      "items": [
+       "snack"
+      ]
+     }
+    },
+    {
+     "at": "bins",
+     "do": "Drop it from the rail into the bins below"
+    }
+   ]
+  },
+  {
+   "id": "joyride",
+   "name": "Night Owl joyride",
+   "kind": "side",
+   "built": true,
+   "raccoons": 1,
+   "steps": [
+    {
+     "at": "owl_station",
+     "do": "Climb the station tower and hop on a car for a full lap",
+     "needs": {
+      "states": [
+       "!power_off"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "monkeys",
+   "name": "Monkey business",
+   "kind": "side",
+   "built": true,
+   "raccoons": 1,
+   "steps": [
+    {
+     "at": "monkey_house",
+     "do": "Chitter at the monkeys: they pelt you with peels"
+    }
+   ]
+  },
+  {
+   "id": "penguins",
+   "name": "Penguin parade",
+   "kind": "side",
+   "built": true,
+   "raccoons": 1,
+   "steps": [
+    {
+     "at": "pool_gate",
+     "do": "At feeding time, grab the fish bucket while the gate's open",
+     "needs": {
+      "states": [
+       "feeding"
+      ]
+     },
+     "makes": {
+      "items": [
+       "fish"
+      ]
+     }
+    },
+    {
+     "at": "fountain",
+     "do": "Lead the penguins all the way to the fountain",
+     "needs": {
+      "items": [
+       "fish"
+      ]
+     },
+     "makes": {
+      "states": [
+       "penguins_out"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "tagged",
+   "name": "Caught on purpose",
+   "kind": "side",
+   "built": true,
+   "raccoons": 1,
+   "steps": [
+    {
+     "at": "vet_cart",
+     "do": "Take an ear tag",
+     "makes": {
+      "items": [
+       "tag"
+      ]
+     }
+    },
+    {
+     "at": "dale_beat",
+     "do": "Get caught wearing it: the van takes you to the zoo pen",
+     "needs": {
+      "items": [
+       "tag"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "bear",
+   "name": "Bear necessities",
+   "kind": "side",
+   "built": true,
+   "raccoons": 2,
+   "steps": [
+    {
+     "at": "yard_gate",
+     "do": "Get into the keepers' yard (Dale's keys, or the pen's latch from inside)",
+     "needs": {
+      "states": [
+       "have_keys"
+      ]
+     }
+    },
+    {
+     "at": "bear_lever",
+     "do": "One holds the bolt lever up"
+    },
+    {
+     "at": "bear_gate",
+     "do": "The other lifts the latch: Bruno heads for the food court",
+     "makes": {
+      "states": [
+       "bear_loose"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "pinata",
+   "name": "Piñata party",
+   "kind": "side",
+   "built": true,
+   "raccoons": 2,
+   "steps": [
+    {
+     "at": "pinata",
+     "do": "Stack under the piñata and whack it three times",
+     "makes": {
+      "states": [
+       "pinata_burst"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "dunk",
+   "name": "Dunk Dale",
+   "kind": "side",
+   "built": true,
+   "raccoons": 1,
+   "steps": [
+    {
+     "at": "ball_bucket",
+     "do": "Take a softball",
+     "makes": {
+      "items": [
+       "ball"
+      ]
+     }
+    },
+    {
+     "at": "dunk_target",
+     "do": "While Dale's on the plank, hit the target: SPLASH, his keys fly",
+     "needs": {
+      "states": [
+       "dale_dunk"
+      ],
+      "items": [
+       "ball"
+      ]
+     },
+     "makes": {
+      "states": [
+       "have_keys"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "cotton",
+   "name": "Sticky situation",
+   "kind": "side",
+   "built": true,
+   "raccoons": 1,
+   "steps": [
+    {
+     "at": "cotton_crank",
+     "do": "Crank the cotton-candy machine",
+     "needs": {
+      "states": [
+       "!power_off"
+      ]
+     },
+     "makes": {
+      "states": [
+       "cotton_cloud"
+      ]
+     }
+    },
+    {
+     "at": "cotton_cart",
+     "do": "Lead an officer into the cloud",
+     "needs": {
+      "states": [
+       "cotton_cloud"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "fireworks",
+   "name": "Fireworks",
+   "kind": "side",
+   "built": true,
+   "raccoons": 1,
+   "steps": [
+    {
+     "at": "fireworks_fuse",
+     "do": "Light the fuse (or wait for 9 pm): every officer stares up",
+     "makes": {
+      "states": [
+       "fireworks"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "rats",
+   "name": "Rat panic",
+   "kind": "side",
+   "built": true,
+   "raccoons": 1,
+   "steps": [
+    {
+     "at": "bins",
+     "do": "Pile three snacks by the food-court bins",
+     "needs": {
+      "items": [
+       "snack"
+      ]
+     }
+    },
+    {
+     "at": "bins",
+     "do": "With the sewer open, the rats come up for them",
+     "needs": {
+      "states": [
+       "sewer_open"
+      ]
+     },
+     "makes": {
+      "states": [
+       "rats_loose"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "lunchbox",
+   "name": "Lunchbox heist",
+   "kind": "idea",
+   "built": false,
+   "raccoons": 2,
+   "steps": [
+    {
+     "at": "picnic",
+     "do": "The kids pile their lunchboxes on the picnic tables",
+     "needs": {
+      "states": [
+       "kids_here"
+      ]
+     }
+    },
+    {
+     "at": "picnic",
+     "do": "One raccoon lets the kids see it and runs: the teacher blows her whistle and the class chases"
+    },
+    {
+     "at": "picnic",
+     "do": "The other carries off a lunchbox (it holds three snacks)",
+     "makes": {
+      "items": [
+       "snack"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "freezer",
+   "name": "Back of the truck",
+   "kind": "idea",
+   "built": false,
+   "raccoons": 2,
+   "steps": [
+    {
+     "at": "truck_bay",
+     "do": "While the driver wheels crates in, slip through the snack stand's open back door",
+     "needs": {
+      "states": [
+       "truck_here"
+      ]
+     }
+    },
+    {
+     "at": "snack_stand",
+     "do": "One holds the freezer lid up, the other fills its arms",
+     "makes": {
+      "items": [
+       "ice_cream"
+      ]
+     }
+    },
+    {
+     "at": "truck_bay",
+     "do": "Out before the door shuts (or ride away on the dolly)"
+    }
+   ]
+  },
+  {
+   "id": "topcar",
+   "name": "Top of the wheel",
+   "kind": "idea",
+   "built": false,
+   "raccoons": 2,
+   "steps": [
+    {
+     "at": "cherry_picker",
+     "do": "One raccoon works the cherry picker's lever",
+     "needs": {
+      "states": [
+       "ferris_closed"
+      ]
+     }
+    },
+    {
+     "at": "ferris",
+     "do": "The other rides the basket up to the stuck top car: a forgotten purse and the best view in the park"
+    }
+   ]
+  },
+  {
+   "id": "slide",
+   "name": "Slip and slide",
+   "kind": "idea",
+   "built": false,
+   "raccoons": 1,
+   "steps": [
+    {
+     "at": "midway_wet",
+     "do": "Get an officer to chase you across the washed midway: you slide under the stands, they skid into the hedge",
+     "needs": {
+      "states": [
+       "wet_paths"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "mascot",
+   "name": "Mascot swap",
+   "kind": "idea",
+   "built": false,
+   "raccoons": 1,
+   "steps": [
+    {
+     "at": "stage_back",
+     "do": "Grab the mascot head from behind the stage between parade passes",
+     "needs": {
+      "states": [
+       "mascot_out"
+      ]
+     },
+     "makes": {
+      "states": [
+       "mascot_disguise"
+      ]
+     }
+    },
+    {
+     "at": "fountain",
+     "do": "Walk the parade route: officers wave at you, kids hand you snacks",
+     "needs": {
+      "states": [
+       "mascot_disguise"
+      ]
+     },
+     "makes": {
+      "items": [
+       "snack"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "encore",
+   "name": "Encore!",
+   "kind": "idea",
+   "built": false,
+   "raccoons": 2,
+   "steps": [
+    {
+     "at": "amp",
+     "do": "Pull the band's amp plug mid-song",
+     "needs": {
+      "states": [
+       "band_playing",
+       "!power_off"
+      ]
+     }
+    },
+    {
+     "at": "stage",
+     "do": "The crowd boos and both officers run to the stage: the rest of the park is yours",
+     "needs": {
+      "states": [
+       "band_playing"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "bearbus",
+   "name": "Bear meets the school trip",
+   "kind": "idea",
+   "built": false,
+   "raccoons": 2,
+   "steps": [
+    {
+     "at": "bear_gate",
+     "do": "Let Bruno out on a Tuesday",
+     "needs": {
+      "states": [
+       "kids_here",
+       "bear_loose"
+      ]
+     }
+    },
+    {
+     "at": "picnic",
+     "do": "Lay a snack trail from the food court to the picnic tables: Bruno goes for the lunchboxes, the kids go for the bus, everyone else goes for Bruno",
+     "needs": {
+      "items": [
+       "snack"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "darkshow",
+   "name": "Lights out, fireworks up",
+   "kind": "idea",
+   "built": false,
+   "raccoons": 2,
+   "steps": [
+    {
+     "at": "breaker",
+     "do": "Pull the breaker just before 9 pm",
+     "makes": {
+      "states": [
+       "power_off"
+      ]
+     }
+    },
+    {
+     "at": "fireworks_fuse",
+     "do": "The 9 o'clock show goes off over a dark park: the officers can't even see each other",
+     "needs": {
+      "states": [
+       "power_off",
+       "night"
+      ]
+     }
+    }
+   ]
+  }
+ ],
+ "geo": {
+  "fence": [
+   [
+    -30,
+    22
+   ],
+   [
+    -30.5,
+    20.1
+   ],
+   [
+    -31.1,
+    17.9
+   ],
+   [
+    -31.9,
+    15.4
+   ],
+   [
+    -32.7,
+    12.8
+   ],
+   [
+    -33.4,
+    10.3
+   ],
+   [
+    -34,
+    8
+   ],
+   [
+    -34.4,
+    5.3
+   ],
+   [
+    -34.6,
+    2.5
+   ],
+   [
+    -34.7,
+    -0.1
+   ],
+   [
+    -35.1,
+    -2.3
+   ],
+   [
+    -36,
+    -4
+   ],
+   [
+    -37.5,
+    -5
+   ],
+   [
+    -39.4,
+    -5.3
+   ],
+   [
+    -41.6,
+    -5.4
+   ],
+   [
+    -43.8,
+    -5.3
+   ],
+   [
+    -46,
+    -5.3
+   ],
+   [
+    -48.2,
+    -5.3
+   ],
+   [
+    -50.6,
+    -5.1
+   ],
+   [
+    -53,
+    -4.9
+   ],
+   [
+    -55,
+    -4.9
+   ],
+   [
+    -56.5,
+    -5.5
+   ],
+   [
+    -57.3,
+    -6.9
+   ],
+   [
+    -57.4,
+    -8.9
+   ],
+   [
+    -57.1,
+    -11.4
+   ],
+   [
+    -57,
+    -14
+   ],
+   [
+    -57,
+    -16
+   ],
+   [
+    -57.1,
+    -18.2
+   ],
+   [
+    -57.1,
+    -20.5
+   ],
+   [
+    -57.1,
+    -22.8
+   ],
+   [
+    -57,
+    -25
+   ],
+   [
+    -57,
+    -27
+   ],
+   [
+    -57.1,
+    -29.6
+   ],
+   [
+    -57.4,
+    -32
+   ],
+   [
+    -57.3,
+    -34
+   ],
+   [
+    -56.5,
+    -35.5
+   ],
+   [
+    -55,
+    -36.2
+   ],
+   [
+    -52.9,
+    -36.5
+   ],
+   [
+    -50.6,
+    -36.6
+   ],
+   [
+    -48.2,
+    -36.5
+   ],
+   [
+    -46,
+    -36.5
+   ],
+   [
+    -43.6,
+    -36.7
+   ],
+   [
+    -41.2,
+    -36.8
+   ],
+   [
+    -39,
+    -36.7
+   ],
+   [
+    -37,
+    -36
+   ],
+   [
+    -35.3,
+    -34.5
+   ],
+   [
+    -33.9,
+    -32.5
+   ],
+   [
+    -32.7,
+    -30.2
+   ],
+   [
+    -31.5,
+    -28
+   ],
+   [
+    -30.7,
+    -25.6
+   ],
+   [
+    -30.1,
+    -23
+   ],
+   [
+    -29.4,
+    -20.9
+   ],
+   [
+    -28,
+    -20
+   ],
+   [
+    -26.7,
+    -20.5
+   ],
+   [
+    -25.1,
+    -21.7
+   ],
+   [
+    -23.3,
+    -23.4
+   ],
+   [
+    -21.4,
+    -25.2
+   ],
+   [
+    -19.3,
+    -26.8
+   ],
+   [
+    -17,
+    -28
+   ],
+   [
+    -14.9,
+    -28.6
+   ],
+   [
+    -12.6,
+    -29.1
+   ],
+   [
+    -10.1,
+    -29.4
+   ],
+   [
+    -7.5,
+    -29.7
+   ],
+   [
+    -5,
+    -29.8
+   ],
+   [
+    -2.4,
+    -29.9
+   ],
+   [
+    0,
+    -30
+   ],
+   [
+    2.4,
+    -30
+   ],
+   [
+    4.7,
+    -30
+   ],
+   [
+    7,
+    -30
+   ],
+   [
+    9.3,
+    -29.9
+   ],
+   [
+    11.6,
+    -29.7
+   ],
+   [
+    13.8,
+    -29.4
+   ],
+   [
+    16,
+    -29
+   ],
+   [
+    18.5,
+    -28.5
+   ],
+   [
+    21.1,
+    -27.9
+   ],
+   [
+    23.6,
+    -27.2
+   ],
+   [
+    25.9,
+    -26.3
+   ],
+   [
+    28.1,
+    -25.3
+   ],
+   [
+    30,
+    -24
+   ],
+   [
+    31.6,
+    -22.4
+   ],
+   [
+    33.1,
+    -20.6
+   ],
+   [
+    34.3,
+    -18.6
+   ],
+   [
+    35.4,
+    -16.4
+   ],
+   [
+    36.3,
+    -14.2
+   ],
+   [
+    37,
+    -12
+   ],
+   [
+    37.6,
+    -9.8
+   ],
+   [
+    38,
+    -7.5
+   ],
+   [
+    38.2,
+    -5.1
+   ],
+   [
+    38.3,
+    -2.7
+   ],
+   [
+    38.2,
+    -0.4
+   ],
+   [
+    38,
+    2
+   ],
+   [
+    37.6,
+    4.4
+   ],
+   [
+    36.9,
+    6.9
+   ],
+   [
+    36.1,
+    9.3
+   ],
+   [
+    35.3,
+    11.7
+   ],
+   [
+    34.5,
+    14
+   ],
+   [
+    34,
+    16
+   ],
+   [
+    33.7,
+    18.6
+   ],
+   [
+    33.7,
+    20.9
+   ],
+   [
+    33.7,
+    22.9
+   ],
+   [
+    33.5,
+    25
+   ],
+   [
+    33.1,
+    27.1
+   ],
+   [
+    32.5,
+    29.2
+   ],
+   [
+    31.8,
+    31.1
+   ],
+   [
+    31,
+    33
+   ],
+   [
+    30,
+    34.8
+   ],
+   [
+    29,
+    36.6
+   ],
+   [
+    27.7,
+    38.2
+   ],
+   [
+    26,
+    39.5
+   ],
+   [
+    24.4,
+    40.4
+   ],
+   [
+    22.5,
+    41.1
+   ],
+   [
+    20.4,
+    41.7
+   ],
+   [
+    18.2,
+    42.1
+   ],
+   [
+    16,
+    42.5
+   ],
+   [
+    13.7,
+    42.7
+   ],
+   [
+    11.2,
+    42.8
+   ],
+   [
+    8.6,
+    42.8
+   ],
+   [
+    6.2,
+    42.8
+   ],
+   [
+    4,
+    42.8
+   ],
+   [
+    1.8,
+    42.8
+   ],
+   [
+    -0.1,
+    42.8
+   ],
+   [
+    -2,
+    42.8
+   ],
+   [
+    -4,
+    42.8
+   ],
+   [
+    -5.9,
+    42.8
+   ],
+   [
+    -7.9,
+    42.8
+   ],
+   [
+    -10,
+    42.8
+   ],
+   [
+    -12,
+    42.7
+   ],
+   [
+    -14,
+    42.5
+   ],
+   [
+    -16.4,
+    42.2
+   ],
+   [
+    -18.8,
+    41.8
+   ],
+   [
+    -21,
+    41.3
+   ],
+   [
+    -23,
+    40.5
+   ],
+   [
+    -24.7,
+    39.4
+   ],
+   [
+    -26.2,
+    38.1
+   ],
+   [
+    -27.5,
+    36.6
+   ],
+   [
+    -28.5,
+    35
+   ],
+   [
+    -29.4,
+    32.7
+   ],
+   [
+    -29.8,
+    30.3
+   ],
+   [
+    -30,
+    28
+   ],
+   [
+    -30,
+    26.2
+   ],
+   [
+    -29.8,
+    24.6
+   ]
+  ],
+  "gate": [
+   0,
+   42.8
+  ],
+  "lake": [
+   [
+    -24,
+    -5
+   ],
+   [
+    -19,
+    -7
+   ],
+   [
+    -13,
+    -5
+   ],
+   [
+    -12,
+    0
+   ],
+   [
+    -15,
+    4
+   ],
+   [
+    -21,
+    4
+   ],
+   [
+    -25,
+    1
+   ]
+  ],
+  "paths": [
+   [
+    [
+     0,
+     42.8
+    ],
+    [
+     0,
+     37
+    ],
+    [
+     0,
+     31
+    ],
+    [
+     0,
+     25
+    ],
+    [
+     0,
+     18
+    ],
+    [
+     -0.5,
+     13
+    ],
+    [
+     0,
+     10.3
+    ]
+   ],
+   [
+    [
+     -5.2,
+     4.5
+    ],
+    [
+     -11,
+     8
+    ],
+    [
+     -18,
+     7.5
+    ],
+    [
+     -25,
+     5
+    ],
+    [
+     -28.5,
+     -2
+    ],
+    [
+     -26,
+     -9
+    ],
+    [
+     -21,
+     -11.5
+    ],
+    [
+     -13,
+     -11
+    ],
+    [
+     -7,
+     -14
+    ],
+    [
+     -2.5,
+     -16.5
+    ],
+    [
+     0,
+     -17.6
+    ]
+   ],
+   [
+    [
+     -18,
+     7.5
+    ],
+    [
+     -18.5,
+     2
+    ],
+    [
+     -18,
+     -3
+    ],
+    [
+     -17,
+     -10
+    ]
+   ],
+   [
+    [
+     5.2,
+     5.6
+    ],
+    [
+     10,
+     10
+    ],
+    [
+     16,
+     11.5
+    ],
+    [
+     22,
+     10
+    ],
+    [
+     24,
+     4
+    ],
+    [
+     22,
+     -2
+    ],
+    [
+     16,
+     -4
+    ],
+    [
+     9,
+     -2
+    ],
+    [
+     5,
+     1.5
+    ]
+   ],
+   [
+    [
+     22,
+     10
+    ],
+    [
+     29,
+     6
+    ],
+    [
+     30,
+     -2
+    ],
+    [
+     26,
+     -9
+    ],
+    [
+     20,
+     -12
+    ],
+    [
+     13,
+     -11
+    ],
+    [
+     7,
+     -13
+    ]
+   ],
+   [
+    [
+     0,
+     -0.3
+    ],
+    [
+     1,
+     -5
+    ],
+    [
+     4,
+     -10
+    ],
+    [
+     7,
+     -13
+    ]
+   ],
+   [
+    [
+     7,
+     -13
+    ],
+    [
+     3.5,
+     -15.5
+    ],
+    [
+     0,
+     -17.6
+    ]
+   ],
+   [
+    [
+     -2,
+     17.5
+    ],
+    [
+     -5.5,
+     16.6
+    ],
+    [
+     -9,
+     16.4
+    ]
+   ],
+   [
+    [
+     0,
+     -0.3
+    ],
+    [
+     3.75,
+     1.25
+    ],
+    [
+     5.3,
+     5
+    ],
+    [
+     3.75,
+     8.75
+    ],
+    [
+     0,
+     10.3
+    ],
+    [
+     -3.75,
+     8.75
+    ],
+    [
+     -5.3,
+     5
+    ],
+    [
+     -3.75,
+     1.25
+    ]
+   ],
+   [
+    [
+     0,
+     11.5
+    ],
+    [
+     4.5,
+     13.2
+    ],
+    [
+     5.5,
+     17
+    ],
+    [
+     4.2,
+     21.5
+    ],
+    [
+     0,
+     23
+    ],
+    [
+     -4.2,
+     21.5
+    ],
+    [
+     -5.6,
+     17
+    ],
+    [
+     -4.5,
+     13.2
+    ]
+   ],
+   [
+    [
+     0,
+     -17.6
+    ],
+    [
+     3.4,
+     -19.2
+    ],
+    [
+     5.2,
+     -19.9
+    ],
+    [
+     8,
+     -19.8
+    ],
+    [
+     10.8,
+     -18.4
+    ],
+    [
+     11.7,
+     -14.5
+    ],
+    [
+     13,
+     -11
+    ]
+   ],
+   [
+    [
+     -20,
+     -11.6
+    ],
+    [
+     -20,
+     -14.4
+    ]
+   ],
+   [
+    [
+     30.4,
+     -1.3
+    ],
+    [
+     31.75,
+     -2.75
+    ],
+    [
+     32.1,
+     -6.5
+    ],
+    [
+     31.6,
+     -10.2
+    ]
+   ],
+   [
+    [
+     -28.5,
+     -2
+    ],
+    [
+     -33.5,
+     -6.5
+    ]
+   ],
+   [
+    [
+     -33.5,
+     -6.5
+    ],
+    [
+     -40,
+     -11.5
+    ],
+    [
+     -46,
+     -12.8
+    ],
+    [
+     -47.8,
+     -18
+    ],
+    [
+     -46,
+     -24.2
+    ],
+    [
+     -40,
+     -26.6
+    ],
+    [
+     -34,
+     -26
+    ],
+    [
+     -31.8,
+     -19.5
+    ],
+    [
+     -32.2,
+     -12.5
+    ]
+   ],
+   [
+    [
+     -24,
+     33.2
+    ],
+    [
+     -14,
+     33.6
+    ],
+    [
+     -4,
+     33.6
+    ],
+    [
+     0,
+     34
+    ],
+    [
+     6,
+     33.6
+    ],
+    [
+     16,
+     33.4
+    ],
+    [
+     26,
+     32.4
+    ]
+   ],
+   [
+    [
+     -14,
+     33.6
+    ],
+    [
+     -14.5,
+     38.5
+    ],
+    [
+     -6,
+     38.5
+    ],
+    [
+     0,
+     37
+    ]
+   ],
+   [
+    [
+     0,
+     37
+    ],
+    [
+     6,
+     39.4
+    ],
+    [
+     14,
+     39.6
+    ],
+    [
+     16,
+     33.4
+    ]
+   ]
+  ],
+  "street": 46.6,
+  "alley": [
+   [
+    -40,
+    8
+   ],
+   [
+    -33,
+    8
+   ],
+   [
+    -31,
+    26
+   ],
+   [
+    -31,
+    46
+   ],
+   [
+    -40,
+    46
+   ]
+  ],
+  "backlot": [
+   [
+    29,
+    -21
+   ],
+   [
+    35,
+    -14
+   ],
+   [
+    36,
+    -6
+   ],
+   [
+    33,
+    -1
+   ],
+   [
+    30.5,
+    -4.5
+   ],
+   [
+    29.5,
+    -14
+   ]
+  ],
+  "creek": [
+   [
+    6,
+    -16.6
+   ],
+   [
+    4.6,
+    -12.6
+   ],
+   [
+    -2,
+    -9
+   ],
+   [
+    -8,
+    -6
+   ],
+   [
+    -13,
+    -3
+   ]
+  ],
+  "ridge": {
+   "at": [
+    9,
+    -23
+   ],
+   "sx": 13,
+   "sz": 8,
+   "h": 5.5,
+   "name": "Raccoon Ridge"
+  },
+  "rides": [
+   {
+    "name": "The Raccoonator",
+    "at": [
+     -3,
+     -23.5
+    ],
+    "r": 2.5
+   },
+   {
+    "name": "Carousel",
+    "at": [
+     15,
+     4
+    ],
+    "r": 3.5
+   },
+   {
+    "name": "Ferris wheel",
+    "at": [
+     -20,
+     -17
+    ],
+    "r": 6
+   },
+   {
+    "name": "Drop tower",
+    "at": [
+     20,
+     -5
+    ],
+    "r": 2.5
+   },
+   {
+    "name": "Bumper cars",
+    "at": [
+     17,
+     -19.5
+    ],
+    "r": 4.5
+   }
+  ],
+  "buildings": [
+   {
+    "name": "Tickets + Lost & Found",
+    "at": [
+     8,
+     19
+    ],
+    "w": 3,
+    "d": 2.5,
+    "round": false
+   },
+   {
+    "name": "Snack stand",
+    "at": [
+     -10,
+     13
+    ],
+    "w": 5,
+    "d": 2.5,
+    "round": false
+   },
+   {
+    "name": "Popcorn cart",
+    "at": [
+     11,
+     -8
+    ],
+    "w": 1.5,
+    "d": 1,
+    "round": false
+   },
+   {
+    "name": "Fountain",
+    "at": [
+     0,
+     5
+    ],
+    "w": 6,
+    "d": 6,
+    "round": true
+   }
+  ],
+  "owl": [
+   [
+    -4,
+    -8.5
+   ],
+   [
+    -2.9,
+    -8.9
+   ],
+   [
+    -1.6,
+    -9.2
+   ],
+   [
+    -0.2,
+    -9.5
+   ],
+   [
+    1.2,
+    -9.6
+   ],
+   [
+    2.5,
+    -9.6
+   ],
+   [
+    3.8,
+    -9.6
+   ],
+   [
+    5,
+    -9.5
+   ],
+   [
+    6.4,
+    -9.2
+   ],
+   [
+    7.8,
+    -8.8
+   ],
+   [
+    9,
+    -8.2
+   ],
+   [
+    10.1,
+    -7.5
+   ],
+   [
+    11,
+    -6.5
+   ],
+   [
+    11.7,
+    -5.5
+   ],
+   [
+    12.3,
+    -4.4
+   ],
+   [
+    12.8,
+    -3.2
+   ],
+   [
+    13.2,
+    -1.8
+   ],
+   [
+    13.4,
+    -0.4
+   ],
+   [
+    13.5,
+    1
+   ],
+   [
+    13.4,
+    2.3
+   ],
+   [
+    13.2,
+    3.7
+   ],
+   [
+    12.8,
+    5.2
+   ],
+   [
+    12.4,
+    6.7
+   ],
+   [
+    11.8,
+    8.1
+   ],
+   [
+    11.2,
+    9.4
+   ],
+   [
+    10.5,
+    10.5
+   ],
+   [
+    9.5,
+    11.5
+   ],
+   [
+    8.4,
+    12.4
+   ],
+   [
+    7.1,
+    13
+   ],
+   [
+    5.8,
+    13.6
+   ],
+   [
+    4.4,
+    14.1
+   ],
+   [
+    3,
+    14.5
+   ],
+   [
+    1.8,
+    14.8
+   ],
+   [
+    0.5,
+    15.1
+   ],
+   [
+    -0.9,
+    15.3
+   ],
+   [
+    -2.2,
+    15.5
+   ],
+   [
+    -3.6,
+    15.6
+   ],
+   [
+    -4.8,
+    15.6
+   ],
+   [
+    -6,
+    15.5
+   ],
+   [
+    -7.6,
+    15.2
+   ],
+   [
+    -9.1,
+    14.8
+   ],
+   [
+    -10.6,
+    14.2
+   ],
+   [
+    -11.7,
+    13.5
+   ],
+   [
+    -12.5,
+    12.5
+   ],
+   [
+    -12.8,
+    11.5
+   ],
+   [
+    -12.8,
+    10.4
+   ],
+   [
+    -12.5,
+    9.1
+   ],
+   [
+    -12.2,
+    7.7
+   ],
+   [
+    -11.8,
+    6.3
+   ],
+   [
+    -11.5,
+    5
+   ],
+   [
+    -11.3,
+    3.7
+   ],
+   [
+    -11,
+    2.3
+   ],
+   [
+    -10.8,
+    0.9
+   ],
+   [
+    -10.5,
+    -0.5
+   ],
+   [
+    -10,
+    -1.8
+   ],
+   [
+    -9.5,
+    -3
+   ],
+   [
+    -8.8,
+    -4.1
+   ],
+   [
+    -8.1,
+    -5.2
+   ],
+   [
+    -7.2,
+    -6.2
+   ],
+   [
+    -6.2,
+    -7.1
+   ],
+   [
+    -5.2,
+    -7.9
+   ]
+  ],
+  "manholes": [
+   [
+    -35,
+    25
+   ],
+   [
+    -4,
+    20
+   ],
+   [
+    5,
+    9
+   ],
+   [
+    -23,
+    -9
+   ],
+   [
+    16,
+    -1
+   ],
+   [
+    24,
+    -14
+   ],
+   [
+    30.4,
+    -17.4
+   ]
+  ],
+  "pipes": [
+   [
+    0,
+    1
+   ],
+   [
+    1,
+    2
+   ],
+   [
+    2,
+    4
+   ],
+   [
+    4,
+    5
+   ],
+   [
+    5,
+    6
+   ],
+   [
+    1,
+    3
+   ],
+   [
+    3,
+    2
+   ]
+  ],
+  "trees": [
+   [
+    -27,
+    7
+   ],
+   [
+    -29,
+    -13
+   ],
+   [
+    -25,
+    -21
+   ],
+   [
+    -9,
+    -7
+   ],
+   [
+    -5,
+    11
+   ],
+   [
+    24.5,
+    -18.5
+   ],
+   [
+    30,
+    13
+   ],
+   [
+    12,
+    20
+   ],
+   [
+    -16,
+    19
+   ],
+   [
+    4,
+    -27
+   ],
+   [
+    -12,
+    -24
+   ],
+   [
+    16,
+    -26
+   ],
+   [
+    -17.2,
+    36.2
+   ],
+   [
+    25.5,
+    30
+   ],
+   [
+    -3.6,
+    41.6
+   ]
+  ],
+  "bushes": [
+   [
+    -3,
+    13
+   ],
+   [
+    4,
+    13
+   ],
+   [
+    -14,
+    15
+   ],
+   [
+    -22,
+    10
+   ],
+   [
+    -30,
+    4
+   ],
+   [
+    -28,
+    -6
+   ],
+   [
+    -8,
+    -17
+   ],
+   [
+    10,
+    -21
+   ],
+   [
+    22.8,
+    -22.8
+   ],
+   [
+    26.5,
+    -15.8
+   ],
+   [
+    28,
+    16
+   ],
+   [
+    18,
+    18
+   ],
+   [
+    12,
+    -4
+   ],
+   [
+    -7,
+    -2
+   ],
+   [
+    26,
+    3
+   ],
+   [
+    -27,
+    33.6
+   ],
+   [
+    29,
+    30.6
+   ],
+   [
+    -5.5,
+    41.4
+   ],
+   [
+    18.5,
+    40.6
+   ]
+  ],
+  "poles": [
+   [
+    -37,
+    28
+   ],
+   [
+    -37,
+    10
+   ],
+   [
+    -24,
+    44.2
+   ],
+   [
+    -10,
+    44.2
+   ],
+   [
+    4,
+    44.2
+   ],
+   [
+    18,
+    44.2
+   ],
+   [
+    30,
+    44.2
+   ],
+   [
+    40,
+    18
+   ],
+   [
+    40,
+    0
+   ],
+   [
+    40,
+    -14
+   ],
+   [
+    -27,
+    12
+   ],
+   [
+    -19,
+    13
+   ],
+   [
+    -12,
+    17
+   ],
+   [
+    -6.2,
+    12.2
+   ],
+   [
+    6,
+    12
+   ],
+   [
+    18,
+    13
+   ],
+   [
+    26.4,
+    10.8
+   ],
+   [
+    31,
+    3
+   ],
+   [
+    -28,
+    -11
+   ],
+   [
+    -14,
+    -21
+   ],
+   [
+    2,
+    -12
+   ],
+   [
+    -27.3,
+    -19
+   ],
+   [
+    23.5,
+    -8.5
+   ],
+   [
+    40,
+    44.2
+   ],
+   [
+    -37,
+    44.2
+   ]
+  ],
+  "wires": [
+   [
+    [
+     -37,
+     44.2
+    ],
+    [
+     -24,
+     44.2
+    ]
+   ],
+   [
+    [
+     -24,
+     44.2
+    ],
+    [
+     -10,
+     44.2
+    ]
+   ],
+   [
+    [
+     -10,
+     44.2
+    ],
+    [
+     4,
+     44.2
+    ]
+   ],
+   [
+    [
+     4,
+     44.2
+    ],
+    [
+     18,
+     44.2
+    ]
+   ],
+   [
+    [
+     18,
+     44.2
+    ],
+    [
+     30,
+     44.2
+    ]
+   ],
+   [
+    [
+     30,
+     44.2
+    ],
+    [
+     40,
+     44.2
+    ]
+   ],
+   [
+    [
+     40,
+     44.2
+    ],
+    [
+     40,
+     18
+    ]
+   ],
+   [
+    [
+     40,
+     18
+    ],
+    [
+     40,
+     0
+    ]
+   ],
+   [
+    [
+     40,
+     0
+    ],
+    [
+     40,
+     -14
+    ]
+   ],
+   [
+    [
+     -37,
+     28
+    ],
+    [
+     -37,
+     10
+    ]
+   ],
+   [
+    [
+     -37,
+     10
+    ],
+    [
+     -27,
+     12
+    ]
+   ],
+   [
+    [
+     -27,
+     12
+    ],
+    [
+     -19,
+     13
+    ]
+   ],
+   [
+    [
+     -19,
+     13
+    ],
+    [
+     -12,
+     17
+    ]
+   ],
+   [
+    [
+     -12,
+     17
+    ],
+    [
+     -6.2,
+     12.2
+    ]
+   ],
+   [
+    [
+     -6.2,
+     12.2
+    ],
+    [
+     6,
+     12
+    ]
+   ],
+   [
+    [
+     6,
+     12
+    ],
+    [
+     18,
+     13
+    ]
+   ],
+   [
+    [
+     18,
+     13
+    ],
+    [
+     26.4,
+     10.8
+    ]
+   ],
+   [
+    [
+     26.4,
+     10.8
+    ],
+    [
+     31,
+     3
+    ]
+   ],
+   [
+    [
+     40,
+     0
+    ],
+    [
+     31,
+     3
+    ]
+   ],
+   [
+    [
+     -27,
+     12
+    ],
+    [
+     -28,
+     -11
+    ]
+   ],
+   [
+    [
+     -14,
+     -21
+    ],
+    [
+     2,
+     -12
+    ]
+   ],
+   [
+    [
+     -28,
+     -11
+    ],
+    [
+     -27.3,
+     -19
+    ]
+   ],
+   [
+    [
+     -27.3,
+     -19
+    ],
+    [
+     -14,
+     -21
+    ]
+   ],
+   [
+    [
+     2,
+     -12
+    ],
+    [
+     23.5,
+     -8.5
+    ]
+   ],
+   [
+    [
+     23.5,
+     -8.5
+    ],
+    [
+     26.4,
+     10.8
+    ]
+   ],
+   [
+    [
+     -37,
+     28
+    ],
+    [
+     -37,
+     44.2
+    ]
+   ]
+  ],
+  "zoo": {
+   "bear": {
+    "at": [
+     -50,
+     -29.8
+    ],
+    "r": 6.1
+   },
+   "pool": {
+    "at": [
+     -51.5,
+     -10
+    ],
+    "rx": 4.4,
+    "rz": 3
+   },
+   "monkeys": {
+    "at": [
+     -38.5,
+     -32
+    ],
+    "w": 6,
+    "d": 3.4
+   },
+   "yard": [
+    -44,
+    -24,
+    -35,
+    -15
+   ]
+  },
+  "fest": {
+   "stage": {
+    "at": [
+     -20.5,
+     38
+    ],
+    "w": 4.6,
+    "d": 3
+   },
+   "pav": {
+    "at": [
+     21.5,
+     36.5
+    ],
+    "w": 5,
+    "d": 4
+   },
+   "shop": {
+    "at": [
+     -10,
+     41.3
+    ],
+    "w": 4,
+    "d": 2
+   }
+  },
+  "houses": [
+   {
+    "at": [
+     -36,
+     55.300000000000004
+    ],
+    "w": 6,
+    "d": 5
+   },
+   {
+    "at": [
+     -26.5,
+     55.300000000000004
+    ],
+    "w": 6.8,
+    "d": 5
+   },
+   {
+    "at": [
+     -17,
+     55.300000000000004
+    ],
+    "w": 7.6,
+    "d": 5
+   },
+   {
+    "at": [
+     -7.5,
+     55.300000000000004
+    ],
+    "w": 6,
+    "d": 5
+   },
+   {
+    "at": [
+     11.5,
+     55.300000000000004
+    ],
+    "w": 7.6,
+    "d": 5
+   },
+   {
+    "at": [
+     21,
+     55.300000000000004
+    ],
+    "w": 6,
+    "d": 5
+   },
+   {
+    "at": [
+     30.5,
+     55.300000000000004
+    ],
+    "w": 6.8,
+    "d": 5
+   },
+   {
+    "at": [
+     40,
+     55.300000000000004
+    ],
+    "w": 7.6,
+    "d": 5
+   }
+  ],
+  "cars": [
+   [
+    -30,
+    49.7
+   ],
+   [
+    -21.5,
+    49.7
+   ],
+   [
+    -12,
+    49.7
+   ],
+   [
+    9,
+    49.7
+   ],
+   [
+    17.5,
+    49.7
+   ],
+   [
+    29,
+    49.7
+   ]
+  ],
+  "beats": {
+   "Barb": [
+    [
+     0,
+     13
+    ],
+    [
+     -9,
+     16.4
+    ],
+    [
+     -18,
+     7.5
+    ],
+    [
+     -28.5,
+     -2
+    ],
+    [
+     -21,
+     -11.5
+    ],
+    [
+     -7,
+     -14
+    ],
+    [
+     0,
+     -17.6
+    ],
+    [
+     1,
+     -5
+    ],
+    [
+     -5.3,
+     5
+    ],
+    [
+     0,
+     18
+    ],
+    [
+     -4,
+     33.6
+    ],
+    [
+     -14,
+     33.6
+    ],
+    [
+     -14.5,
+     38.5
+    ],
+    [
+     0,
+     37
+    ]
+   ],
+   "Dale": [
+    [
+     5.5,
+     17
+    ],
+    [
+     10,
+     10
+    ],
+    [
+     22,
+     10
+    ],
+    [
+     24,
+     4
+    ],
+    [
+     29,
+     -2
+    ],
+    [
+     26,
+     -9
+    ],
+    [
+     16,
+     -4
+    ],
+    [
+     7,
+     -13
+    ],
+    [
+     1,
+     -5
+    ],
+    [
+     5.3,
+     5
+    ],
+    [
+     8,
+     17
+    ],
+    [
+     6,
+     33.6
+    ],
+    [
+     16,
+     33.4
+    ],
+    [
+     14,
+     39.6
+    ],
+    [
+     0,
+     37
+    ]
+   ]
+  }
+ },
+ "clock": {
+  "start": 7,
+  "dayMinutes": 12
+ },
+ "built": "2026-12-16 02:21 UTC"
+}

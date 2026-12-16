@@ -13,6 +13,7 @@
     "check": "node scripts/check_stack.mjs && npm test",
     "test:multiplayer": "npm run build && node scripts/with_server.mjs --serve dist -- node scripts/multiplayer-test.mjs",
     "relay": "python3 relay/relay.py --port 8787",
+    "plan": "tsx scripts/build-planner.ts",
     "perf": "npm run build && node scripts/with_server.mjs --serve dist -- node scripts/perf.mjs"
   },
   "dependencies": {
