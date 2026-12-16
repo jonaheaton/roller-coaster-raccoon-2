@@ -76,6 +76,7 @@ const chk = (where: string, n: any) => { for (const x of [...(n?.states ?? []), 
 for (const ar of plan.areas ?? []) { ar.access.forEach((w: any, i: number) => chk(`area ${ar.id} way ${i}`, w.needs)); for (const c of ar.controls) for (const m of c.makes ?? []) if (!stateIds.has(m)) problems.push(`area ${ar.id}: unknown state ${m}`); }
 for (const p of plan.puzzles) for (const st of p.steps) chk(`puzzle ${p.id}`, st.needs);
 for (const st of plan.states) if (st.recipe) chk(`mess ${st.id}`, st.recipe);
+for (const g of plan.guests ?? []) { if (!places[g.spot]) problems.push(`guest ${g.id}: unknown place ${g.spot}`); for (const t of g.traits) if (!plan.guest_traits[t]) problems.push(`guest ${g.id}: unknown trait ${t}`); }
 for (const sf of plan.staff ?? []) if (!places[sf.home]) problems.push(`staff ${sf.id}: unknown place ${sf.home}`);
 for (const it of plan.items) for (const m of it.makes ? [it.makes] : []) if (!stateIds.has(m)) problems.push(`item ${it.id}: unknown state ${m}`);
 if (problems.length) { console.error(problems.join("\n")); process.exit(1); }
@@ -85,4 +86,4 @@ fs.mkdirSync("planning/out", { recursive: true });
 fs.writeFileSync("planning/out/data.json", JSON.stringify(data, null, 1));
 const page = fs.readFileSync("planning/page.html", "utf8").replace("/*__PLAN_DATA__*/null", JSON.stringify(data).replace(/</g, "\\u003c"));
 fs.writeFileSync("planning/out/index.html", page);
-console.log(`planner: ${Object.keys(places).length} places, ${events.length} events, ${plan.states.length} states, ${plan.puzzles.length} puzzles, ${plan.items.length} items, ${(plan.areas ?? []).length} areas, ${(plan.staff ?? []).length} staff, ${plan.states.filter((x: any) => x.mess).length} messes -> planning/out/index.html`);
+console.log(`planner: ${Object.keys(places).length} places, ${events.length} events, ${plan.states.length} states, ${plan.puzzles.length} puzzles, ${plan.items.length} items, ${(plan.areas ?? []).length} areas, ${(plan.staff ?? []).length} staff, ${plan.states.filter((x: any) => x.mess).length} messes, ${(plan.guests ?? []).length} named guests -> planning/out/index.html`);

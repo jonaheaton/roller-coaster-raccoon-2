@@ -57,17 +57,23 @@ main{display:grid;grid-template-columns:minmax(0,1fr)}
 #map{width:100%;height:100%;display:block;touch-action:none}
 #zoom{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
 #zoom button{width:44px;height:44px;border-radius:12px;border:0;background:var(--panel);box-shadow:0 1px 4px #0003;font-size:20px;font-weight:600}
+#layers{position:absolute;right:62px;top:10px;background:var(--panel);border-radius:12px;box-shadow:0 2px 10px #0003;padding:10px 12px;display:none;width:min(260px,calc(100% - 80px));max-height:calc(100% - 20px);overflow:auto;font-size:14px}
+#layers.show{display:block}#layers label{display:flex;gap:8px;align-items:center;min-height:32px}#layers input{width:18px;height:18px}
+#layers .chips button{height:32px;font-size:12.5px}
 #legend{position:absolute;left:10px;bottom:10px;background:color-mix(in srgb,var(--panel) 88%,transparent);border-radius:10px;padding:6px 9px;font-size:12px;display:flex;gap:10px;flex-wrap:wrap;max-width:calc(100% - 20px)}
 #legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px}
 #card{position:absolute;left:10px;right:64px;top:10px;background:var(--panel);border-radius:12px;padding:10px 12px;box-shadow:0 2px 10px #0003;font-size:14px;display:none}
 #card h3{font-size:17px;margin-bottom:4px}
 #card button{position:absolute;right:4px;top:2px;border:0;background:none;width:40px;height:40px;font-size:18px}
-svg text{font-family:Inter,sans-serif;paint-order:stroke;stroke:light-dark(#fff,#111);stroke-width:.45px;stroke-linejoin:round}
+#map.off-guests .L-guests{display:none} #map.off-regulars .L-regulars{display:none} #map.off-officers .L-officers{display:none} #map.off-staff .L-staff{display:none} #map.off-animals .L-animals{display:none} #map.off-areas .L-areas{display:none} #map.off-sewer .L-sewer{display:none} #map.off-wires .L-wires{display:none} #map.off-owl .L-owl{display:none} #map.off-ideas .L-ideas{display:none} #map.off-chaos .L-chaos{display:none} #map.off-moods .L-moods{display:none} #map.off-labels-base .L-labels-base{display:none}
+svg text{font-family:Inter,sans-serif;paint-order:stroke;stroke:light-dark(#fff,#111);stroke-width:calc(var(--k,1) * .45px);stroke-linejoin:round;font-size:calc(var(--k,1) * 1.45px)}
+#map text[font-weight="700"]{font-size:calc(var(--k,1) * 1.7px)}
 </style>
 <main>
 <div id="mapWrap">
   <svg id="map" aria-label="Park map"></svg>
-  <div id="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zfit" aria-label="Show whole park">⤢</button></div>
+  <div id="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zfit" aria-label="Show whole park">⤢</button><button id="zlay" aria-label="Map layers" aria-expanded="false">☰</button></div>
+  <div id="layers" role="dialog" aria-label="Map layers"></div>
   <div id="card" role="dialog"><button id="cardX" aria-label="Close">×</button><div id="cardBody"></div></div>
   <div id="legend"><span><i style="background:#2b6fd6"></i>Barb</span><span><i style="background:#d6752b"></i>Dale</span><span><i style="background:#6b4a2b"></i>Bear</span><span><i style="background:#222"></i>Penguins</span><span><i style="background:#e85aa0"></i>Guests</span><span><i style="background:#5b6b7a"></i>Mechanic</span><span><i style="background:#2ea36b"></i>Janitor</span><span><i style="background:#f0a020"></i>Entertainer</span><span><i style="background:#8a2be2"></i>Animal Control</span></div>
 </div>
@@ -116,7 +122,7 @@ ol.steps{margin:8px 0 0;padding-left:22px}ol.steps li{margin:6px 0}
 .webcol h3{font-size:13px;color:var(--mute);font-family:Inter,sans-serif;margin:0 0 2px}
 .node{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:6px 9px;text-align:left;font-size:13px;line-height:1.3}
 .node small{display:block;color:var(--mute);font-size:11.5px}
-.node.k-item{border-left:4px solid #ffc531}.node.k-area{border-left:4px solid #1e8c8a}.node.k-state{border-left:4px solid #e2432f}.node.k-mess{border-left:4px solid #a0702a}.node.k-puzzle{border-left:4px solid #7a5ad8}.node.k-event{border-left:4px solid #2b6fd6}
+.node.k-item{border-left:4px solid #ffc531}.node.k-area{border-left:4px solid #1e8c8a}.node.k-state{border-left:4px solid #e2432f}.node.k-mess{border-left:4px solid #a0702a}.node.k-puzzle{border-left:4px solid #7a5ad8}.node.k-event{border-left:4px solid #2b6fd6}.node.k-mood{border-left:4px solid #ff8a00}
 .center{border:2px solid var(--ink);border-radius:14px;padding:12px;background:var(--panel)}
 .center h3{font-size:19px;margin:4px 0}
 #webSearch{width:100%;height:44px;font-size:16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 12px;margin-bottom:10px}
@@ -128,7 +134,8 @@ textarea{width:100%;min-height:120px;font:13px/1.4 ui-monospace,monospace;border
     <button role="tab" data-tab="now" aria-selected="true">Now</button>
     <button role="tab" data-tab="toggles">Toggles</button>
     <button role="tab" data-tab="puzzles">Puzzles</button>
-    <button role="tab" data-tab="messes">Messes</button>
+    <button role="tab" data-tab="messes">Chaos</button>
+    <button role="tab" data-tab="guests">Guests</button>
     <button role="tab" data-tab="items">Items</button>
     <button role="tab" data-tab="areas">Areas</button>
     <button role="tab" data-tab="web">Web</button>
@@ -138,6 +145,7 @@ textarea{width:100%;min-height:120px;font:13px/1.4 ui-monospace,monospace;border
   <div class="pane" id="p-toggles"></div>
   <div class="pane" id="p-puzzles"></div>
   <div class="pane" id="p-messes"></div>
+  <div class="pane" id="p-guests"></div>
   <div class="pane" id="p-items"></div>
   <div class="pane" id="p-areas"></div>
   <div class="pane" id="p-web"></div>
@@ -154,6 +162,8 @@ const DAYS=D.week, START=D.clock.start, END=START+24;
 const ST=Object.fromEntries(D.states.map((s)=>[s.id,s]));
 const PL=D.places;
 const store={get(k,d){try{const v=localStorage.getItem("rp:"+k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem("rp:"+k,JSON.stringify(v))}catch{}}};
+let layerOff=new Set(store.get("layersOff",[]));
+let incidents=store.get("incidents",0), selGuest=store.get("selGuest",null);
 let day=store.get("day",0), hour=store.get("hour",10.5), forced=store.get("forced",{}), tab="now", sel=store.get("sel",null), filter="all", card=null;
 
 // ---------- time ----------
@@ -162,6 +172,18 @@ const evDays=(e)=>e.days==="daily"?DAYS:e.days;
 const onDay=(e,d)=>e.days==="daily"||e.days.includes(DAYS[d]);
 const evOn=(e,d,h)=>onDay(e,d)&&h>=e.at&&h<e.at+e.len;
 const isNight=(h)=>h>=D.night[0]&&h<D.night[1];
+
+// ---------- who chaos gets ----------
+const hitLabel=(w)=>w.startsWith("trait:")?`${w.slice(6)} guests (${(D.guests??[]).filter((g)=>g.traits.includes(w.slice(6))).map((g)=>g.name.split(" ")[0]).join(", ")})`:(D.hit_kinds?.[w]??w);
+const hitsHtml=(st)=>st.hits?.length?`<div class="fix"><b>Who it gets:</b><ul style="margin:2px 0 0;padding-left:18px">${st.hits.map((h)=>`<li><b>${esc(hitLabel(h.who))}:</b> ${esc(h.how)}</li>`).join("")}</ul></div>`:"";
+// ---------- guests in the park, security on duty ----------
+const ATT=D.attendance;
+function crowd(d,h){const H=ATT.hours;let v=0;for(let i=0;i<H.length-1;i++){const [a,va]=H[i],[b,vb]=H[i+1];if(h>=a&&h<=b){v=va+(vb-va)*((h-a)/(b-a));break}}if(h<H[0][0])v=H[0][1];
+  let n=Math.round(ATT.max*v*(ATT.days[DAYS[d]]??1));for(const [a,b,x] of ATT.extra?.[DAYS[d]]??[]) if(h>=a&&h<b) n+=x;return n}
+const isOpen=(h)=>h<ATT.open[1]||h>=ATT.open[0]+24||h>=ATT.open[0]&&h<ATT.open[1];
+const guestHere=(g,d,h)=>g.days.includes(DAYS[d])&&h>=g.hours[0]&&h<g.hours[1];
+function officersOn(){const out=[];for(const l of D.security.levels) if(incidents>=l.at) out.push(...l.officers);return out}
+const routePos=(pts,h,speed=42)=>{let L=0;const seg=pts.map((a,i)=>{const b=pts[(i+1)%pts.length],l=Math.hypot(b[0]-a[0],b[1]-a[1]);L+=l;return l});let dd=((h-START)*speed)%L;for(let i=0;i<pts.length;i++){if(dd<=seg[i]){const a=pts[i],b=pts[(i+1)%pts.length],f=dd/seg[i];return{x:a[0]+(b[0]-a[0])*f,y:a[1]+(b[1]-a[1])*f}}dd-=seg[i]}return{x:pts[0][0],y:pts[0][1]}};
 
 // ---------- world state at (day, hour) ----------
 function scheduled(d,h){
@@ -174,7 +196,10 @@ function world(){
   const {on:auto,why}=scheduled(day,hour);
   const on=new Set(auto);
   for(const [k,v] of Object.entries(forced)){if(v)on.add(k);else on.delete(k)}
-  return {on,auto,why};
+  // Guest moods follow from what's going on (unless you've switched one off): two passes, so hungry can turn angry.
+  const moodWhy={};
+  for(let pass=0;pass<2;pass++) for(const st of D.states) if(st.mood&&!(st.id in forced)&&!on.has(st.id)){const c=(st.recipe?.anyStates??[]).filter((k)=>on.has(k));if(c.length){on.add(st.id);moodWhy[st.id]=c}}
+  return {on,auto,why,moodWhy};
 }
 // When can a scheduled state happen? (for warnings and "how to get it")
 function whenText(id){
@@ -193,6 +218,7 @@ function warnings(w){
     }
     for(const c of s.conflicts??[]) if(w.on.has(c)) add(id,`Ends as soon as ${ST[c].name.toLowerCase()} happens.`);
     if(s.auto&&!w.auto.has(id)) add(id,`Normally only ${whenText(id)}.`);
+    for(const n of s.recipe?.states??[]) if(!n.startsWith("!")&&!w.on.has(n)) add(id,`Usually needs ${ST[n].name.toLowerCase()}.`);
   }
   for(const id of w.auto) if(!w.on.has(id)) add(id,`Switched off, but the schedule has it on now (${w.why[id]}).`);
   return out;
@@ -280,32 +306,38 @@ function baseMap(){
   o.push(`<ellipse cx="${z.pool.at[0]}" cy="${z.pool.at[1]}" rx="${z.pool.rx}" ry="${z.pool.rz}" fill="#9fdcf5" stroke="#fff" stroke-width=".5"/>`);
   o.push(`<rect x="${z.monkeys.at[0]-z.monkeys.w/2}" y="${z.monkeys.at[1]-z.monkeys.d/2}" width="${z.monkeys.w}" height="${z.monkeys.d}" fill="#c98b4a"/>`);
   o.push(`<rect x="${z.yard[0]}" y="${z.yard[1]}" width="${z.yard[2]-z.yard[0]}" height="${z.yard[3]-z.yard[1]}" fill="none" stroke="#7b8590" stroke-width=".35" stroke-dasharray=".8 .5"/>`);
-  for(const r of G.rides) o.push(`<circle cx="${r.at[0]}" cy="${r.at[1]}" r="${r.r}" fill="#f2f2f2" stroke="#d24a8a" stroke-width=".5"/><text x="${r.at[0]}" y="${r.at[1]+.5}" font-size="1.5" text-anchor="middle" fill="#333">${esc(r.name)}</text>`);
+  o.push(`<g class="L-labels-base">`);for(const r of G.rides) o.push(`<circle cx="${r.at[0]}" cy="${r.at[1]}" r="${r.r}" fill="#f2f2f2" stroke="#d24a8a" stroke-width=".5"/><text x="${r.at[0]}" y="${r.at[1]+.5}" font-size="1.5" text-anchor="middle" fill="#333">${esc(r.name)}</text>`);
   for(const b of G.buildings) o.push(b.round?`<circle cx="${b.at[0]}" cy="${b.at[1]}" r="${b.w/2}" fill="#8fd0ee" stroke="#fff" stroke-width=".4"/>`:`<rect x="${b.at[0]-b.w/2}" y="${b.at[1]-b.d/2}" width="${b.w}" height="${b.d}" fill="#e8553a"/>`);
   const f=G.fest;
   for(const k of ["stage","pav","shop"]){const r=f[k];o.push(`<rect x="${r.at[0]-r.w/2}" y="${r.at[1]-r.d/2}" width="${r.w}" height="${r.d}" fill="${k==="pav"?"#ffe0ec":"#c98b4a"}" stroke="#8a3a3a" stroke-width=".25"/>`)}
   for(const b of G.bushes) o.push(`<circle cx="${b[0]}" cy="${b[1]}" r="1" fill="#3f8a3a"/>`);
   for(const t of G.trees) o.push(`<circle cx="${t[0]}" cy="${t[1]}" r="1.6" fill="#2f6e34" opacity=".85"/>`);
+  o.push(`</g>`);o.push(`<g class="L-ideas">`);
   for(const r of D.new_rides??[]){
     if(r.pts) o.push(`<polyline points="${poly(r.pts)}" fill="none" stroke="#2a8fd6" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="2.4 1" opacity=".85"/><text x="${r.pts[0][0]+1.5}" y="${r.pts[0][1]-1.4}" font-size="1.5" font-weight="600" fill="#1d5fa8">${esc(r.name)} (idea)</text>`);
     else o.push(`<circle cx="${r.at[0]}" cy="${r.at[1]}" r="2.3" fill="#2a8fd633" stroke="#2a8fd6" stroke-width=".4" stroke-dasharray="1 .6"/><text x="${r.at[0]}" y="${r.at[1]+3.8}" font-size="1.4" text-anchor="middle" font-weight="600" fill="#1d5fa8">${esc(r.name)}</text>`);
   }
+o.push(`</g>`);o.push(`<g class="L-owl">`);
   o.push(`<polygon points="${poly(G.owl)}" fill="none" stroke="#2c8a4a" stroke-width=".55" stroke-dasharray="1.5 .6" opacity=".9"/>`);
+o.push(`</g>`);o.push(`<g class="L-wires">`);
   for(const w of G.wires) o.push(`<line x1="${w[0][0]}" y1="${w[0][1]}" x2="${w[1][0]}" y2="${w[1][1]}" stroke="#333" stroke-width=".12" opacity=".6"/>`);
   for(const p of G.poles) o.push(`<circle cx="${p[0]}" cy="${p[1]}" r=".35" fill="#6b4a2b"/>`);
+  o.push(`</g>`);
   o.push(`<rect x="${G.gate[0]-2.4}" y="${G.gate[1]-.5}" width="4.8" height="1" fill="#ffc531"/><text x="${G.gate[0]}" y="${G.gate[1]+2.6}" font-size="1.5" text-anchor="middle" font-weight="600">Front gate</text>`);
   o.push(`<text x="-36" y="21" font-size="1.4" text-anchor="middle" fill="#fff" stroke="#0005">Den</text><text x="-44" y="-36" font-size="1.8" text-anchor="middle" font-weight="600" fill="#3d5a2b">Wildside Zoo</text><text x="0" y="28.5" font-size="1.8" text-anchor="middle" font-weight="600" fill="#3d5a2b">Festival Green</text>`);
   return o.join("");
 }
 const BASE=baseMap();
+const SPOTS=(()=>{const out=[];let k=0;for(let r=0;r<8;r++) G.paths.forEach((p,i)=>{if(p.length<2)return;const j=(r*5+i*3)%(p.length-1),a=p[j],b=p[j+1],f=((r*37+i*11)%10)/10;out.push({x:a[0]+(b[0]-a[0])*f+((k*7)%5-2)*.25,y:a[1]+(b[1]-a[1])*f+((k*3)%5-2)*.25});k++});return out})();
 
 function drawMap(){
   const w=world(), o=[BASE];
   const lvl=w.on.has("power_off")?(w.on.has("night")?.62:.3):w.on.has("night")?.42:0;
-  // sewer
+  o.push(`<g class="L-sewer">`);
   const sewer=w.on.has("sewer_open");
   for(const [a,b] of G.pipes){const A=G.manholes[a],B=G.manholes[b];o.push(`<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="#7a5a2a" stroke-width="${sewer?.6:.25}" stroke-dasharray="${sewer?"":"1 1"}" opacity="${sewer?.9:.35}"/>`)}
   for(const m of G.manholes) o.push(`<circle cx="${m[0]}" cy="${m[1]}" r=".7" fill="${sewer?"#7a5a2a":"#555"}" stroke="#fff" stroke-width=".2"/>`);
+  o.push(`</g>`);
   // who is where
   const pos={barb:beatPos("Barb",hour),dale:beatPos("Dale",hour),bear:P("bear_pit"),penguins:P("penguin_pool"),pembrook:P("pembrook"),operator:P("operator")};
   const note={}, zones=[], labels=[], markers=[], trails=[]; let crowds=[], away=null;
@@ -319,25 +351,40 @@ function drawMap(){
     else if(m.t==="crowd"){ if(m.away) away=P(m.away); else crowds.push(m) }
   }
   if(w.on.has("dale_dunk")&&!w.on.has("bear_loose")&&!w.on.has("power_off")){pos.dale=P("dunk_tank");note.dale="on the dunk tank (blind)"}
+  o.push(`<g class="L-chaos">`);
   for(const z of zones){const c=P(z.at),col={alarm:"#e2432f",pink:"#ff7ab8",water:"#4aa8e0",calm:"#1e8c8a",mess:"#a0702a",sick:"#7bbf2a",paint:"#c040d0",mud:"#6b4a2b"}[z.color]??"#e2432f";o.push(`<circle cx="${c.x}" cy="${c.y}" r="${z.r}" fill="${col}" opacity=".28" stroke="${col}" stroke-width=".4"/><text x="${c.x}" y="${c.y-z.r-.6}" font-size="1.6" text-anchor="middle" font-weight="600" fill="${col}">${esc(z.text)}</text>`)}
   for(const t of trails){const a=P(t.from),b=P(t.to);o.push(`<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#222" stroke-width=".35" stroke-dasharray="1 .7"/>`)}
   // guests: spread on the paths, pushed away from trouble, gathered at crowds
-  let guests=[];
-  G.paths.forEach((p,i)=>{const n=Math.max(1,Math.round(p.length/2));for(let k=0;k<n;k++){const a=p[(k*3+i)%p.length],b=p[(k*3+i+1)%p.length]??a;const f=((k*7+i*3)%10)/10;guests.push({x:a[0]+(b[0]-a[0])*f,y:a[1]+(b[1]-a[1])*f})}});
-  guests=guests.filter((g,i)=>i%(w.on.has("night")?3:1)===0);
+  // one dot per ~2 guests, spread along the paths (how many depends on the day and the hour)
+  let guests=SPOTS.slice(0,Math.round(crowd(day,hour)/2));
   if(away) guests=guests.map((g)=>{const d=Math.hypot(g.x-away.x,g.y-away.y);if(d>12)return g;const k=(12-d)/Math.max(d,.5)*.9;return{x:g.x+(g.x-away.x)*k,y:g.y+(g.y-away.y)*k}});
   crowds.forEach((c,i)=>{const at=P(c.at);guests.push(...crowdAt(at,c.big?22:10,c.big?4.5:2.6,i))});
-  for(const g of guests) o.push(`<circle cx="${g.x.toFixed(1)}" cy="${g.y.toFixed(1)}" r=".42" fill="#e85aa0" opacity=".85"/>`);
+  const MOODRANK=["tired","sad","happy","excited","hungry","grossed","angry","scared"];
+  const mz=[...w.on].flatMap((id)=>(ST[id]?.map??[]).filter((m)=>m.t==="mood").map((m)=>({...m,c:P(m.at),col:ST[id].color}))).sort((a,b)=>MOODRANK.indexOf(a.mood)-MOODRANK.indexOf(b.mood));
+  o.push(`</g>`);o.push(`<g class="L-guests">`);
+  for(const g of guests){let col="#e85aa0";if(!layerOff.has("moods"))for(const m of mz) if(Math.hypot(g.x-m.c.x,g.y-m.c.y)<m.r) col=m.col;o.push(`<circle cx="${g.x.toFixed(1)}" cy="${g.y.toFixed(1)}" r="${col==="#e85aa0"?.42:.55}" fill="${col}" opacity=".9"/>`)}
+  o.push(`</g>`);o.push(`<g class="L-moods">`);
+  for(const m of mz) o.push(`<text x="${m.c.x}" y="${m.c.y+m.r*.55}" font-size="1.5" text-anchor="middle" font-weight="700" fill="${m.col}">${esc(ST[[...w.on].find((id)=>ST[id]?.mood===m.mood)]?.name??"")}</text>`);
+  o.push(`</g>`);o.push(`<g class="L-chaos">`);
   for(const m of markers){const c=P(m.at);o.push(`<rect x="${c.x-2.4}" y="${c.y-1.1}" width="4.8" height="2.2" rx=".5" fill="#ffc531" stroke="#3a2a00" stroke-width=".25"/><text x="${c.x}" y="${c.y+2.9}" font-size="1.5" text-anchor="middle" font-weight="600">${esc(m.text)}</text>`)}
+  o.push(`</g>`);
   // people
   const who=(k,col,label,r=1.05,below=false)=>{const p=pos[k];if(!p)return;o.push(`<circle cx="${p.x}" cy="${p.y}" r="${r}" fill="${col}" stroke="#fff" stroke-width=".35"/><text x="${p.x}" y="${below?p.y+r+1.6:p.y-r-.5}" font-size="1.5" text-anchor="middle" font-weight="600" fill="${col}">${esc(label)}</text>`)};
+o.push(`<g class="L-animals">`);
   if(w.on.has("penguins_out")){const p=pos.penguins;for(let i=0;i<4;i++)o.push(`<circle cx="${p.x-3+i*.9}" cy="${p.y-1.6-i*.5}" r=".45" fill="#222" stroke="#fff" stroke-width=".15"/>`)} else who("penguins","#222","",.6);
   who("bear","#6b4a2b",w.on.has("bear_loose")?"Bruno (loose!)":"Bruno",1.4);
+  o.push(`</g>`);o.push(`<g class="L-officers">`);
   who("pembrook","#7a3aa8","Pembrook",.8);
   who("barb","#2b6fd6","Barb"+(note.barb?`: ${note.barb}`:""));
   who("dale","#d6752b","Dale"+(note.dale?`: ${note.dale}`:""),1.05,true);
+  for(const id of officersOn()){const a=D.actors[id];if(!a?.route||(a.hours&&!(hour>=a.hours[0]&&hour<a.hours[1])))continue;pos[id]=note.barb&&a.kind==="officer"&&ST[[...w.on].find((k)=>ST[k]?.map?.some((m)=>m.t==="officers"&&m.to))]?{x:pos.barb.x,y:pos.barb.y+3.2}:routePos(a.route,hour,a.kind==="drone"?70:38);who(id,a.color,a.name.split(" (")[0]+(note.barb&&a.kind==="officer"?": "+note.barb:""),a.kind==="drone"?.7:1.05,true)}
+  o.push(`</g>`);o.push(`<g class="L-regulars">`);
+  // named regulars who are in right now
+  for(const g of (D.guests??[]).filter((g)=>guestHere(g,day,hour))){const c=P(g.spot),i=D.guests.indexOf(g),gp={x:c.x+((i*5)%7-3)*.9,y:c.y+((i*3)%5-2)*.9+1.5};let col="#e85aa0";for(const m of mz) if(Math.hypot(gp.x-m.c.x,gp.y-m.c.y)<m.r) col=m.col;const hi=selGuest===g.id;o.push(`<circle cx="${gp.x}" cy="${gp.y}" r="${hi?1.1:.75}" fill="${col}" stroke="${hi?"var(--red)":"#fff"}" stroke-width="${hi?.45:.25}"/>${hi||vb.w<60?`<text x="${gp.x}" y="${gp.y-1.1}" font-size="1.2" text-anchor="middle" font-weight="600" fill="#a03070">${esc(g.name.split(" ")[0])}</text>`:""}`)}
+o.push(`</g>`);o.push(`<g class="L-areas">`);
   // restricted areas (locked: grey ring; one you can get into right now: teal)
   {const ns=nowSets(w);for(const a of D.areas??[]){const open=a.access.some((x)=>wayOK(x,ns.have,ns.items)),hi=selArea===a.id;o.push(`<circle cx="${a.at[0]}" cy="${a.at[1]}" r="${a.r}" fill="${hi?"#ffc53155":"none"}" stroke="${open?"#1e8c8a":"#555"}" stroke-width="${hi?.7:.4}" stroke-dasharray="${a.built?"":"1 .6"}" opacity=".9"/>`);if(hi||a.r>=2)o.push(`<text x="${a.at[0]}" y="${a.at[1]-a.r-.5}" font-size="1.15" text-anchor="middle" fill="${open?"#146b69":"#444"}">${open?"":"locked: "}${esc(a.name.split(" (")[0].split(":")[0])}</text>`)}}
+o.push(`</g>`);o.push(`<g class="L-staff">`);
   // staff: who's on what (each piece of chaos lasts until its fixer gets there)
   {const jobs={};for(const id of w.on){const f=ST[id]?.fix;if(f&&f.by!=="time"&&f.by!=="officer")(jobs[f.by]??=[]).push(id)}
    const col={mechanic:"#5b6b7a",janitor:"#2ea36b",entertainer:"#f0a020","animal control":"#8a2be2"};
@@ -346,6 +393,7 @@ function drawMap(){
      if(list[k]){const target=ST[list[k]].map?.find((m)=>m.at||m.to);if(target){const c=P(target.at??target.to);at={x:c.x+2.2,y:c.y+2.2}}note=`fixing: ${ST[list[k]].name.toLowerCase()}`;busy[role]=k+1}
      if(sf.id==="ent1"&&w.on.has("mascot_bees")){at=P("green_room");note="hiding from bees"}
      o.push(`<rect x="${at.x-.8}" y="${at.y-.8}" width="1.6" height="1.6" rx=".35" fill="${col[sf.role]}" stroke="#fff" stroke-width=".3"/>${note?`<text x="${at.x}" y="${at.y+2.3}" font-size="1.3" text-anchor="middle" font-weight="600" fill="${col[sf.role]}">${esc(sf.name.split(" (")[0])}: ${esc(note)}</text>`:""}<title>${esc(sf.name)}</title>`)}}
+  o.push(`</g>`);
   // the selected puzzle's steps
   const pz=D.puzzles.find((p)=>p.id===sel);
   if(pz){
@@ -354,10 +402,12 @@ function drawMap(){
     pts.forEach((p,i)=>{const bad=ev.steps[i].why.length;const dup=pts.slice(0,i).filter((q)=>q.x===p.x&&q.y===p.y).length;o.push(`<g transform="translate(${p.x+dup*2.4},${p.y})"><circle r="1.7" fill="${bad?"#fff":"var(--red)"}" stroke="var(--red)" stroke-width=".45"/><text y=".6" font-size="1.7" text-anchor="middle" font-weight="700" fill="${bad?"var(--red)":"#fff"}" stroke="none">${i+1}</text></g>`)});
   }
   if(selItem&&IT[selItem]){const it=IT[selItem];for(const f of it.found){const c=P(f);o.push(`<g transform="translate(${c.x},${c.y})"><rect x="-1.3" y="-1.3" width="2.6" height="2.6" transform="rotate(45)" fill="#ffc531" stroke="#3a2a00" stroke-width=".35"/><text y="-2.4" font-size="1.6" text-anchor="middle" font-weight="700" fill="#3a2a00">${esc(it.name)}</text></g>`)}}
+  o.push(`<g class="L-chaos">`);
   for(const l of labels){const c=P(l.at);o.push(`<text x="${c.x}" y="${c.y+2.8}" font-size="1.5" text-anchor="middle" font-weight="600" fill="#a8291a">${esc(l.text)}</text>`)}
+  o.push(`</g>`);
   // event places happening now
   for(const e of D.events) if(evOn(e,day,hour)){const c=P(e.place);o.push(`<circle cx="${c.x}" cy="${c.y}" r="2.6" fill="none" stroke="${e.built?"#1e8c8a":"#7a5ad8"}" stroke-width=".5"><animate attributeName="r" values="2;3.4;2" dur="2s" repeatCount="indefinite"/></circle>`)}
-  if(lvl) o.push(`<rect x="-70" y="-46" width="122" height="116" fill="var(--night)" opacity="${lvl}" pointer-events="none"/>`);
+  if(lvl&&!layerOff.has("night")) o.push(`<rect x="-70" y="-46" width="122" height="116" fill="var(--night)" opacity="${lvl}" pointer-events="none"/>`);
   if(w.on.has("power_off")) o.push(`<text x="${vb.x+vb.w/2}" y="${vb.y+vb.h*.12}" font-size="${vb.w/26}" text-anchor="middle" font-weight="700" fill="#ffc531" stroke="#000">Power off</text>`);
   // tap targets for places
   for(const a of D.areas??[]) o.push(`<circle data-areatap="${a.id}" cx="${a.at[0]}" cy="${a.at[1]}" r="${Math.min(a.r,2.4)}" fill="transparent"/>`);
@@ -365,7 +415,7 @@ function drawMap(){
   svg.innerHTML=o.join("");
   setVB();
 }
-function setVB(){svg.setAttribute("viewBox",`${vb.x} ${vb.y} ${vb.w} ${vb.h}`);store.set("vb",vb)}
+function setVB(){svg.setAttribute("viewBox",`${vb.x} ${vb.y} ${vb.w} ${vb.h}`);const r=svg.getBoundingClientRect();svg.style.setProperty("--k",String(Math.max(vb.w/Math.max(r.width,1),vb.h/Math.max(r.height,1))*6.5));store.set("vb",vb)}
 
 // pan + pinch zoom
 const ptrs=new Map(); let start=null;
@@ -382,6 +432,13 @@ function zoomAt(cx,cy,k,base){const old=vb;vb=base;const p=toWorld(cx,cy);vb=old
 $("#zin").onclick=()=>{const r=svg.getBoundingClientRect();zoomAt(r.left+r.width/2,r.top+r.height/2,1/1.4,vb);setVB()};
 $("#zout").onclick=()=>{const r=svg.getBoundingClientRect();zoomAt(r.left+r.width/2,r.top+r.height/2,1.4,vb);setVB()};
 $("#zfit").onclick=()=>{vb={...FULL};setVB()};
+const LAYERS=[["guests","Guests"],["regulars","Named regulars"],["officers","Officers & Pembrook"],["staff","Staff"],["animals","Animals"],["areas","Restricted areas"],["sewer","Sewer"],["wires","Wires & poles"],["owl","Night Owl track"],["ideas","New ride ideas"],["chaos","Chaos zones"],["moods","Guest moods"],["night","Night shading"],["labels-base","Rides, buildings & trees"]];
+const VIEWS={everything:[],people:["areas","sewer","wires","owl","ideas","chaos","labels-base"],access:["guests","regulars","moods","chaos","staff","animals"],chaos:["areas","sewer","wires","owl","ideas","regulars","labels-base"]};
+function applyLayers(){for(const [k] of LAYERS) svg.classList.toggle("off-"+k,layerOff.has(k));store.set("layersOff",[...layerOff]);
+  $("#layers").innerHTML=`<b>Views</b><div class="chips" style="margin:6px 0 8px">${[["everything","Everything"],["people","People"],["access","Getting in"],["chaos","Chaos"]].map(([k,t])=>`<button data-view="${k}">${t}</button>`).join("")}</div><b>Layers</b>${LAYERS.map(([k,t])=>`<label><input type="checkbox" data-layer="${k}" ${layerOff.has(k)?"":"checked"}>${t}</label>`).join("")}`}
+$("#zlay").onclick=()=>{const p=$("#layers");p.classList.toggle("show");$("#zlay").setAttribute("aria-expanded",String(p.classList.contains("show")))};
+$("#layers").addEventListener("click",(e)=>{const v=e.target.closest("[data-view]");if(v){layerOff=new Set(VIEWS[v.dataset.view]);applyLayers();drawMap()}});
+$("#layers").addEventListener("change",(e)=>{const k=e.target.dataset.layer;if(!k)return;if(e.target.checked)layerOff.delete(k);else layerOff.add(k);applyLayers();drawMap()});
 
 function showPlace(id){
   const p=PL[id], uses=D.puzzles.filter((q)=>q.steps.some((s)=>s.at===id)), evs=D.events.filter((e)=>e.place===id), its=D.items.filter((i)=>i.found.includes(id));
@@ -398,7 +455,7 @@ function drawTimeline(){
   const html=evs.map((e)=>{let l=lanes.findIndex((end)=>end<=e.at-0.2);if(l<0){l=lanes.length;lanes.push(0)}lanes[l]=e.at+Math.max(e.len,3);
     return `<button class="ev${e.built?"":" idea"}${evOn(e,day,hour)?" on":""}" data-ev="${e.id}" style="left:${X(e.at)}%;width:max(${(e.len/24*100).toFixed(2)}%,44px);top:${l*20+1}px" title="${esc(e.name)}">${esc(e.name)}</button>`}).join("");
   $("#tlLanes").style.height=Math.max(40,lanes.length*20+2)+"px";
-  $("#tlLanes").innerHTML=`<div id="tlNight" style="left:${X(D.night[0])}%;width:${X(D.night[1])-X(D.night[0])}%"></div>${html}<div id="tlHead" style="left:${X(hour)}%"></div>`;
+  $("#tlLanes").innerHTML=`<div id="tlNight" style="left:${X(D.night[0])}%;width:${X(D.night[1])-X(D.night[0])}%"></div><div style="position:absolute;top:0;bottom:0;left:${X(ATT.open[1])}%;width:${X(ATT.open[0]+24)-X(ATT.open[1])}%;background:repeating-linear-gradient(135deg,#0002,#0002 4px,transparent 4px,transparent 9px);border-radius:6px"></div><div style="position:absolute;bottom:2px;left:${X(ATT.open[1])+.5}%;font-size:10.5px;color:var(--mute)">park closed</div>${html}<div id="tlHead" style="left:${X(hour)}%"></div>`;
   $("#tlTicks").innerHTML=[7,10,13,16,19,22,25,28].map((h)=>`<span style="left:${X(h)}%">${fmt(h).replace(":00","")}</span>`).join("");
 }
 const tl=$("#tl");let tlDrag=false;
@@ -415,6 +472,10 @@ function paneNow(w,wr){
   const nextEv=D.events.filter((e)=>onDay(e,day)&&e.at>hour).sort((a,b)=>a.at-b.at)[0];
   return `<h2>${DAYS[day]} ${fmt(hour)}${w.on.has("night")?", night":""}</h2>
   ${evs.length?evs.map((e)=>`<div class="row"><div><b>${esc(e.name)}</b> <span class="pill ${e.built?"ok":"idea"}">${e.built?"in the game":"idea"}</span><div class="muted">${fmt(e.at)} to ${fmt(e.at+e.len)} at ${esc(PL[e.place].name)}${e.note?`. ${esc(e.note)}`:""}</div></div></div>`).join(""):`<div class="muted">Nothing scheduled right now.${nextEv?` Next: ${esc(nextEv.name)} at ${fmt(nextEv.at)}.`:""}</div>`}
+  <h2>Who's here</h2>
+  <div class="row"><div><b>About ${crowd(day,hour)} guests</b> <span class="muted">${isOpen(hour)?esc(ATT.day_notes[DAYS[day]]??""):"The park is closed: only staff and guards."}</span>
+  <div class="fix">Regulars in now: ${(D.guests??[]).filter((g)=>guestHere(g,day,hour)).map((g)=>`<span class="lk" role="button" tabindex="0" data-guest="${g.id}">${esc(g.name)}</span>`).join(", ")||"none"}</div></div></div>
+  <div class="row"><div><b>Security: ${esc([...D.security.levels].reverse().find((l)=>incidents>=l.at).name)}</b> <span class="muted">(${incidents} incidents so far)</span><div class="fix">${officersOn().map((id)=>esc(D.actors[id]?.name??id)).join(", ")}</div></div></div>
   <h2>World state</h2>
   ${states.length?states.map((id)=>`<div class="row"><div><b>${esc(ST[id].name)}</b> ${w.auto.has(id)?`<span class="pill auto">scheduled</span>`:`<span class="pill">toggled</span>`}${(wr[id]??[]).map((t)=>`<div class="warn">${esc(t)}</div>`).join("")}</div></div>`).join(""):`<div class="muted">An ordinary moment. Flip things in Toggles.</div>`}
   ${Object.keys(wr).filter((k)=>!w.on.has(k)).map((k)=>`<div class="warn">${esc(ST[k].name)}: ${esc(wr[k].join(" "))}</div>`).join("")}
@@ -429,10 +490,13 @@ function paneNow(w,wr){
 }
 function paneToggles(w,wr){
   const group=(title,list)=>`<h2>${title}</h2>`+list.map((s)=>{const on=w.on.has(s.id),f=s.id in forced;
-    return `<div class="row"><button class="sw${f?" forced":""}" role="switch" aria-checked="${on}" data-st="${s.id}" aria-label="${esc(s.name)}"></button><div style="flex:1"><b>${esc(s.name)}</b> ${s.built?"":`<span class="pill idea">idea</span>`}${w.auto.has(s.id)?`<span class="pill auto">on by schedule</span>`:""}${f?` <button class="lk" data-reset="${s.id}" style="font-size:12.5px">back to schedule</button>`:""}<div class="muted">${esc(s.desc??"")}${s.auto?` <i>When: ${esc(whenText(s.id))}.</i>`:""}${s.fix?` <i>${s.fix.by==="time"?"Wears off":"Ends when the "+esc(s.fix.by)+" fixes it"} (~${s.fix.secs} s).</i>`:""}</div>${(wr[s.id]??[]).map((t)=>`<div class="warn">${esc(t)}</div>`).join("")}</div></div>`}).join("");
+    const mw=w.moodWhy?.[s.id];
+    return `<div class="row"><button class="sw${f?" forced":""}" role="switch" aria-checked="${on}" data-st="${s.id}" aria-label="${esc(s.name)}"></button><div style="flex:1"><b>${esc(s.name)}</b> ${s.built?"":`<span class="pill idea">idea</span>`}${w.auto.has(s.id)?`<span class="pill auto">on by schedule</span>`:""}${mw?`<span class="pill auto">because of ${esc(mw.map((k)=>ST[k].name.toLowerCase()).join(", "))}</span>`:""}${f?` <button class="lk" data-reset="${s.id}" style="font-size:12.5px">back to schedule</button>`:""}<div class="muted">${esc(s.desc??"")}${s.auto?` <i>When: ${esc(whenText(s.id))}.</i>`:""}${s.fix?` <i>${s.fix.by==="time"?"Wears off":"Ends when the "+esc(s.fix.by)+" fixes it"} (~${s.fix.secs} s).</i>`:""}</div>${s.hits?`<div class="muted" style="font-size:12.5px">Gets: ${esc([...new Set(s.hits.map((h)=>h.who.startsWith("trait:")?"some guests":(D.hit_kinds[h.who]??h.who).toLowerCase()))].join(", "))}</div>`:""}${(wr[s.id]??[]).map((t)=>`<div class="warn">${esc(t)}</div>`).join("")}</div></div>`}).join("");
   return `<p class="muted">Flip anything, even combinations the game can't make: you'll get a warning instead of a refusal. A red ring means you've overridden the schedule.</p>
-  <div style="margin:8px 0"><button class="btn" id="resetAll">Back to schedule</button></div>
-  ${group("By the clock",D.states.filter((s)=>s.auto))}${group("Made by raccoons",D.states.filter((s)=>!s.auto&&s.built))}${group("Ideas",D.states.filter((s)=>!s.auto&&!s.built))}`;
+  <div style="margin:8px 0;display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button class="btn" id="resetAll">Back to schedule</button>
+  <span style="display:flex;align-items:center;gap:6px"><b>Incidents so far</b><button class="btn" data-inc="-1" aria-label="Fewer incidents">−</button><b style="min-width:2ch;text-align:center">${incidents}</b><button class="btn" data-inc="1" aria-label="More incidents">+</button></span></div>
+  <p class="muted">${esc(D.security.note)} Now: ${esc([...D.security.levels].reverse().find((l)=>incidents>=l.at).name)}.</p>
+  ${group("By the clock",D.states.filter((s)=>s.auto))}${group("Made by raccoons",D.states.filter((s)=>!s.auto&&s.built))}${group("Guest moods",D.states.filter((s)=>s.mood))}${group("Ideas",D.states.filter((s)=>!s.auto&&!s.built&&!s.mood))}`;
 }
 function puzzleCard(p,w){
   const ev=evaluate(p,w), open=sel===p.id, lt=leadsTo(p);
@@ -476,10 +540,10 @@ function edge(a,b,how){if(!NODES[a]||!NODES[b]||a===b)return;(OUT[a]??=[]).push(
 function buildWeb(){
   for(const it of D.items) node("item",it.id,it.name,it.does,{idea:!it.built});
   for(const a of D.areas??[]) node("area",a.id,a.name,a.controls.map((c)=>c.name+": "+c.does).join(" "),{idea:!a.built});
-  for(const st of D.states) node(st.mess?"mess":"state",st.id,st.name,st.desc,{idea:!st.built});
+  for(const st of D.states) node(st.mood?"mood":st.mess?"mess":"state",st.id,st.name,st.desc,{idea:!st.built});
   for(const p of D.puzzles) node("puzzle",p.id,p.name,p.steps.map((x)=>x.do).join(" → "),{idea:!p.built});
   for(const e of D.events) node("event",e.id,e.name,(e.note??"")+` (${e.days==="daily"?"daily":e.days.join(", ")} ${fmt(e.at)})`,{idea:!e.built});
-  const sk=(id)=>NODES[nk("mess",id)]?nk("mess",id):nk("state",id);
+  const sk=(id)=>NODES[nk("mess",id)]?nk("mess",id):NODES[nk("mood",id)]?nk("mood",id):nk("state",id);
   const needs=(n,to,how)=>{for(const i of n?.items??[]) edge(nk("item",i),to,how);for(const x of [...(n?.states??[]),...(n?.anyStates??[])]) if(!x.startsWith("!")) edge(sk(x),to,how);if(n?.area) edge(nk("area",n.area),to,how)};
   for(const a of D.areas??[]){for(const w of a.access) needs(w.needs,nk("area",a.id),"a way in: "+w.how);for(const c of a.controls) for(const m of c.makes??[]) edge(nk("area",a.id),sk(m),c.name);
     for(const it of D.items) if(it.found.includes(a.id)) edge(nk("area",a.id),nk("item",it.id),"found inside")}
@@ -490,12 +554,12 @@ function buildWeb(){
 }
 buildWeb();
 let focus=store.get("focus","mess:mess_scrambler"); if(!NODES[focus]) focus=Object.keys(NODES)[0];
-const KIND={item:"Item",area:"Area",state:"State",mess:"Mess",puzzle:"Puzzle",event:"Event"};
+const KIND={item:"Item",area:"Area",state:"State",mess:"Chaos",mood:"Guest mood",puzzle:"Puzzle",event:"Event"};
 const uniq=(list,key)=>{const seen=new Map();for(const e of list){const k=e[key];if(!seen.has(k))seen.set(k,{...e,hows:[e.how]});else seen.get(k).hows.push(e.how)}return [...seen.values()]};
 function nodeBtn(key,how){const n=NODES[key];return `<button class="node k-${n.k}" data-node="${esc(key)}">${esc(n.name)}${n.idea?" ·idea":""}<small>${esc(KIND[n.k])}${how?" · "+esc(how.length>60?how.slice(0,58)+"…":how):""}</small></button>`}
 function paneWeb(){
   const n=NODES[focus], ins=uniq(IN[focus]??[],"from"), outs=uniq(OUT[focus]??[],"to");
-  const st=D.states.find((x)=>x.id===n.id&&(n.k==="state"||n.k==="mess"));
+  const st=D.states.find((x)=>x.id===n.id&&(n.k==="state"||n.k==="mess"||n.k==="mood"));
   const where=n.k==="item"||n.k==="area"||n.k==="puzzle"||(st&&st.map?.some((m)=>m.at));
   return `<input id="webSearch" list="webList" placeholder="Jump to anything: an item, area, mess, puzzle…" aria-label="Find in the idea web">
   <datalist id="webList">${Object.entries(NODES).map(([k,v])=>`<option value="${esc(v.name)} (${KIND[v.k]})">`).join("")}</datalist>
@@ -504,7 +568,7 @@ function paneWeb(){
    <div class="webcol"><h3>Comes from (${ins.length})</h3>${ins.map((e)=>nodeBtn(e.from,e.hows[0])).join("")||`<div class="muted">Nothing: it's a starting point.</div>`}</div>
    <div class="center" id="webCenter"><span class="pill">${esc(KIND[n.k])}</span>${n.idea?`<span class="pill idea">idea</span>`:`<span class="pill ok">in the game</span>`}<h3>${esc(n.name)}</h3><div class="muted">${esc(n.desc??"")}</div>
     ${st?.opens?`<div class="fix" style="margin-top:6px"><b>While it lasts:</b> ${st.opens.map(esc).join("; ")}</div>`:""}
-    ${st?.fix?`<div class="fix">${st.fix.by==="time"?"Wears off":"Cleaned up / fixed by the "+esc(st.fix.by)} in ~${st.fix.secs} s</div>`:""}
+    ${st?.mood?`<div class="fix" style="margin-top:6px"><b>Caused by:</b> ${esc(st.cause)}</div><div class="fix"><b>Calmed by:</b> ${esc(st.calm)}</div>`:""}${st?hitsHtml(st):""}${st?.fix?`<div class="fix">${st.fix.by==="time"?"Wears off":"Cleaned up / fixed by the "+esc(st.fix.by)} in ~${st.fix.secs} s</div>`:""}
     ${where?`<button class="btn" style="margin-top:8px" data-showmap="${esc(focus)}">Show on map</button>`:""}</div>
    <div class="webcol"><h3>Opens (${outs.length})</h3>${outs.map((e)=>nodeBtn(e.to,e.hows[0])).join("")||`<div class="muted">Nothing yet: a dead end, or room for an idea.</div>`}</div>
   </div></div>`;
@@ -516,17 +580,37 @@ function drawWebLines(){
   svgL.innerHTML=h;
 }
 function paneMesses(w){
-  const ms=D.states.filter((x)=>x.mess);
-  return `<p class="muted">Big messes: what makes each one, who cleans it up and how long that takes, and what it opens up while it lasts. Flip one on in Toggles (or tap it here) to see it on the map.</p>
+  const ms=D.states.filter((x)=>x.mess&&!x.behaviour), moods=D.states.filter((x)=>x.mood);
+  const moodHtml=moods.map((m)=>{const on=w.on.has(m.id),beh=D.states.filter((b)=>b.behaviour&&(b.recipe?.states??[]).includes(m.id)),causes=(m.recipe?.anyStates??[]).map((k)=>ST[k]);
+   return `<div class="pz" style="cursor:default;border-left:6px solid ${m.color}"><b>${esc(m.name)}</b> <button class="sw" role="switch" aria-checked="${on}" data-st="${m.id}" aria-label="Show ${esc(m.name)}" style="float:right;transform:scale(.85)"></button>${on&&w.moodWhy?.[m.id]?`<span class="pill auto">on now</span>`:""}
+   <div class="fix" style="margin-top:4px"><b>Caused by:</b> ${esc(m.cause)} <span class="muted">(${causes.map((c)=>`<span class="lk" role="button" tabindex="0" data-node="${c.mood?"mood":c.mess?"mess":"state"}:${c.id}">${esc(c.name.toLowerCase())}</span>`).join(", ")})</span></div>
+   <div style="margin-top:4px">${esc(m.desc)}</div>
+   ${beh.map((b)=>`<div class="fix" style="margin-top:6px"><b>→ ${esc(b.name)}</b> <button class="sw" role="switch" aria-checked="${w.on.has(b.id)}" data-st="${b.id}" aria-label="Show ${esc(b.name)}" style="transform:scale(.7);vertical-align:middle"></button> ${esc(b.cause)} <i>Opens: ${b.opens.map(esc).join("; ")}.</i>${b.hits?" <i>Gets: "+b.hits.map((h)=>esc(hitLabel(h.who).split(" (")[0].toLowerCase())).join(", ")+".</i>":""} ${b.fix.by==="time"?"Wears off":"Ended by the "+esc(b.fix.by)} ~${b.fix.secs} s.</div>`).join("")}
+   <div class="fix"><b>Calmed by:</b> ${esc(m.calm)}</div></div>`}).join("");
+  return `<p class="muted">Big messes first, then guest moods and what they make guests do. For each: what makes it, who cleans it up and how long that takes, and what it opens up while it lasts. Flip one on in Toggles (or tap it here) to see it on the map.</p>
   ${ms.map((m)=>{const on=w.on.has(m.id),r=m.recipe??{},need=[...(r.items??[]).map((i)=>IT[i]?.name??i),...(r.states??[]).map((k)=>(k.startsWith("!")?"not ":"")+ST[k.replace("!","")].name.toLowerCase()),...(r.area?["into "+AR[r.area].name.toLowerCase()]:[])],users=D.puzzles.filter((p)=>p.steps.some((x)=>(x.needs?.states??[]).includes(m.id)));
    return `<div class="pz" style="cursor:default"><b>${esc(m.name)}</b> <button class="sw" role="switch" aria-checked="${on}" data-st="${m.id}" aria-label="Show ${esc(m.name)}" style="float:right;transform:scale(.85)"></button><span class="pill">${m.fix.by==="time"?"wears off":"cleaned by the "+esc(m.fix.by)} ~${m.fix.secs} s</span>
    <div style="margin-top:5px">${esc(m.cause)}</div>
    ${need.length?`<div class="fix"><b>Needs:</b> ${need.map(esc).join(" + ")}</div>`:`<div class="fix"><b>Needs:</b> nothing but nerve</div>`}
-   <div class="fix"><b>Opens:</b> ${m.opens.map(esc).join("; ")}</div>
+   <div class="fix"><b>Opens:</b> ${m.opens.map(esc).join("; ")}</div>${hitsHtml(m)}
    ${users.length?`<div class="fix"><b>Puzzles:</b> ${users.map((p)=>`<span class="lk" role="button" tabindex="0" data-pz="${p.id}">${esc(p.name)}</span>`).join(", ")}</div>`:""}
    <div class="fix"><span class="lk" role="button" tabindex="0" data-node="mess:${m.id}">See its web</span></div></div>`}).join("")}
+  <h2>Guest moods</h2><p class="muted">Guests are a neutral sea: what happens around them sets their mood, and their mood sets what they do. Moods switch on by themselves when something causes them (switch one off to see the park without it); on the map, guests take the mood's colour.</p>${moodHtml}
   <h2>The guest systems messes run on</h2>
   ${(D.systems??[]).map((x)=>`<div class="row"><div><b>${esc(x.name)}</b><div class="muted">${esc(x.does)}</div><div class="fix"><b>Lever:</b> ${esc(x.lever)}</div></div></div>`).join("")}`;
+}
+function paneGuests(w){
+  const hrs=[];for(let h=START;h<END;h+=1)hrs.push(h);const mx=Math.max(...hrs.map((h)=>crowd(day,h)),1);
+  return `<h2>${DAYS[day]}: ${esc(ATT.day_notes[DAYS[day]]??"")}</h2>
+  <div style="display:flex;align-items:flex-end;gap:2px;height:90px;margin:6px 0 2px" aria-label="Guests by hour">${hrs.map((h)=>{const n=crowd(day,h),now=Math.floor(hour)===h;return `<div title="${fmt(h)}: ${n}" style="flex:1;height:${Math.max(2,n/mx*100)}%;background:${now?"var(--red)":isOpen(h+.5)?"var(--teal)":"var(--line)"};border-radius:3px 3px 0 0"></div>`}).join("")}</div>
+  <div class="muted" style="display:flex;justify-content:space-between;font-size:11px"><span>7 am</span><span>1 pm</span><span>7 pm</span><span>1 am</span><span>7 am</span></div>
+  <p class="muted">${esc(ATT.note)}</p>
+  <h2>Regulars</h2><p class="muted">Named guests with their own personalities and habits. Tap one to find them on the map (when they're in).</p>
+  ${(D.guests??[]).map((g)=>{const here=guestHere(g,day,hour),sel=selGuest===g.id;return `<button class="pz" data-guest="${g.id}" aria-pressed="${sel}"><b>${esc(g.name)}</b> <span class="pill ${here?"ok":""}">${here?"in the park now":"not in now"}</span>
+   <div class="muted">${esc(g.who)} · ${esc(g.days.length===7?"every day":g.days.join(", "))}, ${fmt(g.hours[0])} to ${fmt(g.hours[1])} · usually at ${esc(PL[g.spot].name.toLowerCase())}</div>
+   <div style="margin-top:4px">${g.traits.map((t)=>`<span class="pill" title="${esc(D.guest_traits[t])}">${esc(t)}</span>`).join("")}</div>
+   ${sel?`<div class="fix" style="margin-top:6px">${g.traits.map((t)=>`<b>${esc(t)}:</b> ${esc(D.guest_traits[t])}`).join("<br>")}</div><div class="fix"><b>Carries:</b> ${esc(g.carries)}</div>${(()=>{const mine=D.states.filter((x)=>x.hits?.some((h)=>h.who==="guests"||g.traits.includes(h.who.replace("trait:",""))&&h.who.startsWith("trait:")));const special=mine.filter((x)=>x.hits.some((h)=>h.who.startsWith("trait:")&&g.traits.includes(h.who.slice(6))));return special.length?`<div class="fix"><b>Chaos that gets ${esc(g.name.split(" ")[0])} in particular:</b> ${special.map((x)=>`<span class="lk" role="button" tabindex="0" data-node="${x.mood?"mood":x.mess?"mess":"state"}:${x.id}">${esc(x.name)}</span>`).join(", ")}</div>`:""})()}<div style="margin-top:4px">${esc(g.story)}</div>`:""}</button>`}).join("")}
+  <h2>Personalities</h2>${Object.entries(D.guest_traits).map(([t,x])=>`<div class="row"><div><b>${esc(t)}</b> <span class="muted">${esc(x)}</span></div></div>`).join("")}`;
 }
 function paneWeek(){
   const evs=[...D.events].sort((a,b)=>a.at-b.at);
@@ -540,16 +624,16 @@ function paneWeek(){
 
 function render(){
   hour=Math.max(START,Math.min(END-0.01,hour));
-  store.set("day",day);store.set("hour",hour);store.set("forced",forced);store.set("sel",sel);store.set("selItem",selItem);store.set("selArea",selArea);store.set("focus",focus);
+  store.set("day",day);store.set("hour",hour);store.set("forced",forced);store.set("sel",sel);store.set("selItem",selItem);store.set("selArea",selArea);store.set("focus",focus);store.set("incidents",incidents);store.set("selGuest",selGuest);
   const w=world(), wr=warnings(w);
   $("#clock").textContent=`${DAYS[day]} ${fmt(hour)}`;
   document.querySelectorAll("#days button").forEach((b,i)=>b.setAttribute("aria-pressed",String(i===day)));
   drawTimeline(); drawMap();
-  $("#p-now").innerHTML=paneNow(w,wr); $("#p-toggles").innerHTML=paneToggles(w,wr); $("#p-puzzles").innerHTML=panePuzzles(w); $("#p-week").innerHTML=paneWeek(); $("#p-items").innerHTML=paneItems(w); $("#p-areas").innerHTML=paneAreas(w); $("#p-messes").innerHTML=paneMesses(w); $("#p-web").innerHTML=paneWeb(); requestAnimationFrame(drawWebLines);
+  $("#p-now").innerHTML=paneNow(w,wr); $("#p-toggles").innerHTML=paneToggles(w,wr); $("#p-puzzles").innerHTML=panePuzzles(w); $("#p-week").innerHTML=paneWeek(); $("#p-items").innerHTML=paneItems(w); $("#p-areas").innerHTML=paneAreas(w); $("#p-messes").innerHTML=paneMesses(w); $("#p-guests").innerHTML=paneGuests(w); $("#p-web").innerHTML=paneWeb(); requestAnimationFrame(drawWebLines);
 }
 function showTab(t){if(t==="web")requestAnimationFrame(drawWebLines);tab=t;document.querySelectorAll("#tabs button").forEach((b)=>b.setAttribute("aria-selected",String(b.dataset.tab===t)));document.querySelectorAll(".pane").forEach((p)=>p.classList.toggle("show",p.id==="p-"+t))}
 document.addEventListener("click",(e)=>{
-  const t=e.target.closest("[data-tab],[data-day],[data-st],[data-reset],[data-pz],[data-item],[data-area],[data-node],[data-showmap],[data-filter],[data-jump],#resetAll");if(!t)return;
+  const t=e.target.closest("[data-tab],[data-day],[data-st],[data-reset],[data-pz],[data-item],[data-area],[data-node],[data-showmap],[data-guest],[data-inc],[data-filter],[data-jump],#resetAll");if(!t)return;
   if(t.dataset.tab){showTab(t.dataset.tab);return}
   if(t.dataset.day){day=+t.dataset.day}
   else if(t.dataset.st){const id=t.dataset.st,w=world(),on=!w.on.has(id);if(on===w.auto.has(id))delete forced[id];else forced[id]=on}
@@ -558,6 +642,8 @@ document.addEventListener("click",(e)=>{
   else if(t.dataset.pz){const id=t.dataset.pz;sel=sel===id&&t.classList.contains("pz")?null:id;if(!t.classList.contains("pz"))showTab("puzzles");filter="all";if(sel){const p=D.puzzles.find((q)=>q.id===sel);const pts=p.steps.map((s)=>PL[s.at].at);const xs=pts.map((q)=>q[0]),ys=pts.map((q)=>q[1]);const pad=10,x0=Math.min(...xs)-pad,y0=Math.min(...ys)-pad,w=Math.max(46,Math.max(...xs)+pad-x0),h=Math.max(40,Math.max(...ys)+pad-y0);vb={x:(x0+Math.max(...xs)+pad)/2-w/2,y:(y0+Math.max(...ys)+pad)/2-h/2,w,h}}$("#card").style.display="none"}
   else if(t.dataset.item){const id=t.dataset.item;const inList=t.classList.contains("pz");selItem=selItem===id&&inList?null:id;if(!inList)showTab("items");if(selItem){const pts=IT[selItem].found.map((f)=>PL[f].at);const xs=pts.map((q)=>q[0]),ys=pts.map((q)=>q[1]);const pad=12,x0=Math.min(...xs)-pad,y0=Math.min(...ys)-pad;const W=Math.max(52,Math.max(...xs)+pad-x0),H=Math.max(44,Math.max(...ys)+pad-y0);vb={x:(x0+Math.max(...xs)+pad)/2-W/2,y:(y0+Math.max(...ys)+pad)/2-H/2,w:W,h:H}}$("#card").style.display="none"}
   else if(t.dataset.area){const id=t.dataset.area,inList=t.classList.contains("pz");selArea=selArea===id&&inList?null:id;if(!inList)showTab("areas");if(selArea){const a=AR[selArea];vb={x:a.at[0]-36,y:a.at[1]-30,w:72,h:60}}$("#card").style.display="none"}
+  else if(t.dataset.inc){incidents=Math.max(0,Math.min(20,incidents+ +t.dataset.inc))}
+  else if(t.dataset.guest){const id=t.dataset.guest,inList=t.classList.contains("pz");selGuest=selGuest===id&&inList?null:id;if(!inList)showTab("guests");const g=D.guests.find((x)=>x.id===id);if(selGuest){const c=PL[g.spot].at;vb={x:c[0]-30,y:c[1]-25,w:60,h:50}}}
   else if(t.dataset.node){focus=t.dataset.node;showTab("web");window.scrollTo?.(0,0);$("#side").scrollTop=0}
   else if(t.dataset.showmap){const n=NODES[t.dataset.showmap];if(n.k==="item"){selItem=n.id}else if(n.k==="area"){selArea=n.id;const a=AR[n.id];vb={x:a.at[0]-36,y:a.at[1]-30,w:72,h:60}}else if(n.k==="puzzle"){sel=n.id}else{forced[n.id]=true}$("#mapWrap").scrollIntoView({block:"start"})}
   else if(t.dataset.filter){filter=t.dataset.filter}
@@ -569,6 +655,7 @@ document.addEventListener("click",(e)=>{
 });
 document.addEventListener("change",(e)=>{if(e.target.id!=="webSearch")return;const v=e.target.value;const hit=Object.entries(NODES).find(([k,n])=>`${n.name} (${KIND[n.k]})`===v)??Object.entries(NODES).find(([k,n])=>n.name.toLowerCase().includes(v.toLowerCase()));if(hit){focus=hit[0];render()}});
 window.addEventListener("resize",()=>requestAnimationFrame(drawWebLines));
+applyLayers();
 render();
 }
 </script>

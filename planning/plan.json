@@ -321,6 +321,48 @@
     -12,
     11
    ]
+  },
+  "vending": {
+   "name": "Vending machine",
+   "at": [
+    2.5,
+    -7.5
+   ]
+  },
+  "benches_plaza": {
+   "name": "Plaza benches",
+   "at": [
+    -6.8,
+    10.4
+   ]
+  },
+  "office_window": {
+   "name": "Guest services window",
+   "at": [
+    8,
+    20.4
+   ]
+  },
+  "bench_lake": {
+   "name": "Lakeside bench",
+   "at": [
+    -6.2,
+    0.8
+   ]
+  },
+  "midway": {
+   "name": "The midway",
+   "at": [
+    12,
+    -10
+   ]
+  },
+  "picnic_green": {
+   "name": "Festival Green lawn",
+   "at": [
+    6,
+    33.5
+   ]
   }
  },
  "actors": {
@@ -358,6 +400,154 @@
    "name": "Monkeys",
    "kind": "animal",
    "at": "monkey_house"
+  },
+  "ruiz": {
+   "name": "Officer Ruiz",
+   "kind": "officer",
+   "route": [
+    [
+     0,
+     40
+    ],
+    [
+     -14,
+     33.6
+    ],
+    [
+     -20,
+     36
+    ],
+    [
+     -4,
+     33.6
+    ],
+    [
+     0,
+     25
+    ],
+    [
+     6,
+     33.6
+    ],
+    [
+     16,
+     33.4
+    ],
+    [
+     14,
+     39.6
+    ]
+   ],
+   "color": "#2b9fd6"
+  },
+  "hector": {
+   "name": "Hector (night)",
+   "kind": "officer",
+   "route": [
+    [
+     -10,
+     13
+    ],
+    [
+     0,
+     5
+    ],
+    [
+     15,
+     4
+    ],
+    [
+     24,
+     4
+    ],
+    [
+     20,
+     -5
+    ],
+    [
+     8,
+     -15
+    ],
+    [
+     -7,
+     -14
+    ],
+    [
+     -20,
+     -10
+    ],
+    [
+     -18,
+     7
+    ]
+   ],
+   "color": "#5a5a8a",
+   "hours": [
+    22,
+    30.5
+   ]
+  },
+  "k9": {
+   "name": "Officer Pike & Biscuit",
+   "kind": "officer",
+   "route": [
+    [
+     -33.5,
+     -6.5
+    ],
+    [
+     -40,
+     -11.5
+    ],
+    [
+     -46,
+     -24.2
+    ],
+    [
+     -34,
+     -26
+    ],
+    [
+     -28,
+     -6
+    ],
+    [
+     -14,
+     15
+    ],
+    [
+     0,
+     18
+    ]
+   ],
+   "color": "#8a5a2b"
+  },
+  "drone": {
+   "name": "Camera drone",
+   "kind": "drone",
+   "route": [
+    [
+     0,
+     5
+    ],
+    [
+     15,
+     4
+    ],
+    [
+     0,
+     30
+    ],
+    [
+     -20,
+     -10
+    ],
+    [
+     20,
+     -10
+    ]
+   ],
+   "color": "#333"
   }
  },
  "states": [
@@ -386,6 +576,16 @@
      "t": "officers",
      "to": "breaker",
      "text": "checking the breaker"
+    }
+   ],
+   "hits": [
+    {
+     "who": "guests",
+     "how": "Stuck on rides, in the dark"
+    },
+    {
+     "who": "officers",
+     "how": "All go to look"
     }
    ]
   },
@@ -457,7 +657,25 @@
    "fix": {
     "by": "janitor",
     "secs": 60
-   }
+   },
+   "hits": [
+    {
+     "who": "guests",
+     "how": "Scream and flee"
+    },
+    {
+     "who": "trait:jumpy",
+     "how": "Drop their food"
+    },
+    {
+     "who": "staff",
+     "how": "The snack stand shuts"
+    },
+    {
+     "who": "janitors",
+     "how": "Clean up after"
+    }
+   ]
   },
   {
    "id": "bear_loose",
@@ -490,7 +708,25 @@
    "fix": {
     "by": "animal control",
     "secs": 100
-   }
+   },
+   "hits": [
+    {
+     "who": "guests",
+     "how": "Flee the food court"
+    },
+    {
+     "who": "trait:thrill-seeker",
+     "how": "Run toward Bruno for a photo"
+    },
+    {
+     "who": "staff",
+     "how": "Animal Control"
+    },
+    {
+     "who": "officers",
+     "how": "Chase the bear"
+    }
+   ]
   },
   {
    "id": "penguins_out",
@@ -516,7 +752,17 @@
    "fix": {
     "by": "animal control",
     "secs": 80
-   }
+   },
+   "hits": [
+    {
+     "who": "guests",
+     "how": "Delighted crowds follow the penguins"
+    },
+    {
+     "who": "staff",
+     "how": "Animal Control"
+    }
+   ]
   },
   {
    "id": "feeding",
@@ -570,6 +816,20 @@
      "at": "fireworks_rack",
      "text": "BANG"
     }
+   ],
+   "hits": [
+    {
+     "who": "guests",
+     "how": "Stop and stare"
+    },
+    {
+     "who": "officers",
+     "how": "Stop and stare"
+    },
+    {
+     "who": "entertainers",
+     "how": "Stop and stare"
+    }
    ]
   },
   {
@@ -592,7 +852,17 @@
    "fix": {
     "by": "time",
     "secs": 20
-   }
+   },
+   "hits": [
+    {
+     "who": "officers",
+     "how": "Stuck"
+    },
+    {
+     "who": "guests",
+     "how": "Anyone else who wanders in is stuck too (kids think it's great)"
+    }
+   ]
   },
   {
    "id": "disguised",
@@ -614,7 +884,17 @@
    "fix": {
     "by": "janitor",
     "secs": 40
-   }
+   },
+   "hits": [
+    {
+     "who": "guests",
+     "how": "Dive for the candy"
+    },
+    {
+     "who": "trait:foodie",
+     "how": "Elbows out"
+    }
+   ]
   },
   {
    "id": "kids_here",
@@ -811,6 +1091,20 @@
      "t": "crowd",
      "away": "carousel"
     }
+   ],
+   "hits": [
+    {
+     "who": "guests",
+     "how": "Riders fly off, hats blow off everyone nearby"
+    },
+    {
+     "who": "entertainers",
+     "how": "The stilt walker sways"
+    },
+    {
+     "who": "mechanics",
+     "how": "Ines runs to fix it"
+    }
    ]
   },
   {
@@ -832,6 +1126,20 @@
      "t": "crowd",
      "at": "ferris"
     }
+   ],
+   "hits": [
+    {
+     "who": "guests",
+     "how": "Riders stuck at the top"
+    },
+    {
+     "who": "trait:jumpy",
+     "how": "Lula & Vince: terrified, then charmed"
+    },
+    {
+     "who": "pembrook",
+     "how": "Stuck up there at 4 pm"
+    }
    ]
   },
   {
@@ -850,6 +1158,16 @@
      "r": 5,
      "color": "water",
      "text": "Flood"
+    }
+   ],
+   "hits": [
+    {
+     "who": "guests",
+     "how": "Soaked on the lake path"
+    },
+    {
+     "who": "staff",
+     "how": "The flume attendant"
     }
    ]
   },
@@ -892,6 +1210,16 @@
      "at": "snack_stand",
      "text": "Closed"
     }
+   ],
+   "hits": [
+    {
+     "who": "guests",
+     "how": "Coughing, no food"
+    },
+    {
+     "who": "staff",
+     "how": "The cook"
+    }
    ]
   },
   {
@@ -904,6 +1232,20 @@
      "t": "crowd",
      "at": "carousel",
      "big": true
+    }
+   ],
+   "hits": [
+    {
+     "who": "guests",
+     "how": "Everyone heads for the carousel"
+    },
+    {
+     "who": "staff",
+     "how": "The ice cream seller is mobbed"
+    },
+    {
+     "who": "pembrook",
+     "how": "Furious: who made that announcement?"
     }
    ]
   },
@@ -928,6 +1270,24 @@
      "t": "crowd",
      "at": "fountain"
     }
+   ],
+   "hits": [
+    {
+     "who": "guests",
+     "how": "A foam party: kids love it"
+    },
+    {
+     "who": "trait:tidy",
+     "how": "Disapproves"
+    },
+    {
+     "who": "janitors",
+     "how": "Hours of foam"
+    },
+    {
+     "who": "entertainers",
+     "how": "The juggler loses his pins in it"
+    }
    ]
   },
   {
@@ -943,6 +1303,24 @@
     {
      "t": "crowd",
      "at": "popcorn_cart"
+    }
+   ],
+   "hits": [
+    {
+     "who": "guests",
+     "how": "A crowd scooping free popcorn"
+    },
+    {
+     "who": "trait:foodie",
+     "how": "Can't resist"
+    },
+    {
+     "who": "animals",
+     "how": "Pigeons, and Bruno if he's loose"
+    },
+    {
+     "who": "janitors",
+     "how": "Sweeping popcorn for a minute"
     }
    ]
   },
@@ -976,6 +1354,16 @@
      "at": "entry_plaza",
      "text": "AAAH BEES"
     }
+   ],
+   "hits": [
+    {
+     "who": "entertainers",
+     "how": "Rocco runs for it"
+    },
+    {
+     "who": "trait:superfan",
+     "how": "The kids are devastated (and then delighted)"
+    }
    ]
   },
   {
@@ -988,6 +1376,16 @@
      "t": "officers",
      "to": "zoo",
      "text": "chasing a fake call"
+    }
+   ],
+   "hits": [
+    {
+     "who": "officers",
+     "how": "Run to the zoo for nothing"
+    },
+    {
+     "who": "staff",
+     "how": "Animal Control too"
     }
    ]
   },
@@ -1010,6 +1408,24 @@
      "t": "officers",
      "to": "lake_bridge",
      "text": "looking for the monster"
+    }
+   ],
+   "hits": [
+    {
+     "who": "guests",
+     "how": "Everyone rushes to the lake to look"
+    },
+    {
+     "who": "trait:show-off",
+     "how": "Odette films it all"
+    },
+    {
+     "who": "trait:nosy",
+     "how": "Tommy's convinced"
+    },
+    {
+     "who": "staff",
+     "how": "The swan-boat captain"
     }
    ]
   },
@@ -1089,6 +1505,24 @@
      "color": "mess",
      "text": "Litter everywhere"
     }
+   ],
+   "hits": [
+    {
+     "who": "guests",
+     "how": "Step in litter, grumble; the tidy ones start picking it up (and lecturing)"
+    },
+    {
+     "who": "trait:tidy",
+     "how": "Spend the afternoon tidying instead of watching anything"
+    },
+    {
+     "who": "janitors",
+     "how": "Pat sweeps for ages"
+    },
+    {
+     "who": "animals",
+     "how": "Pigeons and rats move in"
+    }
    ]
   },
   {
@@ -1133,6 +1567,32 @@
      "to": "food_court",
      "text": "breaking up the food fight"
     }
+   ],
+   "hits": [
+    {
+     "who": "guests",
+     "how": "Everyone in the food court gets splattered, and joins in"
+    },
+    {
+     "who": "trait:hot-headed",
+     "how": "Throws the first chair... er, cream puff"
+    },
+    {
+     "who": "trait:foodie",
+     "how": "Furious: their lunch is in someone's hair"
+    },
+    {
+     "who": "entertainers",
+     "how": "The juggler gets pied mid-act"
+    },
+    {
+     "who": "janitors",
+     "how": "Mo and Pat are mopping for two minutes"
+    },
+    {
+     "who": "officers",
+     "how": "Wade in to stop it and get pied"
+    }
    ]
   },
   {
@@ -1168,6 +1628,32 @@
      "t": "crowd",
      "away": "scrambler"
     }
+   ],
+   "hits": [
+    {
+     "who": "guests",
+     "how": "Everyone off the ride is green, everyone near it is grossed out"
+    },
+    {
+     "who": "trait:weak stomach",
+     "how": "Sick just from watching"
+    },
+    {
+     "who": "trait:show-off",
+     "how": "Rides it again anyway"
+    },
+    {
+     "who": "pembrook",
+     "how": "Comes out to apologise to green guests"
+    },
+    {
+     "who": "janitors",
+     "how": "Hours of mopping"
+    },
+    {
+     "who": "mechanics",
+     "how": "Come to slow it down"
+    }
    ]
   },
   {
@@ -1198,6 +1684,24 @@
      "color": "sick",
      "text": "Dizzy carousel"
     }
+   ],
+   "hits": [
+    {
+     "who": "guests",
+     "how": "Dizzy riders stagger off; hats fly"
+    },
+    {
+     "who": "trait:superfan",
+     "how": "Bertie files a complaint about 'ride standards'"
+    },
+    {
+     "who": "entertainers",
+     "how": "The organ grinder's monkey... no, just the stilt walker wobbling in the wind"
+    },
+    {
+     "who": "mechanics",
+     "how": "Ines comes to fix it"
+    }
    ]
   },
   {
@@ -1227,6 +1731,20 @@
      "r": 4,
      "color": "sick",
      "text": "Seasick swans"
+    }
+   ],
+   "hits": [
+    {
+     "who": "guests",
+     "how": "Swan boaters come back green"
+    },
+    {
+     "who": "trait:weak stomach",
+     "how": "The Perkinses' anniversary cake is ruined"
+    },
+    {
+     "who": "staff",
+     "how": "The boathouse captain runs to the dock"
     }
    ]
   },
@@ -1261,6 +1779,24 @@
      "at": "restrooms",
      "big": true
     }
+   ],
+   "hits": [
+    {
+     "who": "guests",
+     "how": "A wave of rumbling stomachs and a restroom queue round the building"
+    },
+    {
+     "who": "trait:foodie",
+     "how": "Hit worst: they ate the most"
+    },
+    {
+     "who": "trait:complainer",
+     "how": "Straight from the restroom to guest services"
+    },
+    {
+     "who": "pembrook",
+     "how": "If the food critic Hal is in, it's in the paper tomorrow"
+    }
    ]
   },
   {
@@ -1290,6 +1826,24 @@
      "r": 5,
      "color": "water",
      "text": "Clogged toilets"
+    }
+   ],
+   "hits": [
+    {
+     "who": "guests",
+     "how": "Wet shoes and a long walk to the other restrooms"
+    },
+    {
+     "who": "janitors",
+     "how": "Mopping"
+    },
+    {
+     "who": "mechanics",
+     "how": "Plumbing duty"
+    },
+    {
+     "who": "staff",
+     "how": "The locker room floods: staff come to rescue their things"
     }
    ]
   },
@@ -1322,6 +1876,24 @@
      "color": "water",
      "text": "Fountain overflow"
     }
+   ],
+   "hits": [
+    {
+     "who": "guests",
+     "how": "Kids splash, grown-ups slip, coins everywhere"
+    },
+    {
+     "who": "trait:thrill-seeker",
+     "how": "Wades in for the coins"
+    },
+    {
+     "who": "entertainers",
+     "how": "Rocco the mascot slips (the head comes off)"
+    },
+    {
+     "who": "mechanics",
+     "how": "Unblocking the drain"
+    }
    ]
   },
   {
@@ -1349,6 +1921,20 @@
      "r": 8,
      "color": "mess",
      "text": "Bumper car breakout"
+    }
+   ],
+   "hits": [
+    {
+     "who": "guests",
+     "how": "Scatter from runaway cars; prizes all over the midway"
+    },
+    {
+     "who": "entertainers",
+     "how": "The stilt walker is right in the way"
+    },
+    {
+     "who": "mechanics",
+     "how": "Rounding up bumper cars"
     }
    ]
   },
@@ -1380,6 +1966,24 @@
      "color": "mess",
      "text": "Popcorn avalanche"
     }
+   ],
+   "hits": [
+    {
+     "who": "guests",
+     "how": "A crowd scooping free popcorn"
+    },
+    {
+     "who": "trait:foodie",
+     "how": "Can't resist"
+    },
+    {
+     "who": "animals",
+     "how": "Pigeons, and Bruno if he's loose"
+    },
+    {
+     "who": "janitors",
+     "how": "Sweeping popcorn for a minute"
+    }
    ]
   },
   {
@@ -1410,6 +2014,24 @@
      "color": "paint",
      "text": "Paint everywhere"
     }
+   ],
+   "hits": [
+    {
+     "who": "guests",
+     "how": "Rainbow shoe prints all over the park"
+    },
+    {
+     "who": "mechanics",
+     "how": "Have to redo the horses"
+    },
+    {
+     "who": "officers",
+     "how": "Follow the prints (wherever you lead them)"
+    },
+    {
+     "who": "pembrook",
+     "how": "Paint on his shoes if he walks by"
+    }
    ]
   },
   {
@@ -1437,6 +2059,16 @@
      "r": 5,
      "color": "mess",
      "text": "Garbage truck spill"
+    }
+   ],
+   "hits": [
+    {
+     "who": "staff",
+     "how": "The garbage crew is furious"
+    },
+    {
+     "who": "animals",
+     "how": "Every raccoon in the county (well, two)"
     }
    ]
   },
@@ -1466,6 +2098,24 @@
      "color": "mess",
      "text": "Ice cream river"
     }
+   ],
+   "hits": [
+    {
+     "who": "guests",
+     "how": "Sticky shoes everywhere near the stand"
+    },
+    {
+     "who": "trait:foodie",
+     "how": "Sad: no ice cream today"
+    },
+    {
+     "who": "janitors",
+     "how": "Mopping ice cream"
+    },
+    {
+     "who": "staff",
+     "how": "The cook"
+    }
    ]
   },
   {
@@ -1493,6 +2143,24 @@
      "r": 7,
      "color": "mess",
      "text": "Glitter bomb"
+    }
+   ],
+   "hits": [
+    {
+     "who": "guests",
+     "how": "Everyone sparkles"
+    },
+    {
+     "who": "entertainers",
+     "how": "The band, the mascot, the juggler: glittered"
+    },
+    {
+     "who": "trait:show-off",
+     "how": "Delighted: they film it"
+    },
+    {
+     "who": "pembrook",
+     "how": "Sparkly for the rest of the day"
     }
    ]
   },
@@ -1524,6 +2192,20 @@
      "color": "mud",
      "text": "Mud slide"
     }
+   ],
+   "hits": [
+    {
+     "who": "guests",
+     "how": "Muddy and going home to change"
+    },
+    {
+     "who": "trait:tidy",
+     "how": "Appalled"
+    },
+    {
+     "who": "janitors",
+     "how": "Hosing down paths"
+    }
    ]
   },
   {
@@ -1553,6 +2235,24 @@
      "r": 6,
      "color": "water",
      "text": "Water balloon war"
+    }
+   ],
+   "hits": [
+    {
+     "who": "guests",
+     "how": "Kids soak everyone in range"
+    },
+    {
+     "who": "trait:thrill-seeker",
+     "how": "Join in on the kids' side"
+    },
+    {
+     "who": "entertainers",
+     "how": "The mascot is a soggy target"
+    },
+    {
+     "who": "officers",
+     "how": "Soaked: off to dry"
     }
    ]
   },
@@ -1584,6 +2284,20 @@
      "color": "mess",
      "text": "Pigeon party"
     }
+   ],
+   "hits": [
+    {
+     "who": "guests",
+     "how": "Flee the plaza covering their heads"
+    },
+    {
+     "who": "pembrook",
+     "how": "His hat gets it"
+    },
+    {
+     "who": "trait:big-hearted",
+     "how": "Priya feeds them more"
+    }
    ]
   },
   {
@@ -1610,6 +2324,20 @@
      "color": "mess",
      "text": "Condiment carnage"
     }
+   ],
+   "hits": [
+    {
+     "who": "guests",
+     "how": "Ketchup shoes"
+    },
+    {
+     "who": "janitors",
+     "how": "Wiping"
+    },
+    {
+     "who": "trait:tidy",
+     "how": "Tuts loudly"
+    }
    ]
   },
   {
@@ -1635,6 +2363,592 @@
      "r": 4,
      "color": "mess",
      "text": "Balloon cart release"
+    }
+   ],
+   "hits": [
+    {
+     "who": "guests",
+     "how": "Kids cry for their balloons"
+    },
+    {
+     "who": "staff",
+     "how": "The balloon seller chases them"
+    },
+    {
+     "who": "mechanics",
+     "how": "Untangling balloons from the Night Owl"
+    }
+   ]
+  },
+  {
+   "id": "mood_happy",
+   "name": "Delighted guests",
+   "mood": "happy",
+   "color": "#e85aa0",
+   "built": false,
+   "recipe": {
+    "anyStates": [
+     "fireworks",
+     "pinata_burst",
+     "lake_monster",
+     "penguins_out",
+     "pa_stampede",
+     "dale_dunk",
+     "band_playing"
+    ]
+   },
+   "cause": "Shows, surprises, free stuff, entertainers nearby.",
+   "desc": "They stay put, spend money, and form crowds you can hide in.",
+   "calm": "(it's the default)",
+   "map": [
+    {
+     "t": "mood",
+     "at": "entry_plaza",
+     "r": 11,
+     "mood": "happy"
+    }
+   ]
+  },
+  {
+   "id": "mood_excited",
+   "name": "Excited guests",
+   "mood": "excited",
+   "color": "#ff8a00",
+   "built": false,
+   "recipe": {
+    "anyStates": [
+     "lake_monster",
+     "pa_stampede",
+     "fireworks",
+     "band_playing",
+     "mascot_out"
+    ]
+   },
+   "cause": "Something to see or something free.",
+   "desc": "The whole crowd rushes toward it: every path behind them empties, officers get swept along.",
+   "calm": "It wears off once the show's over.",
+   "map": [
+    {
+     "t": "mood",
+     "at": "lake_bridge",
+     "r": 11,
+     "mood": "excited"
+    }
+   ]
+  },
+  {
+   "id": "mood_hungry",
+   "name": "Hungry guests",
+   "mood": "hungry",
+   "color": "#d8b400",
+   "built": false,
+   "recipe": {
+    "anyStates": [
+     "rats_loose",
+     "kitchen_smoke",
+     "mess_foodfight",
+     "mess_freezer",
+     "bear_loose",
+     "lunch_rush"
+    ]
+   },
+   "cause": "Mealtimes, and every snack stand shut, robbed or overrun.",
+   "desc": "They queue, they wander looking for food, they eye up anything a raccoon is carrying.",
+   "calm": "Food: a stand reopening, or a full vending machine.",
+   "map": [
+    {
+     "t": "mood",
+     "at": "food_court",
+     "r": 11,
+     "mood": "hungry"
+    }
+   ]
+  },
+  {
+   "id": "mood_angry",
+   "name": "Angry guests",
+   "mood": "angry",
+   "color": "#d62828",
+   "built": false,
+   "recipe": {
+    "anyStates": [
+     "mood_hungry",
+     "carousel_turbo",
+     "ferris_stuck",
+     "mess_tummy",
+     "mess_waterfight",
+     "mess_foodfight",
+     "flume_flood"
+    ]
+   },
+   "cause": "Hungry with nowhere to eat ('hangry'), stuck on a broken ride, a long queue, soaked, splattered.",
+   "desc": "Fights break out, they kick bins and rock the vending machine, and they storm the guest services window to complain.",
+   "calm": "Officers break up fights; entertainers calm a crowd; fixing whatever made them angry.",
+   "map": [
+    {
+     "t": "mood",
+     "at": "food_court",
+     "r": 11,
+     "mood": "angry"
+    }
+   ]
+  },
+  {
+   "id": "mood_sad",
+   "name": "Disappointed guests",
+   "mood": "sad",
+   "color": "#4a7bd0",
+   "built": false,
+   "recipe": {
+    "anyStates": [
+     "ferris_stuck",
+     "carousel_turbo",
+     "mess_balloons",
+     "scrambler_turbo",
+     "power_off"
+    ]
+   },
+   "cause": "A ride closed for repairs, a dropped ice cream, a lost balloon.",
+   "desc": "Kids cry (parents and the mascot rush over); grown-ups give up and head for the exit.",
+   "calm": "Entertainers (the mascot and the juggler cheer people up).",
+   "map": [
+    {
+     "t": "mood",
+     "at": "carousel",
+     "r": 11,
+     "mood": "sad"
+    }
+   ]
+  },
+  {
+   "id": "mood_tired",
+   "name": "Tired guests",
+   "mood": "tired",
+   "color": "#8a8a99",
+   "built": false,
+   "recipe": {
+    "anyStates": [
+     "night",
+     "mess_scrambler"
+    ]
+   },
+   "cause": "Late in the day, long walks, a rough ride.",
+   "desc": "They fill the benches, shuffle slowly (blocking paths), and nap: a sleeping guest's snack, hat or bag is there for the taking.",
+   "calm": "Nothing: it's the end of the day. They go home.",
+   "map": [
+    {
+     "t": "mood",
+     "at": "benches_plaza",
+     "r": 11,
+     "mood": "tired"
+    }
+   ]
+  },
+  {
+   "id": "mood_scared",
+   "name": "Scared guests",
+   "mood": "scared",
+   "color": "#7a3aa8",
+   "built": false,
+   "recipe": {
+    "anyStates": [
+     "bear_loose",
+     "mascot_bees",
+     "lake_monster",
+     "rats_loose"
+    ]
+   },
+   "cause": "A bear, bees, a monster, rats.",
+   "desc": "They run, dropping whatever they're holding: snacks, hats, balloons, prizes. A stampede knocks things over.",
+   "calm": "Animal Control putting the animal back; officers shepherding.",
+   "map": [
+    {
+     "t": "mood",
+     "at": "food_court",
+     "r": 11,
+     "mood": "scared"
+    }
+   ]
+  },
+  {
+   "id": "mood_grossed",
+   "name": "Grossed-out guests",
+   "mood": "grossed",
+   "color": "#7bbf2a",
+   "built": false,
+   "recipe": {
+    "anyStates": [
+     "mess_scrambler",
+     "mess_carousel",
+     "mess_seasick",
+     "mess_bins",
+     "mess_garbage",
+     "mess_pigeons",
+     "mess_clog"
+    ]
+   },
+   "cause": "Sick on the path, litter, smells.",
+   "desc": "They avoid the whole area, and some of them feel sick too (one mess makes another).",
+   "calm": "Janitors cleaning up.",
+   "map": [
+    {
+     "t": "mood",
+     "at": "scrambler",
+     "r": 11,
+     "mood": "grossed"
+    }
+   ]
+  },
+  {
+   "id": "guest_brawl",
+   "name": "Guest brawl",
+   "mess": true,
+   "built": false,
+   "behaviour": true,
+   "cause": "Two angry guests bump into each other and it turns into a shoving match; others pile in.",
+   "desc": "Two angry guests bump into each other and it turns into a shoving match; others pile in.",
+   "recipe": {
+    "states": [
+     "mood_angry"
+    ]
+   },
+   "opens": [
+    "Both officers rush to break it up",
+    "Dropped snacks and hats on the ground",
+    "Nobody's watching the stands"
+   ],
+   "fix": {
+    "by": "officer",
+    "secs": 40
+   },
+   "map": [
+    {
+     "t": "zone",
+     "at": "food_court",
+     "r": 5,
+     "color": "alarm",
+     "text": "Guest brawl"
+    },
+    {
+     "t": "officers",
+     "to": "food_court",
+     "text": "breaking up a fight"
+    }
+   ],
+   "hits": [
+    {
+     "who": "guests",
+     "how": "Bystanders get shoved, snacks dropped"
+    },
+    {
+     "who": "trait:hot-headed",
+     "how": "Duke and Cyrus, always"
+    },
+    {
+     "who": "officers",
+     "how": "Break it up"
+    }
+   ]
+  },
+  {
+   "id": "vandalism",
+   "name": "Vandalism",
+   "mess": true,
+   "built": false,
+   "behaviour": true,
+   "cause": "Angry guests kick over bins and rock the vending machine.",
+   "desc": "Angry guests kick over bins and rock the vending machine.",
+   "recipe": {
+    "states": [
+     "mood_angry"
+    ]
+   },
+   "opens": [
+    "The vending machine drops its snacks (free food)",
+    "Kicked bins: litter everywhere (another mess)",
+    "A mechanic is called to the machine"
+   ],
+   "fix": {
+    "by": "janitor",
+    "secs": 60
+   },
+   "map": [
+    {
+     "t": "zone",
+     "at": "vending",
+     "r": 4,
+     "color": "alarm",
+     "text": "Vandalism"
+    }
+   ],
+   "hits": [
+    {
+     "who": "staff",
+     "how": "The vending machine company is called"
+    },
+    {
+     "who": "guests",
+     "how": "Free snacks for anyone close"
+    }
+   ]
+  },
+  {
+   "id": "complaints",
+   "name": "Complaint queue",
+   "mess": true,
+   "built": false,
+   "behaviour": true,
+   "cause": "A line of furious guests at the guest services window.",
+   "desc": "A line of furious guests at the guest services window.",
+   "recipe": {
+    "states": [
+     "mood_angry"
+    ]
+   },
+   "opens": [
+    "Pembrook comes down from his office to deal with them: office, hat and PA booth unguarded",
+    "The ticket booth's back door (coat hook side) is ignored"
+   ],
+   "fix": {
+    "by": "time",
+    "secs": 90
+   },
+   "map": [
+    {
+     "t": "zone",
+     "at": "office_window",
+     "r": 4,
+     "color": "mess",
+     "text": "Complaint queue"
+    },
+    {
+     "t": "crowd",
+     "at": "office_window",
+     "big": true
+    }
+   ],
+   "hits": [
+    {
+     "who": "pembrook",
+     "how": "Has to come down and deal with it"
+    },
+    {
+     "who": "trait:complainer",
+     "how": "Marge is at the front"
+    }
+   ]
+  },
+  {
+   "id": "crying_kids",
+   "name": "Crying kids",
+   "mess": true,
+   "built": false,
+   "behaviour": true,
+   "cause": "Kids in tears all over the midway.",
+   "desc": "Kids in tears all over the midway.",
+   "recipe": {
+    "states": [
+     "mood_sad"
+    ]
+   },
+   "opens": [
+    "Parents and the mascot rush over (the mascot's back is turned)",
+    "Officers stop to help look for lost parents"
+   ],
+   "fix": {
+    "by": "entertainer",
+    "secs": 45
+   },
+   "map": [
+    {
+     "t": "zone",
+     "at": "carousel",
+     "r": 5,
+     "color": "calm",
+     "text": "Crying kids"
+    }
+   ],
+   "hits": [
+    {
+     "who": "entertainers",
+     "how": "Rocco has to cheer them up"
+    },
+    {
+     "who": "guests",
+     "how": "Parents searching"
+    }
+   ]
+  },
+  {
+   "id": "walkouts",
+   "name": "Guests leaving",
+   "mess": true,
+   "built": false,
+   "behaviour": true,
+   "cause": "Grown-ups give up and head for the gate.",
+   "desc": "Grown-ups give up and head for the gate.",
+   "recipe": {
+    "states": [
+     "mood_sad"
+    ]
+   },
+   "opens": [
+    "Fewer witnesses everywhere",
+    "A crowd at the gate: the front is busy, the back of the park is empty"
+   ],
+   "fix": {
+    "by": "time",
+    "secs": 120
+   },
+   "map": [
+    {
+     "t": "zone",
+     "at": "gate",
+     "r": 5,
+     "color": "calm",
+     "text": "Guests leaving"
+    },
+    {
+     "t": "crowd",
+     "at": "gate",
+     "big": true
+    }
+   ],
+   "hits": [
+    {
+     "who": "guests",
+     "how": "Leave early"
+    },
+    {
+     "who": "pembrook",
+     "how": "Watches the takings drop"
+    }
+   ]
+  },
+  {
+   "id": "bench_nappers",
+   "name": "Bench nappers",
+   "mess": true,
+   "built": false,
+   "behaviour": true,
+   "cause": "Tired guests asleep on the benches.",
+   "desc": "Tired guests asleep on the benches.",
+   "recipe": {
+    "states": [
+     "mood_tired"
+    ]
+   },
+   "opens": [
+    "Take whatever they're holding: snacks, hats, prizes",
+    "A snoring row of benches makes good cover"
+   ],
+   "fix": {
+    "by": "time",
+    "secs": 120
+   },
+   "map": [
+    {
+     "t": "zone",
+     "at": "benches_plaza",
+     "r": 4,
+     "color": "calm",
+     "text": "Bench nappers"
+    }
+   ],
+   "hits": [
+    {
+     "who": "trait:sleepy",
+     "how": "Mr. Fitch and Cyrus, asleep with their things beside them"
+    }
+   ]
+  },
+  {
+   "id": "stampede",
+   "name": "Stampede",
+   "mess": true,
+   "built": false,
+   "behaviour": true,
+   "cause": "Scared guests run for it and drop everything.",
+   "desc": "Scared guests run for it and drop everything.",
+   "recipe": {
+    "states": [
+     "mood_scared"
+    ]
+   },
+   "opens": [
+    "Snacks, hats and balloons all over the path",
+    "Officers swept along with the crowd"
+   ],
+   "fix": {
+    "by": "time",
+    "secs": 30
+   },
+   "map": [
+    {
+     "t": "zone",
+     "at": "food_court",
+     "r": 7,
+     "color": "alarm",
+     "text": "Stampede"
+    },
+    {
+     "t": "crowd",
+     "away": "food_court"
+    }
+   ],
+   "hits": [
+    {
+     "who": "guests",
+     "how": "Drop everything they're holding"
+    },
+    {
+     "who": "trait:jumpy",
+     "how": "First to run, first to drop things"
+    },
+    {
+     "who": "entertainers",
+     "how": "The stilt walker topples"
+    }
+   ]
+  },
+  {
+   "id": "sympathy_sick",
+   "name": "Chain reaction",
+   "mess": true,
+   "built": false,
+   "behaviour": true,
+   "cause": "Guests who see someone be sick... are sick too.",
+   "desc": "Guests who see someone be sick... are sick too.",
+   "recipe": {
+    "states": [
+     "mood_grossed"
+    ]
+   },
+   "opens": [
+    "The mess spreads along the path",
+    "Janitors fall behind: every other mess lasts longer"
+   ],
+   "fix": {
+    "by": "janitor",
+    "secs": 80
+   },
+   "map": [
+    {
+     "t": "zone",
+     "at": "scrambler",
+     "r": 6,
+     "color": "sick",
+     "text": "Chain reaction"
+    }
+   ],
+   "hits": [
+    {
+     "who": "trait:weak stomach",
+     "how": "Hal and the Perkinses go down"
+    },
+    {
+     "who": "janitors",
+     "how": "Fall behind"
     }
    ]
   }
@@ -3439,6 +4753,205 @@
      }
     }
    ]
+  },
+  {
+   "id": "hangry",
+   "name": "Hangry park",
+   "kind": "idea",
+   "built": false,
+   "raccoons": 2,
+   "steps": [
+    {
+     "at": "snack_stand",
+     "do": "Empty the snack stand (a food fight or the kitchen smoke shuts it)",
+     "needs": {
+      "anyStates": [
+       "mess_foodfight",
+       "kitchen_smoke"
+      ]
+     }
+    },
+    {
+     "at": "popcorn_cart",
+     "do": "...and steal the popcorn cart's stock",
+     "makes": {
+      "states": [
+       "mood_hungry"
+      ]
+     }
+    },
+    {
+     "at": "food_court",
+     "do": "Lunchtime with nothing to eat: hungry turns angry",
+     "needs": {
+      "states": [
+       "mood_hungry"
+      ]
+     },
+     "makes": {
+      "states": [
+       "mood_angry",
+       "guest_brawl"
+      ]
+     }
+    },
+    {
+     "at": "backlot_door",
+     "do": "Both officers are breaking up fights: the backlot's open",
+     "needs": {
+      "states": [
+       "guest_brawl"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "vending",
+   "name": "Vending machine jackpot",
+   "kind": "idea",
+   "built": false,
+   "raccoons": 1,
+   "steps": [
+    {
+     "at": "food_court",
+     "do": "Make the guests angry (anything: a broken ride, no food, a soaking)",
+     "needs": {
+      "states": [
+       "mood_angry"
+      ]
+     }
+    },
+    {
+     "at": "vending",
+     "do": "An angry guest rocks the vending machine: catch what falls out",
+     "needs": {
+      "states": [
+       "vandalism"
+      ]
+     },
+     "makes": {
+      "items": [
+       "snack"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "napsnatch",
+   "name": "Nap snatch",
+   "kind": "idea",
+   "built": false,
+   "raccoons": 1,
+   "steps": [
+    {
+     "at": "benches_plaza",
+     "do": "Late evening: guests asleep on the benches",
+     "needs": {
+      "states": [
+       "mood_tired",
+       "night"
+      ]
+     },
+     "makes": {
+      "states": [
+       "bench_nappers"
+      ]
+     }
+    },
+    {
+     "at": "benches_plaza",
+     "do": "Lift a hat off a snoring guest (a hat you can't buy)",
+     "needs": {
+      "states": [
+       "bench_nappers"
+      ]
+     },
+     "makes": {
+      "items": [
+       "propeller_cap"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "complain",
+   "name": "Complaints department",
+   "kind": "idea",
+   "built": false,
+   "raccoons": 2,
+   "steps": [
+    {
+     "at": "ferris_motor",
+     "do": "Strand the Ferris wheel full of riders",
+     "makes": {
+      "states": [
+       "ferris_stuck",
+       "mood_angry"
+      ]
+     }
+    },
+    {
+     "at": "office_window",
+     "do": "Angry riders queue at guest services: Pembrook comes down to deal with them",
+     "needs": {
+      "states": [
+       "mood_angry"
+      ]
+     },
+     "makes": {
+      "states": [
+       "complaints"
+      ]
+     }
+    },
+    {
+     "at": "pa_booth",
+     "do": "His office and PA booth are empty",
+     "needs": {
+      "states": [
+       "complaints"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "dropit",
+   "name": "Drop it!",
+   "kind": "idea",
+   "built": false,
+   "raccoons": 1,
+   "steps": [
+    {
+     "at": "beehive",
+     "do": "Release the bees (or the bear, or a monster) near a crowd",
+     "needs": {
+      "anyStates": [
+       "mascot_bees",
+       "bear_loose",
+       "lake_monster"
+      ]
+     },
+     "makes": {
+      "states": [
+       "mood_scared",
+       "stampede"
+      ]
+     }
+    },
+    {
+     "at": "food_court",
+     "do": "The stampede drops snacks, hats and balloons: collect",
+     "needs": {
+      "states": [
+       "stampede"
+      ]
+     }
+    }
+   ]
   }
  ],
  "items": [
@@ -4450,6 +5963,14 @@
        "mess_pigeons"
       ]
      }
+    },
+    {
+     "how": "While Pembrook is downstairs handling complaints",
+     "needs": {
+      "states": [
+       "complaints"
+      ]
+     }
     }
    ],
    "controls": [
@@ -4806,9 +6327,9 @@
   },
   {
    "id": "mood",
-   "name": "Mood",
-   "does": "Entertainers, rides and clean paths keep guests happy. Unhappy guests complain to officers and staff (pulling them over) or leave. A park full of messes fills the complaint queue at the office.",
-   "lever": "Enough unhappy guests and Pembrook comes out of his office to see why."
+   "name": "Emotions",
+   "does": "Like Roller Coaster Tycoon: every guest has a mood: happy, excited, hungry, angry, disappointed, tired, scared or grossed out. What's happening around them sets it, and the mood sets what they do: happy guests stay and spend, angry ones fight, vandalise and complain, sad ones cry and leave, tired ones nap, scared ones stampede and drop things. Entertainers lift moods, officers stop fights, janitors clear what grosses people out, mechanics fix what disappoints them.",
+   "lever": "Guests are a neutral sea: push their mood and they make the chaos for you. Steal all the food and the park turns hangry."
   },
   {
    "id": "crowds",
@@ -4822,5 +6343,581 @@
    "does": "Wet, sticky and painty messes get carried: footprints, wheel tracks, slime trails. Janitors clean the source first, the tracks later.",
    "lever": "A raccoon who walks through paint leaves a trail officers can follow (or a fake one)."
   }
- ]
+ ],
+ "attendance": {
+  "note": "Open 6 am to about 1:30 am. Guests filter in from opening, peak in the early afternoon, dip at dinner, swell again for the fireworks and the evening, and trickle out after midnight. From about 1:30 to 6 am there are only staff and guards. The numbers are a planning guess.",
+  "max": 120,
+  "hours": [
+   [
+    6,
+    0.05
+   ],
+   [
+    7,
+    0.15
+   ],
+   [
+    8,
+    0.3
+   ],
+   [
+    9,
+    0.45
+   ],
+   [
+    10,
+    0.6
+   ],
+   [
+    11,
+    0.8
+   ],
+   [
+    12,
+    0.95
+   ],
+   [
+    13,
+    1.0
+   ],
+   [
+    14,
+    1.0
+   ],
+   [
+    15,
+    0.9
+   ],
+   [
+    16,
+    0.8
+   ],
+   [
+    17,
+    0.65
+   ],
+   [
+    18,
+    0.6
+   ],
+   [
+    19,
+    0.6
+   ],
+   [
+    20,
+    0.6
+   ],
+   [
+    21,
+    0.7
+   ],
+   [
+    22,
+    0.5
+   ],
+   [
+    23,
+    0.4
+   ],
+   [
+    24,
+    0.28
+   ],
+   [
+    25,
+    0.12
+   ],
+   [
+    25.5,
+    0
+   ],
+   [
+    30,
+    0
+   ],
+   [
+    30.5,
+    0.03
+   ],
+   [
+    31,
+    0.15
+   ]
+  ],
+  "days": {
+   "Sun": 1.3,
+   "Mon": 0.55,
+   "Tue": 0.75,
+   "Wed": 0.6,
+   "Thu": 0.7,
+   "Fri": 0.9,
+   "Sat": 1.4
+  },
+  "day_notes": {
+   "Sun": "Family day: the busiest after Saturday, lots of kids and strollers",
+   "Mon": "Quiet: regulars, pensioners, the odd tourist",
+   "Tue": "Quiet, plus 40 kids on the school trip (10-2)",
+   "Wed": "Quiet morning (washing), busier after school",
+   "Thu": "Average",
+   "Fri": "Slow day, then a big evening crowd for the band; open till 1 am",
+   "Sat": "Packed all day"
+  },
+  "extra": {
+   "Tue": [
+    [
+     10,
+     14,
+     40
+    ]
+   ],
+   "Fri": [
+    [
+     19,
+     25,
+     50
+    ]
+   ]
+  },
+  "open": [
+   6,
+   25.5
+  ]
+ },
+ "guest_traits": {
+  "hot-headed": "angry fast: first to start a fight",
+  "foodie": "hungry fast, always holding a snack",
+  "weak stomach": "sick at the first wobble (and at the sight of mess)",
+  "sleepy": "naps on a bench after lunch",
+  "jumpy": "scared of everything, drops what they're holding",
+  "complainer": "heads straight to guest services when anything goes wrong",
+  "show-off": "rides everything twice, on TURBO if they could",
+  "nosy": "spots raccoons and points them out to officers",
+  "big-hearted": "feeds wildlife (raccoons included)",
+  "superfan": "follows the mascot everywhere",
+  "tidy": "picks up litter, scolds litterbugs",
+  "thrill-seeker": "runs toward trouble, not away"
+ },
+ "guests": [
+  {
+   "id": "marge",
+   "name": "Marge Pettibone",
+   "who": "pensioner, every Monday and Thursday",
+   "traits": [
+    "complainer",
+    "foodie"
+   ],
+   "days": [
+    "Mon",
+    "Thu"
+   ],
+   "hours": [
+    9,
+    15
+   ],
+   "spot": "food_court",
+   "carries": "A handbag with three sandwiches",
+   "story": "The first in the guest services queue. If the snack stand's shut she complains twice."
+  },
+  {
+   "id": "tommy",
+   "name": "Tommy (8)",
+   "who": "the kid who always sees you",
+   "traits": [
+    "nosy",
+    "thrill-seeker"
+   ],
+   "days": [
+    "Sun",
+    "Sat"
+   ],
+   "hours": [
+    10,
+    18
+   ],
+   "spot": "duck_pond",
+   "carries": "A balloon on a string",
+   "story": "Shouts 'RACCOON!' and points. His balloon is the easiest balloon in the park to steal."
+  },
+  {
+   "id": "fitch",
+   "name": "Mr. Fitch",
+   "who": "retired hatmaker",
+   "traits": [
+    "sleepy",
+    "tidy"
+   ],
+   "days": [
+    "Mon",
+    "Wed",
+    "Sat"
+   ],
+   "hours": [
+    10,
+    16
+   ],
+   "spot": "bench_lake",
+   "carries": "A very fine bowler hat",
+   "story": "Naps on the lakeside bench after lunch, hat over his eyes. Picks up litter and tuts."
+  },
+  {
+   "id": "bricktons",
+   "name": "The Brickton family",
+   "who": "two parents, three kids, one stroller",
+   "traits": [
+    "foodie",
+    "superfan"
+   ],
+   "days": [
+    "Sun",
+    "Sat"
+   ],
+   "hours": [
+    9,
+    19
+   ],
+   "spot": "entry_plaza",
+   "carries": "A stroller full of snacks",
+   "story": "The stroller is parked when they ride: a snack cupboard on wheels. The kids follow Rocco the mascot anywhere."
+  },
+  {
+   "id": "gus_jr",
+   "name": "Duke Kowalski",
+   "who": "teenager on a dare",
+   "traits": [
+    "show-off",
+    "hot-headed"
+   ],
+   "days": [
+    "Fri",
+    "Sat"
+   ],
+   "hours": [
+    14,
+    25
+   ],
+   "spot": "scrambler",
+   "carries": "Nothing, and a bad attitude",
+   "story": "Rides the Scrambler five times. The first to shove back in a food fight."
+  },
+  {
+   "id": "priya",
+   "name": "Priya Nandakumar",
+   "who": "nature photographer",
+   "traits": [
+    "big-hearted",
+    "nosy"
+   ],
+   "days": [
+    "Tue",
+    "Wed",
+    "Sun"
+   ],
+   "hours": [
+    8,
+    13
+   ],
+   "spot": "zoo",
+   "carries": "A camera and a bag of trail mix",
+   "story": "Takes photos of raccoons instead of reporting them. Sometimes drops trail mix on purpose."
+  },
+  {
+   "id": "hal",
+   "name": "Hal Breckenridge",
+   "who": "food critic",
+   "traits": [
+    "foodie",
+    "complainer",
+    "weak stomach"
+   ],
+   "days": [
+    "Thu",
+    "Sat"
+   ],
+   "hours": [
+    11,
+    15
+   ],
+   "spot": "snack_stand",
+   "carries": "A notebook and a plate of chili fries",
+   "story": "If he gets tummy trouble, the review is in the paper tomorrow (Pembrook panics all next day)."
+  },
+  {
+   "id": "lula",
+   "name": "Lula & Vince",
+   "who": "on their first date",
+   "traits": [
+    "jumpy",
+    "big-hearted"
+   ],
+   "days": [
+    "Fri",
+    "Sat"
+   ],
+   "hours": [
+    18,
+    23
+   ],
+   "spot": "ferris",
+   "carries": "A giant teddy bear prize",
+   "story": "They ride the Ferris wheel at sunset. Stranding them up there is the most romantic thing that's ever happened to them (they're not angry)."
+  },
+  {
+   "id": "bertie",
+   "name": "Bertie Oakes",
+   "who": "season-pass superfan",
+   "traits": [
+    "superfan",
+    "tidy",
+    "nosy"
+   ],
+   "days": [
+    "Sun",
+    "Mon",
+    "Tue",
+    "Wed",
+    "Thu",
+    "Fri",
+    "Sat"
+   ],
+   "hours": [
+    7,
+    22
+   ],
+   "spot": "carousel",
+   "carries": "A park map with every ride ticked off",
+   "story": "Here every day. Knows the staff by name and tells them when something's wrong (things get fixed faster near Bertie)."
+  },
+  {
+   "id": "dot",
+   "name": "Dot Vasquez",
+   "who": "off-duty nurse",
+   "traits": [
+    "tidy",
+    "big-hearted"
+   ],
+   "days": [
+    "Wed",
+    "Sun"
+   ],
+   "hours": [
+    12,
+    18
+   ],
+   "spot": "picnic_green",
+   "carries": "A first-aid kit",
+   "story": "Helps sick guests before the janitor gets there: messes near Dot clear faster."
+  },
+  {
+   "id": "grumbleton",
+   "name": "Cyrus Grumbleton",
+   "who": "dragged along by his grandkids",
+   "traits": [
+    "hot-headed",
+    "sleepy",
+    "complainer"
+   ],
+   "days": [
+    "Sun"
+   ],
+   "hours": [
+    10,
+    16
+   ],
+   "spot": "benches_plaza",
+   "carries": "Grandpa's walking stick",
+   "story": "Angry by 11, asleep by 2. Either way he's sitting on a bench."
+  },
+  {
+   "id": "zoe",
+   "name": "Zoe Park",
+   "who": "marathon runner on a rest day",
+   "traits": [
+    "thrill-seeker",
+    "show-off"
+   ],
+   "days": [
+    "Sat",
+    "Sun"
+   ],
+   "hours": [
+    13,
+    20
+   ],
+   "spot": "flume_station",
+   "carries": "Sunglasses on her head",
+   "story": "Runs toward any trouble: the only guest who'll chase a raccoon."
+  },
+  {
+   "id": "monroe",
+   "name": "The Monroe twins",
+   "who": "10, identical, inseparable",
+   "traits": [
+    "nosy",
+    "thrill-seeker"
+   ],
+   "days": [
+    "Tue"
+   ],
+   "hours": [
+    10,
+    14
+   ],
+   "spot": "picnic",
+   "carries": "Two lunchboxes",
+   "story": "On the school trip. One distracts the teacher while the other gets into trouble: they're you, basically."
+  },
+  {
+   "id": "ms_ito",
+   "name": "Ms. Ito",
+   "who": "the school-trip teacher",
+   "traits": [
+    "nosy",
+    "tidy"
+   ],
+   "days": [
+    "Tue"
+   ],
+   "hours": [
+    10,
+    14
+   ],
+   "spot": "picnic",
+   "carries": "A whistle and a clipboard",
+   "story": "Counts the kids every 10 minutes. A raccoon among the kids gets counted too."
+  },
+  {
+   "id": "rocco_fan",
+   "name": "Wendell Pike",
+   "who": "professional mascot collector",
+   "traits": [
+    "superfan"
+   ],
+   "days": [
+    "Sat"
+   ],
+   "hours": [
+    12,
+    16
+   ],
+   "spot": "stage_back",
+   "carries": "An autograph book",
+   "story": "Follows the mascot parade. If the mascot loses its head, he's devastated (sad, then crying, then leaving)."
+  },
+  {
+   "id": "bigsal",
+   "name": "Big Sal",
+   "who": "trucker on a long lunch",
+   "traits": [
+    "foodie",
+    "sleepy"
+   ],
+   "days": [
+    "Thu"
+   ],
+   "hours": [
+    12,
+    14
+   ],
+   "spot": "food_court",
+   "carries": "A cooler of sandwiches",
+   "story": "Eats, then naps in the shade by the bins. His cooler sits unattended."
+  },
+  {
+   "id": "odette",
+   "name": "Odette Fairweather",
+   "who": "influencer filming everything",
+   "traits": [
+    "show-off",
+    "jumpy"
+   ],
+   "days": [
+    "Fri",
+    "Sat",
+    "Sun"
+   ],
+   "hours": [
+    11,
+    21
+   ],
+   "spot": "fountain",
+   "carries": "A phone on a stick",
+   "story": "Films every bit of chaos for her followers. A mess she films brings more guests in tomorrow (and Pembrook out today)."
+  },
+  {
+   "id": "perkins",
+   "name": "Mr. & Mrs. Perkins",
+   "who": "50th anniversary trip",
+   "traits": [
+    "big-hearted",
+    "weak stomach"
+   ],
+   "days": [
+    "Wed"
+   ],
+   "hours": [
+    10,
+    17
+   ],
+   "spot": "lake_bridge",
+   "carries": "An anniversary cake in a box",
+   "story": "Swan boats at 2 pm. The cake sits on the dock while they pedal."
+  }
+ ],
+ "security": {
+  "note": "Balance: at the start the park has two officers. Each time chaos breaks out (a mess, a loose animal, a broken ride, a brawl) it counts as an incident, and Pembrook hires more security as they pile up. Hires stay for the rest of the run.",
+  "levels": [
+   {
+    "at": 0,
+    "name": "Skeleton crew",
+    "officers": [
+     "barb",
+     "dale"
+    ],
+    "does": "Barb and Dale walk their beats."
+   },
+   {
+    "at": 4,
+    "name": "A new hire",
+    "officers": [
+     "ruiz"
+    ],
+    "does": "Officer Ruiz joins: she patrols Festival Green and the front gate."
+   },
+   {
+    "at": 8,
+    "name": "Night watch",
+    "officers": [
+     "hector"
+    ],
+    "does": "Hector the night watchman: the guards-only hours are no longer empty. Slow, but he has a torch."
+   },
+   {
+    "at": 12,
+    "name": "The dog",
+    "officers": [
+     "k9"
+    ],
+    "does": "Officer Pike and his beagle, Biscuit, who can smell a raccoon in a bush."
+   },
+   {
+    "at": 16,
+    "name": "Lockdown",
+    "officers": [
+     "drone"
+    ],
+    "does": "Pembrook buys a camera drone. It follows the loudest chaos (and can be lured with something shiny)."
+   }
+  ]
+ },
+ "hit_kinds": {
+  "guests": "Guests",
+  "officers": "Officers",
+  "janitors": "Janitors",
+  "mechanics": "Mechanics",
+  "entertainers": "Entertainers",
+  "staff": "Other staff",
+  "pembrook": "Mr. Pembrook",
+  "animals": "Animals"
+ }
 }
