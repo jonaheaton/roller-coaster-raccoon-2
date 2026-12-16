@@ -10,6 +10,8 @@ import { OWL } from "../src/sim/nightowl";
 import { ZOO } from "../src/sim/zoo";
 import { FEST, HOUSES, PARKED } from "../src/sim/festival";
 import { defaultTunables as TUNABLES } from "../src/sim/tunables";
+// @ts-ignore plain JS shared with the page
+import { makePeople, ACTS } from "../planning/people.mjs";
 
 const plan = JSON.parse(fs.readFileSync("planning/plan.json", "utf8"));
 const P = (x: number, z: number) => [Math.round(x * 10) / 10, Math.round(z * 10) / 10];
@@ -79,11 +81,16 @@ for (const st of plan.states) if (st.recipe) chk(`mess ${st.id}`, st.recipe);
 for (const g of plan.guests ?? []) { if (!places[g.spot]) problems.push(`guest ${g.id}: unknown place ${g.spot}`); for (const t of g.traits) if (!plan.guest_traits[t]) problems.push(`guest ${g.id}: unknown trait ${t}`); }
 for (const sf of plan.staff ?? []) if (!places[sf.home]) problems.push(`staff ${sf.id}: unknown place ${sf.home}`);
 for (const it of plan.items) for (const m of it.makes ? [it.makes] : []) if (!stateIds.has(m)) problems.push(`item ${it.id}: unknown state ${m}`);
+for (const a of Object.values(ACTS) as any[]) for (const at of a.at) if (!places[at]) problems.push(`guest activities: unknown place ${at}`);
 if (problems.length) { console.error(problems.join("\n")); process.exit(1); }
+const POP = makePeople({ ...plan, places });
+const popStats = plan.week.map((d: string, i: number) => { const pl = POP.plansFor(i); const peak = Math.max(...Array.from({ length: 40 }, (_, k) => POP.crowdAt(i, 6 + k / 2))); const tpk = Math.max(...Array.from({ length: 40 }, (_, k) => POP.target(i, 6 + k / 2))); return `${d} ${pl.reduce((s: number, x: any) => s + x.party.members.length, 0)} visit (peak ${peak}, aim ~${Math.round(tpk)})` });
 
-const data = { ...plan, places, events, geo, clock: { start: T.start_hour, dayMinutes: T.day_length_minutes }, built: new Date().toISOString().slice(0, 16).replace("T", " ") + " UTC" };
+const data = { ...plan, places, events, geo, popScale: POP.scale, clock: { start: T.start_hour, dayMinutes: T.day_length_minutes }, built: new Date().toISOString().slice(0, 16).replace("T", " ") + " UTC" };
 fs.mkdirSync("planning/out", { recursive: true });
 fs.writeFileSync("planning/out/data.json", JSON.stringify(data, null, 1));
-const page = fs.readFileSync("planning/page.html", "utf8").replace("/*__PLAN_DATA__*/null", JSON.stringify(data).replace(/</g, "\\u003c"));
+const peopleJs = fs.readFileSync("planning/people.mjs", "utf8").replace(/^export /gm, "");
+const page = fs.readFileSync("planning/page.html", "utf8").replace("/*__PLAN_DATA__*/null", JSON.stringify(data).replace(/</g, "\\u003c")).replace("/*__PEOPLE__*/", () => peopleJs);
 fs.writeFileSync("planning/out/index.html", page);
-console.log(`planner: ${Object.keys(places).length} places, ${events.length} events, ${plan.states.length} states, ${plan.puzzles.length} puzzles, ${plan.items.length} items, ${(plan.areas ?? []).length} areas, ${(plan.staff ?? []).length} staff, ${plan.states.filter((x: any) => x.mess).length} messes, ${(plan.guests ?? []).length} named guests -> planning/out/index.html`);
+console.log(`planner: ${Object.keys(places).length} places, ${events.length} events, ${plan.states.length} states, ${plan.puzzles.length} puzzles, ${plan.items.length} items, ${(plan.areas ?? []).length} areas, ${(plan.staff ?? []).length} staff, ${plan.states.filter((x: any) => x.mess).length} messes, ${POP.people.length} guests in ${POP.parties.length} groups -> planning/out/index.html`);
+console.log("  " + popStats.join("; "));

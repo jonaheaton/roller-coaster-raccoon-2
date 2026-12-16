@@ -13,3 +13,6 @@ what blocks the rest, and which events or puzzles make the missing pieces.
   tunable event times, and writes `out/index.html`, which is republished to the artifact.
 - Rules of the week: a round starts at 7:00 on Sunday; one park day is 12 real minutes; days run
   7 am to 7 am. Purple = idea, teal = built.
+
+## Guests
+planning/people.mjs makes every guest (names, personalities, routines) from a fixed seed, so the week is the same each build. It is shared by scripts/build-planner.ts (which tunes how often "now and then" groups come so the crowd follows `attendance.hours`) and the page (inlined). The 18 storied regulars stay in plan.json `guests`; `party` lists their group, `class` makes the school trip, `joins` adds a group to another.

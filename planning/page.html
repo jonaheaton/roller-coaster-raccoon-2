@@ -66,6 +66,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr)}
 #card h3{font-size:17px;margin-bottom:4px}
 #card button{position:absolute;right:4px;top:2px;border:0;background:none;width:40px;height:40px;font-size:18px}
 #map.off-guests .L-guests{display:none} #map.off-regulars .L-regulars{display:none} #map.off-officers .L-officers{display:none} #map.off-staff .L-staff{display:none} #map.off-animals .L-animals{display:none} #map.off-areas .L-areas{display:none} #map.off-sewer .L-sewer{display:none} #map.off-wires .L-wires{display:none} #map.off-owl .L-owl{display:none} #map.off-ideas .L-ideas{display:none} #map.off-chaos .L-chaos{display:none} #map.off-moods .L-moods{display:none} #map.off-labels-base .L-labels-base{display:none}
+#map:not(.zoomed) [data-person]{pointer-events:none}
 svg text{font-family:Inter,sans-serif;paint-order:stroke;stroke:light-dark(#fff,#111);stroke-width:calc(var(--k,1) * .45px);stroke-linejoin:round;font-size:calc(var(--k,1) * 1.45px)}
 #map text[font-weight="700"]{font-size:calc(var(--k,1) * 1.7px)}
 </style>
@@ -161,9 +162,14 @@ const esc=(s)=>String(s??"").replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">
 const DAYS=D.week, START=D.clock.start, END=START+24;
 const ST=Object.fromEntries(D.states.map((s)=>[s.id,s]));
 const PL=D.places;
+const {makePeople,ACTS}=(()=>{
+/*__PEOPLE__*/
+return {makePeople,ACTS}})();
+const POP=makePeople(D), PP=POP.byId, PARTY=POP.partyOf;
 const store={get(k,d){try{const v=localStorage.getItem("rp:"+k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem("rp:"+k,JSON.stringify(v))}catch{}}};
 let layerOff=new Set(store.get("layersOff",[]));
-let incidents=store.get("incidents",0), selGuest=store.get("selGuest",null);
+let incidents=store.get("incidents",0), selGuest=store.get("selPerson",null), gFilter="now", gQuery="", gShow=40;
+if(selGuest&&!PP[selGuest])selGuest=null;
 let day=store.get("day",0), hour=store.get("hour",10.5), forced=store.get("forced",{}), tab="now", sel=store.get("sel",null), filter="all", card=null;
 
 // ---------- time ----------
@@ -174,14 +180,18 @@ const evOn=(e,d,h)=>onDay(e,d)&&h>=e.at&&h<e.at+e.len;
 const isNight=(h)=>h>=D.night[0]&&h<D.night[1];
 
 // ---------- who chaos gets ----------
-const hitLabel=(w)=>w.startsWith("trait:")?`${w.slice(6)} guests (${(D.guests??[]).filter((g)=>g.traits.includes(w.slice(6))).map((g)=>g.name.split(" ")[0]).join(", ")})`:(D.hit_kinds?.[w]??w);
+const TRAITN={};for(const x of POP.people)for(const t of x.traits)(TRAITN[t]??=[]).push(x);
+const hitLabel=(w)=>w.startsWith("trait:")?`${w.slice(6)} guests (${(TRAITN[w.slice(6)]??[]).length} of them this week, like ${(TRAITN[w.slice(6)]??[]).filter((x)=>x.story).slice(0,3).map((x)=>x.name.split(" ")[0]).join(", ")||(TRAITN[w.slice(6)]??[]).slice(0,2).map((x)=>x.name).join(", ")})`:(D.hit_kinds?.[w]??w);
 const hitsHtml=(st)=>st.hits?.length?`<div class="fix"><b>Who it gets:</b><ul style="margin:2px 0 0;padding-left:18px">${st.hits.map((h)=>`<li><b>${esc(hitLabel(h.who))}:</b> ${esc(h.how)}</li>`).join("")}</ul></div>`:"";
 // ---------- guests in the park, security on duty ----------
 const ATT=D.attendance;
-function crowd(d,h){const H=ATT.hours;let v=0;for(let i=0;i<H.length-1;i++){const [a,va]=H[i],[b,vb]=H[i+1];if(h>=a&&h<=b){v=va+(vb-va)*((h-a)/(b-a));break}}if(h<H[0][0])v=H[0][1];
-  let n=Math.round(ATT.max*v*(ATT.days[DAYS[d]]??1));for(const [a,b,x] of ATT.extra?.[DAYS[d]]??[]) if(h>=a&&h<b) n+=x;return n}
+const crowd=(d,h)=>POP.crowdAt(d,h);
 const isOpen=(h)=>h<ATT.open[1]||h>=ATT.open[0]+24||h>=ATT.open[0]&&h<ATT.open[1];
-const guestHere=(g,d,h)=>g.days.includes(DAYS[d])&&h>=g.hours[0]&&h<g.hours[1];
+// everyone in the park at (day, hour), with where they are
+function presentNow(d,h){const out=[];const dd=h>=24+ATT.open[0]?(d+1)%7:d;for(const x of POP.plansFor(dd))for(const id of x.party.members){const w=POP.whereIs(id,d,h);if(w)out.push({id,p:PP[id],x:w.x,y:w.y,w})}return out}
+const isStoried=(x)=>!!PARTY[x.party]?.story;
+const placeName=(id)=>PL[id]?.name??id;
+
 function officersOn(){const out=[];for(const l of D.security.levels) if(incidents>=l.at) out.push(...l.officers);return out}
 const routePos=(pts,h,speed=42)=>{let L=0;const seg=pts.map((a,i)=>{const b=pts[(i+1)%pts.length],l=Math.hypot(b[0]-a[0],b[1]-a[1]);L+=l;return l});let dd=((h-START)*speed)%L;for(let i=0;i<pts.length;i++){if(dd<=seg[i]){const a=pts[i],b=pts[(i+1)%pts.length],f=dd/seg[i];return{x:a[0]+(b[0]-a[0])*f,y:a[1]+(b[1]-a[1])*f}}dd-=seg[i]}return{x:pts[0][0],y:pts[0][1]}};
 
@@ -328,7 +338,7 @@ o.push(`</g>`);o.push(`<g class="L-wires">`);
   return o.join("");
 }
 const BASE=baseMap();
-const SPOTS=(()=>{const out=[];let k=0;for(let r=0;r<8;r++) G.paths.forEach((p,i)=>{if(p.length<2)return;const j=(r*5+i*3)%(p.length-1),a=p[j],b=p[j+1],f=((r*37+i*11)%10)/10;out.push({x:a[0]+(b[0]-a[0])*f+((k*7)%5-2)*.25,y:a[1]+(b[1]-a[1])*f+((k*3)%5-2)*.25});k++});return out})();
+const SPOTS_UNUSED=(()=>{const out=[];let k=0;for(let r=0;r<8;r++) G.paths.forEach((p,i)=>{if(p.length<2)return;const j=(r*5+i*3)%(p.length-1),a=p[j],b=p[j+1],f=((r*37+i*11)%10)/10;out.push({x:a[0]+(b[0]-a[0])*f+((k*7)%5-2)*.25,y:a[1]+(b[1]-a[1])*f+((k*3)%5-2)*.25});k++});return out})();
 
 function drawMap(){
   const w=world(), o=[BASE];
@@ -356,13 +366,15 @@ function drawMap(){
   for(const t of trails){const a=P(t.from),b=P(t.to);o.push(`<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#222" stroke-width=".35" stroke-dasharray="1 .7"/>`)}
   // guests: spread on the paths, pushed away from trouble, gathered at crowds
   // one dot per ~2 guests, spread along the paths (how many depends on the day and the hour)
-  let guests=SPOTS.slice(0,Math.round(crowd(day,hour)/2));
-  if(away) guests=guests.map((g)=>{const d=Math.hypot(g.x-away.x,g.y-away.y);if(d>12)return g;const k=(12-d)/Math.max(d,.5)*.9;return{x:g.x+(g.x-away.x)*k,y:g.y+(g.y-away.y)*k}});
-  crowds.forEach((c,i)=>{const at=P(c.at);guests.push(...crowdAt(at,c.big?22:10,c.big?4.5:2.6,i))});
+  // every guest who's in, where their routine puts them; trouble pushes them away, crowds pull some in
+  let guests=presentNow(day,hour);
+  if(away) guests=guests.map((g)=>{const d=Math.hypot(g.x-away.x,g.y-away.y);if(d>12)return g;const k=(12-d)/Math.max(d,.5)*.9;return{...g,x:g.x+(g.x-away.x)*k,y:g.y+(g.y-away.y)*k,pushed:true}});
+  crowds.forEach((c,ci)=>{const at=P(c.at);const pulled=guests.filter((g)=>!isStoried(g.p)&&Math.hypot(g.x-at.x,g.y-at.y)<30&&(parseInt(g.id.slice(1))*7+ci)%10<(c.big?7:4));const ring=crowdAt(at,pulled.length,c.big?4.5:2.6,ci);pulled.forEach((g,k)=>{g.x=ring[k].x;g.y=ring[k].y;g.pulled=true})});
   const MOODRANK=["tired","sad","happy","excited","hungry","grossed","angry","scared"];
   const mz=[...w.on].flatMap((id)=>(ST[id]?.map??[]).filter((m)=>m.t==="mood").map((m)=>({...m,c:P(m.at),col:ST[id].color}))).sort((a,b)=>MOODRANK.indexOf(a.mood)-MOODRANK.indexOf(b.mood));
   o.push(`</g>`);o.push(`<g class="L-guests">`);
-  for(const g of guests){let col="#e85aa0";if(!layerOff.has("moods"))for(const m of mz) if(Math.hypot(g.x-m.c.x,g.y-m.c.y)<m.r) col=m.col;o.push(`<circle cx="${g.x.toFixed(1)}" cy="${g.y.toFixed(1)}" r="${col==="#e85aa0"?.42:.55}" fill="${col}" opacity=".9"/>`)}
+  const gcol=(g)=>{let col="#e85aa0";if(!layerOff.has("moods"))for(const m of mz) if(Math.hypot(g.x-m.c.x,g.y-m.c.y)<m.r) col=m.col;return col};
+  for(const g of guests){if(isStoried(g.p)||g.id===selGuest)continue;const col=gcol(g);o.push(`<circle cx="${g.x.toFixed(1)}" cy="${g.y.toFixed(1)}" r="${g.p.group==="kid"?.33:col==="#e85aa0"?.42:.55}" fill="${col}" opacity=".9"/>`)}
   o.push(`</g>`);o.push(`<g class="L-moods">`);
   for(const m of mz) o.push(`<text x="${m.c.x}" y="${m.c.y+m.r*.55}" font-size="1.5" text-anchor="middle" font-weight="700" fill="${m.col}">${esc(ST[[...w.on].find((id)=>ST[id]?.mood===m.mood)]?.name??"")}</text>`);
   o.push(`</g>`);o.push(`<g class="L-chaos">`);
@@ -380,7 +392,7 @@ o.push(`<g class="L-animals">`);
   for(const id of officersOn()){const a=D.actors[id];if(!a?.route||(a.hours&&!(hour>=a.hours[0]&&hour<a.hours[1])))continue;pos[id]=note.barb&&a.kind==="officer"&&ST[[...w.on].find((k)=>ST[k]?.map?.some((m)=>m.t==="officers"&&m.to))]?{x:pos.barb.x,y:pos.barb.y+3.2}:routePos(a.route,hour,a.kind==="drone"?70:38);who(id,a.color,a.name.split(" (")[0]+(note.barb&&a.kind==="officer"?": "+note.barb:""),a.kind==="drone"?.7:1.05,true)}
   o.push(`</g>`);o.push(`<g class="L-regulars">`);
   // named regulars who are in right now
-  for(const g of (D.guests??[]).filter((g)=>guestHere(g,day,hour))){const c=P(g.spot),i=D.guests.indexOf(g),gp={x:c.x+((i*5)%7-3)*.9,y:c.y+((i*3)%5-2)*.9+1.5};let col="#e85aa0";for(const m of mz) if(Math.hypot(gp.x-m.c.x,gp.y-m.c.y)<m.r) col=m.col;const hi=selGuest===g.id;o.push(`<circle cx="${gp.x}" cy="${gp.y}" r="${hi?1.1:.75}" fill="${col}" stroke="${hi?"var(--red)":"#fff"}" stroke-width="${hi?.45:.25}"/>${hi||vb.w<60?`<text x="${gp.x}" y="${gp.y-1.1}" font-size="1.2" text-anchor="middle" font-weight="600" fill="#a03070">${esc(g.name.split(" ")[0])}</text>`:""}`)}
+  for(const g of guests){if(!isStoried(g.p)&&g.id!==selGuest)continue;const hi=selGuest===g.id,col=gcol(g);const show=hi||g.p.lead&&vb.w<60;o.push(`<circle cx="${g.x.toFixed(2)}" cy="${g.y.toFixed(2)}" r="${hi?1.1:.62}" fill="${col}" stroke="${hi?"var(--red)":"#fff"}" stroke-width="${hi?.45:.22}"/>${show?`<text x="${g.x.toFixed(2)}" y="${(g.y-1.15).toFixed(2)}" font-size="1.2" text-anchor="middle" font-weight="600" fill="#a03070">${esc(g.p.name.split(" ")[0])}</text>`:""}`)}
 o.push(`</g>`);o.push(`<g class="L-areas">`);
   // restricted areas (locked: grey ring; one you can get into right now: teal)
   {const ns=nowSets(w);for(const a of D.areas??[]){const open=a.access.some((x)=>wayOK(x,ns.have,ns.items)),hi=selArea===a.id;o.push(`<circle cx="${a.at[0]}" cy="${a.at[1]}" r="${a.r}" fill="${hi?"#ffc53155":"none"}" stroke="${open?"#1e8c8a":"#555"}" stroke-width="${hi?.7:.4}" stroke-dasharray="${a.built?"":"1 .6"}" opacity=".9"/>`);if(hi||a.r>=2)o.push(`<text x="${a.at[0]}" y="${a.at[1]-a.r-.5}" font-size="1.15" text-anchor="middle" fill="${open?"#146b69":"#444"}">${open?"":"locked: "}${esc(a.name.split(" (")[0].split(":")[0])}</text>`)}}
@@ -412,10 +424,11 @@ o.push(`</g>`);o.push(`<g class="L-staff">`);
   // tap targets for places
   for(const a of D.areas??[]) o.push(`<circle data-areatap="${a.id}" cx="${a.at[0]}" cy="${a.at[1]}" r="${Math.min(a.r,2.4)}" fill="transparent"/>`);
   for(const [id,p] of Object.entries(PL)) o.push(`<circle data-place="${id}" cx="${p.at[0]}" cy="${p.at[1]}" r="1.6" fill="transparent"/>`);
+  if(!layerOff.has("guests")) for(const g of guests) o.push(`<circle data-person="${g.id}" cx="${g.x.toFixed(2)}" cy="${g.y.toFixed(2)}" r=".7" fill="transparent"/>`);
   svg.innerHTML=o.join("");
   setVB();
 }
-function setVB(){svg.setAttribute("viewBox",`${vb.x} ${vb.y} ${vb.w} ${vb.h}`);const r=svg.getBoundingClientRect();svg.style.setProperty("--k",String(Math.max(vb.w/Math.max(r.width,1),vb.h/Math.max(r.height,1))*6.5));store.set("vb",vb)}
+function setVB(){svg.setAttribute("viewBox",`${vb.x} ${vb.y} ${vb.w} ${vb.h}`);svg.classList.toggle("zoomed",vb.w<80);const r=svg.getBoundingClientRect();svg.style.setProperty("--k",String(Math.max(vb.w/Math.max(r.width,1),vb.h/Math.max(r.height,1))*6.5));store.set("vb",vb)}
 
 // pan + pinch zoom
 const ptrs=new Map(); let start=null;
@@ -425,7 +438,7 @@ svg.addEventListener("pointermove",(e)=>{if(!ptrs.has(e.pointerId)||!start)retur
   if(pts.length===1&&start.pts.length===1){const dx=pts[0].x-start.pts[0].x,dy=pts[0].y-start.pts[0].y;if(Math.hypot(dx,dy)>6)start.moved=true;vb={...start.vb,x:start.vb.x-dx*s,y:start.vb.y-dy*s}}
   else if(pts.length>=2&&start.pts.length>=2){start.moved=true;const d0=Math.hypot(start.pts[0].x-start.pts[1].x,start.pts[0].y-start.pts[1].y),d1=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);zoomAt((start.pts[0].x+start.pts[1].x)/2,(start.pts[0].y+start.pts[1].y)/2,d0/d1,start.vb)}
   setVB()});
-const up=(e)=>{if(start&&!start.moved&&ptrs.size===1){const id=start.target?.dataset?.place,ar=start.target?.dataset?.areatap;if(id)showPlace(id);else if(ar){selArea=ar;showTab("areas");render()}}ptrs.delete(e.pointerId);start=ptrs.size?{vb:{...vb},pts:[...ptrs.values()].map((p)=>({...p})),moved:true}:null};
+const up=(e)=>{if(start&&!start.moved&&ptrs.size===1){const id=start.target?.dataset?.place,ar=start.target?.dataset?.areatap,pe=start.target?.dataset?.person;if(pe){selGuest=pe;gFilter="now";showTab("guests");render();$("#side").scrollTop=0;$("#p-guests").scrollIntoView?.({block:"start"})}else if(id)showPlace(id);else if(ar){selArea=ar;showTab("areas");render()}}ptrs.delete(e.pointerId);start=ptrs.size?{vb:{...vb},pts:[...ptrs.values()].map((p)=>({...p})),moved:true}:null};
 svg.addEventListener("pointerup",up);svg.addEventListener("pointercancel",up);
 svg.addEventListener("wheel",(e)=>{e.preventDefault();zoomAt(e.clientX,e.clientY,e.deltaY>0?1.15:1/1.15,vb);setVB()},{passive:false});
 function zoomAt(cx,cy,k,base){const old=vb;vb=base;const p=toWorld(cx,cy);vb=old;const w=Math.min(FULL.w*1.4,Math.max(12,base.w*k)),h=w*base.h/base.w;vb={x:p.x-(p.x-base.x)*(w/base.w),y:p.y-(p.y-base.y)*(h/base.h),w,h}}
@@ -474,7 +487,7 @@ function paneNow(w,wr){
   ${evs.length?evs.map((e)=>`<div class="row"><div><b>${esc(e.name)}</b> <span class="pill ${e.built?"ok":"idea"}">${e.built?"in the game":"idea"}</span><div class="muted">${fmt(e.at)} to ${fmt(e.at+e.len)} at ${esc(PL[e.place].name)}${e.note?`. ${esc(e.note)}`:""}</div></div></div>`).join(""):`<div class="muted">Nothing scheduled right now.${nextEv?` Next: ${esc(nextEv.name)} at ${fmt(nextEv.at)}.`:""}</div>`}
   <h2>Who's here</h2>
   <div class="row"><div><b>About ${crowd(day,hour)} guests</b> <span class="muted">${isOpen(hour)?esc(ATT.day_notes[DAYS[day]]??""):"The park is closed: only staff and guards."}</span>
-  <div class="fix">Regulars in now: ${(D.guests??[]).filter((g)=>guestHere(g,day,hour)).map((g)=>`<span class="lk" role="button" tabindex="0" data-guest="${g.id}">${esc(g.name)}</span>`).join(", ")||"none"}</div></div></div>
+  <div class="fix">Regulars in now: ${presentNow(day,hour).filter((g)=>isStoried(g.p)&&g.p.lead).map((g)=>`<span class="lk" role="button" tabindex="0" data-person="${g.id}">${esc(g.p.name)}</span>`).join(", ")||"none"}</div></div></div>
   <div class="row"><div><b>Security: ${esc([...D.security.levels].reverse().find((l)=>incidents>=l.at).name)}</b> <span class="muted">(${incidents} incidents so far)</span><div class="fix">${officersOn().map((id)=>esc(D.actors[id]?.name??id)).join(", ")}</div></div></div>
   <h2>World state</h2>
   ${states.length?states.map((id)=>`<div class="row"><div><b>${esc(ST[id].name)}</b> ${w.auto.has(id)?`<span class="pill auto">scheduled</span>`:`<span class="pill">toggled</span>`}${(wr[id]??[]).map((t)=>`<div class="warn">${esc(t)}</div>`).join("")}</div></div>`).join(""):`<div class="muted">An ordinary moment. Flip things in Toggles.</div>`}
@@ -599,18 +612,49 @@ function paneMesses(w){
   <h2>The guest systems messes run on</h2>
   ${(D.systems??[]).map((x)=>`<div class="row"><div><b>${esc(x.name)}</b><div class="muted">${esc(x.does)}</div><div class="fix"><b>Lever:</b> ${esc(x.lever)}</div></div></div>`).join("")}`;
 }
+function personPlan(id,d){const x=PP[id];return POP.plansFor(d).find((q)=>q.party.id===x.party)??null}
+function guestRow(g,now){const x=PP[g];const pl=personPlan(g,day);const st=now.get(g);
+  const status=st?(st.w.doing==="at"?`at ${placeName(st.w.at)}`:st.w.doing==="arriving"?"just arrived":`${st.w.doing} ${placeName(st.w.at)}`):pl?(hour<pl.arrive?`comes at ${fmt(pl.arrive)}`:`left at ${fmt(pl.leave)}`):"not in today";
+  return `<button class="pz gr" data-person="${g}" aria-pressed="${selGuest===g}"><b>${esc(x.name)}</b> <span class="muted">${x.age<2?"baby":x.age}${isStoried(x)?" · regular":""}</span> <span class="pill ${st?"ok":""}">${esc(status)}</span><div class="muted" style="font-size:12.5px">${esc(x.job)} · ${esc(x.quirk)}</div></button>`}
+function guestList(){
+  const now=new Map(presentNow(day,hour).map((g)=>[g.id,g]));
+  let ids;
+  if(gFilter==="now") ids=[...now.keys()];
+  else if(gFilter==="today") ids=POP.plansFor(day).flatMap((q)=>q.party.members);
+  else if(gFilter==="regulars") ids=POP.people.filter((x)=>isStoried(x)).map((x)=>x.id);
+  else ids=POP.people.map((x)=>x.id);
+  const q=gQuery.trim().toLowerCase();
+  if(q) ids=ids.filter((id)=>{const x=PP[id];return [x.name,x.job,x.quirk,x.traits.join(" "),x.hat??"",x.carries.join(" "),PARTY[x.party].label].join(" ").toLowerCase().includes(q)});
+  ids.sort((a,b)=>(isStoried(PP[b])-isStoried(PP[a]))||PP[a].name.localeCompare(PP[b].name));
+  return `<div class="muted" style="margin:4px 0">${ids.length} ${ids.length===1?"person":"people"}</div>${ids.slice(0,gShow).map((g)=>guestRow(g,now)).join("")}${ids.length>gShow?`<button class="pz" data-gmore="1" style="text-align:center"><b>Show more</b> (${ids.length-gShow} left)</button>`:""}`}
+function guestCard(id){
+  const x=PP[id],pa=PARTY[x.party],pl=personPlan(id,day),here=POP.whereIs(id,day,hour);
+  const mates=pa.members.filter((m)=>m!==id);
+  const week=DAYS.map((d,i)=>personPlan(id,i)?d:null).filter(Boolean);
+  const special=D.states.filter((s)=>s.hits?.some((h)=>h.who.startsWith("trait:")&&x.traits.includes(h.who.slice(6))));
+  const itemLink=(it,t)=>it&&D.items.some((q)=>q.id===it)?`<span class="lk" role="button" tabindex="0" data-item="${it}">${esc(t)}</span>`:esc(t);
+  const story=pa.story;
+  return `<div class="pz" style="border:2px solid var(--red)"><div style="display:flex;justify-content:space-between;gap:8px"><div><b style="font-size:17px">${esc(x.name)}</b> <span class="muted">${x.age<2?"baby":"age "+x.age}</span></div><button class="lk" data-person="${id}" aria-label="Close">close</button></div>
+  <div class="muted">${esc(x.job)}${pa.members.length>1?` · ${pa.members.length>8?"with "+esc(pa.label):`with ${mates.length>4?mates.length+" others":mates.map((m)=>`<span class="lk" role="button" tabindex="0" data-person="${m}">${esc(PP[m].name.split(" ")[0])}</span>`).join(", ")} (${esc(pa.label)})`}`:" · on their own"}</div>
+  <div style="margin-top:4px">${x.traits.map((t)=>`<span class="pill" title="${esc(D.guest_traits[t])}">${esc(t)}</span>`).join("")}<span class="pill">loves ${esc(ACTS[x.loves]?.label??x.loves)}</span></div>
+  <div class="fix">${x.traits.map((t)=>`<b>${esc(t)}:</b> ${esc(D.guest_traits[t])}`).join("<br>")}</div>
+  <div class="fix"><b>Something about them:</b> ${esc(x.quirk)}.${x.carries.length?`<br><b>Carries:</b> ${x.carries.map((c,i)=>itemLink(x.carryIds[i],c)).join(", ")}`:""}${x.hat?`<br><b>Wears:</b> ${itemLink(x.hatItem,x.hat)} <span class="muted">(you could snatch it)</span>`:""}</div>
+  ${x.story?`<div class="fix"><b>Story:</b> ${esc(x.story)}${x.storyCarries?`<br><b>Also has:</b> ${esc(x.storyCarries)}`:""}</div>`:""}
+  <div class="fix"><b>Comes:</b> ${esc(pa.habitText)}. This week: ${week.join(", ")||"no visits"}.</div>
+  ${pl?`<div class="fix"><b>${DAYS[day]}:</b> arrives ${fmt(pl.arrive)}, leaves ${fmt(pl.leave)}.${here?` <b>Now:</b> ${here.doing==="at"?"at":here.doing} ${esc(placeName(here.at))}.`:""}<ol style="margin:4px 0 0;padding-left:20px">${pl.stops.map((st)=>{const cur=hour>=st[1]&&hour<st[2];return `<li${cur?' style="font-weight:700;color:var(--red)"':""}>${fmt(st[1])}: ${esc(placeName(st[0]))}</li>`}).join("")}</ol></div>`:`<div class="fix">Not coming on ${DAYS[day]}.</div>`}
+  ${special.length?`<div class="fix"><b>Chaos that gets ${esc(x.name.split(" ")[0])} in particular:</b> ${special.map((s)=>`<span class="lk" role="button" tabindex="0" data-node="${s.mood?"mood":s.mess?"mess":"state"}:${s.id}">${esc(s.name)}</span>`).join(", ")}</div>`:""}</div>`}
 function paneGuests(w){
-  const hrs=[];for(let h=START;h<END;h+=1)hrs.push(h);const mx=Math.max(...hrs.map((h)=>crowd(day,h)),1);
-  return `<h2>${DAYS[day]}: ${esc(ATT.day_notes[DAYS[day]]??"")}</h2>
-  <div style="display:flex;align-items:flex-end;gap:2px;height:90px;margin:6px 0 2px" aria-label="Guests by hour">${hrs.map((h)=>{const n=crowd(day,h),now=Math.floor(hour)===h;return `<div title="${fmt(h)}: ${n}" style="flex:1;height:${Math.max(2,n/mx*100)}%;background:${now?"var(--red)":isOpen(h+.5)?"var(--teal)":"var(--line)"};border-radius:3px 3px 0 0"></div>`}).join("")}</div>
+  const hrs=[];for(let h=START;h<END;h+=1)hrs.push(h+0.5);const mx=Math.max(...hrs.map((h)=>Math.max(crowd(day,h),POP.target(day,h))),1);
+  const today=POP.plansFor(day);
+  return `${selGuest?guestCard(selGuest):""}<h2>${DAYS[day]}: ${esc(ATT.day_notes[DAYS[day]]??"")}</h2>
+  <div class="muted">${today.reduce((s,q)=>s+q.party.members.length,0)} people visit today, in ${today.length} groups. About ${crowd(day,hour)} are in at ${fmt(hour)}.</div>
+  <div style="display:flex;align-items:flex-end;gap:2px;height:90px;margin:6px 0 2px" aria-label="Guests by hour">${hrs.map((h)=>{const n=crowd(day,h),now=Math.floor(hour)===Math.floor(h);return `<div title="${fmt(h)}: ${n}" style="flex:1;height:${Math.max(2,n/mx*100)}%;background:${now?"var(--red)":isOpen(h)?"var(--teal)":"var(--line)"};border-radius:3px 3px 0 0"></div>`}).join("")}</div>
   <div class="muted" style="display:flex;justify-content:space-between;font-size:11px"><span>7 am</span><span>1 pm</span><span>7 pm</span><span>1 am</span><span>7 am</span></div>
-  <p class="muted">${esc(ATT.note)}</p>
-  <h2>Regulars</h2><p class="muted">Named guests with their own personalities and habits. Tap one to find them on the map (when they're in).</p>
-  ${(D.guests??[]).map((g)=>{const here=guestHere(g,day,hour),sel=selGuest===g.id;return `<button class="pz" data-guest="${g.id}" aria-pressed="${sel}"><b>${esc(g.name)}</b> <span class="pill ${here?"ok":""}">${here?"in the park now":"not in now"}</span>
-   <div class="muted">${esc(g.who)} · ${esc(g.days.length===7?"every day":g.days.join(", "))}, ${fmt(g.hours[0])} to ${fmt(g.hours[1])} · usually at ${esc(PL[g.spot].name.toLowerCase())}</div>
-   <div style="margin-top:4px">${g.traits.map((t)=>`<span class="pill" title="${esc(D.guest_traits[t])}">${esc(t)}</span>`).join("")}</div>
-   ${sel?`<div class="fix" style="margin-top:6px">${g.traits.map((t)=>`<b>${esc(t)}:</b> ${esc(D.guest_traits[t])}`).join("<br>")}</div><div class="fix"><b>Carries:</b> ${esc(g.carries)}</div>${(()=>{const mine=D.states.filter((x)=>x.hits?.some((h)=>h.who==="guests"||g.traits.includes(h.who.replace("trait:",""))&&h.who.startsWith("trait:")));const special=mine.filter((x)=>x.hits.some((h)=>h.who.startsWith("trait:")&&g.traits.includes(h.who.slice(6))));return special.length?`<div class="fix"><b>Chaos that gets ${esc(g.name.split(" ")[0])} in particular:</b> ${special.map((x)=>`<span class="lk" role="button" tabindex="0" data-node="${x.mood?"mood":x.mess?"mess":"state"}:${x.id}">${esc(x.name)}</span>`).join(", ")}</div>`:""})()}<div style="margin-top:4px">${esc(g.story)}</div>`:""}</button>`}).join("")}
-  <h2>Personalities</h2>${Object.entries(D.guest_traits).map(([t,x])=>`<div class="row"><div><b>${esc(t)}</b> <span class="muted">${esc(x)}</span></div></div>`).join("")}`;
+  <p class="muted">Every guest is a person: ${POP.people.length} people in ${POP.parties.length} groups come and go this week. Each group has its usual days and times and a routine of favourite things to do; each day it wobbles a little (a bit earlier or later, a ride skipped, a spur-of-the-moment snack). The 18 regulars with stories are among them. Tap a dot on the map (zoom in first) or a name here.</p>
+  <div class="chips">${[["now","In now"],["today","Today"],["regulars","Regulars"],["all","Everyone"]].map(([k,t])=>`<button data-gfilter="${k}" aria-pressed="${gFilter===k}">${t}</button>`).join("")}</div>
+  <input id="guestSearch" type="search" placeholder="Search names, jobs, hats, personalities…" value="${esc(gQuery)}" style="width:100%;margin:8px 0;padding:10px 12px;border-radius:10px;border:1px solid var(--line);font:inherit;background:var(--panel);color:inherit">
+  <div id="guestList">${guestList()}</div>
+  <h2>Personalities</h2>${Object.entries(D.guest_traits).map(([t,x])=>`<div class="row"><div><b>${esc(t)}</b> <span class="muted">${esc(x)} (${(TRAITN[t]??[]).length} guests)</span></div></div>`).join("")}`;
 }
 function paneWeek(){
   const evs=[...D.events].sort((a,b)=>a.at-b.at);
@@ -624,7 +668,7 @@ function paneWeek(){
 
 function render(){
   hour=Math.max(START,Math.min(END-0.01,hour));
-  store.set("day",day);store.set("hour",hour);store.set("forced",forced);store.set("sel",sel);store.set("selItem",selItem);store.set("selArea",selArea);store.set("focus",focus);store.set("incidents",incidents);store.set("selGuest",selGuest);
+  store.set("day",day);store.set("hour",hour);store.set("forced",forced);store.set("sel",sel);store.set("selItem",selItem);store.set("selArea",selArea);store.set("focus",focus);store.set("incidents",incidents);store.set("selPerson",selGuest);
   const w=world(), wr=warnings(w);
   $("#clock").textContent=`${DAYS[day]} ${fmt(hour)}`;
   document.querySelectorAll("#days button").forEach((b,i)=>b.setAttribute("aria-pressed",String(i===day)));
@@ -633,7 +677,7 @@ function render(){
 }
 function showTab(t){if(t==="web")requestAnimationFrame(drawWebLines);tab=t;document.querySelectorAll("#tabs button").forEach((b)=>b.setAttribute("aria-selected",String(b.dataset.tab===t)));document.querySelectorAll(".pane").forEach((p)=>p.classList.toggle("show",p.id==="p-"+t))}
 document.addEventListener("click",(e)=>{
-  const t=e.target.closest("[data-tab],[data-day],[data-st],[data-reset],[data-pz],[data-item],[data-area],[data-node],[data-showmap],[data-guest],[data-inc],[data-filter],[data-jump],#resetAll");if(!t)return;
+  const t=e.target.closest("[data-tab],[data-day],[data-st],[data-reset],[data-pz],[data-item],[data-area],[data-node],[data-showmap],[data-person],[data-gfilter],[data-gmore],[data-inc],[data-filter],[data-jump],#resetAll");if(!t)return;
   if(t.dataset.tab){showTab(t.dataset.tab);return}
   if(t.dataset.day){day=+t.dataset.day}
   else if(t.dataset.st){const id=t.dataset.st,w=world(),on=!w.on.has(id);if(on===w.auto.has(id))delete forced[id];else forced[id]=on}
@@ -643,7 +687,9 @@ document.addEventListener("click",(e)=>{
   else if(t.dataset.item){const id=t.dataset.item;const inList=t.classList.contains("pz");selItem=selItem===id&&inList?null:id;if(!inList)showTab("items");if(selItem){const pts=IT[selItem].found.map((f)=>PL[f].at);const xs=pts.map((q)=>q[0]),ys=pts.map((q)=>q[1]);const pad=12,x0=Math.min(...xs)-pad,y0=Math.min(...ys)-pad;const W=Math.max(52,Math.max(...xs)+pad-x0),H=Math.max(44,Math.max(...ys)+pad-y0);vb={x:(x0+Math.max(...xs)+pad)/2-W/2,y:(y0+Math.max(...ys)+pad)/2-H/2,w:W,h:H}}$("#card").style.display="none"}
   else if(t.dataset.area){const id=t.dataset.area,inList=t.classList.contains("pz");selArea=selArea===id&&inList?null:id;if(!inList)showTab("areas");if(selArea){const a=AR[selArea];vb={x:a.at[0]-36,y:a.at[1]-30,w:72,h:60}}$("#card").style.display="none"}
   else if(t.dataset.inc){incidents=Math.max(0,Math.min(20,incidents+ +t.dataset.inc))}
-  else if(t.dataset.guest){const id=t.dataset.guest,inList=t.classList.contains("pz");selGuest=selGuest===id&&inList?null:id;if(!inList)showTab("guests");const g=D.guests.find((x)=>x.id===id);if(selGuest){const c=PL[g.spot].at;vb={x:c[0]-30,y:c[1]-25,w:60,h:50}}}
+  else if(t.dataset.person){const id=t.dataset.person,inList=t.classList.contains("gr")||t.classList.contains("lk")&&t.textContent==="close";selGuest=selGuest===id&&inList?null:id;if(!inList||selGuest)showTab("guests");if(selGuest){const g=POP.whereIs(id,day,hour);if(g&&vb.w>70)vb={x:g.x-30,y:g.y-25,w:60,h:50};else if(g)vb={...vb,x:g.x-vb.w/2,y:g.y-vb.h/2}}$("#side").scrollTop=0}
+  else if(t.dataset.gfilter){gFilter=t.dataset.gfilter;gShow=40}
+  else if(t.dataset.gmore){gShow+=60}
   else if(t.dataset.node){focus=t.dataset.node;showTab("web");window.scrollTo?.(0,0);$("#side").scrollTop=0}
   else if(t.dataset.showmap){const n=NODES[t.dataset.showmap];if(n.k==="item"){selItem=n.id}else if(n.k==="area"){selArea=n.id;const a=AR[n.id];vb={x:a.at[0]-36,y:a.at[1]-30,w:72,h:60}}else if(n.k==="puzzle"){sel=n.id}else{forced[n.id]=true}$("#mapWrap").scrollIntoView({block:"start"})}
   else if(t.dataset.filter){filter=t.dataset.filter}
@@ -653,6 +699,7 @@ document.addEventListener("click",(e)=>{
   if(t.dataset.area&&!t.classList.contains("pz")){document.querySelector(`.pz[data-area="${selArea}"]`)?.scrollIntoView({block:"nearest"})}
   if(t.dataset.item&&!t.classList.contains("pz")){document.querySelector(`.pz[data-item="${selItem}"]`)?.scrollIntoView({block:"nearest"})}
 });
+document.addEventListener("input",(e)=>{if(e.target.id!=="guestSearch")return;gQuery=e.target.value;gShow=40;$("#guestList").innerHTML=guestList()});
 document.addEventListener("change",(e)=>{if(e.target.id!=="webSearch")return;const v=e.target.value;const hit=Object.entries(NODES).find(([k,n])=>`${n.name} (${KIND[n.k]})`===v)??Object.entries(NODES).find(([k,n])=>n.name.toLowerCase().includes(v.toLowerCase()));if(hit){focus=hit[0];render()}});
 window.addEventListener("resize",()=>requestAnimationFrame(drawWebLines));
 applyLayers();

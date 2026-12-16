@@ -6889,7 +6889,8 @@
    ],
    "spot": "food_court",
    "carries": "A handbag with three sandwiches",
-   "story": "The first in the guest services queue. If the snack stand's shut she complains twice."
+   "story": "The first in the guest services queue. If the snack stand's shut she complains twice.",
+   "age": 72
   },
   {
    "id": "tommy",
@@ -6909,7 +6910,21 @@
    ],
    "spot": "duck_pond",
    "carries": "A balloon on a string",
-   "story": "Shouts 'RACCOON!' and points. His balloon is the easiest balloon in the park to steal."
+   "story": "Shouts 'RACCOON!' and points. His balloon is the easiest balloon in the park to steal.",
+   "party": [
+    {
+     "name": "Tommy Delgado",
+     "age": 8,
+     "lead": true
+    },
+    {
+     "name": "Rita Delgado",
+     "age": 37,
+     "traits": [
+      "sleepy"
+     ]
+    }
+   ]
   },
   {
    "id": "fitch",
@@ -6930,7 +6945,8 @@
    ],
    "spot": "bench_lake",
    "carries": "A very fine bowler hat",
-   "story": "Naps on the lakeside bench after lunch, hat over his eyes. Picks up litter and tuts."
+   "story": "Naps on the lakeside bench after lunch, hat over his eyes. Picks up litter and tuts.",
+   "age": 78
   },
   {
    "id": "bricktons",
@@ -6950,7 +6966,33 @@
    ],
    "spot": "entry_plaza",
    "carries": "A stroller full of snacks",
-   "story": "The stroller is parked when they ride: a snack cupboard on wheels. The kids follow Rocco the mascot anywhere."
+   "story": "The stroller is parked when they ride: a snack cupboard on wheels. The kids follow Rocco the mascot anywhere.",
+   "party": [
+    {
+     "name": "Doug Brickton",
+     "age": 41,
+     "lead": true
+    },
+    {
+     "name": "Wendy Brickton",
+     "age": 39
+    },
+    {
+     "name": "Max Brickton",
+     "age": 11
+    },
+    {
+     "name": "Lily Brickton",
+     "age": 7
+    },
+    {
+     "name": "Rosie Brickton",
+     "age": 1,
+     "traits": [
+      "jumpy"
+     ]
+    }
+   ]
   },
   {
    "id": "gus_jr",
@@ -6970,7 +7012,8 @@
    ],
    "spot": "scrambler",
    "carries": "Nothing, and a bad attitude",
-   "story": "Rides the Scrambler five times. The first to shove back in a food fight."
+   "story": "Rides the Scrambler five times. The first to shove back in a food fight.",
+   "age": 16
   },
   {
    "id": "priya",
@@ -6991,7 +7034,8 @@
    ],
    "spot": "zoo",
    "carries": "A camera and a bag of trail mix",
-   "story": "Takes photos of raccoons instead of reporting them. Sometimes drops trail mix on purpose."
+   "story": "Takes photos of raccoons instead of reporting them. Sometimes drops trail mix on purpose.",
+   "age": 34
   },
   {
    "id": "hal",
@@ -7012,7 +7056,8 @@
    ],
    "spot": "snack_stand",
    "carries": "A notebook and a plate of chili fries",
-   "story": "If he gets tummy trouble, the review is in the paper tomorrow (Pembrook panics all next day)."
+   "story": "If he gets tummy trouble, the review is in the paper tomorrow (Pembrook panics all next day).",
+   "age": 55
   },
   {
    "id": "lula",
@@ -7032,7 +7077,18 @@
    ],
    "spot": "ferris",
    "carries": "A giant teddy bear prize",
-   "story": "They ride the Ferris wheel at sunset. Stranding them up there is the most romantic thing that's ever happened to them (they're not angry)."
+   "story": "They ride the Ferris wheel at sunset. Stranding them up there is the most romantic thing that's ever happened to them (they're not angry).",
+   "party": [
+    {
+     "name": "Lula Bianchi",
+     "age": 24,
+     "lead": true
+    },
+    {
+     "name": "Vince Okafor",
+     "age": 25
+    }
+   ]
   },
   {
    "id": "bertie",
@@ -7058,7 +7114,8 @@
    ],
    "spot": "carousel",
    "carries": "A park map with every ride ticked off",
-   "story": "Here every day. Knows the staff by name and tells them when something's wrong (things get fixed faster near Bertie)."
+   "story": "Here every day. Knows the staff by name and tells them when something's wrong (things get fixed faster near Bertie).",
+   "age": 63
   },
   {
    "id": "dot",
@@ -7078,7 +7135,8 @@
    ],
    "spot": "picnic_green",
    "carries": "A first-aid kit",
-   "story": "Helps sick guests before the janitor gets there: messes near Dot clear faster."
+   "story": "Helps sick guests before the janitor gets there: messes near Dot clear faster.",
+   "age": 45
   },
   {
    "id": "grumbleton",
@@ -7098,7 +7156,28 @@
    ],
    "spot": "benches_plaza",
    "carries": "Grandpa's walking stick",
-   "story": "Angry by 11, asleep by 2. Either way he's sitting on a bench."
+   "story": "Angry by 11, asleep by 2. Either way he's sitting on a bench.",
+   "party": [
+    {
+     "name": "Cyrus Grumbleton",
+     "age": 71,
+     "lead": true
+    },
+    {
+     "name": "Pip Grumbleton",
+     "age": 9,
+     "traits": [
+      "thrill-seeker"
+     ]
+    },
+    {
+     "name": "Junie Grumbleton",
+     "age": 6,
+     "traits": [
+      "superfan"
+     ]
+    }
+   ]
   },
   {
    "id": "zoe",
@@ -7118,7 +7197,8 @@
    ],
    "spot": "flume_station",
    "carries": "Sunglasses on her head",
-   "story": "Runs toward any trouble: the only guest who'll chase a raccoon."
+   "story": "Runs toward any trouble: the only guest who'll chase a raccoon.",
+   "age": 29
   },
   {
    "id": "monroe",
@@ -7137,7 +7217,19 @@
    ],
    "spot": "picnic",
    "carries": "Two lunchboxes",
-   "story": "On the school trip. One distracts the teacher while the other gets into trouble: they're you, basically."
+   "story": "On the school trip. One distracts the teacher while the other gets into trouble: they're you, basically.",
+   "joins": "ms_ito",
+   "party": [
+    {
+     "name": "Ada Monroe",
+     "age": 10,
+     "lead": true
+    },
+    {
+     "name": "Ida Monroe",
+     "age": 10
+    }
+   ]
   },
   {
    "id": "ms_ito",
@@ -7156,7 +7248,13 @@
    ],
    "spot": "picnic",
    "carries": "A whistle and a clipboard",
-   "story": "Counts the kids every 10 minutes. A raccoon among the kids gets counted too."
+   "story": "Counts the kids every 10 minutes. A raccoon among the kids gets counted too.",
+   "age": 31,
+   "class": {
+    "kids": 34,
+    "helpers": 2,
+    "name": "Ms. Ito's class from Maple Street Elementary"
+   }
   },
   {
    "id": "rocco_fan",
@@ -7174,7 +7272,8 @@
    ],
    "spot": "stage_back",
    "carries": "An autograph book",
-   "story": "Follows the mascot parade. If the mascot loses its head, he's devastated (sad, then crying, then leaving)."
+   "story": "Follows the mascot parade. If the mascot loses its head, he's devastated (sad, then crying, then leaving).",
+   "age": 48
   },
   {
    "id": "bigsal",
@@ -7193,7 +7292,8 @@
    ],
    "spot": "food_court",
    "carries": "A cooler of sandwiches",
-   "story": "Eats, then naps in the shade by the bins. His cooler sits unattended."
+   "story": "Eats, then naps in the shade by the bins. His cooler sits unattended.",
+   "age": 52
   },
   {
    "id": "odette",
@@ -7214,7 +7314,8 @@
    ],
    "spot": "fountain",
    "carries": "A phone on a stick",
-   "story": "Films every bit of chaos for her followers. A mess she films brings more guests in tomorrow (and Pembrook out today)."
+   "story": "Films every bit of chaos for her followers. A mess she films brings more guests in tomorrow (and Pembrook out today).",
+   "age": 23
   },
   {
    "id": "perkins",
@@ -7233,7 +7334,18 @@
    ],
    "spot": "lake_bridge",
    "carries": "An anniversary cake in a box",
-   "story": "Swan boats at 2 pm. The cake sits on the dock while they pedal."
+   "story": "Swan boats at 2 pm. The cake sits on the dock while they pedal.",
+   "party": [
+    {
+     "name": "Harold Perkins",
+     "age": 76,
+     "lead": true
+    },
+    {
+     "name": "June Perkins",
+     "age": 74
+    }
+   ]
   }
  ],
  "security": {
@@ -9590,9 +9702,46 @@
    ]
   }
  },
+ "popScale": [
+  [
+   2.3177079432542467,
+   0.03679696212104247,
+   1.2278878612933533
+  ],
+  [
+   1.5055075443272654,
+   0.7913741966321673,
+   1.0047962041061362
+  ],
+  [
+   2.075801578045181,
+   0.36938412545879884,
+   1.8700248238374857
+  ],
+  [
+   1.5972133418595598,
+   0.15235067408614947,
+   0.8342131324039204
+  ],
+  [
+   2.1598556100406596,
+   0.293188520843992,
+   1.8569399502571842
+  ],
+  [
+   2.6310549535295773,
+   0.1415418413026428,
+   0.11485976191383328
+  ],
+  [
+   2.6249006889072035,
+   0.16661148465788095,
+   0.439929851565189
+  ]
+ ],
  "clock": {
   "start": 7,
   "dayMinutes": 12
  },
- "built": "2026-12-16 03:07 UTC"
+ "built": "2026-12-16 03:18 UTC"
 }
