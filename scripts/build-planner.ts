@@ -67,6 +67,9 @@ for (const p of plan.puzzles) for (const st of p.steps) {
   if (!places[st.at]) problems.push(`puzzle ${p.id}: unknown place ${st.at}`);
   for (const n of [...(st.needs?.states ?? []), ...(st.makes?.states ?? [])]) if (!stateIds.has(n.replace("!", ""))) problems.push(`puzzle ${p.id}: unknown state ${n}`);
 }
+const itemIds = new Set(plan.items.map((i: any) => i.id));
+for (const it of plan.items) { for (const f of it.found) if (!places[f]) problems.push(`item ${it.id}: unknown place ${f}`); for (const n of [...(it.when ?? []), ...(it.gives ? [it.gives] : [])]) if (!stateIds.has(n)) problems.push(`item ${it.id}: unknown state ${n}`); }
+for (const p of plan.puzzles) for (const st of p.steps) for (const i of [...(st.needs?.items ?? []), ...(st.makes?.items ?? [])]) if (i !== "anything" && !itemIds.has(i)) problems.push(`puzzle ${p.id}: unknown item ${i}`);
 for (const s of plan.states) for (const m of s.map ?? []) for (const k of ["at", "to", "from", "away"]) if (typeof m[k] === "string" && !places[m[k]]) problems.push(`state ${s.id}: map effect names unknown place ${m[k]}`);
 if (problems.length) { console.error(problems.join("\n")); process.exit(1); }
 
@@ -75,4 +78,4 @@ fs.mkdirSync("planning/out", { recursive: true });
 fs.writeFileSync("planning/out/data.json", JSON.stringify(data, null, 1));
 const page = fs.readFileSync("planning/page.html", "utf8").replace("/*__PLAN_DATA__*/null", JSON.stringify(data).replace(/</g, "\\u003c"));
 fs.writeFileSync("planning/out/index.html", page);
-console.log(`planner: ${Object.keys(places).length} places, ${events.length} events, ${plan.states.length} states, ${plan.puzzles.length} puzzles -> planning/out/index.html`);
+console.log(`planner: ${Object.keys(places).length} places, ${events.length} events, ${plan.states.length} states, ${plan.puzzles.length} puzzles, ${plan.items.length} items -> planning/out/index.html`);

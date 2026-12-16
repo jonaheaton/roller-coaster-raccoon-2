@@ -6,7 +6,7 @@ A what-if machine for designing puzzles without building them: pick a weekday an
 states (bear loose, power off, ...), and the park map shows who is where and which puzzles are possible,
 what blocks the rest, and which events or puzzles make the missing pieces.
 
-- `plan.json` is the plan: extra places, weekly events, world states (with what they need, what ends
+- `plan.json` is the plan: items (what each does, where it's found, when it's available), extra places, weekly events, world states (with what they need, what ends
   them, and how they change the map) and puzzles as chains of steps (where, needs, makes).
 - `page.html` is the page template. `npm run plan` (scripts/build-planner.ts) checks the plan (every
   place, state and item must exist), joins it with the real park layout and the game's own positions and

@@ -1,189 +1,1756 @@
 {
-  "about": "The puzzle planner's data: places, the weekly schedule, world states and puzzle chains. scripts/build-planner.ts joins it with the real park layout and builds planning/out/index.html (the published planner artifact). Places that exist in the game get their positions from the game's own code; new ideas give theirs here. Times are park hours (24 h; 25 = 1 am). A round starts at 7:00 on Sunday; one park day is 12 real minutes.",
-  "week": ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
-  "night": [19.5, 30.5],
-
-  "places": {
-    "bus_stop": { "name": "Bus stop (front)", "at": [0, 45.8] },
-    "truck_bay": { "name": "Delivery bay (behind the snack stand)", "at": [-12.5, 15.8] },
-    "picnic": { "name": "School picnic tables", "at": [17, 37.6] },
-    "cherry_picker": { "name": "Cherry-picker lift", "at": [-14.5, -12.5] },
-    "stage_back": { "name": "Behind the stage", "at": [-20.5, 40.2] },
-    "midway_wet": { "name": "The midway (washed)", "at": [12, -10] },
-    "wash_truck": { "name": "Power-washer truck", "at": [7, -12] },
-    "amp": { "name": "Band's amplifier", "at": [-18, 36.2] },
-    "garbage_truck": { "name": "Garbage truck", "at": [-36, 11] },
-    "food_court": { "name": "Food court", "at": [-12, 11] }
+ "about": "The puzzle planner's data: places, the weekly schedule, world states and puzzle chains. scripts/build-planner.ts joins it with the real park layout and builds planning/out/index.html (the published planner artifact). Places that exist in the game get their positions from the game's own code; new ideas give theirs here. Times are park hours (24 h; 25 = 1 am). A round starts at 7:00 on Sunday; one park day is 12 real minutes.",
+ "week": [
+  "Sun",
+  "Mon",
+  "Tue",
+  "Wed",
+  "Thu",
+  "Fri",
+  "Sat"
+ ],
+ "night": [
+  19.5,
+  30.5
+ ],
+ "places": {
+  "bus_stop": {
+   "name": "Bus stop (front)",
+   "at": [
+    0,
+    45.8
+   ]
   },
-
-  "actors": {
-    "barb": { "name": "Officer Barb", "kind": "officer", "beat": "Barb" },
-    "dale": { "name": "Officer Dale", "kind": "officer", "beat": "Dale" },
-    "pembrook": { "name": "Mr. Pembrook", "kind": "boss", "at": "pembrook" },
-    "operator": { "name": "Ride operator", "kind": "staff", "at": "operator" },
-    "bear": { "name": "Bruno the bear", "kind": "animal", "at": "bear_pit" },
-    "penguins": { "name": "Penguins", "kind": "animal", "at": "penguin_pool" },
-    "monkeys": { "name": "Monkeys", "kind": "animal", "at": "monkey_house" }
+  "truck_bay": {
+   "name": "Delivery bay (behind the snack stand)",
+   "at": [
+    -12.5,
+    15.8
+   ]
   },
-
-  "states": [
-    { "id": "night", "name": "Night", "auto": "night", "built": true, "desc": "After dark the park lights come on; the wires and the Night Owl rail are darker places to hide." },
-    { "id": "power_off", "name": "Power off (blackout)", "built": true, "desc": "The main breaker is down: rides stop, lights out, the wires are safe to walk, cameras dark. Every officer goes to look.",
-      "map": [{ "t": "dark" }, { "t": "label", "at": "breaker", "text": "Breaker down" }, { "t": "officers", "to": "breaker", "text": "checking the breaker" }] },
-    { "id": "cameras_off", "name": "Backlot cameras off", "built": true, "desc": "The security desk's cameras are switched off for a while.",
-      "map": [{ "t": "zone", "at": "backlot_door", "r": 4, "color": "calm", "text": "Cameras off" }] },
-    { "id": "have_keys", "name": "Raccoons have Dale's keys", "built": true, "desc": "Dale's keyring: opens manholes and the zoo keepers' yard." },
-    { "id": "sewer_open", "name": "Sewer open", "built": true, "needs": ["have_keys"], "desc": "A manhole is unlocked: tunnels link the alley, the plaza, the lake, the midway and the backlot.",
-      "map": [{ "t": "sewer" }] },
-    { "id": "rats_loose", "name": "Rats loose", "built": true, "needs": ["sewer_open"], "desc": "Rats pour out of the drains at the food court: guests panic, the snack stand shuts.",
-      "map": [{ "t": "zone", "at": "bins", "r": 6, "color": "alarm", "text": "Rats!" }, { "t": "crowd", "away": "bins" }, { "t": "label", "at": "snack_stand", "text": "Closed" }] },
-    { "id": "bear_loose", "name": "Bear loose", "built": true, "desc": "Bruno is out of his pit and heading for the food court. Guests scatter, officers run to the bear.",
-      "map": [{ "t": "move", "who": "bear", "to": "food_court" }, { "t": "zone", "at": "food_court", "r": 8, "color": "alarm", "text": "Bear!" }, { "t": "crowd", "away": "food_court" }, { "t": "officers", "to": "food_court", "text": "after the bear" }] },
-    { "id": "penguins_out", "name": "Penguins out", "built": true, "needs": ["feeding"], "desc": "The penguins followed a raccoon out of the pool gate (it's only open at feeding time).",
-      "map": [{ "t": "move", "who": "penguins", "to": "fountain" }, { "t": "trail", "from": "penguin_pool", "to": "fountain", "text": "Penguin parade" }] },
-    { "id": "feeding", "name": "Penguin feeding", "auto": "event", "built": true, "desc": "A keeper leaves a fish bucket and the pool gate is open.",
-      "map": [{ "t": "label", "at": "pool_gate", "text": "Gate open, fish bucket" }] },
-    { "id": "dale_dunk", "name": "Dale on the dunk tank", "auto": "event", "built": true, "conflicts": ["bear_loose", "power_off"], "desc": "Dale sits on the plank and sees nothing. Anything urgent (the bear, a blackout) calls him off.",
-      "map": [{ "t": "move", "who": "dale", "to": "dunk_tank" }, { "t": "crowd", "at": "dunk_tank" }] },
-    { "id": "fireworks", "name": "Fireworks going off", "auto": "event", "built": true, "desc": "Every officer stops and stares up for 15 seconds. Light the fuse early and there's no 9 pm show.",
-      "map": [{ "t": "officers", "text": "staring up" }, { "t": "label", "at": "fireworks_rack", "text": "BANG" }] },
-    { "id": "cotton_cloud", "name": "Cotton-candy cloud", "built": true, "needs": ["!power_off"], "desc": "A sticky pink cloud by the cart: an officer who walks in is stuck fast.",
-      "map": [{ "t": "zone", "at": "cotton_cart", "r": 3.2, "color": "pink", "text": "Sticky cloud" }] },
-    { "id": "disguised", "name": "In the trench coat", "built": true, "desc": "Two stacked raccoons in the Lost & Found coat pass as a (short) human." },
-    { "id": "pinata_burst", "name": "Piñata burst", "built": true, "desc": "Coins everywhere at the party pavilion and every guest nearby piles in.",
-      "map": [{ "t": "crowd", "at": "pinata" }] },
-
-    { "id": "kids_here", "name": "School trip in the park", "auto": "event", "built": false, "desc": "Two classes of kids, a teacher with a whistle, lunchboxes piled on the picnic tables.",
-      "map": [{ "t": "marker", "at": "bus_stop", "text": "School bus" }, { "t": "crowd", "at": "picnic", "big": true }, { "t": "label", "at": "picnic", "text": "Lunchbox pile" }] },
-    { "id": "truck_here", "name": "Delivery truck at the snack stand", "auto": "event", "built": false, "desc": "The truck backs down the alley to the snack stand's back door, which stands open; crates of ice cream on a dolly.",
-      "map": [{ "t": "marker", "at": "truck_bay", "text": "Delivery truck" }, { "t": "label", "at": "snack_stand", "text": "Back door open" }] },
-    { "id": "ferris_closed", "name": "Ferris wheel closed for inspection", "auto": "event", "built": false, "desc": "The wheel is stopped with a car at the top; a cherry-picker lift parked beside it.",
-      "map": [{ "t": "label", "at": "ferris", "text": "Closed" }, { "t": "marker", "at": "cherry_picker", "text": "Cherry picker" }] },
-    { "id": "wet_paths", "name": "Midway being washed", "auto": "event", "built": false, "desc": "The power-washer crew soaks the midway: slippery for everyone.",
-      "map": [{ "t": "zone", "at": "midway_wet", "r": 9, "color": "water", "text": "Slippery" }, { "t": "marker", "at": "wash_truck", "text": "Washer" }] },
-    { "id": "band_playing", "name": "Band on the stage", "auto": "event", "built": false, "conflicts": ["power_off"], "desc": "Friday night: a loud band, a big crowd at Festival Green. Chitters can't be heard over it.",
-      "map": [{ "t": "crowd", "at": "stage", "big": true }, { "t": "label", "at": "stage", "text": "Band" }] },
-    { "id": "mascot_out", "name": "Mascot head unattended", "auto": "event", "built": false, "desc": "Between parade passes the mascot's big raccoon head sits behind the stage.",
-      "map": [{ "t": "label", "at": "stage_back", "text": "Mascot head" }] },
-    { "id": "mascot_disguise", "name": "A raccoon wearing the mascot head", "built": false, "needs": ["mascot_out"], "desc": "Officers wave. Kids want hugs." }
-  ],
-
-  "events": [
-    { "id": "feeding1", "name": "Penguin feeding", "days": "daily", "at": "$feeding_hour_1", "len": 1.5, "place": "pool_gate", "sets": ["feeding"], "built": true },
-    { "id": "dunk", "name": "Dunk Dale!", "days": "daily", "at": "$dunk_hour", "len": 2.5, "place": "dunk_tank", "sets": ["dale_dunk"], "built": true },
-    { "id": "feeding2", "name": "Penguin feeding", "days": "daily", "at": "$feeding_hour_2", "len": 1.5, "place": "pool_gate", "sets": ["feeding"], "built": true },
-    { "id": "fireworks", "name": "Fireworks", "days": "daily", "at": "$fireworks_hour", "len": 0.5, "place": "fireworks_rack", "sets": ["fireworks"], "built": true },
-
-    { "id": "garbage", "name": "Garbage pickup", "days": "daily", "at": 7.25, "len": 0.5, "place": "garbage_truck", "built": false, "note": "The truck empties the alley dumpsters at opening: the raccoons' den is noisy, and anything left in a dumpster is gone." },
-    { "id": "family", "name": "Family Sunday", "days": ["Sun"], "at": 9, "len": 9, "place": "entry_plaza", "built": false, "note": "Extra guests and strollers parked by the entry plaza (a stroller is a ride and a hiding place). The first day is the gentle one." },
-    { "id": "inspection", "name": "Maintenance Monday", "days": ["Mon"], "at": 8, "len": 5, "place": "ferris", "sets": ["ferris_closed"], "built": false, "note": "The Ferris wheel stops for inspection with a car at the very top, a cherry-picker lift beside it." },
-    { "id": "school", "name": "School trip", "days": ["Tue"], "at": 10, "len": 4, "place": "bus_stop", "sets": ["kids_here"], "built": false, "note": "A bus of kids. They point and shout at raccoons (officers come running), but they also drop food everywhere." },
-    { "id": "wash", "name": "Wash day", "days": ["Wed"], "at": 7.5, "len": 2, "place": "midway_wet", "sets": ["wet_paths"], "built": false, "note": "The power-washer crew soaks the midway before the crowds arrive." },
-    { "id": "delivery", "name": "Ice cream delivery", "days": ["Thu"], "at": 9, "len": 0.75, "place": "truck_bay", "sets": ["truck_here"], "built": false, "note": "The truck refills the snack stand's freezer: back door open, a dolly of ice cream crates." },
-    { "id": "band", "name": "Friday night band", "days": ["Fri"], "at": 19.5, "len": 3, "place": "stage", "sets": ["band_playing"], "built": false, "note": "The park stays open late; a band and a big crowd on Festival Green." },
-    { "id": "mascot", "name": "Mascot parade", "days": ["Sat"], "at": 13, "len": 2, "place": "stage_back", "sets": ["mascot_out"], "built": false, "note": "Rocco the mascot parades from the gate round the fountain and back; between passes the head sits behind the stage." }
-  ],
-
-  "free_items": ["snack", "ice_cream", "popcorn", "ring", "ball", "tag", "coat", "anything"],
-
-  "puzzles": [
-    { "id": "snack", "name": "Snag a snack", "kind": "story", "built": true, "raccoons": 1, "steps": [
-      { "at": "snack_stand", "do": "Steal a snack from the stand or a guest's hand", "makes": { "items": ["snack"] } } ] },
-    { "id": "wish", "name": "Make a wish", "kind": "story", "built": true, "raccoons": 2, "steps": [
-      { "at": "fountain", "do": "Climb into the fountain together and stack: the top raccoon reaches the coins in the upper basin" } ] },
-    { "id": "hat", "name": "Hat trick", "kind": "story", "built": true, "raccoons": 1, "steps": [
-      { "at": "pembrook", "do": "Get above Mr. Pembrook (a wire, a tree, the Night Owl rail) and drop something on him", "needs": { "items": ["anything"] }, "makes": { "items": ["hat"] } } ] },
-    { "id": "lost", "name": "Lost property", "kind": "story", "built": true, "raccoons": 2, "steps": [
-      { "at": "coat_hook", "do": "Take the trench coat off the Lost & Found hook", "makes": { "items": ["coat"] } },
-      { "at": "coat_hook", "do": "Stack up and climb into it", "needs": { "items": ["coat"] }, "makes": { "states": ["disguised"] } } ] },
-    { "id": "ticket", "name": "A ticket, please", "kind": "story", "built": true, "raccoons": 2, "steps": [
-      { "at": "ticket_window", "do": "In the coat, buy a coaster ticket with coins", "needs": { "states": ["disguised"] }, "makes": { "items": ["ticket"] } } ] },
-    { "id": "ride", "name": "Ride in the front row", "kind": "story", "built": true, "raccoons": 2, "steps": [
-      { "at": "operator", "do": "Still in the coat, hand the operator the ticket and take the front row", "needs": { "states": ["disguised"], "items": ["ticket"] } } ] },
-
-    { "id": "duck", "name": "Duck pond", "kind": "side", "built": true, "raccoons": 1, "steps": [{ "at": "duck_pond", "do": "Grab the golden duck as it floats past" }] },
-    { "id": "rings", "name": "Ring toss", "kind": "side", "built": true, "raccoons": 1, "steps": [{ "at": "ring_toss", "do": "Take a ring from the peg and land it on a bottle", "makes": { "items": ["ring"] } }] },
-    { "id": "striker", "name": "High striker", "kind": "side", "built": true, "raccoons": 1, "steps": [{ "at": "striker", "do": "Climb the mallet rack and jump onto the pad" }] },
-    { "id": "moles", "name": "Whack-a-mole", "kind": "side", "built": true, "raccoons": 1, "steps": [{ "at": "moles", "do": "Land on 5 moles before time runs out" }] },
-    { "id": "brake", "name": "Ferris wheel brake", "kind": "side", "built": true, "raccoons": 2, "steps": [
-      { "at": "ferris", "do": "One raccoon rides a car", "needs": { "states": ["!power_off", "!ferris_closed"] } },
-      { "at": "ride_panel", "do": "The other pulls the BRAKE lever in the backlot: the car stops at the top" } ] },
-    { "id": "jackpot", "name": "Drop tower jackpot", "kind": "side", "built": true, "raccoons": 2, "steps": [
-      { "at": "drop_tower", "do": "One stands on the ring while it's down", "needs": { "states": ["!power_off"] } },
-      { "at": "ride_panel", "do": "The other pulls the JACKPOT lever" } ] },
-    { "id": "cameras", "name": "Eyes on the cameras", "kind": "side", "built": true, "raccoons": 1, "steps": [
-      { "at": "backlot_door", "do": "Slip into the backlot" },
-      { "at": "security_desk", "do": "Switch the cameras off", "makes": { "states": ["cameras_off"] } } ] },
-    { "id": "door", "name": "Hold the door", "kind": "side", "built": true, "raccoons": 2, "steps": [
-      { "at": "button", "do": "One stands on the yellow button to open the office cage" },
-      { "at": "office_cash", "do": "The other grabs the cash" } ] },
-    { "id": "seesaw", "name": "Seesaw launch", "kind": "side", "built": true, "raccoons": 2, "steps": [
-      { "at": "seesaw", "do": "One sits on the seesaw's end; the other drops the crate on the far end: up and over the wall" } ] },
-    { "id": "bucket", "name": "Bucket lift", "kind": "side", "built": true, "raccoons": 2, "steps": [
-      { "at": "crank", "do": "One turns the crank while the other rides the bucket up to the loft jar" } ] },
-    { "id": "blackout", "name": "Blackout", "kind": "side", "built": true, "raccoons": 2, "steps": [
-      { "at": "backlot_door", "do": "Get into the backlot" },
-      { "at": "breaker", "do": "Stack under the breaker and pull it", "makes": { "states": ["power_off"] } } ] },
-    { "id": "sewer", "name": "Dale's keys", "kind": "side", "built": true, "raccoons": 1, "steps": [
-      { "at": "dale_beat", "do": "Drop an ice cream on Dale's beat: he slips and his keys fly", "needs": { "items": ["ice_cream"] }, "makes": { "states": ["have_keys"] } },
-      { "at": "manhole_plaza", "do": "Open a manhole with the keys", "needs": { "states": ["have_keys"] }, "makes": { "states": ["sewer_open"] } } ] },
-    { "id": "snatch", "name": "Drive-by snack", "kind": "side", "built": true, "raccoons": 1, "steps": [
-      { "at": "owl_support", "do": "Climb a Night Owl support to the rail and grab a snack off a passing car", "needs": { "states": ["!power_off"] } } ] },
-    { "id": "skydrop", "name": "Bombs away", "kind": "side", "built": true, "raccoons": 1, "steps": [
-      { "at": "owl_support", "do": "Carry a snack up to the rail", "needs": { "items": ["snack"] } },
-      { "at": "bins", "do": "Drop it from the rail into the bins below" } ] },
-    { "id": "joyride", "name": "Night Owl joyride", "kind": "side", "built": true, "raccoons": 1, "steps": [
-      { "at": "owl_station", "do": "Climb the station tower and hop on a car for a full lap", "needs": { "states": ["!power_off"] } } ] },
-    { "id": "monkeys", "name": "Monkey business", "kind": "side", "built": true, "raccoons": 1, "steps": [
-      { "at": "monkey_house", "do": "Chitter at the monkeys: they pelt you with peels" } ] },
-    { "id": "penguins", "name": "Penguin parade", "kind": "side", "built": true, "raccoons": 1, "steps": [
-      { "at": "pool_gate", "do": "At feeding time, grab the fish bucket while the gate's open", "needs": { "states": ["feeding"] }, "makes": { "items": ["fish"] } },
-      { "at": "fountain", "do": "Lead the penguins all the way to the fountain", "needs": { "items": ["fish"] }, "makes": { "states": ["penguins_out"] } } ] },
-    { "id": "tagged", "name": "Caught on purpose", "kind": "side", "built": true, "raccoons": 1, "steps": [
-      { "at": "vet_cart", "do": "Take an ear tag", "makes": { "items": ["tag"] } },
-      { "at": "dale_beat", "do": "Get caught wearing it: the van takes you to the zoo pen", "needs": { "items": ["tag"] } } ] },
-    { "id": "bear", "name": "Bear necessities", "kind": "side", "built": true, "raccoons": 2, "steps": [
-      { "at": "yard_gate", "do": "Get into the keepers' yard (Dale's keys, or the pen's latch from inside)", "needs": { "states": ["have_keys"] } },
-      { "at": "bear_lever", "do": "One holds the bolt lever up" },
-      { "at": "bear_gate", "do": "The other lifts the latch: Bruno heads for the food court", "makes": { "states": ["bear_loose"] } } ] },
-    { "id": "pinata", "name": "Piñata party", "kind": "side", "built": true, "raccoons": 2, "steps": [
-      { "at": "pinata", "do": "Stack under the piñata and whack it three times", "makes": { "states": ["pinata_burst"] } } ] },
-    { "id": "dunk", "name": "Dunk Dale", "kind": "side", "built": true, "raccoons": 1, "steps": [
-      { "at": "ball_bucket", "do": "Take a softball", "makes": { "items": ["ball"] } },
-      { "at": "dunk_target", "do": "While Dale's on the plank, hit the target: SPLASH, his keys fly", "needs": { "states": ["dale_dunk"], "items": ["ball"] }, "makes": { "states": ["have_keys"] } } ] },
-    { "id": "cotton", "name": "Sticky situation", "kind": "side", "built": true, "raccoons": 1, "steps": [
-      { "at": "cotton_crank", "do": "Crank the cotton-candy machine", "needs": { "states": ["!power_off"] }, "makes": { "states": ["cotton_cloud"] } },
-      { "at": "cotton_cart", "do": "Lead an officer into the cloud", "needs": { "states": ["cotton_cloud"] } } ] },
-    { "id": "fireworks", "name": "Fireworks", "kind": "side", "built": true, "raccoons": 1, "steps": [
-      { "at": "fireworks_fuse", "do": "Light the fuse (or wait for 9 pm): every officer stares up", "makes": { "states": ["fireworks"] } } ] },
-    { "id": "rats", "name": "Rat panic", "kind": "side", "built": true, "raccoons": 1, "steps": [
-      { "at": "bins", "do": "Pile three snacks by the food-court bins", "needs": { "items": ["snack"] } },
-      { "at": "bins", "do": "With the sewer open, the rats come up for them", "needs": { "states": ["sewer_open"] }, "makes": { "states": ["rats_loose"] } } ] },
-
-    { "id": "lunchbox", "name": "Lunchbox heist", "kind": "idea", "built": false, "raccoons": 2, "steps": [
-      { "at": "picnic", "do": "The kids pile their lunchboxes on the picnic tables", "needs": { "states": ["kids_here"] } },
-      { "at": "picnic", "do": "One raccoon lets the kids see it and runs: the teacher blows her whistle and the class chases" },
-      { "at": "picnic", "do": "The other carries off a lunchbox (it holds three snacks)", "makes": { "items": ["snack"] } } ] },
-    { "id": "freezer", "name": "Back of the truck", "kind": "idea", "built": false, "raccoons": 2, "steps": [
-      { "at": "truck_bay", "do": "While the driver wheels crates in, slip through the snack stand's open back door", "needs": { "states": ["truck_here"] } },
-      { "at": "snack_stand", "do": "One holds the freezer lid up, the other fills its arms", "makes": { "items": ["ice_cream"] } },
-      { "at": "truck_bay", "do": "Out before the door shuts (or ride away on the dolly)" } ] },
-    { "id": "topcar", "name": "Top of the wheel", "kind": "idea", "built": false, "raccoons": 2, "steps": [
-      { "at": "cherry_picker", "do": "One raccoon works the cherry picker's lever", "needs": { "states": ["ferris_closed"] } },
-      { "at": "ferris", "do": "The other rides the basket up to the stuck top car: a forgotten purse and the best view in the park" } ] },
-    { "id": "slide", "name": "Slip and slide", "kind": "idea", "built": false, "raccoons": 1, "steps": [
-      { "at": "midway_wet", "do": "Get an officer to chase you across the washed midway: you slide under the stands, they skid into the hedge", "needs": { "states": ["wet_paths"] } } ] },
-    { "id": "mascot", "name": "Mascot swap", "kind": "idea", "built": false, "raccoons": 1, "steps": [
-      { "at": "stage_back", "do": "Grab the mascot head from behind the stage between parade passes", "needs": { "states": ["mascot_out"] }, "makes": { "states": ["mascot_disguise"] } },
-      { "at": "fountain", "do": "Walk the parade route: officers wave at you, kids hand you snacks", "needs": { "states": ["mascot_disguise"] }, "makes": { "items": ["snack"] } } ] },
-    { "id": "encore", "name": "Encore!", "kind": "idea", "built": false, "raccoons": 2, "steps": [
-      { "at": "amp", "do": "Pull the band's amp plug mid-song", "needs": { "states": ["band_playing", "!power_off"] } },
-      { "at": "stage", "do": "The crowd boos and both officers run to the stage: the rest of the park is yours", "needs": { "states": ["band_playing"] } } ] },
-    { "id": "bearbus", "name": "Bear meets the school trip", "kind": "idea", "built": false, "raccoons": 2, "steps": [
-      { "at": "bear_gate", "do": "Let Bruno out on a Tuesday", "needs": { "states": ["kids_here", "bear_loose"] } },
-      { "at": "picnic", "do": "Lay a snack trail from the food court to the picnic tables: Bruno goes for the lunchboxes, the kids go for the bus, everyone else goes for Bruno", "needs": { "items": ["snack"] } } ] },
-    { "id": "darkshow", "name": "Lights out, fireworks up", "kind": "idea", "built": false, "raccoons": 2, "steps": [
-      { "at": "breaker", "do": "Pull the breaker just before 9 pm", "makes": { "states": ["power_off"] } },
-      { "at": "fireworks_fuse", "do": "The 9 o'clock show goes off over a dark park: the officers can't even see each other", "needs": { "states": ["power_off", "night"] } } ] }
-  ]
+  "picnic": {
+   "name": "School picnic tables",
+   "at": [
+    17,
+    37.6
+   ]
+  },
+  "cherry_picker": {
+   "name": "Cherry-picker lift",
+   "at": [
+    -14.5,
+    -12.5
+   ]
+  },
+  "stage_back": {
+   "name": "Behind the stage",
+   "at": [
+    -20.5,
+    40.2
+   ]
+  },
+  "midway_wet": {
+   "name": "The midway (washed)",
+   "at": [
+    12,
+    -10
+   ]
+  },
+  "wash_truck": {
+   "name": "Power-washer truck",
+   "at": [
+    7,
+    -12
+   ]
+  },
+  "amp": {
+   "name": "Band's amplifier",
+   "at": [
+    -18,
+    36.2
+   ]
+  },
+  "garbage_truck": {
+   "name": "Garbage truck",
+   "at": [
+    -36,
+    11
+   ]
+  },
+  "food_court": {
+   "name": "Food court",
+   "at": [
+    -12,
+    11
+   ]
+  },
+  "popcorn_cart": {
+   "name": "Popcorn cart",
+   "at": [
+    11,
+    -8
+   ]
+  },
+  "guests": {
+   "name": "Any guest's hand",
+   "at": [
+    -4.5,
+    19.5
+   ]
+  },
+  "bumper_floor": {
+   "name": "Bumper-car floor",
+   "at": [
+    17,
+    -19.5
+   ]
+  }
+ },
+ "actors": {
+  "barb": {
+   "name": "Officer Barb",
+   "kind": "officer",
+   "beat": "Barb"
+  },
+  "dale": {
+   "name": "Officer Dale",
+   "kind": "officer",
+   "beat": "Dale"
+  },
+  "pembrook": {
+   "name": "Mr. Pembrook",
+   "kind": "boss",
+   "at": "pembrook"
+  },
+  "operator": {
+   "name": "Ride operator",
+   "kind": "staff",
+   "at": "operator"
+  },
+  "bear": {
+   "name": "Bruno the bear",
+   "kind": "animal",
+   "at": "bear_pit"
+  },
+  "penguins": {
+   "name": "Penguins",
+   "kind": "animal",
+   "at": "penguin_pool"
+  },
+  "monkeys": {
+   "name": "Monkeys",
+   "kind": "animal",
+   "at": "monkey_house"
+  }
+ },
+ "states": [
+  {
+   "id": "night",
+   "name": "Night",
+   "auto": "night",
+   "built": true,
+   "desc": "After dark the park lights come on; the wires and the Night Owl rail are darker places to hide."
+  },
+  {
+   "id": "power_off",
+   "name": "Power off (blackout)",
+   "built": true,
+   "desc": "The main breaker is down: rides stop, lights out, the wires are safe to walk, cameras dark. Every officer goes to look.",
+   "map": [
+    {
+     "t": "dark"
+    },
+    {
+     "t": "label",
+     "at": "breaker",
+     "text": "Breaker down"
+    },
+    {
+     "t": "officers",
+     "to": "breaker",
+     "text": "checking the breaker"
+    }
+   ]
+  },
+  {
+   "id": "cameras_off",
+   "name": "Backlot cameras off",
+   "built": true,
+   "desc": "The security desk's cameras are switched off for a while.",
+   "map": [
+    {
+     "t": "zone",
+     "at": "backlot_door",
+     "r": 4,
+     "color": "calm",
+     "text": "Cameras off"
+    }
+   ]
+  },
+  {
+   "id": "have_keys",
+   "name": "Raccoons have Dale's keys",
+   "built": true,
+   "desc": "Dale's keyring: opens manholes and the zoo keepers' yard."
+  },
+  {
+   "id": "sewer_open",
+   "name": "Sewer open",
+   "built": true,
+   "needs": [
+    "have_keys"
+   ],
+   "desc": "A manhole is unlocked: tunnels link the alley, the plaza, the lake, the midway and the backlot.",
+   "map": [
+    {
+     "t": "sewer"
+    }
+   ]
+  },
+  {
+   "id": "rats_loose",
+   "name": "Rats loose",
+   "built": true,
+   "needs": [
+    "sewer_open"
+   ],
+   "desc": "Rats pour out of the drains at the food court: guests panic, the snack stand shuts.",
+   "map": [
+    {
+     "t": "zone",
+     "at": "bins",
+     "r": 6,
+     "color": "alarm",
+     "text": "Rats!"
+    },
+    {
+     "t": "crowd",
+     "away": "bins"
+    },
+    {
+     "t": "label",
+     "at": "snack_stand",
+     "text": "Closed"
+    }
+   ]
+  },
+  {
+   "id": "bear_loose",
+   "name": "Bear loose",
+   "built": true,
+   "desc": "Bruno is out of his pit and heading for the food court. Guests scatter, officers run to the bear.",
+   "map": [
+    {
+     "t": "move",
+     "who": "bear",
+     "to": "food_court"
+    },
+    {
+     "t": "zone",
+     "at": "food_court",
+     "r": 8,
+     "color": "alarm",
+     "text": "Bear!"
+    },
+    {
+     "t": "crowd",
+     "away": "food_court"
+    },
+    {
+     "t": "officers",
+     "to": "food_court",
+     "text": "after the bear"
+    }
+   ]
+  },
+  {
+   "id": "penguins_out",
+   "name": "Penguins out",
+   "built": true,
+   "needs": [
+    "feeding"
+   ],
+   "desc": "The penguins followed a raccoon out of the pool gate (it's only open at feeding time).",
+   "map": [
+    {
+     "t": "move",
+     "who": "penguins",
+     "to": "fountain"
+    },
+    {
+     "t": "trail",
+     "from": "penguin_pool",
+     "to": "fountain",
+     "text": "Penguin parade"
+    }
+   ]
+  },
+  {
+   "id": "feeding",
+   "name": "Penguin feeding",
+   "auto": "event",
+   "built": true,
+   "desc": "A keeper leaves a fish bucket and the pool gate is open.",
+   "map": [
+    {
+     "t": "label",
+     "at": "pool_gate",
+     "text": "Gate open, fish bucket"
+    }
+   ]
+  },
+  {
+   "id": "dale_dunk",
+   "name": "Dale on the dunk tank",
+   "auto": "event",
+   "built": true,
+   "conflicts": [
+    "bear_loose",
+    "power_off"
+   ],
+   "desc": "Dale sits on the plank and sees nothing. Anything urgent (the bear, a blackout) calls him off.",
+   "map": [
+    {
+     "t": "move",
+     "who": "dale",
+     "to": "dunk_tank"
+    },
+    {
+     "t": "crowd",
+     "at": "dunk_tank"
+    }
+   ]
+  },
+  {
+   "id": "fireworks",
+   "name": "Fireworks going off",
+   "auto": "event",
+   "built": true,
+   "desc": "Every officer stops and stares up for 15 seconds. Light the fuse early and there's no 9 pm show.",
+   "map": [
+    {
+     "t": "officers",
+     "text": "staring up"
+    },
+    {
+     "t": "label",
+     "at": "fireworks_rack",
+     "text": "BANG"
+    }
+   ]
+  },
+  {
+   "id": "cotton_cloud",
+   "name": "Cotton-candy cloud",
+   "built": true,
+   "needs": [
+    "!power_off"
+   ],
+   "desc": "A sticky pink cloud by the cart: an officer who walks in is stuck fast.",
+   "map": [
+    {
+     "t": "zone",
+     "at": "cotton_cart",
+     "r": 3.2,
+     "color": "pink",
+     "text": "Sticky cloud"
+    }
+   ]
+  },
+  {
+   "id": "disguised",
+   "name": "In the trench coat",
+   "built": true,
+   "desc": "Two stacked raccoons in the Lost & Found coat pass as a (short) human."
+  },
+  {
+   "id": "pinata_burst",
+   "name": "Piñata burst",
+   "built": true,
+   "desc": "Coins everywhere at the party pavilion and every guest nearby piles in.",
+   "map": [
+    {
+     "t": "crowd",
+     "at": "pinata"
+    }
+   ]
+  },
+  {
+   "id": "kids_here",
+   "name": "School trip in the park",
+   "auto": "event",
+   "built": false,
+   "desc": "Two classes of kids, a teacher with a whistle, lunchboxes piled on the picnic tables.",
+   "map": [
+    {
+     "t": "marker",
+     "at": "bus_stop",
+     "text": "School bus"
+    },
+    {
+     "t": "crowd",
+     "at": "picnic",
+     "big": true
+    },
+    {
+     "t": "label",
+     "at": "picnic",
+     "text": "Lunchbox pile"
+    }
+   ]
+  },
+  {
+   "id": "truck_here",
+   "name": "Delivery truck at the snack stand",
+   "auto": "event",
+   "built": false,
+   "desc": "The truck backs down the alley to the snack stand's back door, which stands open; crates of ice cream on a dolly.",
+   "map": [
+    {
+     "t": "marker",
+     "at": "truck_bay",
+     "text": "Delivery truck"
+    },
+    {
+     "t": "label",
+     "at": "snack_stand",
+     "text": "Back door open"
+    }
+   ]
+  },
+  {
+   "id": "ferris_closed",
+   "name": "Ferris wheel closed for inspection",
+   "auto": "event",
+   "built": false,
+   "desc": "The wheel is stopped with a car at the top; a cherry-picker lift parked beside it.",
+   "map": [
+    {
+     "t": "label",
+     "at": "ferris",
+     "text": "Closed"
+    },
+    {
+     "t": "marker",
+     "at": "cherry_picker",
+     "text": "Cherry picker"
+    }
+   ]
+  },
+  {
+   "id": "wet_paths",
+   "name": "Midway being washed",
+   "auto": "event",
+   "built": false,
+   "desc": "The power-washer crew soaks the midway: slippery for everyone.",
+   "map": [
+    {
+     "t": "zone",
+     "at": "midway_wet",
+     "r": 9,
+     "color": "water",
+     "text": "Slippery"
+    },
+    {
+     "t": "marker",
+     "at": "wash_truck",
+     "text": "Washer"
+    }
+   ]
+  },
+  {
+   "id": "band_playing",
+   "name": "Band on the stage",
+   "auto": "event",
+   "built": false,
+   "conflicts": [
+    "power_off"
+   ],
+   "desc": "Friday night: a loud band, a big crowd at Festival Green. Chitters can't be heard over it.",
+   "map": [
+    {
+     "t": "crowd",
+     "at": "stage",
+     "big": true
+    },
+    {
+     "t": "label",
+     "at": "stage",
+     "text": "Band"
+    }
+   ]
+  },
+  {
+   "id": "mascot_out",
+   "name": "Mascot head unattended",
+   "auto": "event",
+   "built": false,
+   "desc": "Between parade passes the mascot's big raccoon head sits behind the stage.",
+   "map": [
+    {
+     "t": "label",
+     "at": "stage_back",
+     "text": "Mascot head"
+    }
+   ]
+  },
+  {
+   "id": "mascot_disguise",
+   "name": "A raccoon wearing the mascot head",
+   "built": false,
+   "needs": [
+    "mascot_out"
+   ],
+   "desc": "Officers wave. Kids want hugs."
+  }
+ ],
+ "events": [
+  {
+   "id": "feeding1",
+   "name": "Penguin feeding",
+   "days": "daily",
+   "at": "$feeding_hour_1",
+   "len": 1.5,
+   "place": "pool_gate",
+   "sets": [
+    "feeding"
+   ],
+   "built": true
+  },
+  {
+   "id": "dunk",
+   "name": "Dunk Dale!",
+   "days": "daily",
+   "at": "$dunk_hour",
+   "len": 2.5,
+   "place": "dunk_tank",
+   "sets": [
+    "dale_dunk"
+   ],
+   "built": true
+  },
+  {
+   "id": "feeding2",
+   "name": "Penguin feeding",
+   "days": "daily",
+   "at": "$feeding_hour_2",
+   "len": 1.5,
+   "place": "pool_gate",
+   "sets": [
+    "feeding"
+   ],
+   "built": true
+  },
+  {
+   "id": "fireworks",
+   "name": "Fireworks",
+   "days": "daily",
+   "at": "$fireworks_hour",
+   "len": 0.5,
+   "place": "fireworks_rack",
+   "sets": [
+    "fireworks"
+   ],
+   "built": true
+  },
+  {
+   "id": "garbage",
+   "name": "Garbage pickup",
+   "days": "daily",
+   "at": 7.25,
+   "len": 0.5,
+   "place": "garbage_truck",
+   "built": false,
+   "note": "The truck empties the alley dumpsters at opening: the raccoons' den is noisy, and anything left in a dumpster is gone."
+  },
+  {
+   "id": "family",
+   "name": "Family Sunday",
+   "days": [
+    "Sun"
+   ],
+   "at": 9,
+   "len": 9,
+   "place": "entry_plaza",
+   "built": false,
+   "note": "Extra guests and strollers parked by the entry plaza (a stroller is a ride and a hiding place). The first day is the gentle one."
+  },
+  {
+   "id": "inspection",
+   "name": "Maintenance Monday",
+   "days": [
+    "Mon"
+   ],
+   "at": 8,
+   "len": 5,
+   "place": "ferris",
+   "sets": [
+    "ferris_closed"
+   ],
+   "built": false,
+   "note": "The Ferris wheel stops for inspection with a car at the very top, a cherry-picker lift beside it."
+  },
+  {
+   "id": "school",
+   "name": "School trip",
+   "days": [
+    "Tue"
+   ],
+   "at": 10,
+   "len": 4,
+   "place": "bus_stop",
+   "sets": [
+    "kids_here"
+   ],
+   "built": false,
+   "note": "A bus of kids. They point and shout at raccoons (officers come running), but they also drop food everywhere."
+  },
+  {
+   "id": "wash",
+   "name": "Wash day",
+   "days": [
+    "Wed"
+   ],
+   "at": 7.5,
+   "len": 2,
+   "place": "midway_wet",
+   "sets": [
+    "wet_paths"
+   ],
+   "built": false,
+   "note": "The power-washer crew soaks the midway before the crowds arrive."
+  },
+  {
+   "id": "delivery",
+   "name": "Ice cream delivery",
+   "days": [
+    "Thu"
+   ],
+   "at": 9,
+   "len": 0.75,
+   "place": "truck_bay",
+   "sets": [
+    "truck_here"
+   ],
+   "built": false,
+   "note": "The truck refills the snack stand's freezer: back door open, a dolly of ice cream crates."
+  },
+  {
+   "id": "band",
+   "name": "Friday night band",
+   "days": [
+    "Fri"
+   ],
+   "at": 19.5,
+   "len": 3,
+   "place": "stage",
+   "sets": [
+    "band_playing"
+   ],
+   "built": false,
+   "note": "The park stays open late; a band and a big crowd on Festival Green."
+  },
+  {
+   "id": "mascot",
+   "name": "Mascot parade",
+   "days": [
+    "Sat"
+   ],
+   "at": 13,
+   "len": 2,
+   "place": "stage_back",
+   "sets": [
+    "mascot_out"
+   ],
+   "built": false,
+   "note": "Rocco the mascot parades from the gate round the fountain and back; between passes the head sits behind the stage."
+  }
+ ],
+ "puzzles": [
+  {
+   "id": "snack",
+   "name": "Snag a snack",
+   "kind": "story",
+   "built": true,
+   "raccoons": 1,
+   "steps": [
+    {
+     "at": "snack_stand",
+     "do": "Steal a snack from the stand or a guest's hand",
+     "makes": {
+      "items": [
+       "snack"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "wish",
+   "name": "Make a wish",
+   "kind": "story",
+   "built": true,
+   "raccoons": 2,
+   "steps": [
+    {
+     "at": "fountain",
+     "do": "Climb into the fountain together and stack: the top raccoon reaches the coins in the upper basin"
+    }
+   ]
+  },
+  {
+   "id": "hat",
+   "name": "Hat trick",
+   "kind": "story",
+   "built": true,
+   "raccoons": 1,
+   "steps": [
+    {
+     "at": "pembrook",
+     "do": "Get above Mr. Pembrook (a wire, a tree, the Night Owl rail) and drop something on him",
+     "needs": {
+      "items": [
+       "anything"
+      ]
+     },
+     "makes": {
+      "items": [
+       "hat"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "lost",
+   "name": "Lost property",
+   "kind": "story",
+   "built": true,
+   "raccoons": 2,
+   "steps": [
+    {
+     "at": "coat_hook",
+     "do": "Take the trench coat off the Lost & Found hook",
+     "makes": {
+      "items": [
+       "coat"
+      ]
+     }
+    },
+    {
+     "at": "coat_hook",
+     "do": "Stack up and climb into it",
+     "needs": {
+      "items": [
+       "coat"
+      ]
+     },
+     "makes": {
+      "states": [
+       "disguised"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "ticket",
+   "name": "A ticket, please",
+   "kind": "story",
+   "built": true,
+   "raccoons": 2,
+   "steps": [
+    {
+     "at": "ticket_window",
+     "do": "In the coat, buy a coaster ticket with coins",
+     "needs": {
+      "states": [
+       "disguised"
+      ]
+     },
+     "makes": {
+      "items": [
+       "ticket"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "ride",
+   "name": "Ride in the front row",
+   "kind": "story",
+   "built": true,
+   "raccoons": 2,
+   "steps": [
+    {
+     "at": "operator",
+     "do": "Still in the coat, hand the operator the ticket and take the front row",
+     "needs": {
+      "states": [
+       "disguised"
+      ],
+      "items": [
+       "ticket"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "duck",
+   "name": "Duck pond",
+   "kind": "side",
+   "built": true,
+   "raccoons": 1,
+   "steps": [
+    {
+     "at": "duck_pond",
+     "do": "Grab the golden duck as it floats past"
+    }
+   ]
+  },
+  {
+   "id": "rings",
+   "name": "Ring toss",
+   "kind": "side",
+   "built": true,
+   "raccoons": 1,
+   "steps": [
+    {
+     "at": "ring_toss",
+     "do": "Take a ring from the peg and land it on a bottle",
+     "makes": {
+      "items": [
+       "ring"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "striker",
+   "name": "High striker",
+   "kind": "side",
+   "built": true,
+   "raccoons": 1,
+   "steps": [
+    {
+     "at": "striker",
+     "do": "Climb the mallet rack and jump onto the pad"
+    }
+   ]
+  },
+  {
+   "id": "moles",
+   "name": "Whack-a-mole",
+   "kind": "side",
+   "built": true,
+   "raccoons": 1,
+   "steps": [
+    {
+     "at": "moles",
+     "do": "Land on 5 moles before time runs out"
+    }
+   ]
+  },
+  {
+   "id": "brake",
+   "name": "Ferris wheel brake",
+   "kind": "side",
+   "built": true,
+   "raccoons": 2,
+   "steps": [
+    {
+     "at": "ferris",
+     "do": "One raccoon rides a car",
+     "needs": {
+      "states": [
+       "!power_off",
+       "!ferris_closed"
+      ]
+     }
+    },
+    {
+     "at": "ride_panel",
+     "do": "The other pulls the BRAKE lever in the backlot: the car stops at the top"
+    }
+   ]
+  },
+  {
+   "id": "jackpot",
+   "name": "Drop tower jackpot",
+   "kind": "side",
+   "built": true,
+   "raccoons": 2,
+   "steps": [
+    {
+     "at": "drop_tower",
+     "do": "One stands on the ring while it's down",
+     "needs": {
+      "states": [
+       "!power_off"
+      ]
+     }
+    },
+    {
+     "at": "ride_panel",
+     "do": "The other pulls the JACKPOT lever"
+    }
+   ]
+  },
+  {
+   "id": "cameras",
+   "name": "Eyes on the cameras",
+   "kind": "side",
+   "built": true,
+   "raccoons": 1,
+   "steps": [
+    {
+     "at": "backlot_door",
+     "do": "Slip into the backlot"
+    },
+    {
+     "at": "security_desk",
+     "do": "Switch the cameras off",
+     "makes": {
+      "states": [
+       "cameras_off"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "door",
+   "name": "Hold the door",
+   "kind": "side",
+   "built": true,
+   "raccoons": 2,
+   "steps": [
+    {
+     "at": "button",
+     "do": "One stands on the yellow button to open the office cage"
+    },
+    {
+     "at": "office_cash",
+     "do": "The other grabs the cash"
+    }
+   ]
+  },
+  {
+   "id": "seesaw",
+   "name": "Seesaw launch",
+   "kind": "side",
+   "built": true,
+   "raccoons": 2,
+   "steps": [
+    {
+     "at": "seesaw",
+     "do": "One sits on the seesaw's end; the other drops the crate on the far end: up and over the wall"
+    }
+   ]
+  },
+  {
+   "id": "bucket",
+   "name": "Bucket lift",
+   "kind": "side",
+   "built": true,
+   "raccoons": 2,
+   "steps": [
+    {
+     "at": "crank",
+     "do": "One turns the crank while the other rides the bucket up to the loft jar"
+    }
+   ]
+  },
+  {
+   "id": "blackout",
+   "name": "Blackout",
+   "kind": "side",
+   "built": true,
+   "raccoons": 2,
+   "steps": [
+    {
+     "at": "backlot_door",
+     "do": "Get into the backlot"
+    },
+    {
+     "at": "breaker",
+     "do": "Stack under the breaker and pull it",
+     "makes": {
+      "states": [
+       "power_off"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "sewer",
+   "name": "Dale's keys",
+   "kind": "side",
+   "built": true,
+   "raccoons": 1,
+   "steps": [
+    {
+     "at": "dale_beat",
+     "do": "Drop an ice cream on Dale's beat: he slips and his keys fly",
+     "needs": {
+      "items": [
+       "ice_cream"
+      ]
+     },
+     "makes": {
+      "states": [
+       "have_keys"
+      ]
+     }
+    },
+    {
+     "at": "manhole_plaza",
+     "do": "Open a manhole with the keys",
+     "needs": {
+      "states": [
+       "have_keys"
+      ]
+     },
+     "makes": {
+      "states": [
+       "sewer_open"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "snatch",
+   "name": "Drive-by snack",
+   "kind": "side",
+   "built": true,
+   "raccoons": 1,
+   "steps": [
+    {
+     "at": "owl_support",
+     "do": "Climb a Night Owl support to the rail and grab a snack off a passing car",
+     "needs": {
+      "states": [
+       "!power_off"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "skydrop",
+   "name": "Bombs away",
+   "kind": "side",
+   "built": true,
+   "raccoons": 1,
+   "steps": [
+    {
+     "at": "owl_support",
+     "do": "Carry a snack up to the rail",
+     "needs": {
+      "items": [
+       "snack"
+      ]
+     }
+    },
+    {
+     "at": "bins",
+     "do": "Drop it from the rail into the bins below"
+    }
+   ]
+  },
+  {
+   "id": "joyride",
+   "name": "Night Owl joyride",
+   "kind": "side",
+   "built": true,
+   "raccoons": 1,
+   "steps": [
+    {
+     "at": "owl_station",
+     "do": "Climb the station tower and hop on a car for a full lap",
+     "needs": {
+      "states": [
+       "!power_off"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "monkeys",
+   "name": "Monkey business",
+   "kind": "side",
+   "built": true,
+   "raccoons": 1,
+   "steps": [
+    {
+     "at": "monkey_house",
+     "do": "Chitter at the monkeys: they pelt you with peels"
+    }
+   ]
+  },
+  {
+   "id": "penguins",
+   "name": "Penguin parade",
+   "kind": "side",
+   "built": true,
+   "raccoons": 1,
+   "steps": [
+    {
+     "at": "pool_gate",
+     "do": "At feeding time, grab the fish bucket while the gate's open",
+     "needs": {
+      "states": [
+       "feeding"
+      ]
+     },
+     "makes": {
+      "items": [
+       "fish"
+      ]
+     }
+    },
+    {
+     "at": "fountain",
+     "do": "Lead the penguins all the way to the fountain",
+     "needs": {
+      "items": [
+       "fish"
+      ]
+     },
+     "makes": {
+      "states": [
+       "penguins_out"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "tagged",
+   "name": "Caught on purpose",
+   "kind": "side",
+   "built": true,
+   "raccoons": 1,
+   "steps": [
+    {
+     "at": "vet_cart",
+     "do": "Take an ear tag",
+     "makes": {
+      "items": [
+       "tag"
+      ]
+     }
+    },
+    {
+     "at": "dale_beat",
+     "do": "Get caught wearing it: the van takes you to the zoo pen",
+     "needs": {
+      "items": [
+       "tag"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "bear",
+   "name": "Bear necessities",
+   "kind": "side",
+   "built": true,
+   "raccoons": 2,
+   "steps": [
+    {
+     "at": "yard_gate",
+     "do": "Get into the keepers' yard (Dale's keys, or the pen's latch from inside)",
+     "needs": {
+      "states": [
+       "have_keys"
+      ]
+     }
+    },
+    {
+     "at": "bear_lever",
+     "do": "One holds the bolt lever up"
+    },
+    {
+     "at": "bear_gate",
+     "do": "The other lifts the latch: Bruno heads for the food court",
+     "makes": {
+      "states": [
+       "bear_loose"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "pinata",
+   "name": "Piñata party",
+   "kind": "side",
+   "built": true,
+   "raccoons": 2,
+   "steps": [
+    {
+     "at": "pinata",
+     "do": "Stack under the piñata and whack it three times",
+     "makes": {
+      "states": [
+       "pinata_burst"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "dunk",
+   "name": "Dunk Dale",
+   "kind": "side",
+   "built": true,
+   "raccoons": 1,
+   "steps": [
+    {
+     "at": "ball_bucket",
+     "do": "Take a softball",
+     "makes": {
+      "items": [
+       "ball"
+      ]
+     }
+    },
+    {
+     "at": "dunk_target",
+     "do": "While Dale's on the plank, hit the target: SPLASH, his keys fly",
+     "needs": {
+      "states": [
+       "dale_dunk"
+      ],
+      "items": [
+       "ball"
+      ]
+     },
+     "makes": {
+      "states": [
+       "have_keys"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "cotton",
+   "name": "Sticky situation",
+   "kind": "side",
+   "built": true,
+   "raccoons": 1,
+   "steps": [
+    {
+     "at": "cotton_crank",
+     "do": "Crank the cotton-candy machine",
+     "needs": {
+      "states": [
+       "!power_off"
+      ]
+     },
+     "makes": {
+      "states": [
+       "cotton_cloud"
+      ]
+     }
+    },
+    {
+     "at": "cotton_cart",
+     "do": "Lead an officer into the cloud",
+     "needs": {
+      "states": [
+       "cotton_cloud"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "fireworks",
+   "name": "Fireworks",
+   "kind": "side",
+   "built": true,
+   "raccoons": 1,
+   "steps": [
+    {
+     "at": "fireworks_fuse",
+     "do": "Light the fuse (or wait for 9 pm): every officer stares up",
+     "makes": {
+      "states": [
+       "fireworks"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "rats",
+   "name": "Rat panic",
+   "kind": "side",
+   "built": true,
+   "raccoons": 1,
+   "steps": [
+    {
+     "at": "bins",
+     "do": "Pile three snacks by the food-court bins",
+     "needs": {
+      "items": [
+       "snack"
+      ]
+     }
+    },
+    {
+     "at": "bins",
+     "do": "With the sewer open, the rats come up for them",
+     "needs": {
+      "states": [
+       "sewer_open"
+      ]
+     },
+     "makes": {
+      "states": [
+       "rats_loose"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "lunchbox",
+   "name": "Lunchbox heist",
+   "kind": "idea",
+   "built": false,
+   "raccoons": 2,
+   "steps": [
+    {
+     "at": "picnic",
+     "do": "The kids pile their lunchboxes on the picnic tables",
+     "needs": {
+      "states": [
+       "kids_here"
+      ]
+     }
+    },
+    {
+     "at": "picnic",
+     "do": "One raccoon lets the kids see it and runs: the teacher blows her whistle and the class chases"
+    },
+    {
+     "at": "picnic",
+     "do": "The other carries off a lunchbox (it holds three snacks)",
+     "makes": {
+      "items": [
+       "snack"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "freezer",
+   "name": "Back of the truck",
+   "kind": "idea",
+   "built": false,
+   "raccoons": 2,
+   "steps": [
+    {
+     "at": "truck_bay",
+     "do": "While the driver wheels crates in, slip through the snack stand's open back door",
+     "needs": {
+      "states": [
+       "truck_here"
+      ]
+     }
+    },
+    {
+     "at": "snack_stand",
+     "do": "One holds the freezer lid up, the other fills its arms",
+     "makes": {
+      "items": [
+       "ice_cream"
+      ]
+     }
+    },
+    {
+     "at": "truck_bay",
+     "do": "Out before the door shuts (or ride away on the dolly)"
+    }
+   ]
+  },
+  {
+   "id": "topcar",
+   "name": "Top of the wheel",
+   "kind": "idea",
+   "built": false,
+   "raccoons": 2,
+   "steps": [
+    {
+     "at": "cherry_picker",
+     "do": "One raccoon works the cherry picker's lever",
+     "needs": {
+      "states": [
+       "ferris_closed"
+      ]
+     }
+    },
+    {
+     "at": "ferris",
+     "do": "The other rides the basket up to the stuck top car: a forgotten purse and the best view in the park"
+    }
+   ]
+  },
+  {
+   "id": "slide",
+   "name": "Slip and slide",
+   "kind": "idea",
+   "built": false,
+   "raccoons": 1,
+   "steps": [
+    {
+     "at": "midway_wet",
+     "do": "Get an officer to chase you across the washed midway: you slide under the stands, they skid into the hedge",
+     "needs": {
+      "states": [
+       "wet_paths"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "mascot",
+   "name": "Mascot swap",
+   "kind": "idea",
+   "built": false,
+   "raccoons": 1,
+   "steps": [
+    {
+     "at": "stage_back",
+     "do": "Grab the mascot head from behind the stage between parade passes",
+     "needs": {
+      "states": [
+       "mascot_out"
+      ]
+     },
+     "makes": {
+      "states": [
+       "mascot_disguise"
+      ]
+     }
+    },
+    {
+     "at": "fountain",
+     "do": "Walk the parade route: officers wave at you, kids hand you snacks",
+     "needs": {
+      "states": [
+       "mascot_disguise"
+      ]
+     },
+     "makes": {
+      "items": [
+       "snack"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "encore",
+   "name": "Encore!",
+   "kind": "idea",
+   "built": false,
+   "raccoons": 2,
+   "steps": [
+    {
+     "at": "amp",
+     "do": "Pull the band's amp plug mid-song",
+     "needs": {
+      "states": [
+       "band_playing",
+       "!power_off"
+      ]
+     }
+    },
+    {
+     "at": "stage",
+     "do": "The crowd boos and both officers run to the stage: the rest of the park is yours",
+     "needs": {
+      "states": [
+       "band_playing"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "bearbus",
+   "name": "Bear meets the school trip",
+   "kind": "idea",
+   "built": false,
+   "raccoons": 2,
+   "steps": [
+    {
+     "at": "bear_gate",
+     "do": "Let Bruno out on a Tuesday",
+     "needs": {
+      "states": [
+       "kids_here",
+       "bear_loose"
+      ]
+     }
+    },
+    {
+     "at": "picnic",
+     "do": "Lay a snack trail from the food court to the picnic tables: Bruno goes for the lunchboxes, the kids go for the bus, everyone else goes for Bruno",
+     "needs": {
+      "items": [
+       "snack"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "darkshow",
+   "name": "Lights out, fireworks up",
+   "kind": "idea",
+   "built": false,
+   "raccoons": 2,
+   "steps": [
+    {
+     "at": "breaker",
+     "do": "Pull the breaker just before 9 pm",
+     "makes": {
+      "states": [
+       "power_off"
+      ]
+     }
+    },
+    {
+     "at": "fireworks_fuse",
+     "do": "The 9 o'clock show goes off over a dark park: the officers can't even see each other",
+     "needs": {
+      "states": [
+       "power_off",
+       "night"
+      ]
+     }
+    }
+   ]
+  }
+ ],
+ "items": [
+  {
+   "id": "snack",
+   "name": "Snack (any food)",
+   "kind": "food",
+   "built": true,
+   "found": [
+    "snack_stand",
+    "guests"
+   ],
+   "does": "Any of the three foods below. Food left lying around draws trouble: guests, rats from the drains (with the sewer open), and Bruno if he's loose.",
+   "tip": "Three snacks piled by the food-court bins call up the rats."
+  },
+  {
+   "id": "corndog",
+   "name": "Corn dog",
+   "kind": "food",
+   "built": true,
+   "found": [
+    "guests",
+    "snack_stand"
+   ],
+   "does": "Drop one where an officer can see it: they stop to eat it, and a busy officer isn't watching.",
+   "counts_as": "snack"
+  },
+  {
+   "id": "ice_cream",
+   "name": "Ice cream",
+   "kind": "food",
+   "built": true,
+   "found": [
+    "snack_stand",
+    "guests"
+   ],
+   "does": "Dropped on a path it's a slip: an officer who steps in it goes down (Dale drops his keys).",
+   "counts_as": "snack"
+  },
+  {
+   "id": "popcorn",
+   "name": "Popcorn",
+   "kind": "food",
+   "built": true,
+   "found": [
+    "popcorn_cart",
+    "guests"
+   ],
+   "does": "Spilled popcorn draws a crowd of guests: good cover, or a traffic jam on an officer's route.",
+   "counts_as": "snack"
+  },
+  {
+   "id": "coin",
+   "name": "Coins",
+   "kind": "money",
+   "built": true,
+   "found": [
+    "fountain",
+    "bumper_floor",
+    "ferris",
+    "pinata"
+   ],
+   "does": "The score, and what a ticket costs. Found in the fountain's top basin, on the bumper-car floor, at the top of the Ferris wheel, out of the piñata."
+  },
+  {
+   "id": "moneybag",
+   "name": "Moneybag",
+   "kind": "money",
+   "built": true,
+   "found": [
+    "office_cash"
+   ],
+   "when": [],
+   "does": "Pembrook's cash from the backlot office cage. Big coins.",
+   "note": "Needs two raccoons: one on the yellow button.",
+   "earned": true
+  },
+  {
+   "id": "ring",
+   "name": "Ring",
+   "kind": "tool",
+   "built": true,
+   "found": [
+    "ring_toss"
+   ],
+   "does": "Throw it at the bottles: aim assist when you face them. The attendant takes thrown rings back."
+  },
+  {
+   "id": "ball",
+   "name": "Softball",
+   "kind": "tool",
+   "built": true,
+   "found": [
+    "ball_bucket"
+   ],
+   "does": "Throw it at the dunk target: SPLASH when Dale's on the plank. Three in the bucket, they come back."
+  },
+  {
+   "id": "coat",
+   "name": "Trench coat",
+   "kind": "disguise",
+   "built": true,
+   "found": [
+    "coat_hook"
+   ],
+   "does": "Two stacked raccoons in the coat pass as a short human: buy a ticket, ride the coaster, walk past officers (slowly)."
+  },
+  {
+   "id": "ticket",
+   "name": "Coaster ticket",
+   "kind": "key",
+   "built": true,
+   "found": [
+    "ticket_window"
+   ],
+   "when": [
+    "disguised"
+   ],
+   "does": "Lets a 'human' on the Raccoonator. Costs coins at the window, and only humans are served."
+  },
+  {
+   "id": "keys",
+   "name": "Dale's keyring",
+   "kind": "key",
+   "built": true,
+   "found": [
+    "dale_beat",
+    "dunk_target"
+   ],
+   "gives": "have_keys",
+   "does": "Opens the manholes (the sewer) and the zoo keepers' yard gate. Dale drops it when he slips on ice cream or goes in the dunk tank.",
+   "note": "Not lying around: make him drop it.",
+   "earned": true
+  },
+  {
+   "id": "tag",
+   "name": "Ear tag",
+   "kind": "tool",
+   "built": true,
+   "found": [
+    "vet_cart"
+   ],
+   "does": "Wear it and get caught: the van takes you to the zoo's quarantine pen instead of the alley. A way into the keepers' yard."
+  },
+  {
+   "id": "fish",
+   "name": "Fish bucket",
+   "kind": "lure",
+   "built": true,
+   "found": [
+    "pool_gate"
+   ],
+   "when": [
+    "feeding"
+   ],
+   "does": "Penguins follow whoever carries it. Only out at feeding time (10:30 am and 3:30 pm)."
+  },
+  {
+   "id": "peel",
+   "name": "Banana peel",
+   "kind": "trap",
+   "built": true,
+   "found": [
+    "monkey_house"
+   ],
+   "does": "The monkeys throw them at you when you chitter. A peel on a path slips officers like ice cream."
+  },
+  {
+   "id": "hat",
+   "name": "Pembrook's top hat",
+   "kind": "prize",
+   "built": true,
+   "found": [
+    "pembrook"
+   ],
+   "does": "Knock it off him by dropping something on his head from above. Mostly bragging rights.",
+   "earned": true
+  },
+  {
+   "id": "lunchbox",
+   "name": "Lunchbox",
+   "kind": "food",
+   "built": false,
+   "found": [
+    "picnic"
+   ],
+   "when": [
+    "kids_here"
+   ],
+   "does": "Tuesday only: three snacks in one carry.",
+   "counts_as": "snack"
+  },
+  {
+   "id": "mascot_head",
+   "name": "Mascot head",
+   "kind": "disguise",
+   "built": false,
+   "found": [
+    "stage_back"
+   ],
+   "when": [
+    "mascot_out"
+   ],
+   "does": "Saturday only: one raccoon in it is the mascot. Officers wave, kids bring snacks.",
+   "gives": "mascot_disguise"
+  }
+ ]
 }

@@ -440,6 +440,27 @@
     -12,
     11
    ]
+  },
+  "popcorn_cart": {
+   "name": "Popcorn cart",
+   "at": [
+    11,
+    -8
+   ]
+  },
+  "guests": {
+   "name": "Any guest's hand",
+   "at": [
+    -4.5,
+    19.5
+   ]
+  },
+  "bumper_floor": {
+   "name": "Bumper-car floor",
+   "at": [
+    17,
+    -19.5
+   ]
   }
  },
  "actors": {
@@ -1013,16 +1034,6 @@
    "note": "Rocco the mascot parades from the gate round the fountain and back; between passes the head sits behind the stage.",
    "from": null
   }
- ],
- "free_items": [
-  "snack",
-  "ice_cream",
-  "popcorn",
-  "ring",
-  "ball",
-  "tag",
-  "coat",
-  "anything"
  ],
  "puzzles": [
   {
@@ -1904,6 +1915,211 @@
      }
     }
    ]
+  }
+ ],
+ "items": [
+  {
+   "id": "snack",
+   "name": "Snack (any food)",
+   "kind": "food",
+   "built": true,
+   "found": [
+    "snack_stand",
+    "guests"
+   ],
+   "does": "Any of the three foods below. Food left lying around draws trouble: guests, rats from the drains (with the sewer open), and Bruno if he's loose.",
+   "tip": "Three snacks piled by the food-court bins call up the rats."
+  },
+  {
+   "id": "corndog",
+   "name": "Corn dog",
+   "kind": "food",
+   "built": true,
+   "found": [
+    "guests",
+    "snack_stand"
+   ],
+   "does": "Drop one where an officer can see it: they stop to eat it, and a busy officer isn't watching.",
+   "counts_as": "snack"
+  },
+  {
+   "id": "ice_cream",
+   "name": "Ice cream",
+   "kind": "food",
+   "built": true,
+   "found": [
+    "snack_stand",
+    "guests"
+   ],
+   "does": "Dropped on a path it's a slip: an officer who steps in it goes down (Dale drops his keys).",
+   "counts_as": "snack"
+  },
+  {
+   "id": "popcorn",
+   "name": "Popcorn",
+   "kind": "food",
+   "built": true,
+   "found": [
+    "popcorn_cart",
+    "guests"
+   ],
+   "does": "Spilled popcorn draws a crowd of guests: good cover, or a traffic jam on an officer's route.",
+   "counts_as": "snack"
+  },
+  {
+   "id": "coin",
+   "name": "Coins",
+   "kind": "money",
+   "built": true,
+   "found": [
+    "fountain",
+    "bumper_floor",
+    "ferris",
+    "pinata"
+   ],
+   "does": "The score, and what a ticket costs. Found in the fountain's top basin, on the bumper-car floor, at the top of the Ferris wheel, out of the piñata."
+  },
+  {
+   "id": "moneybag",
+   "name": "Moneybag",
+   "kind": "money",
+   "built": true,
+   "found": [
+    "office_cash"
+   ],
+   "when": [],
+   "does": "Pembrook's cash from the backlot office cage. Big coins.",
+   "note": "Needs two raccoons: one on the yellow button.",
+   "earned": true
+  },
+  {
+   "id": "ring",
+   "name": "Ring",
+   "kind": "tool",
+   "built": true,
+   "found": [
+    "ring_toss"
+   ],
+   "does": "Throw it at the bottles: aim assist when you face them. The attendant takes thrown rings back."
+  },
+  {
+   "id": "ball",
+   "name": "Softball",
+   "kind": "tool",
+   "built": true,
+   "found": [
+    "ball_bucket"
+   ],
+   "does": "Throw it at the dunk target: SPLASH when Dale's on the plank. Three in the bucket, they come back."
+  },
+  {
+   "id": "coat",
+   "name": "Trench coat",
+   "kind": "disguise",
+   "built": true,
+   "found": [
+    "coat_hook"
+   ],
+   "does": "Two stacked raccoons in the coat pass as a short human: buy a ticket, ride the coaster, walk past officers (slowly)."
+  },
+  {
+   "id": "ticket",
+   "name": "Coaster ticket",
+   "kind": "key",
+   "built": true,
+   "found": [
+    "ticket_window"
+   ],
+   "when": [
+    "disguised"
+   ],
+   "does": "Lets a 'human' on the Raccoonator. Costs coins at the window, and only humans are served."
+  },
+  {
+   "id": "keys",
+   "name": "Dale's keyring",
+   "kind": "key",
+   "built": true,
+   "found": [
+    "dale_beat",
+    "dunk_target"
+   ],
+   "gives": "have_keys",
+   "does": "Opens the manholes (the sewer) and the zoo keepers' yard gate. Dale drops it when he slips on ice cream or goes in the dunk tank.",
+   "note": "Not lying around: make him drop it.",
+   "earned": true
+  },
+  {
+   "id": "tag",
+   "name": "Ear tag",
+   "kind": "tool",
+   "built": true,
+   "found": [
+    "vet_cart"
+   ],
+   "does": "Wear it and get caught: the van takes you to the zoo's quarantine pen instead of the alley. A way into the keepers' yard."
+  },
+  {
+   "id": "fish",
+   "name": "Fish bucket",
+   "kind": "lure",
+   "built": true,
+   "found": [
+    "pool_gate"
+   ],
+   "when": [
+    "feeding"
+   ],
+   "does": "Penguins follow whoever carries it. Only out at feeding time (10:30 am and 3:30 pm)."
+  },
+  {
+   "id": "peel",
+   "name": "Banana peel",
+   "kind": "trap",
+   "built": true,
+   "found": [
+    "monkey_house"
+   ],
+   "does": "The monkeys throw them at you when you chitter. A peel on a path slips officers like ice cream."
+  },
+  {
+   "id": "hat",
+   "name": "Pembrook's top hat",
+   "kind": "prize",
+   "built": true,
+   "found": [
+    "pembrook"
+   ],
+   "does": "Knock it off him by dropping something on his head from above. Mostly bragging rights.",
+   "earned": true
+  },
+  {
+   "id": "lunchbox",
+   "name": "Lunchbox",
+   "kind": "food",
+   "built": false,
+   "found": [
+    "picnic"
+   ],
+   "when": [
+    "kids_here"
+   ],
+   "does": "Tuesday only: three snacks in one carry.",
+   "counts_as": "snack"
+  },
+  {
+   "id": "mascot_head",
+   "name": "Mascot head",
+   "kind": "disguise",
+   "built": false,
+   "found": [
+    "stage_back"
+   ],
+   "when": [
+    "mascot_out"
+   ],
+   "does": "Saturday only: one raccoon in it is the mascot. Officers wave, kids bring snacks.",
+   "gives": "mascot_disguise"
   }
  ],
  "geo": {
@@ -4208,5 +4424,5 @@
   "start": 7,
   "dayMinutes": 12
  },
- "built": "2026-12-16 02:21 UTC"
+ "built": "2026-12-16 02:31 UTC"
 }
