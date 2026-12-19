@@ -142,7 +142,8 @@ export function step(s: GameState, commands: Command[] = []): void {
       s.raccoons.forEach((r, who) => {
         const d = mv.rides.find((m) => m.mover === OWL_MOVER && m.who === who)?.d;
         w.owl.ride[who] = d === undefined ? 0 : w.owl.ride[who] + d;
-        if (w.owl.ride[who] >= OWL.len && w.pranks.joyride < 0) { pay(w, "joyride", s.tick, s.t.joyride_coins, r.id); w.note = { text: "A whole lap of the Night Owl. Wheee!", until: s.tick + Math.round(2.5 * s.t.ticksPerSecond) }; }
+        // (most of a lap counts: hopping on a moment late and off at the station is still a joyride)
+        if (w.owl.ride[who] >= OWL.len * s.t.joyride_share && w.pranks.joyride < 0) { pay(w, "joyride", s.tick, s.t.joyride_coins, r.id); w.note = { text: "A whole lap of the Night Owl. Wheee!", until: s.tick + Math.round(2.5 * s.t.ticksPerSecond) }; }
       });
     }
   }

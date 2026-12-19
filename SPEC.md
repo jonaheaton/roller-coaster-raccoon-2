@@ -250,6 +250,7 @@ Online, host-authoritative. Player 1 taps "Play with a friend" and gets a link a
 | monkey_cooldown / monkey_peels / monkey_coins | 20 / 3 / 2 | s / peels / coins | Monkey business | |
 | bear_speed / bear_smell / bear_eat_time / bear_free_time / bear_raid_time / bear_panic_radius / bear_coins | 2.0 / 14 / 3 / 100 / 30 / 8 / 6 | m/s / m / s / s / s / m / coins | Bruno loose | |
 | tagged_coins | 3 | coins | Caught on purpose | |
+| joyride_share | 0.75 | share of a lap | A Night Owl ride this long counts as the joyride (boarding about 3 s late still counts) | |
 | blackout_coins | 3 | coins | First time the park lights go out (Lights out) | |
 | stuck_coins | 3 | coins | First time the Ferris wheel's own power is cut (riders stuck) | |
 | snack_stock | 6 | snacks | In the snack stand's stock crate; all gone and the stand is SOLD OUT | |

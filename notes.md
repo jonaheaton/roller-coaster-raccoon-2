@@ -439,3 +439,9 @@ Append a dated entry with every commit: what changed, why, what was tested, what
 - Also noticed my own earlier "lights off at night" screenshot was invalid (it changed a copy of the state, not the game); re-shot with the real breaker: clearly darker now.
 - Tested: npm test (11 files), npm run playtest pass; test:multiplayer 24/24 on most runs; "guest chitter reaches host" fails about 1 run in 3, also on the build from before today (7824f92), so it's an older timing flake in the test.
 - Open (playtest): the east gate has a path but no visible turnstile opening; overlapping speech bubbles in crowds; portrait notepad covers ~60% of the screen; picking up Dale's keys right as they land didn't work once (unverified); brawls take up ~75% of the restock window (balance question for Jonah).
+
+## 2026-12-18 — Jonah's GitHub issues #3 and #4
+- #4 joyride: a raccoon who hopped on the Night Owl a moment after it left only rode ~89% of the lap, so it never counted. New tunable `joyride_share` 0.75 (SPEC row): most of a lap counts. Tested: boarding 1.5 s late, riding to the station, gives the joyride.
+- #4 dropping: a snack dropped from a ride car landed on the car itself and rode on with it. Drops now ignore ride cars and fall to the ground. Tested: corndog dropped from a car lands at y 0.
+- #3 east/zoo gates: the fence now has a real 2.8 m opening at each guest gate (hedge cut, `clipGates` in level.ts) filled with a full-height iron turnstile gate (`turnstile` box, drawn in assets/park.ts). Tested: a raccoon running and jumping at each gate from outside stays out; npm test, playtest pass. Screenshot of the east gate shows the framed opening; I could not get a clean debug-camera angle on the zoo gate.
+- Open: does the turnstile read as a gate on Jonah's phone?

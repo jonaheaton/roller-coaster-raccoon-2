@@ -488,7 +488,7 @@ export function grab(w: World, r: Carrier, tick: number, t: Tunables, all: Carri
     if (manholeGrab(w, r, t, tick)) return; // at a manhole: down you go, snack and all
     // Set it down in front (on the floor, so it isn't instantly "caught" again).
     const reach = r.y > 1.5 ? 0.65 : 0.45; // up high, hold it out over the edge
-    const dx = r.x + fsin(r.facing) * reach, dz = r.z + fcos(r.facing) * reach, floor = supportAt(dx, dz, r.y + 0.1, t);
+    const dx = r.x + fsin(r.facing) * reach, dz = r.z + fcos(r.facing) * reach, floor = supportAt(dx, dz, r.y + 0.1, t, true); // (not a ride car: it would drive off and leave the snack hanging in the air)
     if (r.y - floor > 1) { // up high (a rail, a wire, a roof edge): let go and it falls
       dropFood(w, r.holding, dx, r.y + 0.2, dz, 0, 0, 0, true);
       Object.assign(w.items[w.items.length - 1], { age: -Math.round(0.4 * t.ticksPerSecond), by: r.id, peak: r.y + 0.2 });

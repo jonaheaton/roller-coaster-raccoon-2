@@ -58,13 +58,29 @@ check("the loop is a sensible length", OWL.len > 70 && OWL.len < 95, `${OWL.len.
   check("a whole lap in a car is a joyride", s.w.pranks.joyride >= 0, `ridden ${s.w.owl.ride[0].toFixed(1)} of ${OWL.len.toFixed(1)}`);
   const r = s.raccoons[0], c = owlCar(s.w.movers, 0);
   check("...and the raccoon is still in its car", Math.hypot(r.x - c.x, r.z - c.z) < 0.3 && Math.abs(r.y - c.y) < 0.01);
-  // A blackout strands the train (and its riders) where it is.
+  // Its power box off strands the train (and its riders) where it is.
   for (let i = 0; i < 5 * tps && s.w.movers[OWL_MOVER].wait > 0; i++) step(s);
   run(s, tps);
   s.w.att.ridePower.owl = false;
   const at = s.w.movers[OWL_MOVER].s;
   run(s, 2 * tps);
-  check("a blackout stops the Night Owl", s.w.movers[OWL_MOVER].s === at && Math.abs(r.y - OWL.seatY) < 0.01);
+  check("switching off its power box stops the Night Owl", s.w.movers[OWL_MOVER].s === at && Math.abs(r.y - OWL.seatY) < 0.01);
+}
+
+// ---- Jonah's playtest (GitHub #4): boarding a moment late still counts; a snack dropped in a car falls to the ground ----
+{
+  const s = fresh(); offDuty(s); shelve(s, 1);
+  for (let i = 0; i < 40 * tps && s.w.movers[OWL_MOVER].wait <= 0; i++) step(s);
+  for (let i = 0; i < 40 * tps && s.w.movers[OWL_MOVER].wait > 0; i++) step(s); // it leaves without us...
+  run(s, Math.round(1.5 * tps)); // ...and we hop on a moment later
+  const c = owlCar(s.w.movers, 0); park(s, 0, c.x, c.z, c.y);
+  for (let i = 0; i < 60 * tps && s.w.movers[OWL_MOVER].wait <= 0; i++) step(s); // ride it round to the station
+  check("hopping on a moment late and off at the station is a joyride", s.w.pranks.joyride >= 0, `ridden ${s.w.owl.ride[0].toFixed(1)} of ${OWL.len.toFixed(1)}`);
+  s.raccoons[0].holding = "corndog";
+  step(s, [{ type: "grab", who: 0, drop: true }]);
+  run(s, 3 * tps);
+  const dog = s.w.items.find((it) => it.kind === "corndog");
+  check("a snack dropped from a car falls to the ground (not left hanging when the car moves on)", !!dog && dog.y < 1 && !dog.flying, dog ? `y=${dog.y.toFixed(2)}` : "none");
 }
 
 // ---- snatch a snack from a passing car, then bombs away onto the bins ----

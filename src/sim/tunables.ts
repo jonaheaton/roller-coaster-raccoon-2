@@ -124,6 +124,7 @@ export const defaultTunables = {
   owl_station_time: 6, // seconds the train waits at its station
   owl_snatch_reach: 1.3, // how close (sideways) a car must pass to grab its rider's snack
   snatch_coins: 3, skydrop_coins: 3, joyride_coins: 2,
+  joyride_share: 0.75, // share of a Night Owl lap that counts as a joyride (boarding ~3 s late still counts)
   skydrop_height: 3, // a snack dropped from this high (m) onto the food-court bins counts as "bombs away"
   mover_knock_speed: 2.5, // a ride car going at least this fast (m/s) knocks a raccoon in its way flying
   mover_knock_up: 3.5, // ...this fast upward (m/s)

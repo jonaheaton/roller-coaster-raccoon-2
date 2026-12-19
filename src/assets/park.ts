@@ -86,6 +86,17 @@ export function dressBox(bx: Box, style: Style): Dressing {
       box(long ? len : 0.08, 0.08, long ? 0.08 : len, rail, 0, 1.7, 0, g);
       break;
     }
+    case "turnstile": {
+      // A guest gate: an iron frame with a full-height turnstile (bars all the way up, so raccoons can't squeeze
+      // through) and a sign of open hours. Guests use it; raccoons find it locked. Collision is the full fence height.
+      const long = bx.w > bx.d, len = Math.max(bx.w, bx.d), iron = m("dark");
+      box(long ? len : 0.1, 0.1, long ? 0.1 : len, iron, 0, 2.4, 0, g);
+      box(long ? len : 0.1, 0.06, long ? 0.1 : len, iron, 0, 0.05, 0, g);
+      for (let i = -len / 2 + 0.12; i <= len / 2 - 0.1; i += 0.16) { const [x, z] = long ? [i, 0] : [0, i]; mesh(new THREE.CylinderGeometry(0.025, 0.025, 2.35, 5), iron, x, 1.2, z, g); }
+      const hub = mesh(new THREE.CylinderGeometry(0.09, 0.09, 1.1, 8), m("metal"), 0, 0.55, 0, g); hub.rotation.set(0, 0, 0);
+      for (let k = 0; k < 3; k++) { const arm = mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.75, 6), m("metal"), 0, 0.75, 0, g); arm.rotation.z = Math.PI / 2; arm.rotation.y = (k * Math.PI * 2) / 3; arm.position.set(Math.cos((k * Math.PI * 2) / 3) * 0.36 * (long ? 1 : 0), 0.75, -Math.sin((k * Math.PI * 2) / 3) * 0.36); }
+      break;
+    }
     case "dumpster": {
       const body = box(bx.w, h - 0.12, bx.d, "green", 0, 0.1, 0, g);
       body.scale.set(1, 1, 1);

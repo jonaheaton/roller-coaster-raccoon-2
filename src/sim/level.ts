@@ -9,7 +9,7 @@ export type Kind =
   | "basin" | "carousel" | "pole" | "roof" | "booth" | "bench" | "lamp" | "queue" | "station" | "wall"
   | "ivy" | "gatepost" | "water" | "bound"
   | "tree" | "canopy" | "utility" | "wire" | "rail" | "tunnel" | "tunnelroof"
-  | "powerbox" | "ferrisleg" | "ferrisdeck" | "droppillar" | "dropring" | "bumperrail" | "duckpond" | "tosscounter" | "tosstable"
+  | "powerbox" | "turnstile" | "ferrisleg" | "ferrisdeck" | "droppillar" | "dropring" | "bumperrail" | "duckpond" | "tosscounter" | "tosstable"
   | "strikerpad" | "strikerpole" | "strikerrack" | "moletable"
   | "backwall" | "staffdoor" | "desk" | "panel" | "office" | "cage" | "loft" | "bucket" | "seesaw" | "button" | "car" | "owlrail" | "owlsupport" | "owlstation"
   | "zoofence" | "bearrail" | "poolwall" | "monkeyhouse" | "shed" | "vetcart" | "zoogate"
@@ -100,6 +100,27 @@ export function smoothCurve(pts: Pt[], closed: boolean, step: number): Pt[] {
 export const FENCE_PTS = smoothCurve(L.fence, true, 2.5);
 const GATE_HALF = 2.2;
 const ivy = L.climb.ivy_walls;
+/** The guest gates (zoo, east): where they sit in the fence, and half the width of the opening. */
+export const GUEST_GATES = (L as unknown as { guest_gates?: { name: string; at: Pt; inside: Pt }[] }).guest_gates ?? [];
+const GUEST_GATE_HALF = 1.4;
+/** Cut the guest gates' openings out of a fence piece. */
+function clipGates(parts: [Pt, Pt][]): [Pt, Pt][] {
+  for (const g of GUEST_GATES) {
+    const dx = g.inside[0] - g.at[0], dz = g.inside[1] - g.at[1], d = Math.hypot(dx, dz), nx = dx / d, nz = dz / d, ux = -nz, uz = nx;
+    const next: [Pt, Pt][] = [];
+    for (const [a, c] of parts) {
+      const ta = (a[0] - g.at[0]) * ux + (a[1] - g.at[1]) * uz, tc = (c[0] - g.at[0]) * ux + (c[1] - g.at[1]) * uz;
+      const na = Math.abs((a[0] - g.at[0]) * nx + (a[1] - g.at[1]) * nz), nc = Math.abs((c[0] - g.at[0]) * nx + (c[1] - g.at[1]) * nz);
+      const h = GUEST_GATE_HALF;
+      if (na > 1.5 || nc > 1.5 || Math.max(ta, tc) <= -h || Math.min(ta, tc) >= h) { next.push([a, c]); continue; }
+      const at = (t: number): Pt => { const f = (t - ta) / (tc - ta); return [a[0] + (c[0] - a[0]) * f, a[1] + (c[1] - a[1]) * f]; };
+      if (ta < -h) next.push([a, at(-h)]); else if (ta > h) next.push([a, at(h)]);
+      if (tc < -h) next.push([at(-h), c]); else if (tc > h) next.push([at(h), c]);
+    }
+    parts = next;
+  }
+  return parts.filter(([a, c]) => Math.hypot(c[0] - a[0], c[1] - a[1]) > 0.05);
+}
 const fenceBoxes: Box[] = [];
 // A fence piece that runs along an ivy patch is clipped where the (lower, climbable) ivy wall takes over,
 // so a raccoon standing on the ivy is never inside a tall fence segment (Jonah's bug #1 again, when an
@@ -126,7 +147,7 @@ function clipToIvy(p: Pt, q: Pt): [Pt, Pt][] {
 FENCE_PTS.forEach((p, i) => {
   const q = FENCE_PTS[(i + 1) % FENCE_PTS.length], mx = (p[0] + q[0]) / 2, mz = (p[1] + q[1]) / 2;
   if (Math.hypot(mx - L.gate[0], mz - L.gate[1]) < GATE_HALF + 0.6) return; // the front gate
-  clipToIvy(p, q).forEach(([a, c], k) => fenceBoxes.push(seg(k ? `fence-${i}-${k}` : `fence-${i}`, "fence", a[0], a[1], c[0], c[1], 0.5, 4, false)));
+  clipGates(clipToIvy(p, q)).forEach(([a, c], k) => fenceBoxes.push(seg(k ? `fence-${i}-${k}` : `fence-${i}`, "fence", a[0], a[1], c[0], c[1], 0.5, 4, false)));
 });
 // Ivy patches: lower, climbable bits of wall, a little longer than the gap they fill.
 const ivyBoxes = ivy.map((v, i) => {
@@ -135,11 +156,12 @@ const ivyBoxes = ivy.map((v, i) => {
 });
 const [gx, gz] = L.gate;
 const gate = [b("gatepost-w", "gatepost", gx - GATE_HALF - 0.3, gz, 0.6, 0.6, 3, false), b("gatepost-e", "gatepost", gx + GATE_HALF + 0.3, gz, 0.6, 0.6, 3, false)];
-// Guest gates (zoo, east): turnstiles in the fence. Guests come and go there; the fence stays shut for raccoons.
-export const GUEST_GATES = (L as unknown as { guest_gates?: { name: string; at: Pt; inside: Pt }[] }).guest_gates ?? [];
+// Guest gates (zoo, east): an opening in the hedge filled by an iron turnstile gate. Guests come and go there
+// (they appear and leave at the inside point); raccoons can't get through: the gate is as tall as the fence.
 for (const [i, g] of GUEST_GATES.entries()) {
   const dx = g.inside[0] - g.at[0], dz = g.inside[1] - g.at[1], d = Math.hypot(dx, dz), tx = -dz / d, tz = dx / d; // along the fence
-  gate.push(b(`guestgate-${i}-a`, "gatepost", g.at[0] + tx * 1.7, g.at[1] + tz * 1.7, 0.5, 0.5, 3, false), b(`guestgate-${i}-b`, "gatepost", g.at[0] - tx * 1.7, g.at[1] - tz * 1.7, 0.5, 0.5, 3, false));
+  gate.push(b(`guestgate-${i}-a`, "gatepost", g.at[0] + tx * (GUEST_GATE_HALF + 0.25), g.at[1] + tz * (GUEST_GATE_HALF + 0.25), 0.5, 0.5, 3, false), b(`guestgate-${i}-b`, "gatepost", g.at[0] - tx * (GUEST_GATE_HALF + 0.25), g.at[1] - tz * (GUEST_GATE_HALF + 0.25), 0.5, 0.5, 3, false));
+  gate.push(seg(`turnstile-${i}`, "turnstile", g.at[0] - tx * (GUEST_GATE_HALF + 0.1), g.at[1] - tz * (GUEST_GATE_HALF + 0.1), g.at[0] + tx * (GUEST_GATE_HALF + 0.1), g.at[1] + tz * (GUEST_GATE_HALF + 0.1), 0.5, 4, false));
 }
 
 // ---------- outside: the dumpster alley and the street, closed off by tall walls ----------

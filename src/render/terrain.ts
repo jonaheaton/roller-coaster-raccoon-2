@@ -42,7 +42,7 @@ type Pad = { x: number; z: number; hw: number; hd: number; round: boolean; h: nu
 const pads: Pad[] = [];
 const padFor = (bx: Box) => { if (!bx.seg && !bx.poly) pads.push({ x: bx.x, z: bx.z, hw: bx.w / 2, hd: bx.d / 2, round: !!bx.round, h: natural(bx.x, bx.z) }); };
 // Parts of a bigger structure (a ride, a game, the backlot) share one pad, added below; trees and poles just stand on the slope.
-const OWN_PAD = new Set(["fence", "bound", "ivy", "water", "wire", "utility", "tree", "canopy", "rail", "tunnel", "tunnelroof", "ferrisleg", "ferrisdeck", "droppillar", "dropring",
+const OWN_PAD = new Set(["fence", "turnstile", "bound", "ivy", "water", "wire", "utility", "tree", "canopy", "rail", "tunnel", "tunnelroof", "ferrisleg", "ferrisdeck", "droppillar", "dropring",
   "bumperrail", "duckpond", "tosscounter", "tosstable", "strikerpad", "strikerpole", "strikerrack", "moletable", "backwall", "staffdoor", "desk", "panel", "office", "cage", "loft", "bucket", "seesaw"]);
 for (const bx of boxes) if (!OWN_PAD.has(bx.kind) && !bx.id.startsWith("crate-seesaw")) padFor(bx);
 const rect = (x: number, z: number, hw: number, hd: number) => pads.push({ x, z, hw, hd, round: false, h: natural(x, z) });
