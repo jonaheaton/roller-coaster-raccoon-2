@@ -931,17 +931,14 @@
   },
   {
    "id": "power_off",
-   "name": "Power off (blackout)",
+   "name": "Park lights off",
    "built": true,
-   "desc": "The main breaker is down: rides stop, lights out, the wires are safe to walk, cameras dark. Every officer goes to look. Proposal: split into the park lights breaker (lights only), each ride's own power, and the wire-trap box.",
+   "desc": "The backlot breaker is down: the park's lamps, the cameras and the cotton-candy machine are dead, and the officers go to check the breaker. After dark the park is dark: officers only see a few metres. The rides keep running and the wires stay armed (each has its own switch).",
    "map": [
-    {
-     "t": "dark"
-    },
     {
      "t": "label",
      "at": "breaker",
-     "text": "Breaker down"
+     "text": "Lights out"
     },
     {
      "t": "officers",
@@ -1413,7 +1410,7 @@
   {
    "id": "wires_safe",
    "name": "Wire trap disarmed",
-   "built": false,
+   "built": true,
    "fix": {
     "by": "mechanic",
     "secs": 120
@@ -2812,7 +2809,7 @@
    "name": "Hungry guests",
    "mood": "hungry",
    "color": "#d8b400",
-   "built": false,
+   "built": true,
    "recipe": {
     "anyStates": [
      "rats_loose",
@@ -2823,7 +2820,7 @@
      "lunch_rush"
     ]
    },
-   "cause": "Mealtimes, and every snack stand shut, robbed or overrun.",
+   "cause": "Mealtimes (11:30-2, 5:30-7:30) with no food anywhere: the snack stand SOLD OUT (its stock crate emptied) or the food court roped off for rats.",
    "desc": "They queue, they wander looking for food, they eye up anything a raccoon is carrying.",
    "calm": "Food: a stand reopening, or a full vending machine.",
    "map": [
@@ -2840,7 +2837,7 @@
    "name": "Angry guests",
    "mood": "angry",
    "color": "#d62828",
-   "built": false,
+   "built": true,
    "recipe": {
     "anyStates": [
      "mood_hungry",
@@ -2853,7 +2850,7 @@
     ]
    },
    "cause": "Hungry with nowhere to eat ('hangry'), stuck on a broken ride, a long queue, soaked, splattered.",
-   "desc": "Fights break out, they kick bins and rock the vending machine, and they storm the guest services window to complain.",
+   "desc": "Built so far: a share of the hungry guests turn angry (fists up, GRRR!) and brawl at the food court. Planned: kicking bins, rocking the vending machine, complaining at guest services.",
    "calm": "Officers break up fights; entertainers calm a crowd; fixing whatever made them angry.",
    "map": [
     {
@@ -2974,10 +2971,10 @@
    "id": "guest_brawl",
    "name": "Guest brawl",
    "mess": true,
-   "built": false,
+   "built": true,
    "behaviour": true,
    "cause": "Two angry guests bump into each other and it turns into a shoving match; others pile in.",
-   "desc": "Two angry guests bump into each other and it turns into a shoving match; others pile in.",
+   "desc": "Two angry guests at the food court start shoving; snacks go flying. Both officers rush over and, in the thick of it, notice nothing until it's broken up.",
    "recipe": {
     "states": [
      "mood_angry"
@@ -5144,38 +5141,20 @@
    "id": "hangry",
    "name": "Hangry park",
    "kind": "idea",
-   "built": false,
+   "built": true,
    "raccoons": 2,
    "steps": [
     {
      "at": "snack_stand",
-     "do": "Empty the snack stand (a food fight or the kitchen smoke shuts it)",
-     "needs": {
-      "anyStates": [
-       "mess_foodfight",
-       "kitchen_smoke"
-      ]
-     }
-    },
-    {
-     "at": "popcorn_cart",
-     "do": "...and steal the popcorn cart's stock",
-     "makes": {
-      "states": [
-       "mood_hungry"
-      ]
-     }
+     "do": "At lunchtime, empty the snack stand's stock crate (round its side) until it's SOLD OUT, or bring the rats up into the food court",
+     "needs": {}
     },
     {
      "at": "food_court",
-     "do": "Lunchtime with nothing to eat: hungry turns angry",
-     "needs": {
-      "states": [
-       "mood_hungry"
-      ]
-     },
+     "do": "Nothing to eat anywhere: hungry turns angry, and a brawl breaks out",
      "makes": {
       "states": [
+       "mood_hungry",
        "mood_angry",
        "guest_brawl"
       ]
@@ -5183,7 +5162,7 @@
     },
     {
      "at": "backlot_door",
-     "do": "Both officers are breaking up fights: the backlot's open",
+     "do": "Both officers are breaking up the fight: their beats and the backlot are empty",
      "needs": {
       "states": [
        "guest_brawl"
@@ -5468,7 +5447,7 @@
     "dunk_target"
    ],
    "gives": "have_keys",
-   "does": "Opens the manholes (the sewer) and the zoo keepers' yard gate. Dale drops it when he slips on ice cream or goes in the dunk tank.",
+   "does": "Opens the manholes (the sewer) and the staff door. Dale drops it when he slips on ice cream or goes in the dunk tank.",
    "note": "Not lying around: make him drop it.",
    "earned": true
   },
@@ -5626,11 +5605,11 @@
    "id": "keycard",
    "name": "Keeper's keycard",
    "kind": "key",
-   "built": false,
+   "built": true,
    "found": [
     "vet_cart"
    ],
-   "does": "Proposal: the zoo yard's own key, so Dale's keys only do the sewer."
+   "does": "Opens the zoo keepers' yard gate (Dale's keys don't fit it). Clipped to the vet cart's clipboard; one a day."
   },
   {
    "id": "bolt_cutters",
@@ -5870,11 +5849,10 @@
     },
     {
      "name": "Park lights breaker",
-     "does": "Proposal: the old main breaker now only turns off the park's lights (dark nights), not the rides or the wires",
+     "does": "Turns off the park's lights, cameras and the cotton-candy machine (dark nights), not the rides or the wires",
      "makes": [
-      "lights_off"
-     ],
-     "idea": true
+      "power_off"
+     ]
     }
    ]
   },
@@ -5894,22 +5872,13 @@
       "items": [
        "keycard"
       ]
-     },
-     "idea": true
+     }
     },
     {
      "how": "Get caught wearing an ear tag: the van drops you in the pen, then lift the pen's latch",
      "needs": {
       "items": [
        "tag"
-      ]
-     }
-    },
-    {
-     "how": "Dale's keys (in the game now; proposal: the yard gets its own keycard instead)",
-     "needs": {
-      "states": [
-       "have_keys"
       ]
      }
     },
@@ -6045,7 +6014,7 @@
    "controls": [
     {
      "name": "Wheel power",
-     "does": "Stops just the Ferris wheel, riders stuck where they are (Pembrook rides it at 4 pm)",
+     "does": "Stops just the Ferris wheel, riders stuck where they are (Pembrook rides it at 4 pm) (built so far as a power box beside the wheel; the locked motor house and its ways in come later)",
      "makes": [
       "ferris_stuck"
      ]
@@ -6059,13 +6028,17 @@
   {
    "id": "junction_box",
    "name": "Phone junction box",
-   "built": false,
+   "built": true,
    "at": [
     -36.2,
     10
    ],
    "r": 1.6,
    "access": [
+    {
+     "how": "Stack under it on the alley pole: the top raccoon reaches it (built)",
+     "needs": {}
+    },
     {
      "how": "Climb the alley pole with rubber gloves (mechanic's toolbox or the gift shop's joke gloves)",
      "needs": {
@@ -9786,5 +9759,5 @@
   "start": 7,
   "dayMinutes": 18
  },
- "built": "2026-12-16 04:46 UTC"
+ "built": "2026-12-19 01:30 UTC"
 }
