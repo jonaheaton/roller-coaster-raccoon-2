@@ -86,7 +86,7 @@ export const VAN_STOPS = LAYOUT.outside.van_stops.map(([x, z]) => ({ x, z }));
 export type Food = "corndog" | "icecream" | "popcorn";
 export const FOODS: Food[] = ["corndog", "icecream", "popcorn"];
 /** Anything a raccoon can carry: food, Mr. Pembrook's hat, or the trench coat. */
-export type Thing = Food | "hat" | "coat" | "ring" | "coin" | "moneybag" | "keys" | "tag" | "fish" | "peel" | "ball";
+export type Thing = Food | "hat" | "coat" | "ring" | "coin" | "moneybag" | "keys" | "keycard" | "tag" | "fish" | "peel" | "ball";
 export const isFood = (k: Thing | null): k is Food => k === "corndog" || k === "icecream" || k === "popcorn";
 
 /** Mr. Pembrook's stroll round the carousel gardens (waypoint indices, loops). */

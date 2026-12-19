@@ -48,6 +48,7 @@ export const ZOO = {
   pen: P, penDoor: { x: P.x0, z: P.door_z }, penCentre: { x: (P.x0 + P.x1) / 2, z: (P.z0 + P.z1) / 2 },
   shed: { x: Z.shed.at[0], z: Z.shed.at[1], w: Z.shed.w, d: Z.shed.d, h: Z.shed.h },
   vetCart: { x: Z.vet_cart[0], z: Z.vet_cart[1] },
+  clipboard: { x: Z.vet_cart[0] + 0.55, z: Z.vet_cart[1] }, // the keeper's keycard is clipped to it (the zoo yard's own key)
   serviceGate: { x: Z.service_gate[0], z: Z.service_gate[1] },
 };
 
@@ -98,6 +99,7 @@ export type ZooState = {
   monkeyCool: number; monkeyShriek: number; // ticks
   feeding: boolean; // a feeding is on and the bucket has been put out for it
   noteCool: number;
+  cardTaken: boolean; // the keeper's keycard is off the vet cart's clipboard
   eat: number; // ticks the penguins have been eating
 };
 export function createZoo(): ZooState {
@@ -107,7 +109,7 @@ export function createZoo(): ZooState {
     leverBy: -1, tagged: [false, false], trail: [],
     penguins: [0, 1, 2, 3].map((k) => ({ x: P0.x - 1.5 + k, z: P0.z + (k % 2 ? 0.8 : -0.8), f: 0, mode: "home", i: 0, tx: P0.x, tz: P0.z })),
     bear: { x: ZOO.bear.x, z: ZOO.bear.z, facing: 0, mode: "home", timer: 0, out: 0, tx: ZOO.bear.x, tz: ZOO.bear.z, ex: 0, ez: 0, esc: 0, path: [], goalX: 0, goalZ: 0, navTick: 0, direct: false },
-    monkeyCool: 0, monkeyShriek: 0, feeding: false, noteCool: 0, eat: 0,
+    monkeyCool: 0, monkeyShriek: 0, feeding: false, noteCool: 0, cardTaken: false, eat: 0,
   };
 }
 

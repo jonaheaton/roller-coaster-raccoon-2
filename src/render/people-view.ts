@@ -59,6 +59,12 @@ export function makeThing(style: Style, kind: Thing): THREE.Group {
     for (let i = 0; i < 3; i++) { const k = add(new THREE.BoxGeometry(0.03, 0.012, 0.13), m(i ? "gold" : "metal"), Math.cos(i * 2.1) * 0.08, 0.09, Math.sin(i * 2.1) * 0.08 + 0.06); k.rotation.y = i * 2.1; }
     return g;
   }
+  if (kind === "keycard") { // the keeper's keycard on a lanyard
+    const c = add(new THREE.BoxGeometry(0.12, 0.012, 0.08), m(0x2b6fd6), 0, 0.09, 0); c.rotation.y = 0.3;
+    add(new THREE.BoxGeometry(0.05, 0.014, 0.03), m(0xffffff), 0.02, 0.097, 0.01);
+    add(new THREE.TorusGeometry(0.07, 0.01, 4, 12), m("red"), -0.06, 0.09, -0.03).rotation.x = Math.PI / 2;
+    return g;
+  }
   if (kind === "tag") { // a zoo ear tag: a bright yellow plastic tag with a number
     const tg = add(new THREE.BoxGeometry(0.11, 0.14, 0.02), m(0xffd84a), 0, 0.09, 0); tg.rotation.x = -0.3;
     add(new THREE.CylinderGeometry(0.03, 0.03, 0.03, 8), m(0xffd84a), 0, 0.18, 0);

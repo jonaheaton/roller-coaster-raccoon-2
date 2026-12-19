@@ -193,9 +193,10 @@ export function zooLabel(w: World, r: R): string | null {
   if (!z || r.caught || r.sewer) return null;
   if (near(r, ZOO.lever, 0.9)) return z.leverBy === r.id ? "Let go" : "Hold lever";
   if (near(r, ZOO.bearGate, 1.6) && !z.gates.beargate && z.bear.mode === "home") return "Lift latch";
-  if (near(r, ZOO.yardGate)) return inYard(r.x, r.z) ? (z.gates.yardgate ? "Shut gate" : "Open gate") : z.gates.yardgate ? "Shut gate" : r.holding === "keys" ? "Unlock" : "Locked";
+  if (near(r, ZOO.yardGate)) return inYard(r.x, r.z) ? (z.gates.yardgate ? "Shut gate" : "Open gate") : z.gates.yardgate ? "Shut gate" : r.holding === "keycard" ? "Unlock" : "Locked";
   if (near(r, ZOO.penDoor)) return z.gates.pendoor ? "Shut door" : "Lift latch";
   if (near(r, ZOO.poolGate)) return z.gates.poolgate ? "Shut gate" : "Open gate";
+  if (!z.cardTaken && near(r, ZOO.clipboard, 0.6) && !r.holding) return "Keycard";
   if (near(r, ZOO.vetCart, 1.2) && !r.holding) return "Ear tag";
   return null;
 }
@@ -216,7 +217,8 @@ export function zooGrab(w: World, r: R, tick: number, t: Tunables): boolean {
   }
   if (near(r, ZOO.yardGate)) {
     if (inYard(r.x, r.z) || z.gates.yardgate) { z.gates.yardgate = !z.gates.yardgate; return true; }
-    if (r.holding === "keys") { z.gates.yardgate = true; note(w, "Dale's keyring has a ZOO key on it. The keepers' yard is open.", tick, 3, t); w.ev.unlocks++; return true; }
+    if (r.holding === "keycard") { z.gates.yardgate = true; note(w, "Beep. The keeper's keycard: the keepers' yard is open.", tick, 3, t); w.ev.unlocks++; return true; }
+    if (r.holding === "keys") { if (z.noteCool <= 0) { note(w, "None of Dale's keys fit: the keepers use a keycard.", tick, 3, t); z.noteCool = Math.round(3 * t.ticksPerSecond); } return true; }
     if (z.noteCool <= 0) { note(w, "KEEPERS ONLY. Locked from outside; there's a latch on the inside.", tick, 3, t); z.noteCool = Math.round(3 * t.ticksPerSecond); }
     return true;
   }
@@ -227,6 +229,11 @@ export function zooGrab(w: World, r: R, tick: number, t: Tunables): boolean {
     return true;
   }
   if (near(r, ZOO.poolGate)) { z.gates.poolgate = !z.gates.poolgate; return true; }
+  if (!z.cardTaken && near(r, ZOO.clipboard, 0.6) && !r.holding) {
+    r.holding = "keycard"; z.cardTaken = true;
+    note(w, "The keeper's keycard, clipped to the vet's clipboard. It opens the keepers' yard.", tick, 3.5, t);
+    return true;
+  }
   if (near(r, ZOO.vetCart, 1.2) && !r.holding) {
     r.holding = "tag";
     note(w, "A zoo ear tag. Animal control brings tagged animals back to the zoo, not the alley…", tick, 3.5, t);

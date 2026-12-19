@@ -193,7 +193,8 @@ export function createZooView(scene: THREE.Scene, style: Style, outline: (o: THR
     outline(lever); scene.add(lever);
   }
 
-  // ---------- the vet cart, with a box of ear tags ----------
+  let keycardMesh: THREE.Group | null = null;
+  // ---------- the vet cart, with a box of ear tags and the keeper's keycard ----------
   {
     const C = ZOO.vetCart, y = gy(C.x, C.z), g = new THREE.Group();
     box(1.4, 0.7, 0.8, m(0xffffff), C.x, y + 0.25, C.z, g);
@@ -203,6 +204,10 @@ export function createZooView(scene: THREE.Scene, style: Style, outline: (o: THR
     box(0.3, 0.3, 0.02, m(0xc0392b), C.x + 0.4, y + 0.55, C.z + 0.41, g);
     addGroup(g);
     placeSign("VET", "#ffffff", "#c0392b", 0.6, 0.3, C.x + 0.4, y + 1.35, C.z, 0);
+    // the clipboard, with the keeper's keycard clipped to it
+    const cb = new THREE.Group(); box(0.26, 0.02, 0.34, m(0x8a5a2b), 0, 0, 0, cb); box(0.22, 0.012, 0.28, m(0xffffff), 0, 0.02, 0, cb);
+    cb.position.set(ZOO.clipboard.x, y + 0.96, ZOO.clipboard.z); addGroup(cb);
+    keycardMesh = new THREE.Group(); box(0.12, 0.012, 0.08, m(0x2b6fd6), 0, 0, 0, keycardMesh); keycardMesh.position.set(ZOO.clipboard.x + 0.04, y + 0.995, ZOO.clipboard.z - 0.06); keycardMesh.rotation.y = 0.3; addGroup(keycardMesh);
   }
   // The zoo's service gate for the animal-control van, in the west fence.
   placeSign("ZOO SERVICE GATE", "#2f6b3a", "#ffffff", 1.9, 0.4, ZOO.serviceGate.x + 0.35, gy(ZOO.serviceGate.x, ZOO.serviceGate.z) + 2.2, ZOO.serviceGate.z, Math.PI / 2);
@@ -210,6 +215,7 @@ export function createZooView(scene: THREE.Scene, style: Style, outline: (o: THR
   const swing = (gt: { hinge: THREE.Group; leaf: THREE.Group; open: number }, open: boolean) => { gt.open += ((open ? 1 : 0) - gt.open) * 0.15; gt.leaf.rotation.y = gt.open * 1.4; };
   function update(s: GameState, t: number) {
     const z = s.w.zoo;
+    if (keycardMesh) keycardMesh.visible = !z.cardTaken;
     if (!z) return;
     swing(bg, z.gates.beargate); swing(pg, z.gates.poolgate); swing(yg, z.gates.yardgate); swing(pd, z.gates.pendoor);
     lever.rotation.z = z.leverBy >= 0 ? 0.9 : -0.3;

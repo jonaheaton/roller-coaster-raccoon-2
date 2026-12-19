@@ -86,7 +86,19 @@ function walkTo(s: GameState, who: 0 | 1, x: number, z: number, maxSecs = 60, sp
   park(s, 0, ZOO.yardGate.x, ZOO.yardGate.z + 0.8);
   check("the keepers' yard is locked from outside", grabLabel(s.w, s.raccoons[0], s.t) === "Locked");
   s.raccoons[0].holding = "keys";
-  check("...but Dale's keys open it", grabLabel(s.w, s.raccoons[0], s.t) === "Unlock");
+  check("...Dale's keys don't fit it any more", grabLabel(s.w, s.raccoons[0], s.t) === "Locked");
+  step(s, [{ type: "grab", who: 0 }]);
+  check("...(and it stays shut)", !s.w.zoo.gates.yardgate);
+  s.raccoons[0].holding = null;
+  park(s, 0, ZOO.clipboard.x, ZOO.clipboard.z - 0.4);
+  check("the vet cart's clipboard has the keeper's keycard", grabLabel(s.w, s.raccoons[0], s.t) === "Keycard");
+  step(s, [{ type: "grab", who: 0 }]);
+  check("...take it", s.raccoons[0].holding === "keycard" && s.w.zoo.cardTaken);
+  park(s, 0, ZOO.yardGate.x, ZOO.yardGate.z + 0.8); s.raccoons[0].holding = "keycard"; // (carried over)
+  check("...and it opens the keepers' yard", grabLabel(s.w, s.raccoons[0], s.t) === "Unlock");
+  step(s, [{ type: "grab", who: 0 }]);
+  check("...open", s.w.zoo.gates.yardgate);
+  s.w.zoo.gates.yardgate = false; s.raccoons[0].holding = null;
   park(s, 0, ZOO.vetCart.x, ZOO.vetCart.z + 0.9);
   check("the vet cart has ear tags", grabLabel(s.w, s.raccoons[0], s.t) === "Ear tag");
   step(s, [{ type: "grab", who: 0 }]);
