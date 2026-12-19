@@ -19,7 +19,7 @@ import { OWL, OWL_MOVER, owlCar } from "./sim/nightowl";
 import { ZOO, inPen, inYard } from "./sim/zoo";
 import { FEST, festAim } from "./sim/festival";
 import { skipTo } from "./sim/schedule";
-import { BINS, BREAKER, BUSHES, JUNCTION, RIDE_BOXES, BUTTON, CAMERAS, CASH, CRANK, DESK, JACKPOT, LEVERS, MANHOLES, MOLE_HOLES, RING_PEG, TILL, carAngle, duckSpots, grabLabel, inBush } from "./sim/attractions";
+import { BINS, BREAKER, BUSHES, JUNCTION, RIDE_BOXES, STOCK, BUTTON, CAMERAS, CASH, CRANK, DESK, JACKPOT, LEVERS, MANHOLES, MOLE_HOLES, RING_PEG, TILL, carAngle, duckSpots, grabLabel, inBush } from "./sim/attractions";
 
 declare const __BUILD__: string;
 
@@ -169,6 +169,7 @@ const SIDE: { id: PrankId; label: string; at: { x: number; z: number }; hint: st
 ];
 SIDE.unshift(
   { id: "blackout", label: "Lights out", at: BREAKER, hint: "Two-raccoon job, staff only: the park lights breaker is on the backlot's east wall, too high for one raccoon. Get both of you inside, stack under it, and the top one pulls the handle. Lamps and cameras die, the officers come to check, and after dark they can hardly see. The rides keep running. Flip it back any time." },
+  { id: "hangry", label: "Hangry park", at: STOCK, hint: "Two-raccoon job, at lunchtime (11:30 to 2): leave the park with nothing to eat. Empty the snack stand's stock crate (round its side: Grab, take the snacks away, come back for more) until it's SOLD OUT, or bring the rats up into the food court. Hungry turns angry, a brawl breaks out at the food court, and both officers rush over to break it up. Their beats are empty, the backlot's wide open." },
   { id: "stuck", label: "Stuck at the top", at: RIDE_BOXES.ferris, hint: "Every ride has its own power box beside it. Flip the Ferris wheel's: the riders are stuck up top and both officers run over to help." },
   { id: "sewer", label: "Dale's keys", at: { x: 22, z: 4 }, hint: "The manholes are locked. Officer Dale carries the keys: drop an ice cream where he walks, and when he slips his keyring flies off. Grab it and use it on any manhole (it opens the staff door too)." },
   { id: "snatch", label: "Drive-by snack", at: OWL.supports[0], hint: "Climb a Night Owl support (the tall green posts by the plaza) up to the rail. Stand on the rail and Grab as a car swings by underneath: the rider's snack is yours." },
@@ -222,6 +223,7 @@ const PLACE_HINTS: { id: string; when: (r: Me) => boolean; text: string }[] = [
   { id: "drop", when: (r) => near2(r, DROP.x, DROP.z, 3), text: "The drop tower: stand on the yellow ring while it's down. Hold on to your hat." },
   { id: "bumper", when: (r) => near2(r, BUMPER.x, BUMPER.z, 5), text: "Coins turn up on the bumper-car floor. Mind the cars!" },
   { id: "breaker", when: (r) => near2(r, BREAKER.x, BREAKER.z, 2.5), text: "The park lights breaker, too high for one raccoon. Stack under it: the top raccoon can pull the handle." },
+  { id: "stock", when: (r) => near2(r, STOCK.x, STOCK.z, 2), text: "The snack stand's stock crate. Take every snack and the stand is SOLD OUT until the delivery: at mealtime, that makes a hungry park…" },
   { id: "junction", when: (r) => near2(r, JUNCTION.x, JUNCTION.z, 2.5), text: "The phone wires' junction box, with an anti-raccoon zapper inside. Too high for one: stack under it and the top raccoon can switch it off." },
   { id: "ridebox", when: (r) => Object.values(RIDE_BOXES).some((b) => near2(r, b.x, b.z, 1.6)), text: "This ride's own power box. Grab to switch it off (or on again)." },
   { id: "zap", when: (r) => r.stun > 0 && r.y > 1.5, text: "ZAP! The wires are armed. The junction box on the alley pole switches the zapper off…" },
@@ -406,7 +408,7 @@ function sounds() {
   const label = (id: string) => PRANKS.find((p) => p.id === id)?.label ?? id;
   const T = state.t;
   const paid: Record<string, number> = { snack: T.snack_coins, wish: T.wish_coins, hat: T.hat_coins, duck: T.duck_coins, rings: T.rings_coins, striker: T.striker_coins, moles: T.moles_coins,
-    brake: T.brake_coins, jackpot: T.jackpot_coins, cameras: T.cameras_coins, door: T.cash_coins, seesaw: T.seesaw_coins, bucket: T.jar_coins, blackout: T.blackout_coins, stuck: T.stuck_coins, sewer: T.sewer_coins, snatch: T.snatch_coins, skydrop: T.skydrop_coins, joyride: T.joyride_coins, monkeys: T.monkey_coins, penguins: T.penguin_coins, bear: T.bear_coins, tagged: T.tagged_coins, pinata: T.pinata_coins, dunk: T.dunk_coins, cotton: T.cotton_coins, fireworks: T.fireworks_coins };
+    brake: T.brake_coins, jackpot: T.jackpot_coins, cameras: T.cameras_coins, door: T.cash_coins, seesaw: T.seesaw_coins, bucket: T.jar_coins, blackout: T.blackout_coins, stuck: T.stuck_coins, hangry: T.hangry_coins, sewer: T.sewer_coins, snatch: T.snatch_coins, skydrop: T.skydrop_coins, joyride: T.joyride_coins, monkeys: T.monkey_coins, penguins: T.penguin_coins, bear: T.bear_coins, tagged: T.tagged_coins, pinata: T.pinata_coins, dunk: T.dunk_coins, cotton: T.cotton_coins, fireworks: T.fireworks_coins };
   const label2 = (id: string) => SIDE.find((p) => p.id === id)?.label ?? label(id);
   // A finished prank or side job: a stamp across the screen, a fanfare (and confetti from the renderer).
   const fresh = (Object.keys(state.w.pranks) as PrankId[]).filter((id) => state.w.pranks[id] >= 0 && !celebrated.has(id));
@@ -563,6 +565,11 @@ installDebug(() => state, {
           put(A, BREAKER.x + BREAKER.nx * 0.5, BREAKER.z + BREAKER.nz * 0.5); put(B, BREAKER.x + BREAKER.nx * 0.9, BREAKER.z + BREAKER.nz * 0.9);
           go([{ type: "stack", who: A }]); go([{ type: "grab", who: A }]); go([{ type: "stack", who: A }], 40);
           if (!state.w.att.lights) { put(A, BREAKER.x + BREAKER.nx * 0.5, BREAKER.z + BREAKER.nz * 0.5); put(B, BREAKER.x + BREAKER.nx * 0.9, BREAKER.z + BREAKER.nz * 0.9); go([{ type: "stack", who: A }]); go([{ type: "grab", who: A }]); go([{ type: "stack", who: A }], 40); } // power back on afterwards
+        } else if (id === "hangry") {
+          skipTo(state, 12);
+          for (let i = 0; i < 40 && state.w.att.stock !== 0; i++) { put(A, STOCK.x, STOCK.z); state.raccoons[A].holding = null; go([{ type: "grab", who: A }]); }
+          state.raccoons[A].holding = null; put(A, 30, 25);
+          for (let i = 0; i < (t.hangry_time + 2) * tps && state.w.pranks.hangry < 0; i++) go([]);
         } else if (id === "stuck") {
           if (state.w.att.ridePower.ferris) { put(A, RIDE_BOXES.ferris.x, RIDE_BOXES.ferris.z); go([{ type: "grab", who: A }]); }
           put(A, RIDE_BOXES.ferris.x, RIDE_BOXES.ferris.z); go([{ type: "grab", who: A }]); put(A, 30, 25); // power back on afterwards

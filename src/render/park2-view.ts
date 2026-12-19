@@ -10,7 +10,7 @@ import * as THREE from "three";
 import { leafBlob, leafMaterials, seeded } from "../assets/foliage";
 import type { GameState } from "../sim/state";
 import { BACKLOT, BUMPER, DROP, DUCKS, FERRIS, LAYOUT, MOLES, SEESAW, STRIKER, TOSS, WIRE_Y, boxes, smoothCurve } from "../sim/level";
-import { BINS, BOTTLES, BREAKER, BUTTON, JUNCTION, RIDE_BOXES, type RideId, CAMERAS, CASH, CRANK, DESK, FOOD_COURT, JACKPOT, JAR, LEVERS, MANHOLES, MOLE_HOLES, PURSE, RING_PEG, carPos, duckSpots } from "../sim/attractions";
+import { BINS, BOTTLES, BREAKER, BUTTON, JUNCTION, RIDE_BOXES, STOCK, type RideId, CAMERAS, CASH, CRANK, DESK, FOOD_COURT, JACKPOT, JAR, LEVERS, MANHOLES, MOLE_HOLES, PURSE, RING_PEG, carPos, duckSpots } from "../sim/attractions";
 import { groundAt, terrainAt } from "./terrain";
 import type { ColorName, Style } from "./styles";
 import { mergeFlatten, mergeStatic } from "./merge";
@@ -379,6 +379,11 @@ export function createPark2View(scene: THREE.Scene, style: Style, outline: Out) 
     box(0.45, 0.55, 0.25, 0x5a6a5a, cx, jy + JUNCTION.y - 0.45, cz, statics).rotation.y = jyaw;
     const sg = sign("PHONE CO. ⚠ ZAPPER", "#ffffff", "#17142a", 0.5, 0.14); sg.position.set(cx + JUNCTION.nx * 0.14, jy + JUNCTION.y + 0.2, cz + JUNCTION.nz * 0.14); sg.rotation.y = jyaw; scene.add(sg); }
   const junctionLamp = new THREE.MeshBasicMaterial({ color: 0xff3a2a }); { const l = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), junctionLamp); l.position.set(JUNCTION.x - JUNCTION.nx * 0.16, gy(JUNCTION.x, JUNCTION.z) + JUNCTION.y - 0.1, JUNCTION.z); scene.add(l); }
+  // The snack stand's stock crate (snacks on top while there are any) and a SOLD OUT board over the counter.
+  { const cy = gy(STOCK.x, STOCK.z); box(0.8, 0.55, 0.6, 0x9a6a3a, STOCK.x - 0.55, cy, STOCK.z, statics); const lb = sign("SNACK STOCK", "#ffffff", "#17142a", 0.6, 0.15); lb.position.set(STOCK.x - 0.14, cy + 0.35, STOCK.z); lb.rotation.y = Math.PI / 2; scene.add(lb); }
+  const stockSnacks: THREE.Mesh[] = [];
+  { const cy = gy(STOCK.x, STOCK.z) + 0.6, cols = [0xd8902a, 0xf3e6c4, 0xffe066]; for (let i = 0; i < 6; i++) { const sn = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.12, 0.16), new THREE.MeshBasicMaterial({ color: cols[i % 3] })); sn.position.set(STOCK.x - 0.75 + (i % 3) * 0.2, cy + Math.floor(i / 3) * 0.13, STOCK.z - 0.12 + Math.floor(i / 3) * 0.22); scene.add(sn); stockSnacks.push(sn); } }
+  const soldOut = sign("SOLD OUT", "#ffffff", "#c8302a", 2.2, 0.55); soldOut.position.set(LAYOUT.snack.at[0], gy(LAYOUT.snack.at[0], LAYOUT.snack.counter_z) + 2.05, LAYOUT.snack.counter_z + 0.62); soldOut.visible = false; scene.add(soldOut);
   // Sparks crawling along the wires while the zapper is armed.
   const sparkMat = new THREE.MeshBasicMaterial({ color: 0xfff27a, transparent: true, depthWrite: false });
   const wirePts = LAYOUT.climb.wires;
@@ -489,6 +494,7 @@ export function createPark2View(scene: THREE.Scene, style: Style, outline: Out) 
     // Power, keys, rats.
     handle.rotation.z += ((a.lights ? 0.9 : -0.9) - handle.rotation.z) * 0.3;
     bulbMat.color.set(a.lights ? style.palette.bulb : 0x55504a);
+    { const left = a.stock < 0 ? s.t.snack_stock : a.stock; stockSnacks.forEach((m, i) => { m.visible = i < Math.ceil((left / s.t.snack_stock) * stockSnacks.length); }); soldOut.visible = a.stock === 0; }
     for (const [k, m] of rideLamps) m.color.set(a.ridePower[k] ? 0x3ad16a : (Math.sin(t * 6) > 0 ? 0xff3a2a : 0x4a1010));
     junctionLamp.color.set(a.wiresLive ? (Math.sin(t * 3) > 0 ? 0xff3a2a : 0x701810) : 0x3ad16a);
     sparks.forEach((sp, i) => {

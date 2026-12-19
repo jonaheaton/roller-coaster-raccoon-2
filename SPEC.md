@@ -241,6 +241,13 @@ Online, host-authoritative. Player 1 taps "Play with a friend" and gets a link a
 | bear_speed / bear_smell / bear_eat_time / bear_free_time / bear_raid_time / bear_panic_radius / bear_coins | 2.0 / 14 / 3 / 100 / 30 / 8 / 6 | m/s / m / s / s / s / m / coins | Bruno loose | |
 | tagged_coins | 3 | coins | Caught on purpose | |
 | stuck_coins | 3 | coins | First time the Ferris wheel's own power is cut (riders stuck) | |
+| snack_stock | 6 | snacks | In the snack stand's stock crate; all gone and the stand is SOLD OUT | |
+| snack_restock_time | 120 | s | Until a sold-out stand is restocked | |
+| lunch_from / lunch_until, dinner_from / dinner_until | 11.5-14, 17.5-19.5 | hour | Mealtimes: guests want food | |
+| hangry_time | 12 | s | Mealtime with no food before hungry turns angry | |
+| angry_share | 0.5 | share | Guests who turn angry | |
+| brawl_time / brawl_gap | 25 / 15 | s | Officers busy at a brawl; breather before the next | |
+| hangry_coins | 4 | coins | The first brawl | |
 | pinata_whacks / pinata_coins / pinata_coins_scattered / pinata_crowd_radius / pinata_crowd_time | 3 / 4 / 6 / 14 / 9 | whacks / coins / coins / m / s | Piñata party | |
 | dunk_hour / dunk_coins / dunk_wet_time / dunk_target_r / dunk_aim_range / dunk_wobble | 12 / 4 / 7 / 0.5 / 7 / 0.04 | park hour / coins / s / m / m / m per m | Dunk Dale (the event lasts 2.5 game hours) | |
 | cotton_time / cotton_radius / cotton_stick_time / cotton_coins | 20 / 3.2 / 12 / 3 | s / m / s / coins | Sticky situation | |
@@ -293,6 +300,7 @@ Online, host-authoritative. Player 1 taps "Play with a friend" and gets a link a
 3. **Pranks feel samey or confusing again.** Check: run the prank review table (verbs used, the locked thing you can see, the reaction) before building each prank, and get Jonah's "fun or not" verdict on each one from his phone before starting the next.
 
 ## Changelog
+- 2026-12-18: Guest moods, first slice (from the planner): hungry and angry. At mealtimes, with no food to be had (the snack stand SOLD OUT, or the food court roped off for rats), the park goes hungry; after hangry_time a share of guests turn angry (fists up, "GRRR!"), and angry guests brawl at the food court: both officers rush over (it ends Dale's dunk shift early) and, in the thick of it, see nothing until it's over (brawl_time), then the next one after brawl_gap. New: the snack stand's stock crate (round its west side): Grab takes a snack, the last one makes it SOLD OUT until the delivery (snack_restock_time). New side job "Hangry park" (the planner's puzzle, built). A guest's mood isn't stored: it follows from the park's state and the guest's id. Not yet: the other moods (delighted, excited, sad, tired, scared beyond startles, grossed out) and their behaviours.
 - 2026-12-18: The zoo yard has its own key: the keeper's keycard, on the vet cart's clipboard (one per day). Dale's keys now open only the sewer and the staff door.
 - 2026-12-18: Jonah approved the power split and the zoo keycard. Power is now three separate things: (1) the **park lights breaker** (backlot east wall, top of a stack) only runs the lamps, the cameras and the cotton-candy machine; off, the officers go to check it, and from dark_from to dark_until the park is dark: officers only see guard_dark_sight_range; (2) **each ride has its own power box** beside it (Ferris wheel, drop tower, bumper cars, Night Owl), one raccoon can flip it; cutting the Ferris wheel strands its riders and sends both officers there (new side job "Stuck at the top", stuck_coins); the backlot's Ferris brake and drop lever need that ride's power; (3) the **phone wires' zapper** has its own junction box high on the alley pole (top of a stack): off, the wires are safe and nothing else changes. Not yet: locks on the boxes (the planner's motor house and its ways in).
 - 2026-12-15: Jonah's calls after trying the crowd: a park day lasts 18 real minutes (was 12); guests walk at 1.4 m/s (was 1.1); two more guest gates, a zoo gate (west) and an east gate, turnstiles in the fence that raccoons can't use; more early visitors (joggers, dog walkers, early families) from opening; each visit is a short plan (2 to 4 favourite things, different each day, plus a meal if they're in at mealtime) with real walking time, so guests now reach about 95% of their plans.

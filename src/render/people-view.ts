@@ -1,6 +1,7 @@
 // Draws the park's people and things from the sim: guests, Officer Barb (with her vision
 // cone and her "?" meter), food in hands, in the air and on the ground, and coin bursts.
 // Render only: reads GameState, never changes it.
+import { moodOf } from "../sim/moods";
 import * as THREE from "three";
 import { BACKLOT } from "../sim/level";
 import type { GameState } from "../sim/state";
@@ -321,6 +322,7 @@ export function createPeopleView(scene: THREE.Scene, style: Style, outline: Outl
     cotton: ["I'm STUCK!", "Ugh, so sticky!", "Get me outta this!"],
     gaze: ["Ooooh!", "Aaaah!", "Pretty…"],
     dunk: ["Step right up!", "Can't hit me!", "Three throws a dollar!"],
+    brawl: ["Break it up!", "Settle DOWN, folks!", "Hey! Hands off!"],
   };
   const guardTalk = [0, 1].map(() => ({ b: bubble(), mode: "", cue: "", until: 0, n: 0 }));
   // Bubbles grow with distance from the camera so their text stays readable on a phone.
@@ -335,6 +337,12 @@ export function createPeopleView(scene: THREE.Scene, style: Style, outline: Outl
     b.visible = true;
   };
   const weird = new Map<number, THREE.Sprite>();
+  const moodB = new Map<number, THREE.Sprite>(); // hungry / angry guests say so (the nearest few)
+  // A brawl at the food court: a tumbling cloud of dust with stars and an arm or two sticking out.
+  const brawlCloud = new THREE.Group(); brawlCloud.visible = false; scene.add(brawlCloud);
+  { const dust = new THREE.MeshBasicMaterial({ color: 0xe8dcc2 }); for (let i = 0; i < 9; i++) { const p = new THREE.Mesh(new THREE.IcosahedronGeometry(0.45 + (i % 3) * 0.15, 0), dust); p.position.set(Math.cos(i * 0.7) * 0.8, 0.5 + (i % 4) * 0.3, Math.sin(i * 0.7) * 0.8); brawlCloud.add(p); }
+    const star = new THREE.MeshBasicMaterial({ color: 0xffd84a }); for (let i = 0; i < 4; i++) { const st = new THREE.Mesh(new THREE.OctahedronGeometry(0.12, 0), star); st.position.set(Math.cos(i * 1.6) * 1.1, 1.6, Math.sin(i * 1.6) * 1.1); brawlCloud.add(st); }
+    const arm = new THREE.MeshBasicMaterial({ color: 0xe0ac69 }); for (let i = 0; i < 3; i++) { const a = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.7, 6), arm); a.position.set(Math.cos(i * 2.1) * 1.0, 0.9, Math.sin(i * 2.1) * 1.0); a.rotation.z = 1.2; a.rotation.y = i * 2.1; brawlCloud.add(a); } }
   // Coins glinting in the fountain's top basin until someone makes a wish.
   const basinCoins = new THREE.Group();
   for (let i = 0; i < 7; i++) {
@@ -540,6 +548,21 @@ export function createPeopleView(scene: THREE.Scene, style: Style, outline: Outl
         }
         if (near) { v.p.parts.arms[1].rotation.set(-1.55, 0, -0.12); v.p.group.rotation.y = Math.atan2(coat!.x - gu.x, coat!.z - gu.z); }
       }
+      // Hungry and angry guests (the nearest few say so; angry ones shake their fists).
+      { const used = new Set<number>(); let shown = 0;
+        for (const gu of w.guests) {
+          const v = guests.get(gu.id); if (!v || gu.startled > 0) continue;
+          const md = moodOf(w, gu, s.t); if (!md) continue;
+          if (md === "angry") { const k = Math.sin(t * 14 + gu.id) * 0.25; v.p.parts.arms[0].rotation.set(-2.7 + k, 0, 0.2); v.p.parts.arms[1].rotation.set(-2.7 - k, 0, -0.2); }
+          if (shown >= 4 || Math.hypot(v.x - camPos.x, v.z - camPos.z) > 20) continue;
+          shown++; used.add(gu.id);
+          let b = moodB.get(gu.id); if (!b) { b = bubble(); moodB.set(gu.id, b); }
+          const lines = md === "angry" ? ["GRRR!", "This is an OUTRAGE!", "I want a REFUND!", "Who ate all the snacks?!"] : ["I'm starving…", "Where's the food?", "Sold OUT?!", "My tummy's rumbling…"];
+          showLine(b, lines[gu.id % lines.length], v.x, groundAt(v.x, v.z) + v.p.height + 0.6, v.z, md === "angry");
+        }
+        for (const [id, b] of moodB) if (!used.has(id)) b.visible = false; }
+      { const br = w.moods?.brawl; brawlCloud.visible = !!br;
+        if (br) { brawlCloud.position.set(br.x, groundAt(br.x, br.z), br.z); brawlCloud.rotation.y = t * 3; brawlCloud.children.forEach((c, i) => { c.position.y = (i < 9 ? 0.5 + (i % 4) * 0.3 : i < 13 ? 1.6 : 0.9) + Math.abs(Math.sin(t * 9 + i)) * 0.25; }); } }
       basinCoins.visible = w.pranks.wish < 0;
       if (basinCoins.visible) basinCoins.rotation.y = Math.sin(t * 0.5) * 0.1;
 

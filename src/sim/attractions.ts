@@ -33,13 +33,14 @@ const backlotWall = boxes.filter((b) => b.kind === "backwall");
 /** The park's main breaker, on the inside of the backlot's east wall (Jonah: it belongs in the staff area). (x, z) is where you reach it; (nx, nz) points out from the wall into the room. */
 export const BREAKER = { x: 34.6, y: 2.0, z: -11, nx: -1, nz: 0 }; // the park lights breaker (backlot)
 export { JUNCTION, RIDE_BOXES, type RideId } from "./level";
-import { JUNCTION, RIDE_BOXES, type RideId } from "./level";
+import { JUNCTION, RIDE_BOXES, STOCK, type RideId } from "./level";
 /** The food-court bins beside the snack stand, where piled-up food draws rats (once the sewer is open). */
 export const BINS = { x: -13.6, z: 12.6, r: 1.8 };
 /** The food court that gets roped off when the rats come: around the snack stand. */
 export const FOOD_COURT = { x: -9.6, z: 14.6, r: 6.5 };
 /** The snack stand's till, at its counter. */
 export const TILL = { x: -10, z: 15.2 };
+export { STOCK } from "./level";
 
 /** Places named on the security monitors. */
 const LANDMARKS: [string, number, number][] = [["the front gate", 0, 22], ["the fountain", 0, 5], ["the snack stand", -10, 14], ["the lake", -19, -1], ["the Ferris wheel", -20, -14],
@@ -67,6 +68,7 @@ export type Att = {
   change: [number, number]; // tick each raccoon last found pocket change on a ride
   duckWin: number; // tick of the last golden-duck prize
   cash: boolean; jar: boolean; purse: boolean;
+  stock: number; restock: number; // snacks left in the stand's crate; ticks until a sold-out stand is restocked
   lights: boolean; // the park lights circuit (the backlot breaker): lamps, cameras, the cotton-candy machine; off at night, it's dark
   ridePower: Record<RideId, boolean>; // each ride's own power box
   wiresLive: boolean; // the telephone wires' zapper (the junction box on the alley pole)
@@ -85,7 +87,7 @@ export function createAtt(): Att {
     bumperCoin: 120, moles: { hole: -1, until: 0, game: -1, hits: 0 }, bell: -999,
     door: 0, cage: 0, cams: 0, camCool: CAMERAS.map(() => 0), bucket: 0.3, crank: 0, seesaw: -999, change: [-1e6, -1e6], duckWin: -1e6,
     cash: false, jar: false, purse: false,
-    lights: true, ridePower: { ferris: true, drop: true, bumper: true, owl: true }, wiresLive: true, sewerOpen: false, keysDropped: false, rats: [], ratFrom: -1, closed: 0, till: false,
+    stock: -1, restock: 0, lights: true, ridePower: { ferris: true, drop: true, bumper: true, owl: true }, wiresLive: true, sewerOpen: false, keysDropped: false, rats: [], ratFrom: -1, closed: 0, till: false,
   };
 }
 
@@ -157,6 +159,7 @@ export const DROP_CYCLE = 20;
 // ---------- per tick ----------
 export function stepAttractions(w: World, raccoons: R[], tick: number, t: Tunables, remote: boolean) {
   const a = w.att, tps = t.ticksPerSecond;
+  if (!remote && a.restock > 0 && --a.restock === 0) { a.stock = t.snack_stock; w.note = { text: "The delivery's here: the snack stand is open again.", until: tick + Math.round(3 * tps) }; }
   if (!remote) stepOwl(w);
   stepZoo(w, raccoons, { tick, t, w }, remote);
   stepFest(w, raccoons, { tick, t, w }, remote);
@@ -372,6 +375,14 @@ export function attractionGrab(w: World, r: R, tick: number, t: Tunables, raccoo
     a.duckWin = tick;
     return true;
   }
+  // The snack stand's stock crate: one snack per grab; the last one and it's SOLD OUT.
+  if (!r.holding && r.y < 1.2 && dist(r.x, r.z, STOCK.x, STOCK.z) < 1.0) {
+    if (a.stock < 0) a.stock = t.snack_stock;
+    if (a.stock === 0) { noteSay(w, "Empty. The snack stand is SOLD OUT until the delivery comes.", tick, t, 2.5); return true; }
+    a.stock--; r.holding = (["corndog", "icecream", "popcorn"] as const)[a.stock % 3]; w.ev.snags++;
+    if (a.stock === 0) { a.restock = Math.round(t.snack_restock_time * tps); if (w.moods) w.moods.by = r.id; w.note = { text: "That was the last one: the snack stand is SOLD OUT!", until: tick + Math.round(3 * tps) }; }
+    return true;
+  }
   // Ring toss: take a ring from the peg (paws must be free).
   if (!r.holding && dist(r.x, r.z, RING_PEG.x, RING_PEG.z) < 1.0 && r.y < 1.2) { r.holding = "ring"; w.ev.snags++; return true; }
   // The backlot: monitors, levers, the crank, the cash box and the coin jar.
@@ -413,6 +424,8 @@ export function manholeGrab(w: World, r: R, t: Tunables, tick = 0): boolean {
 }
 
 const rideBoxAt = (x: number, z: number): RideId | null => { for (const k of Object.keys(RIDE_BOXES) as RideId[]) if (dist(x, z, RIDE_BOXES[k].x, RIDE_BOXES[k].z) < 0.9) return k; return null; };
+/** No food to be had: the snack stand is sold out, or the food court is roped off (rats). */
+export const foodShut = (w: World) => w.att.stock === 0 || w.att.closed > 0;
 /** True when it's dark: night, and the park lights are off. */
 export function isDark(w: World, hour: number, t: Tunables) { return !w.att.lights && (hour >= t.dark_from || hour < t.dark_until); }
 
@@ -615,6 +628,7 @@ export function splashOut(r: R, t: Tunables): boolean {
 /** What Grab would do here for this raccoon, if it's one of the new things (for the button's label). */
 export function grabLabel(w: World, r: R, t: Tunables): string | null {
   const a = w.att;
+  if (!r.holding && r.y < 1.2 && dist(r.x, r.z, STOCK.x, STOCK.z) < 1.0 && !r.sewer && !r.ride) return a.stock === 0 ? "Sold out" : "Take snack";
   if (r.sewer) return r.sewer.to < 0 ? "Climb out" : null;
   if (r.ride) return !a.purse && a.ferrisStop >= 0 && Math.abs(a.ferris - a.ferrisStop) < 0.01 ? "Grab purse" : null;
   if (dist(r.x, r.z, BREAKER.x, BREAKER.z) < 0.95 && r.y + 0.6 + (stackRole(w, r.id) === "top" ? t.stack_reach_bonus : 0) >= BREAKER.y) return a.lights ? "Lights off" : "Lights on";

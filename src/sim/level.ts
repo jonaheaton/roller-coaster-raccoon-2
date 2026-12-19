@@ -213,6 +213,8 @@ const tunnel: Box[] = L.tunnels.flatMap((tn, ti) => tn.pts.slice(1).flatMap((q, 
 }));
 
 // ---------- Park 2.0 stages 3 and 4: rides, games and the backlot ----------
+/** The snack stand's stock crate, round the side of the stand: take every snack and it's SOLD OUT. (You stand at x, z; the crate is just west.) */
+export const STOCK = { x: -13.1, z: 11.6 };
 /** The telephone wires' anti-raccoon zapper: a junction box high on the alley pole (the top of a stack reaches it). */
 export const JUNCTION = { x: -36.6, y: 2.0, z: 10, nx: 1, nz: 0 };
 /** Each ride's own power: a switch box beside it (one raccoon can flip it). */
@@ -248,6 +250,7 @@ function attractionBoxes(): Box[] {
   // Ferris wheel: the A-frame's four feet, and the boarding deck under the bottom car.
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) out.push(b(`ferrisleg-${sx}${sz}`, "ferrisleg", FERRIS.x + sx * 3.4, FERRIS.z + sz * 1.6, 0.5, 0.5, 2.2, false));
   out.push(b("ferrisdeck", "ferrisdeck", FERRIS.x, FERRIS.z, 2.4, 2.2, 0.3));
+  out.push(b("stock-crate", "crate", STOCK.x - 0.35 - 0.2, STOCK.z, 0.8, 0.6, 0.55));
   for (const [k, p] of Object.entries(RIDE_BOXES)) out.push(b(`powerbox-${k}`, "powerbox", p.x, p.z + 0.45, 0.6, 0.35, 1.0)); // each ride's power box (stand in front of it to flip it)
   // Drop tower: the tall pillar, and the seat ring that rides up it (moves: see the world).
   out.push({ ...b("droppillar", "droppillar", DROP.x, DROP.z, 1.2, 1.2, DROP.top + 2, false), round: true });

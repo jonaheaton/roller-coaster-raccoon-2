@@ -12,6 +12,7 @@ import { LAYOUT } from "../sim/level";
 import { RELEASE, VAN_STOPS } from "../sim/world";
 import { addOutlines, type Style } from "./styles";
 import { createCrowdView, type CrowdView } from "./crowd-view";
+import { moodOf } from "../sim/moods";
 import type { CrowdDay } from "../sim/crowd";
 import WEEK from "../sim/crowd-week.json";
 import { inkOutlines, makeCelRaccoon, makeCelSky, type CelActing } from "../assets/cel";
@@ -620,7 +621,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     let full: Set<number> | undefined;
     if (s.w.crowd) {
       const cx = camera.position.x, cz = camera.position.z;
-      const ranked = s.w.guests.map((g) => ({ id: g.id, k: (g.ag === undefined ? -2e6 : g.startled > 0 || g.pointing > 0 || g.lure !== -1 ? -1e6 : g.food ? -5e5 : 0) + (g.x - cx) ** 2 + (g.z - cz) ** 2 })).sort((a, b) => a.k - b.k);
+      const ranked = s.w.guests.map((g) => ({ id: g.id, k: (g.ag === undefined ? -2e6 : g.startled > 0 || g.pointing > 0 || g.lure !== -1 || moodOf(s.w, g, s.t) === "angry" ? -1e6 : g.food || moodOf(s.w, g, s.t) ? -5e5 : 0) + (g.x - cx) ** 2 + (g.z - cz) ** 2 })).sort((a, b) => a.k - b.k);
       full = new Set(ranked.slice(0, fullGuests).map((r) => r.id));
     }
     parkLights = s.w.att.lights;

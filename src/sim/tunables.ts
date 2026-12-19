@@ -68,6 +68,14 @@ export const defaultTunables = {
   cage_hold_time: 1.0, // the office cage stays open this long after the button is let go
   cash_coins: 20, jar_coins: 8,
   blackout_coins: 3, sewer_coins: 3, // first time the park lights go out; unlocking the sewer with Dale's keyring
+  snack_stock: 6, // snacks in the snack stand's stock crate; take them all and it's SOLD OUT
+  snack_restock_time: 120, // s until a sold-out snack stand is restocked
+  lunch_from: 11.5, lunch_until: 14, dinner_from: 17.5, dinner_until: 19.5, // mealtimes (game hours): guests want food
+  hangry_time: 12, // s of mealtime with no food before hungry turns angry
+  angry_share: 0.5, // share of guests who turn angry
+  brawl_time: 25, // s officers spend breaking up a brawl
+  brawl_gap: 15, // s before the next brawl, if the park is still angry
+  hangry_coins: 4, // the first brawl
   stuck_coins: 3, // first time the Ferris wheel's power is cut with riders aboard
   dark_from: 20.5, dark_until: 5.5, // night hours: with the park lights off, it's dark
   guard_dark_sight_range: 3.5, // how far officers see on a dark night with the park lights off (guard_sight_range otherwise)

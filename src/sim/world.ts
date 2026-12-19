@@ -9,6 +9,7 @@ import { type FestState, FEST, createFest, festHit, ballHome } from "./festival"
 import { fatan2, fcos, fsin, fsqrt } from "./fmath";
 import type { Tunables } from "./tunables";
 import { type Crowd, type CrowdDay, createCrowd, routinePos } from "./crowd";
+import { type MoodState, createMoods, stepMoods } from "./moods";
 import WEEK from "./crowd-week.json";
 import { blocksWalker, clamp, lineOfSight, overlapsXZ, standingOn, supportAt, walkerClear } from "./geom";
 import { LAYOUT, boxes, insidePark, smoothCurve } from "./level";
@@ -135,7 +136,7 @@ export type Owner = Nav & {
 export type Stack = { bottom: number; top: number; coat: boolean; wobble: number; armed: boolean }; // armed: the top's stick has been let go since stacking (wobble counts only after)
 export type Line = { text: string; until: number };
 
-export type GuardMode = "patrol" | "pause" | "investigate" | "search" | "chase" | "bag" | "return" | "snack" | "slip" | "gaze" | "dunk"; // gaze: staring up at fireworks; dunk: on duty at the dunk tank (festival.ts)
+export type GuardMode = "patrol" | "pause" | "investigate" | "search" | "chase" | "bag" | "return" | "snack" | "slip" | "gaze" | "dunk" | "brawl"; // brawl: breaking up a fight at the food court (moods.ts); gaze: staring up at fireworks; dunk: on duty at the dunk tank (festival.ts)
 export type Guard = {
   id: number; // 0 Officer Barb (west beat), 1 Officer Dale (east beat)
   x: number; z: number; facing: number; look: number; // look: head turn relative to facing (render and vision)
@@ -166,6 +167,7 @@ export type World = {
   /** The planner's guests (sim/crowd.ts). Rebuilt from the clock on each phone, never sent between phones. */
   crowd?: Crowd; crowdDay?: number; crowdHour?: number;
   dark?: boolean; // night with the park lights off: officers see much less
+  moods?: MoodState; // hungry and angry guests, brawls (moods.ts)
   items: Item[];
   coins: number;
   pranks: Record<PrankId, number>; // tick each prank was done, -1 if not yet
@@ -195,8 +197,8 @@ export type World = {
   };
 };
 export type PrankId = "snack" | "wish" | "hat" | "lost" | "ticket" | "ride"
-  | "duck" | "rings" | "striker" | "moles" | "brake" | "jackpot" | "cameras" | "door" | "seesaw" | "bucket" | "blackout" | "stuck" | "sewer" | "rats" | "snatch" | "skydrop" | "joyride" | "monkeys" | "penguins" | "bear" | "tagged" | "pinata" | "dunk" | "cotton" | "fireworks";
-export const PRANK_IDS: PrankId[] = ["snack", "wish", "hat", "lost", "ticket", "ride", "duck", "rings", "striker", "moles", "brake", "jackpot", "cameras", "door", "seesaw", "bucket", "blackout", "stuck", "sewer", "rats", "snatch", "skydrop", "joyride", "monkeys", "penguins", "bear", "tagged", "pinata", "dunk", "cotton", "fireworks"];
+  | "duck" | "rings" | "striker" | "moles" | "brake" | "jackpot" | "cameras" | "door" | "seesaw" | "bucket" | "blackout" | "stuck" | "hangry" | "sewer" | "rats" | "snatch" | "skydrop" | "joyride" | "monkeys" | "penguins" | "bear" | "tagged" | "pinata" | "dunk" | "cotton" | "fireworks";
+export const PRANK_IDS: PrankId[] = ["snack", "wish", "hat", "lost", "ticket", "ride", "duck", "rings", "striker", "moles", "brake", "jackpot", "cameras", "door", "seesaw", "bucket", "blackout", "stuck", "hangry", "sewer", "rats", "snatch", "skydrop", "joyride", "monkeys", "penguins", "bear", "tagged", "pinata", "dunk", "cotton", "fireworks"];
 
 /** Extra raccoon fields the world uses (declared here, stored on the raccoon). */
 export type Carrier = {
@@ -223,7 +225,7 @@ export function createWorld(seed: number, t: Tunables): World {
   const w: World = {
     rng: (seed * 2654435761) >>> 0, nextId: 1, guests: [], items: [], coins: 0,
     pranks: Object.fromEntries(PRANK_IDS.map((id) => [id, -1])) as Record<PrankId, number>, payBy: -1, lastPrank: "",
-    note: { text: "", until: 0 }, att: createAtt(), movers: createMovers(), clock: { shift: 0 }, owl: createOwl(), zoo: createZoo(), fest: createFest(),
+    note: { text: "", until: 0 }, att: createAtt(), moods: createMoods(), movers: createMovers(), clock: { shift: 0 }, owl: createOwl(), zoo: createZoo(), fest: createFest(),
     stack: null, ticket: false, finale: -1,
     say: { owner: { text: "", until: 0 }, operator: { text: "", until: 0 }, clerk: { text: "", until: 0 }, staff: { text: "", until: 0 } },
     owner: {
@@ -374,7 +376,7 @@ export function misbehave(w: World, raccoons: Carrier[], t: Tunables): boolean {
 function alertGuard(w: World, x: number, z: number, t: Tunables) {
   let best: Guard | null = null;
   for (const g of w.guards) {
-    if (g.mode === "chase" || g.mode === "bag" || g.mode === "slip" || g.mode === "dunk" || dist(g.x, g.z, x, z) > t.guard_hear_radius) continue;
+    if (g.mode === "chase" || g.mode === "bag" || g.mode === "slip" || g.mode === "dunk" || g.mode === "brawl" || dist(g.x, g.z, x, z) > t.guard_hear_radius) continue;
     if (!best || dist(g.x, g.z, x, z) < dist(best.x, best.z, x, z)) best = g;
   }
   if (!best) return;
@@ -387,7 +389,7 @@ function alertGuard(w: World, x: number, z: number, t: Tunables) {
 export function alertGuardAnywhere(w: World, x: number, z: number): string {
   let best: Guard | null = null;
   for (const g of w.guards) {
-    if (g.mode === "chase" || g.mode === "bag" || g.mode === "slip" || g.mode === "dunk") continue;
+    if (g.mode === "chase" || g.mode === "bag" || g.mode === "slip" || g.mode === "dunk" || g.mode === "brawl") continue;
     if (!best || dist(g.x, g.z, x, z) < dist(best.x, best.z, x, z)) best = g;
   }
   if (!best) return "Nobody";
@@ -527,7 +529,7 @@ export function grab(w: World, r: Carrier, tick: number, t: Tunables, all: Carri
 /** remote: the guest phone's in-between steps. People keep moving, but nothing that changes
  *  who holds what (catches, hat snatches, boarding) happens there: that only comes from the host. */
 export function stepWorld(w: World, raccoons: Carrier[], tick: number, t: Tunables, remote = false) {
-  { const H = t.start_hour + ((tick + (w.clock?.shift ?? 0)) / t.ticksPerSecond / 60 / t.day_length_minutes) * 24, h = ((H % 24) + 24) % 24; w.dark = isDark(w, h, t); }
+  { const H = t.start_hour + ((tick + (w.clock?.shift ?? 0)) / t.ticksPerSecond / 60 / t.day_length_minutes) * 24, h = ((H % 24) + 24) % 24; w.dark = isDark(w, h, t); stepMoods(w, h, tick, t, remote); }
   stepCrowdWorld(w, raccoons, tick, t, remote);
   for (const gu of w.guests) stepGuest(w, gu, t);
   stepAttractions(w, raccoons, tick, t, remote);
@@ -756,6 +758,7 @@ function slipCheck(w: World, raccoons: Carrier[], it: Item, tick: number, t: Tun
  *  raccoon outside the park fence is not their business. */
 export function guardSees(w: World, g: Guard, r: Carrier, t: Tunables): boolean {
   if (r.caught || r.y > t.guard_look_up_height || g.mode === "slip" || g.mode === "bag" || g.mode === "gaze" || g.mode === "dunk" || (g.mode === "snack" && g.timer > 0)) return false;
+  if (g.mode === "brawl" && w.moods?.brawl && dist(g.x, g.z, w.moods.brawl.x, w.moods.brawl.z) < 3) return false; // busy breaking up a fight
   if (!insidePark(r.x, r.z) || r.ride || hiddenFrom(r, g.x, g.z, t)) return false;
   const d = dist(g.x, g.z, r.x, r.z);
   if (d > (w.dark ? t.guard_dark_sight_range : t.guard_sight_range) || d < 0.05) return d < 0.05; // on a dark night they see much less
@@ -916,6 +919,15 @@ function stepGuard(w: World, g: Guard, raccoons: Carrier[], tick: number, t: Tun
   // On duty at the dunk tank (festival.ts moves him).
   if (g.mode === "dunk") return;
   // Staring up at the fireworks.
+  // Breaking up a brawl at the food court: hurry over, then stay in the thick of it until it's over (moods.ts ends it).
+  if (g.mode === "brawl") {
+    const b = w.moods?.brawl;
+    if (!b) { g.mode = "return"; g.wp = nearestBeat(g); g.path = []; g.navTick = 0; return; }
+    const sx = b.x + (g.id ? 0.9 : -0.9), sz = b.z + 0.4;
+    if (dist(g.x, g.z, sx, sz) > 0.4) navTo(g, sx, sz, t.guard_walk_speed * 1.6, tps);
+    else { g.facing = turnToward(g.facing, fatan2(b.x - g.x, b.z - g.z), 0.2); g.look = Math.sin(tick / 9 + g.id) * 0.5; }
+    return;
+  }
   if (g.mode === "gaze") {
     g.look *= 0.9;
     if (--g.timer <= 0) { g.mode = "return"; g.wp = nearestBeat(g); g.path = []; g.navTick = 0; }

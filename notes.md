@@ -416,3 +416,10 @@ Append a dated entry with every commit: what changed, why, what was tested, what
 
 ## 2026-12-18 — Zoo keycard (Jonah approved)
 - New thing "keycard": clipped to the vet cart's clipboard (ZOO.clipboard, the cart's +x end); Grab there gives it (once: zoo.cardTaken), anywhere else on the cart still gives an ear tag. The yard gate opens from outside only with the keycard; Dale's keys get "None of Dale's keys fit: the keepers use a keycard." Drawn: clipboard with a blue card (hidden once taken), a held keycard model. Hints and the Bear necessities job text updated. zoo.test: keys don't fit, clipboard gives the keycard, it opens the yard. npm test passes.
+
+## 2026-12-18 — Guest moods (hungry, angry) and Hangry park
+- src/sim/moods.ts: w.moods {hungerT, brawl, brawlNext, by}. hungerT counts mealtime ticks with foodShut (stock 0 or food court closed), falls 3x faster otherwise; parkHungry / parkAngry (hungerT >= hangry_time); moodOf(guest) = angry for angry_share of guests by id hash, else hungry if not holding food. Brawls: host only; officers get mode "brawl" (navTo at 1.6x, then stand and watch the fight; guardSees false within 3 m of it; they ignore noises); guests near it are startled (drop snacks); pays "hangry" to the raccoon who emptied the stock.
+- attractions: STOCK crate (level.ts, solid crate box) with a.stock (-1 = full) and a.restock; labels Take snack / Sold out; foodShut().
+- Render: crate with snacks on top (fewer as you take them), SOLD OUT board over the counter, mood bubbles for the nearest 4 full-model guests ("I'm starving…" / "GRRR!") and angry guests' fists up, a tumbling dust cloud with stars and arms at the brawl; angry/hungry guests rank up for full models. Officers' "brawl" lines.
+- main: side job Hangry park (hint), stock hint, coins, completeGoal("hangry").
+- tests/moods.test.ts (in npm test): stock crate, sold out, restock; no hunger at 9:30; lunch + sold out -> hungry guests; angry ~half; brawl, officers rush and get there, blind there; back to beats after; hunger passes after restock; deterministic. All 11 test files pass. Screenshot checked (food court mid-brawl).
