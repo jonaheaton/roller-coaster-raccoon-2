@@ -64,6 +64,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
   scene.fog = new THREE.Fog(0xffffff, style.grade.fogNear, style.grade.fogFar);
   const culler = createCuller(scene);
   const lampLights: THREE.PointLight[] = [];
+  let parkLights = true;
   const bulbMats: THREE.MeshBasicMaterial[] = [];
   const bulbOn = new THREE.Color(style.palette.bulb), bulbOff = new THREE.Color(0x8c877c);
   const post = style.post(renderer, scene, camera);
@@ -421,9 +422,10 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     }
     sunLight.target.position.copy(follow);
     sunLight.position.set(follow.x + Math.sin(az) * Math.cos(el) * 35, Math.sin(el) * 35, follow.z + Math.cos(az) * Math.cos(el) * 35);
-    for (const l of lampLights) { l.intensity = 5 * L.lamps; l.visible = L.lamps > 0.02; }
-    for (const m of bulbMats) m.color.copy(bulbOff).lerp(bulbOn, L.lamps);
-    post.setGlow(L.glow);
+    const lamps = parkLights ? L.lamps : 0; // the park lights breaker off: every lamp in the park goes dark
+    for (const l of lampLights) { l.intensity = 5 * lamps; l.visible = lamps > 0.02; }
+    for (const m of bulbMats) m.color.copy(bulbOff).lerp(bulbOn, lamps);
+    post.setGlow(L.glow * (parkLights ? 1 : 0.35));
   }
 
   function render(s: GameState, active: Who) {
@@ -621,6 +623,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
       const ranked = s.w.guests.map((g) => ({ id: g.id, k: (g.ag === undefined ? -2e6 : g.startled > 0 || g.pointing > 0 || g.lure !== -1 ? -1e6 : g.food ? -5e5 : 0) + (g.x - cx) ** 2 + (g.z - cz) ** 2 })).sort((a, b) => a.k - b.k);
       full = new Set(ranked.slice(0, fullGuests).map((r) => r.id));
     }
+    parkLights = s.w.att.lights;
     people.update(s, Math.min(0.1, t - lastT), t, camera.position, full);
     // The sleeping crowd (everyone not near a raccoon), drawn in batches; awake ones are full guests above.
     if (s.w.crowd) { crowdView ??= createCrowdView(scene, style, outlineRoot, crowdMax(s)); if (crowdModeWanted && crowdView.mode !== crowdModeWanted) crowdView.setMode(crowdModeWanted); crowdView.update(s.w.crowd, t, s.w.guests, full); }

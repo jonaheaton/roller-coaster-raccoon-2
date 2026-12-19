@@ -134,7 +134,7 @@ export function step(s: GameState, commands: Command[] = []): void {
   }
   setDynamic(w, s.raccoons); // the drop tower's ring, the bucket and the doors, with anyone standing on them
   { // ride cars and vehicles, with their riders
-    const mv = stepMovers(w.movers ??= createMovers(), s.raccoons, s.t, w.att.power);
+    const mv = stepMovers(w.movers ??= createMovers(), s.raccoons, s.t, w.att.ridePower.owl);
     if (!s.remoteWorld) {
       w.ev.knocks += mv.knocks;
       // A whole lap of the Night Owl without getting off: a joyride.
@@ -360,10 +360,10 @@ function stepRaccoon(s: GameState, r: Raccoon, carrying = false) {
   boardFerris(s, r, carrying);
 }
 
-/** With the park's power on, a raccoon on a wire (not a pole top) gets a jolt and is thrown off. */
+/** With the wires' zapper armed (junction box on the alley pole), a raccoon on a wire (not a pole top) gets a jolt and is thrown off. */
 const poles = boxes.filter((b) => b.kind === "utility");
 function zapCheck(s: GameState, r: Raccoon) {
-  if (!s.w.att.power || !r.grounded || Math.abs(r.y - WIRE_Y) > 0.05) return;
+  if (!s.w.att.wiresLive || !r.grounded || Math.abs(r.y - WIRE_Y) > 0.05) return;
   if (poles.some((p) => overlapsXZ(r.x, r.z, s.t.raccoon_radius * 0.5, p))) return; // the pole's cap is safe to stand on
   const w = wires.find((q) => overlapsXZ(r.x, r.z, s.t.raccoon_radius * 0.5, q));
   if (!w) return;

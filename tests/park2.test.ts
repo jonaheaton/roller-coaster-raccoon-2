@@ -2,9 +2,10 @@
 // the rides and the backlot door and cameras. Run: npx tsx tests/park2.test.ts
 import { createState, step, hashState, type GameState, type Command } from "../src/sim/state";
 import { CLASSIC } from "./classic";
+import { skipTo } from "../src/sim/schedule";
 import { guardSees } from "../src/sim/world";
 import { BACKLOT, DROP, FERRIS, LAYOUT, WIRE_Y, BUMPER } from "../src/sim/level";
-import { BINS, BREAKER, BUSHES, CAMERAS, DESK, MANHOLES, PIPES, TILL } from "../src/sim/attractions";
+import { BINS, BREAKER, JUNCTION, RIDE_BOXES, BUSHES, CAMERAS, DESK, MANHOLES, PIPES, TILL } from "../src/sim/attractions";
 
 let fails = 0;
 const check = (name: string, ok: boolean, info = "") => { console.log(`${ok ? "PASS" : "FAIL"} ${name} ${info}`); if (!ok) fails++; };
@@ -21,7 +22,7 @@ const calm = (s: GameState) => s.w.guests.forEach((g) => Object.assign(g, { x: 2
 {
   const s = fresh(); offDuty(s); calm(s); shelve(s, 1);
   const [px, pz] = LAYOUT.climb.poles.find(([x]) => x === -24)!; // street pole, wire east to (-10, 30)
-  s.w.att.power = false; // a blackout: the wires are safe
+  s.w.att.wiresLive = false; // the zapper is off: the wires are safe
   park(s, 0, px - 0.8, pz);
   run(s, 200, () => [move(0, 1, 0)]);
   const r = s.raccoons[0];
@@ -173,25 +174,49 @@ const calm = (s: GameState) => s.w.guests.forEach((g) => Object.assign(g, { x: 2
   check("switched off at the security desk, the cameras see nothing", s3.w.ev.alarms === 0 && s3.w.pranks.cameras >= 0);
 }
 
-// ---- power: the breaker, live wires, the blackout ----
+// ---- power: the wires' zapper, the park lights breaker, each ride's own power ----
 {
   const s = fresh(); offDuty(s); calm(s);
-  park(s, 0, -23, 12.5, WIRE_Y); shelve(s, 1); // mid-wire, power on
+  park(s, 0, -23, 12.5, WIRE_Y); shelve(s, 1); // mid-wire, zapper armed
   run(s, 3);
-  check("with the power on, a wire throws you off", s.w.ev.zaps === 1 && s.raccoons[0].stun > 0);
+  check("with the zapper armed, a wire throws you off", s.w.ev.zaps === 1 && s.raccoons[0].stun > 0);
   run(s, 120);
   check("…and you land on the ground", s.raccoons[0].y < 0.5 && s.raccoons[0].grounded);
+  // the junction box on the alley pole: too high for one raccoon
+  const j = fresh(); calm(j);
+  park(j, 0, JUNCTION.x + JUNCTION.nx * 0.5, JUNCTION.z + JUNCTION.nz * 0.5); park(j, 1, JUNCTION.x + JUNCTION.nx * 0.9, JUNCTION.z + JUNCTION.nz * 0.9);
+  step(j, [{ type: "grab", who: 0 }]);
+  check("one raccoon can't reach the junction box", j.w.att.wiresLive);
+  step(j, [{ type: "stack", who: 0 }]); step(j, [{ type: "grab", who: 0 }]);
+  const f1 = j.w.att.ferris;
+  check("the top of a stack switches the zapper off", !j.w.att.wiresLive);
+  run(j, 60);
+  check("…and nothing else turns off (lights, rides)", j.w.att.lights && j.w.att.ferris !== f1 && Object.values(j.w.att.ridePower).every(Boolean));
+  // the park lights breaker (backlot)
   const s2 = fresh(); calm(s2);
   park(s2, 0, BREAKER.x + BREAKER.nx * 0.5, BREAKER.z + BREAKER.nz * 0.5); park(s2, 1, BREAKER.x + BREAKER.nx * 0.9, BREAKER.z + BREAKER.nz * 0.9);
   step(s2, [{ type: "grab", who: 0 }]);
-  check("one raccoon can't reach the breaker", s2.w.att.power);
+  check("one raccoon can't reach the breaker", s2.w.att.lights);
   step(s2, [{ type: "stack", who: 0 }]); step(s2, [{ type: "grab", who: 0 }]);
-  check("the top of a stack pulls it: blackout", !s2.w.att.power && s2.w.pranks.blackout >= 0);
-  check("…and both officers run to the stuck Ferris wheel", s2.w.guards.every((g) => g.mode === "investigate" && Math.hypot(g.tx - FERRIS.x, g.tz - FERRIS.z) < 5));
-  const f0 = s2.w.att.ferris, d0 = s2.w.att.drop; run(s2, 120);
-  check("…the rides stop", s2.w.att.ferris === f0 && s2.w.att.drop === d0);
-  step(s2, [{ type: "grab", who: 0 }]);
-  check("flip it again: power's back", s2.w.att.power);
+  check("the top of a stack pulls it: lights out", !s2.w.att.lights && s2.w.pranks.blackout >= 0);
+  check("…and the officers go to check the breaker", s2.w.guards.every((g) => g.mode === "investigate" && Math.hypot(g.tx - BREAKER.x, g.tz - BREAKER.z) < 5));
+  const f0 = s2.w.att.ferris; run(s2, 60);
+  check("…the rides keep running, and the wires stay armed", s2.w.att.ferris !== f0 && s2.w.att.wiresLive);
+  check("…in daylight it isn't dark", !s2.w.dark);
+  skipTo(s2, 22); step(s2, []);
+  check("at night with the lights off it's dark: officers see much less", !!s2.w.dark && s2.t.guard_dark_sight_range < s2.t.guard_sight_range);
+  step(s2, [{ type: "grab", who: 0 }]); step(s2, []);
+  check("flip it again: lights on, not dark", s2.w.att.lights && !s2.w.dark);
+  // the Ferris wheel's own power box: one raccoon is enough
+  const s3 = fresh(); calm(s3); shelve(s3, 1);
+  park(s3, 0, RIDE_BOXES.ferris.x, RIDE_BOXES.ferris.z);
+  step(s3, [{ type: "grab", who: 0 }]);
+  check("the Ferris wheel's power box: it stops, riders stuck", !s3.w.att.ridePower.ferris && s3.w.pranks.stuck >= 0);
+  check("…and both officers run to the stuck Ferris wheel", s3.w.guards.every((g) => g.mode === "investigate" && Math.hypot(g.tx - FERRIS.x, g.tz - FERRIS.z) < 5));
+  const g0 = s3.w.att.ferris, d0 = s3.w.att.drop; run(s3, 120);
+  check("…only the Ferris wheel stops (the drop tower runs, the lights stay on)", s3.w.att.ferris === g0 && s3.w.att.drop !== d0 && s3.w.att.lights);
+  step(s3, [{ type: "grab", who: 0 }]);
+  check("flip it again: it runs", s3.w.att.ridePower.ferris);
 }
 
 // ---- keys: the locked sewer and Dale's keyring ----

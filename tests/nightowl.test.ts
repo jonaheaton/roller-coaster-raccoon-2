@@ -61,7 +61,7 @@ check("the loop is a sensible length", OWL.len > 70 && OWL.len < 95, `${OWL.len.
   // A blackout strands the train (and its riders) where it is.
   for (let i = 0; i < 5 * tps && s.w.movers[OWL_MOVER].wait > 0; i++) step(s);
   run(s, tps);
-  s.w.att.power = false;
+  s.w.att.ridePower.owl = false;
   const at = s.w.movers[OWL_MOVER].s;
   run(s, 2 * tps);
   check("a blackout stops the Night Owl", s.w.movers[OWL_MOVER].s === at && Math.abs(r.y - OWL.seatY) < 0.01);

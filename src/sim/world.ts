@@ -12,7 +12,7 @@ import { type Crowd, type CrowdDay, createCrowd, routinePos } from "./crowd";
 import WEEK from "./crowd-week.json";
 import { blocksWalker, clamp, lineOfSight, overlapsXZ, standingOn, supportAt, walkerClear } from "./geom";
 import { LAYOUT, boxes, insidePark, smoothCurve } from "./level";
-import { type Att, type Extra, BINS, attractionGrab, createAtt, dropKeys, hiddenFrom, inFoodCourt, manholeGrab, ringCatch, stepAttractions } from "./attractions";
+import { type Att, type Extra, BINS, attractionGrab, createAtt, dropKeys, hiddenFrom, inFoodCourt, isDark, manholeGrab, ringCatch, stepAttractions } from "./attractions";
 
 /** Where things are in the park for the pranks (from the layout). */
 const fountainAt = LAYOUT.buildings.find((b) => b.name === "Fountain")!.at, boothAt = LAYOUT.buildings.find((b) => b.name.startsWith("Tickets"))!.at, carouselAt = LAYOUT.rides.find((r) => r.kind === "carousel")!.at;
@@ -165,6 +165,7 @@ export type World = {
   guests: Guest[];
   /** The planner's guests (sim/crowd.ts). Rebuilt from the clock on each phone, never sent between phones. */
   crowd?: Crowd; crowdDay?: number; crowdHour?: number;
+  dark?: boolean; // night with the park lights off: officers see much less
   items: Item[];
   coins: number;
   pranks: Record<PrankId, number>; // tick each prank was done, -1 if not yet
@@ -194,8 +195,8 @@ export type World = {
   };
 };
 export type PrankId = "snack" | "wish" | "hat" | "lost" | "ticket" | "ride"
-  | "duck" | "rings" | "striker" | "moles" | "brake" | "jackpot" | "cameras" | "door" | "seesaw" | "bucket" | "blackout" | "sewer" | "rats" | "snatch" | "skydrop" | "joyride" | "monkeys" | "penguins" | "bear" | "tagged" | "pinata" | "dunk" | "cotton" | "fireworks";
-export const PRANK_IDS: PrankId[] = ["snack", "wish", "hat", "lost", "ticket", "ride", "duck", "rings", "striker", "moles", "brake", "jackpot", "cameras", "door", "seesaw", "bucket", "blackout", "sewer", "rats", "snatch", "skydrop", "joyride", "monkeys", "penguins", "bear", "tagged", "pinata", "dunk", "cotton", "fireworks"];
+  | "duck" | "rings" | "striker" | "moles" | "brake" | "jackpot" | "cameras" | "door" | "seesaw" | "bucket" | "blackout" | "stuck" | "sewer" | "rats" | "snatch" | "skydrop" | "joyride" | "monkeys" | "penguins" | "bear" | "tagged" | "pinata" | "dunk" | "cotton" | "fireworks";
+export const PRANK_IDS: PrankId[] = ["snack", "wish", "hat", "lost", "ticket", "ride", "duck", "rings", "striker", "moles", "brake", "jackpot", "cameras", "door", "seesaw", "bucket", "blackout", "stuck", "sewer", "rats", "snatch", "skydrop", "joyride", "monkeys", "penguins", "bear", "tagged", "pinata", "dunk", "cotton", "fireworks"];
 
 /** Extra raccoon fields the world uses (declared here, stored on the raccoon). */
 export type Carrier = {
@@ -526,6 +527,7 @@ export function grab(w: World, r: Carrier, tick: number, t: Tunables, all: Carri
 /** remote: the guest phone's in-between steps. People keep moving, but nothing that changes
  *  who holds what (catches, hat snatches, boarding) happens there: that only comes from the host. */
 export function stepWorld(w: World, raccoons: Carrier[], tick: number, t: Tunables, remote = false) {
+  { const H = t.start_hour + ((tick + (w.clock?.shift ?? 0)) / t.ticksPerSecond / 60 / t.day_length_minutes) * 24, h = ((H % 24) + 24) % 24; w.dark = isDark(w, h, t); }
   stepCrowdWorld(w, raccoons, tick, t, remote);
   for (const gu of w.guests) stepGuest(w, gu, t);
   stepAttractions(w, raccoons, tick, t, remote);
@@ -756,7 +758,7 @@ export function guardSees(w: World, g: Guard, r: Carrier, t: Tunables): boolean 
   if (r.caught || r.y > t.guard_look_up_height || g.mode === "slip" || g.mode === "bag" || g.mode === "gaze" || g.mode === "dunk" || (g.mode === "snack" && g.timer > 0)) return false;
   if (!insidePark(r.x, r.z) || r.ride || hiddenFrom(r, g.x, g.z, t)) return false;
   const d = dist(g.x, g.z, r.x, r.z);
-  if (d > t.guard_sight_range || d < 0.05) return d < 0.05;
+  if (d > (w.dark ? t.guard_dark_sight_range : t.guard_sight_range) || d < 0.05) return d < 0.05; // on a dark night they see much less
   const dir = fatan2(r.x - g.x, r.z - g.z);
   if (Math.abs(angDiff(dir, g.facing + g.look)) > (t.guard_sight_angle * Math.PI) / 360) return false;
   return lineOfSight(g.x, g.z, r.x, r.z, r.y + 0.35, 1.6, standingOn(r.x, r.z, r.y, t));

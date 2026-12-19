@@ -10,7 +10,7 @@ import * as THREE from "three";
 import { leafBlob, leafMaterials, seeded } from "../assets/foliage";
 import type { GameState } from "../sim/state";
 import { BACKLOT, BUMPER, DROP, DUCKS, FERRIS, LAYOUT, MOLES, SEESAW, STRIKER, TOSS, WIRE_Y, boxes, smoothCurve } from "../sim/level";
-import { BINS, BOTTLES, BREAKER, BUTTON, CAMERAS, CASH, CRANK, DESK, FOOD_COURT, JACKPOT, JAR, LEVERS, MANHOLES, MOLE_HOLES, PURSE, RING_PEG, carPos, duckSpots } from "../sim/attractions";
+import { BINS, BOTTLES, BREAKER, BUTTON, JUNCTION, RIDE_BOXES, type RideId, CAMERAS, CASH, CRANK, DESK, FOOD_COURT, JACKPOT, JAR, LEVERS, MANHOLES, MOLE_HOLES, PURSE, RING_PEG, carPos, duckSpots } from "../sim/attractions";
 import { groundAt, terrainAt } from "./terrain";
 import type { ColorName, Style } from "./styles";
 import { mergeFlatten, mergeStatic } from "./merge";
@@ -365,9 +365,21 @@ export function createPark2View(scene: THREE.Scene, style: Style, outline: Out) 
   const by = gy(BREAKER.x, BREAKER.z), bnx = BREAKER.nx, bnz = BREAKER.nz, byaw = Math.atan2(bnx, bnz);
   const bxAt = (d: number) => [BREAKER.x - bnx * d, BREAKER.z - bnz * d] as const; // d metres back toward the wall
   { const [cx, cz] = bxAt(0.37); box(0.5, 0.7, 0.3, 0x6c7a89, cx, by + BREAKER.y - 0.55, cz, statics).rotation.y = byaw; }
-  { const [cx, cz] = bxAt(0.21); const warn = sign("⚡ MAIN POWER", "#ffd84a", "#17142a", 0.46, 0.16); warn.position.set(cx, by + BREAKER.y + 0.27, cz); warn.rotation.y = byaw; scene.add(warn); }
+  { const [cx, cz] = bxAt(0.21); const warn = sign("⚡ PARK LIGHTS", "#ffd84a", "#17142a", 0.46, 0.16); warn.position.set(cx, by + BREAKER.y + 0.27, cz); warn.rotation.y = byaw; scene.add(warn); }
   const handle = new THREE.Group(); { const [cx, cz] = bxAt(0.21); strut(new THREE.Vector3(0, 0, 0), new THREE.Vector3(0.28, 0, 0), 0.03, "red", handle); handle.position.set(cx, by + BREAKER.y - 0.25, cz); handle.rotation.y = byaw - Math.PI / 2; outline(handle); scene.add(handle); }
-  // Sparks crawling along the wires while the power is on.
+  // Each ride's own power box (grey cabinet, a sign, a lamp: green running, red off), and the wires' junction box up the alley pole.
+  const rideLamps: [RideId, THREE.MeshBasicMaterial][] = [];
+  for (const [k, p] of Object.entries(RIDE_BOXES) as [RideId, (typeof RIDE_BOXES)[RideId]][]) {
+    const y0 = gy(p.x, p.z);
+    box(0.6, 1.0, 0.35, 0x6c7a89, p.x, y0, p.z + 0.45, statics);
+    const sg = sign(`⚡ ${p.name.toUpperCase()}`, "#ffd84a", "#17142a", 0.62, 0.17); sg.position.set(p.x, y0 + 0.82, p.z + 0.27); sg.rotation.y = Math.PI; scene.add(sg);
+    const lm = new THREE.MeshBasicMaterial({ color: 0x3ad16a }); const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), lm); lamp.position.set(p.x + 0.2, y0 + 0.6, p.z + 0.26); scene.add(lamp); rideLamps.push([k, lm]);
+  }
+  { const jy = gy(JUNCTION.x, JUNCTION.z), cx = JUNCTION.x - JUNCTION.nx * 0.3, cz = JUNCTION.z - JUNCTION.nz * 0.3, jyaw = Math.atan2(JUNCTION.nx, JUNCTION.nz);
+    box(0.45, 0.55, 0.25, 0x5a6a5a, cx, jy + JUNCTION.y - 0.45, cz, statics).rotation.y = jyaw;
+    const sg = sign("PHONE CO. ⚠ ZAPPER", "#ffffff", "#17142a", 0.5, 0.14); sg.position.set(cx + JUNCTION.nx * 0.14, jy + JUNCTION.y + 0.2, cz + JUNCTION.nz * 0.14); sg.rotation.y = jyaw; scene.add(sg); }
+  const junctionLamp = new THREE.MeshBasicMaterial({ color: 0xff3a2a }); { const l = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), junctionLamp); l.position.set(JUNCTION.x - JUNCTION.nx * 0.16, gy(JUNCTION.x, JUNCTION.z) + JUNCTION.y - 0.1, JUNCTION.z); scene.add(l); }
+  // Sparks crawling along the wires while the zapper is armed.
   const sparkMat = new THREE.MeshBasicMaterial({ color: 0xfff27a, transparent: true, depthWrite: false });
   const wirePts = LAYOUT.climb.wires;
   const sparks = Array.from({ length: 18 }, () => { const sp = new THREE.Mesh(new THREE.IcosahedronGeometry(0.07, 0), sparkMat); scene.add(sp); return sp; });
@@ -475,11 +487,13 @@ export function createPark2View(scene: THREE.Scene, style: Style, outline: Out) 
     });
     const a = s.w.att, tps = s.t.ticksPerSecond, tick = s.tick;
     // Power, keys, rats.
-    handle.rotation.z += ((a.power ? 0.9 : -0.9) - handle.rotation.z) * 0.3;
-    bulbMat.color.set(a.power ? style.palette.bulb : 0x55504a);
+    handle.rotation.z += ((a.lights ? 0.9 : -0.9) - handle.rotation.z) * 0.3;
+    bulbMat.color.set(a.lights ? style.palette.bulb : 0x55504a);
+    for (const [k, m] of rideLamps) m.color.set(a.ridePower[k] ? 0x3ad16a : (Math.sin(t * 6) > 0 ? 0xff3a2a : 0x4a1010));
+    junctionLamp.color.set(a.wiresLive ? (Math.sin(t * 3) > 0 ? 0xff3a2a : 0x701810) : 0x3ad16a);
     sparks.forEach((sp, i) => {
-      sp.visible = a.power;
-      if (!a.power) return;
+      sp.visible = a.wiresLive;
+      if (!a.wiresLive) return;
       const [[ax, az], [bx, bz]] = wirePts[(i * 7 + Math.floor(t * 1.3 + i)) % wirePts.length], k = (t * 0.9 + i * 0.37) % 1;
       const x = ax + (bx - ax) * k, z = az + (bz - az) * k;
       sp.position.set(x, gy(x, z) + WIRE_Y + 0.02, z); sp.scale.setScalar(0.6 + Math.abs(Math.sin(t * 23 + i)) * 0.9);
@@ -492,7 +506,7 @@ export function createPark2View(scene: THREE.Scene, style: Style, outline: Out) 
       rm.position.set(rt.x, gy(rt.x, rt.z) + Math.abs(Math.sin(t * 18 + i)) * 0.03, rt.z); if (Math.abs(dx) + Math.abs(dz) > 0.05) rm.rotation.y = Math.atan2(dx, dz);
     });
     cordon.visible = a.closed > 0;
-    riders.forEach(({ g, k }) => { const p = carPos(s.w, k); g.position.set(p.x, fy + p.y + Math.max(0, Math.sin(t * (a.power ? 2 : 14) + k)) * (a.power ? 0.02 : 0.08), p.z); });
+    riders.forEach(({ g, k }) => { const p = carPos(s.w, k); g.position.set(p.x, fy + p.y + Math.max(0, Math.sin(t * (a.ridePower.ferris ? 2 : 14) + k)) * (a.ridePower.ferris ? 0.02 : 0.08), p.z); });
     wheel.rotation.z = a.ferris;
     cars.forEach((c, k) => { const p = carPos(s.w, k); c.position.set(p.x, fy + p.y, p.z); });
     purse.visible = !a.purse;
@@ -508,9 +522,9 @@ export function createPark2View(scene: THREE.Scene, style: Style, outline: Out) 
     const since = (tick - a.bell) / tps, k = since < 0.35 ? since / 0.35 : since < 1.2 ? 1 : Math.max(0, 1 - (since - 1.2) / 0.6);
     puck.position.set(STRIKER.x, sy0 + 0.3 + k * 3.95, STRIKER.z - 0.68);
     moles.forEach((mo, i) => { mo.visible = a.moles.hole === i; mo.position.set(MOLE_HOLES[i].x, my0 + 0.86 + Math.min(0.1, Math.max(0, (a.moles.until - tick) / tps) * 0.1), MOLE_HOLES[i].z); });
-    for (const sc of monitors) (sc.material as THREE.MeshBasicMaterial).color.set(a.cams > 0 || !a.power ? 0x10141c : 0x66c8ff);
-    camLeds.forEach((l) => { l.visible = a.power && a.cams === 0 && Math.sin(t * 4) > -0.6; });
-    camCones.forEach((c) => { c.visible = a.power && a.cams === 0; });
+    for (const sc of monitors) (sc.material as THREE.MeshBasicMaterial).color.set(a.cams > 0 || !a.lights ? 0x10141c : 0x66c8ff);
+    camLeds.forEach((l) => { l.visible = a.lights && a.cams === 0 && Math.sin(t * 4) > -0.6; });
+    camCones.forEach((c) => { c.visible = a.lights && a.cams === 0; });
     levers[0].rotation.x = a.brake > 0 ? -0.9 : 0.4; levers[1].rotation.x = a.dropLever > 0 ? -0.9 : 0.4;
     door.rotation.y += ((a.door > 0 ? doorYaw - 1.5 : doorYaw) - door.rotation.y) * 0.25;
     cage.position.y += ((a.cage > 0 ? ly + 2.2 : ly) - cage.position.y) * 0.4;

@@ -251,7 +251,7 @@ export function festGrab(w: World, r: R, tick: number, t: Tunables): boolean {
     return true;
   }
   if (dist(r.x, r.z, FEST.crank.x, FEST.crank.z) < 0.9 && r.y < 0.8 && f.cloud === 0) {
-    if (!w.att.power) { if (f.noteCool <= 0) { note(w, "The crank turns but nothing happens: the machine needs power.", tick, 2.5, t); f.noteCool = Math.round(3 * tps); } return true; }
+    if (!w.att.lights) { if (f.noteCool <= 0) { note(w, "The crank turns but nothing happens: the machine's dead: the park lights breaker is off.", tick, 2.5, t); f.noteCool = Math.round(3 * tps); } return true; }
     f.cloud = Math.round(t.cotton_time * tps); w.ev.cotton++; w.payBy = r.id;
     note(w, "Whirr-whirr-WHUMPF! A huge pink cloud of cotton candy billows out of the machine. It's VERY sticky.", tick, 3.5, t);
     return true;

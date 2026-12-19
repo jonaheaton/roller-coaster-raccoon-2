@@ -31,7 +31,9 @@ const SEE = { ax: SEESAW.at[0] - SEESAW.len / 2 + 0.35, bx: SEESAW.at[0] + SEESA
 const backlotWall = boxes.filter((b) => b.kind === "backwall");
 /** The park's main breaker: a box high on the telephone pole in the dumpster alley. Only the top of a stack reaches its handle. */
 /** The park's main breaker, on the inside of the backlot's east wall (Jonah: it belongs in the staff area). (x, z) is where you reach it; (nx, nz) points out from the wall into the room. */
-export const BREAKER = { x: 34.6, y: 2.0, z: -11, nx: -1, nz: 0 };
+export const BREAKER = { x: 34.6, y: 2.0, z: -11, nx: -1, nz: 0 }; // the park lights breaker (backlot)
+export { JUNCTION, RIDE_BOXES, type RideId } from "./level";
+import { JUNCTION, RIDE_BOXES, type RideId } from "./level";
 /** The food-court bins beside the snack stand, where piled-up food draws rats (once the sewer is open). */
 export const BINS = { x: -13.6, z: 12.6, r: 1.8 };
 /** The food court that gets roped off when the rats come: around the snack stand. */
@@ -65,7 +67,9 @@ export type Att = {
   change: [number, number]; // tick each raccoon last found pocket change on a ride
   duckWin: number; // tick of the last golden-duck prize
   cash: boolean; jar: boolean; purse: boolean;
-  power: boolean; // the park's power: on, the rides and cameras run and the wires are live; off (a blackout), the wires are safe
+  lights: boolean; // the park lights circuit (the backlot breaker): lamps, cameras, the cotton-candy machine; off at night, it's dark
+  ridePower: Record<RideId, boolean>; // each ride's own power box
+  wiresLive: boolean; // the telephone wires' zapper (the junction box on the alley pole)
   sewerOpen: boolean; // the manholes are locked until someone uses Officer Dale's keyring on one
   keysDropped: boolean; // Dale has lost his keyring (it only flies off him once)
   rats: { x: number; z: number; tx: number; tz: number }[]; // rats out of the sewer, heading for food
@@ -81,7 +85,7 @@ export function createAtt(): Att {
     bumperCoin: 120, moles: { hole: -1, until: 0, game: -1, hits: 0 }, bell: -999,
     door: 0, cage: 0, cams: 0, camCool: CAMERAS.map(() => 0), bucket: 0.3, crank: 0, seesaw: -999, change: [-1e6, -1e6], duckWin: -1e6,
     cash: false, jar: false, purse: false,
-    power: true, sewerOpen: false, keysDropped: false, rats: [], ratFrom: -1, closed: 0, till: false,
+    lights: true, ridePower: { ferris: true, drop: true, bumper: true, owl: true }, wiresLive: true, sewerOpen: false, keysDropped: false, rats: [], ratFrom: -1, closed: 0, till: false,
   };
 }
 
@@ -162,10 +166,10 @@ export function stepAttractions(w: World, raccoons: R[], tick: number, t: Tunabl
     if (a.ferrisStop < 0) { const tc = topCar(w); let stop = w.att.ferris + angDiff(Math.PI, carAngle(w, tc.car)); if (stop < a.ferris) stop += TAU / FERRIS.cars; a.ferrisStop = stop; }
     a.ferris = Math.min(a.ferrisStop, a.ferris + Math.max(spin * 0.08, Math.min(spin, (a.ferrisStop - a.ferris) * 0.04)));
     a.brake--;
-  } else { a.ferrisStop = -1; if (a.power) a.ferris += spin; } // a blackout stops it where it is
+  } else { a.ferrisStop = -1; if (a.ridePower.ferris) a.ferris += spin; } // with its power cut it stops where it is
   if (a.ferris > TAU * 64) { a.ferris -= TAU * 64; if (a.ferrisStop >= 0) a.ferrisStop -= TAU * 64; }
   // Drop tower.
-  if (a.power) a.drop = (a.drop + 1) % (DROP_CYCLE * tps);
+  if (a.ridePower.drop) a.drop = (a.drop + 1) % (DROP_CYCLE * tps);
   const prevY = a.dropY;
   a.dropY = dropHeight(a.drop / tps);
   // Doors and timers.
@@ -176,7 +180,7 @@ export function stepAttractions(w: World, raccoons: R[], tick: number, t: Tunabl
   if (a.crank > 0) a.crank--;
   const bucketTop = 3.8, bucketStep = (bucketTop - 0.3) / (3 * tps);
   a.bucket = a.crank > 0 ? Math.min(bucketTop, a.bucket + bucketStep) : Math.max(0.3, a.bucket - bucketStep);
-  if (a.power) stepBumpers(w, raccoons, tick, t, remote);
+  if (a.ridePower.bumper) stepBumpers(w, raccoons, tick, t, remote);
   stepMoles(w, raccoons, tick, t);
   stepRats(w, raccoons, tick, t, remote);
   if (remote) return;
@@ -233,7 +237,7 @@ export function stepAttractions(w: World, raccoons: R[], tick: number, t: Tunabl
   // Cameras: anyone they see who isn't a "person" brings the nearest officer running.
   // Holding Officer Dale's keyring at the staff door: the key fits.
   for (const r of raccoons) if (r.holding === "keys" && !stackRole(w, r.id) && dist(r.x, r.z, BACKLOT.door[0], BACKLOT.door[1]) < 1.8) { if (a.door === 0) noteSay(w, "Dale's key fits the staff door.", tick, t, 2); a.door = Math.round(2 * tps); }
-  if (a.cams === 0 && a.power) CAMERAS.forEach((c, i) => {
+  if (a.cams === 0 && a.lights) CAMERAS.forEach((c, i) => {
     if (a.camCool[i] > 0) return;
     const r = raccoons.find((q) => !q.caught && !disguised(w, q.id) && inCone(c, q, t) && !hiddenFrom(q, c.x, c.z, t));
     if (!r) return;
@@ -345,7 +349,11 @@ export function attractionGrab(w: World, r: R, tick: number, t: Tunables, raccoo
     return true;
   }
   // The breaker: too high for one raccoon; the top of a stack (or anyone up high enough) reaches the handle.
-  if (dist(r.x, r.z, BREAKER.x, BREAKER.z) < 0.95 && r.y + 0.6 + (role === "top" ? t.stack_reach_bonus : 0) >= BREAKER.y) { flipPower(w, tick, t, r.id); return true; }
+  if (dist(r.x, r.z, BREAKER.x, BREAKER.z) < 0.95 && r.y + 0.6 + (role === "top" ? t.stack_reach_bonus : 0) >= BREAKER.y) { flipLights(w, tick, t, r.id); return true; }
+  // The wires' junction box on the alley pole: same reach as the breaker.
+  if (dist(r.x, r.z, JUNCTION.x, JUNCTION.z) < 0.95 && r.y + 0.6 + (role === "top" ? t.stack_reach_bonus : 0) >= JUNCTION.y) { flipWires(w, tick, t); return true; }
+  // A ride's power box.
+  if (!role && r.y < 1.2) { const k = rideBoxAt(r.x, r.z); if (k) { flipRide(w, k, tick, t, r.id); return true; } }
   if (festGrab(w, r, tick, t)) return true; // (the piñata wants the top of a stack)
   if (role) return false;
   if (zooGrab(w, r, tick, t)) return true;
@@ -367,7 +375,8 @@ export function attractionGrab(w: World, r: R, tick: number, t: Tunables, raccoo
   // Ring toss: take a ring from the peg (paws must be free).
   if (!r.holding && dist(r.x, r.z, RING_PEG.x, RING_PEG.z) < 1.0 && r.y < 1.2) { r.holding = "ring"; w.ev.snags++; return true; }
   // The backlot: monitors, levers, the crank, the cash box and the coin jar.
-  if (!a.power && r.y < 1 && [DESK, LEVERS.brake, LEVERS.drop].some((p) => dist(r.x, r.z, p.x, p.z) < (p === DESK ? 1.3 : 0.6))) { noteSay(w, "Dead. There's no power (the breaker in the alley is off).", tick, t, 2.5); return true; }
+  if (!a.lights && r.y < 1 && dist(r.x, r.z, DESK.x, DESK.z) < 1.3) { noteSay(w, "The monitors are dead: the park lights breaker is off.", tick, t, 2.5); return true; }
+  if (r.y < 1 && ((!a.ridePower.ferris && dist(r.x, r.z, LEVERS.brake.x, LEVERS.brake.z) < 0.6) || (!a.ridePower.drop && dist(r.x, r.z, LEVERS.drop.x, LEVERS.drop.z) < 0.6))) { noteSay(w, "Nothing happens: that ride's power is off.", tick, t, 2.5); return true; }
   if (dist(r.x, r.z, DESK.x, DESK.z) < 1.3 && r.y < 1) {
     a.cams = Math.round(t.camera_off_time * tps); w.ev.monitors++;
     const where = w.guards.map((g, i) => `${i ? "Dale" : "Barb"}: ${nearPlace(g.x, g.z)}`).join(" · ");
@@ -403,16 +412,36 @@ export function manholeGrab(w: World, r: R, t: Tunables, tick = 0): boolean {
   return true;
 }
 
-/** Flip the park's main breaker. Off: a blackout (rides stop, cameras go dark, the wires are safe to walk) and both officers run to
- *  the Ferris wheel, where guests are stuck. On again: everything runs and the wires are live. */
-export function flipPower(w: World, tick: number, t: Tunables, by: number) {
+const rideBoxAt = (x: number, z: number): RideId | null => { for (const k of Object.keys(RIDE_BOXES) as RideId[]) if (dist(x, z, RIDE_BOXES[k].x, RIDE_BOXES[k].z) < 0.9) return k; return null; };
+/** True when it's dark: night, and the park lights are off. */
+export function isDark(w: World, hour: number, t: Tunables) { return !w.att.lights && (hour >= t.dark_from || hour < t.dark_until); }
+
+/** The park lights breaker (backlot). Off: lamps, cameras and the cotton-candy machine go dead, and at night the park is
+ *  dark (officers can't see far). Every officer not busy goes to check the breaker. */
+export function flipLights(w: World, tick: number, t: Tunables, by: number) {
   const a = w.att;
-  a.power = !a.power; w.ev.breakers++;
-  if (a.power) { w.note = { text: "Power's back on: the rides run again, and the wires are live.", until: tick + Math.round(3 * t.ticksPerSecond) }; return; }
-  a.brake = 0; a.dropLever = 0;
-  for (const g of w.guards) if (g.mode !== "chase" && g.mode !== "bag" && g.mode !== "slip") { g.mode = "investigate"; g.tx = FERRIS.x + (g.id ? 2 : -2); g.tz = FERRIS.z + 3.5; g.path = []; g.navTick = 0; }
+  a.lights = !a.lights; w.ev.breakers++;
+  if (a.lights) { w.note = { text: "The park lights are back on (and the cameras).", until: tick + Math.round(3 * t.ticksPerSecond) }; return; }
+  for (const g of w.guards) if (g.mode !== "chase" && g.mode !== "bag" && g.mode !== "slip") { g.mode = "investigate"; g.tx = BREAKER.x + BREAKER.nx * (2 + g.id); g.tz = BREAKER.z + 1.2 * (g.id ? 1 : -1); g.path = []; g.navTick = 0; }
   pay(w, "blackout", tick, t.blackout_coins, by);
-  w.note = { text: "BLACKOUT! The rides stop, guests are stuck up the Ferris wheel and both officers run to help. The wires are safe now.", until: tick + Math.round(4 * t.ticksPerSecond) };
+  w.note = { text: "LIGHTS OUT! The lamps and cameras die, and the officers go to check the breaker. After dark, they won't see far.", until: tick + Math.round(4 * t.ticksPerSecond) };
+}
+
+/** A ride's own power box. The Ferris wheel strands its riders: both officers run to help. */
+export function flipRide(w: World, k: RideId, tick: number, t: Tunables, by: number) {
+  const a = w.att;
+  a.ridePower[k] = !a.ridePower[k]; w.ev.breakers++;
+  const name = RIDE_BOXES[k].name;
+  if (a.ridePower[k]) { w.note = { text: `The ${name} is running again.`, until: tick + Math.round(2.5 * t.ticksPerSecond) }; return; }
+  if (k === "ferris") { a.brake = 0; for (const g of w.guards) if (g.mode !== "chase" && g.mode !== "bag" && g.mode !== "slip") { g.mode = "investigate"; g.tx = FERRIS.x + (g.id ? 2 : -2); g.tz = FERRIS.z + 3.5; g.path = []; g.navTick = 0; } pay(w, "stuck", tick, t.stuck_coins, by); }
+  if (k === "drop") a.dropLever = 0;
+  w.note = { text: k === "ferris" ? "The Ferris wheel grinds to a stop, riders stuck up top! Both officers run over." : `The ${name} stops dead.`, until: tick + Math.round(3.5 * t.ticksPerSecond) };
+}
+
+/** The wires' zapper (junction box on the alley pole): disarmed, the wires are a highway in the sky. Nothing else turns off. */
+export function flipWires(w: World, tick: number, t: Tunables) {
+  w.att.wiresLive = !w.att.wiresLive; w.ev.breakers++;
+  w.note = { text: w.att.wiresLive ? "The wires hum again: they'll zap anyone walking them." : "Click. The anti-raccoon zapper is off: the wires are safe to walk.", until: tick + Math.round(3 * t.ticksPerSecond) };
 }
 
 /** Officer Dale slipped: his keyring flies off (once). */
@@ -588,7 +617,9 @@ export function grabLabel(w: World, r: R, t: Tunables): string | null {
   const a = w.att;
   if (r.sewer) return r.sewer.to < 0 ? "Climb out" : null;
   if (r.ride) return !a.purse && a.ferrisStop >= 0 && Math.abs(a.ferris - a.ferrisStop) < 0.01 ? "Grab purse" : null;
-  if (dist(r.x, r.z, BREAKER.x, BREAKER.z) < 0.95 && r.y + 0.6 + (stackRole(w, r.id) === "top" ? t.stack_reach_bonus : 0) >= BREAKER.y) return a.power ? "Power off" : "Power on";
+  if (dist(r.x, r.z, BREAKER.x, BREAKER.z) < 0.95 && r.y + 0.6 + (stackRole(w, r.id) === "top" ? t.stack_reach_bonus : 0) >= BREAKER.y) return a.lights ? "Lights off" : "Lights on";
+  if (dist(r.x, r.z, JUNCTION.x, JUNCTION.z) < 0.95 && r.y + 0.6 + (stackRole(w, r.id) === "top" ? t.stack_reach_bonus : 0) >= JUNCTION.y) return a.wiresLive ? "Disarm wires" : "Arm wires";
+  if (!stackRole(w, r.id) && r.y < 1.2) { const k = rideBoxAt(r.x, r.z); if (k) return a.ridePower[k] ? "Ride power off" : "Ride power on"; }
   { const fl = festLabel(w, r, t); if (fl) return fl; }
   if (stackRole(w, r.id)) return null;
   { const zl = zooLabel(w, r); if (zl) return zl; }

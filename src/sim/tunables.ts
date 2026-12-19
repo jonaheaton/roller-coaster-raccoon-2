@@ -67,7 +67,10 @@ export const defaultTunables = {
   camera_range: 8, camera_angle: 70, camera_off_time: 20, cameras_coins: 3,
   cage_hold_time: 1.0, // the office cage stays open this long after the button is let go
   cash_coins: 20, jar_coins: 8,
-  blackout_coins: 3, sewer_coins: 3, // first blackout; unlocking the sewer with Dale's keyring
+  blackout_coins: 3, sewer_coins: 3, // first time the park lights go out; unlocking the sewer with Dale's keyring
+  stuck_coins: 3, // first time the Ferris wheel's power is cut with riders aboard
+  dark_from: 20.5, dark_until: 5.5, // night hours: with the park lights off, it's dark
+  guard_dark_sight_range: 3.5, // how far officers see on a dark night with the park lights off (guard_sight_range otherwise)
   zap_stun: 0.9, // thrown off a live wire
   feeding_hour_1: 10.5, feeding_hour_2: 15.5, // penguin feeding times (park hours); each lasts 1.5 game hours
   penguin_speed: 2.4, // m/s (they speed up to catch the line)

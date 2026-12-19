@@ -53,10 +53,10 @@ check("the tracks measure right", Math.abs(TRACKS[SKY].len - 24) < 1e-9 && Math.
 {
   const s = fresh(); offDuty(s); shelve(s, 1); shelve(s, 0);
   s.w.movers[SKY].s = 1;
-  s.w.att.power = false;
+  s.w.att.ridePower.owl = false;
   run(s, tps);
   check("a powered ride stands still in a blackout", s.w.movers[SKY].s === 1, `s=${s.w.movers[SKY].s}`);
-  s.w.att.power = true;
+  s.w.att.ridePower.owl = true;
   run(s, tps);
   check("...and starts again when the power comes back", Math.abs(s.w.movers[SKY].s - 3) < 0.05, `s=${s.w.movers[SKY].s.toFixed(2)}`);
 }

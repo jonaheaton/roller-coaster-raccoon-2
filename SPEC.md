@@ -159,6 +159,8 @@ Online, host-authoritative. Player 1 taps "Play with a friend" and gets a link a
 | guard_walk_speed | 1.6 | m/s | Patrol pace | |
 | guard_chase_speed | 4.2 | m/s | Chase tension | below sprint speed |
 | guard_sight_range | 8 | m | Detection | 6 to 10 |
+| guard_dark_sight_range | 3.5 | m | Detection on a dark night (night, park lights breaker off) | 2 to 5 |
+| dark_from, dark_until | 20.5, 5.5 | hour | The hours when cutting the park lights makes the park dark | |
 | guard_sight_angle | 70 | degrees | Width of the sight cone | |
 | notice_fill_time | 1.5 | s | Time for "?" to fill on an undisguised raccoon at mid range (faster up close) | 0.5 to 1.2 |
 | disguise_blown_suspicion | 0.75 | 0..1 | Barb's "?" jumps to this when she sees the coat misbehave (replaces disguise_misbehave_fill_time) | |
@@ -238,6 +240,7 @@ Online, host-authoritative. Player 1 taps "Play with a friend" and gets a link a
 | monkey_cooldown / monkey_peels / monkey_coins | 20 / 3 / 2 | s / peels / coins | Monkey business | |
 | bear_speed / bear_smell / bear_eat_time / bear_free_time / bear_raid_time / bear_panic_radius / bear_coins | 2.0 / 14 / 3 / 100 / 30 / 8 / 6 | m/s / m / s / s / s / m / coins | Bruno loose | |
 | tagged_coins | 3 | coins | Caught on purpose | |
+| stuck_coins | 3 | coins | First time the Ferris wheel's own power is cut (riders stuck) | |
 | pinata_whacks / pinata_coins / pinata_coins_scattered / pinata_crowd_radius / pinata_crowd_time | 3 / 4 / 6 / 14 / 9 | whacks / coins / coins / m / s | Piñata party | |
 | dunk_hour / dunk_coins / dunk_wet_time / dunk_target_r / dunk_aim_range / dunk_wobble | 12 / 4 / 7 / 0.5 / 7 / 0.04 | park hour / coins / s / m / m / m per m | Dunk Dale (the event lasts 2.5 game hours) | |
 | cotton_time / cotton_radius / cotton_stick_time / cotton_coins | 20 / 3.2 / 12 / 3 | s / m / s / coins | Sticky situation | |
@@ -290,6 +293,7 @@ Online, host-authoritative. Player 1 taps "Play with a friend" and gets a link a
 3. **Pranks feel samey or confusing again.** Check: run the prank review table (verbs used, the locked thing you can see, the reaction) before building each prank, and get Jonah's "fun or not" verdict on each one from his phone before starting the next.
 
 ## Changelog
+- 2026-12-18: Jonah approved the power split and the zoo keycard. Power is now three separate things: (1) the **park lights breaker** (backlot east wall, top of a stack) only runs the lamps, the cameras and the cotton-candy machine; off, the officers go to check it, and from dark_from to dark_until the park is dark: officers only see guard_dark_sight_range; (2) **each ride has its own power box** beside it (Ferris wheel, drop tower, bumper cars, Night Owl), one raccoon can flip it; cutting the Ferris wheel strands its riders and sends both officers there (new side job "Stuck at the top", stuck_coins); the backlot's Ferris brake and drop lever need that ride's power; (3) the **phone wires' zapper** has its own junction box high on the alley pole (top of a stack): off, the wires are safe and nothing else changes. Not yet: locks on the boxes (the planner's motor house and its ways in).
 - 2026-12-15: Jonah's calls after trying the crowd: a park day lasts 18 real minutes (was 12); guests walk at 1.4 m/s (was 1.1); two more guest gates, a zoo gate (west) and an east gate, turnstiles in the fence that raccoons can't use; more early visitors (joggers, dog walkers, early families) from opening; each visit is a short plan (2 to 4 favourite things, different each day, plus a meal if they're in at mealtime) with real walking time, so guests now reach about 95% of their plans.
 - 2026-12-15: The crowd. The planner's guests (about 1,300 named people over the week, each group with a routine) replace the 15 wandering guests. Far from both raccoons a guest follows its routine along the park's paths (worked out from the clock on each phone, never sent); within 8 m of a raccoon it wakes as a full guest (startles, points, eats, chases popcorn) and goes back to its routine once the raccoons leave. Each day brings that day's guests (Sunday first). Drawing: up to 16 full guest models (busy ones first, then the nearest; fewer on slower phones), everyone else batched in ~40 draws. Two-player: the host sends awake guests as compact arrays. Because a park day is 12 real minutes, guests walk at walking pace and reach about a third of their planned stops. Open for Jonah: the park is nearly empty for the first minutes (7-8:30 am).
 - 2026-12-15: Planner: every guest is a named person with a personality and a routine that varies a little each day (not 18 regulars in an anonymous crowd). For the game this means many simulated guests; near-player guests can be fully simulated and distant ones cheaply.
