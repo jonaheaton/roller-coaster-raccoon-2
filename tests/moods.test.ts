@@ -39,7 +39,7 @@ const emptyStock = (s: GameState) => { for (let i = 0; i < 20 && s.w.att.stock !
   run(s, s.t.hangry_time * tps);
   const angry = s.w.guests.filter((g) => moodOf(s.w, g, s.t) === "angry").length;
   check("...hungry long enough turns angry (about half of them)", parkAngry(s.w, s.t) && angry > 2 && angry < s.w.guests.length, `(${angry} of ${s.w.guests.length})`);
-  run(s, 2);
+  run(s, 2.6 * tps); // (the first brawl waits a moment after the HANGRY note)
   const b = s.w.moods!.brawl;
   check("...a brawl breaks out at the food court", !!b && s.w.pranks.hangry >= 0);
   check("...both officers rush to break it up", s.w.guards.every((g) => g.mode === "brawl"));
@@ -59,13 +59,19 @@ const emptyStock = (s: GameState) => { for (let i = 0; i < 20 && s.w.att.stock !
   const s = createState(5); step(s, [{ type: "start" }]); skipTo(s, 12); emptyStock(s);
   park(s, 0, -9, 18); park(s, 1, -6, 18); // by the food court
   for (const g of s.w.guards) g.grace = [1e6, 1e6]; // (so they don't simply catch the two raccoons standing there)
-  run(s, s.t.hangry_time * tps + 5);
+  run(s, (s.t.hangry_time + 2.6) * tps);
   const crowdGuests = s.w.guests.filter((g) => g.ag !== undefined);
   check("crowd guests near you are angry too", crowdGuests.some((g) => moodOf(s.w, g, s.t) === "angry"), `(${crowdGuests.length} awake)`);
   const b = s.w.moods!.brawl, g0 = s.w.guards[0];
   check("a brawl starts with the crowd in the park", !!b && g0.mode === "brawl");
   park(s, 1, g0.x + Math.sin(g0.facing) * 2, g0.z + Math.cos(g0.facing) * 2);
   check("officers on their way to a brawl don't stop for raccoons either", !guardSees(s.w, g0, s.raccoons[1], s.t));
+}
+{ // no brawls after the meal is over, even if the stand is still sold out
+  const s = fresh(); skipTo(s, 14.05); emptyStock(s);
+  s.w.moods!.hungerT = (s.t.hangry_time + 5) * tps; // still angry from lunch, just after it ended
+  run(s, 3 * tps);
+  check("brawls only start at mealtimes (angry at 2:05 pm, no brawl)", !s.w.moods!.brawl && s.w.pranks.hangry < 0);
 }
 { // determinism with moods
   const play = () => { const s = fresh(); skipTo(s, 12); emptyStock(s); run(s, 40 * tps); return JSON.stringify([s.w.moods, s.w.guards.map((g) => [Math.round(g.x * 100), Math.round(g.z * 100), g.mode])]); };

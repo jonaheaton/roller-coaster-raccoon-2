@@ -293,9 +293,9 @@ export function createPeopleView(scene: THREE.Scene, style: Style, outline: Outl
     return { v, local, cone, mat, rim, rimIdx, meter, meterLevel: -1, hatHop: 0, wasChasing: false, sack };
   });
   /** Lay a cone on the ground: each vertex follows the hills under it. */
-  function layCone(o: (typeof officers)[number], gx: number, gz: number, th: number) {
+  function layCone(o: (typeof officers)[number], gx: number, gz: number, th: number, k = 1) {
     const c = Math.cos(th), sn = Math.sin(th), p = o.cone.geometry.attributes.position as THREE.BufferAttribute, rp = o.rim.geometry.attributes.position as THREE.BufferAttribute;
-    o.local.forEach(([lx, lz], i) => { const wx = gx + lx * c + lz * sn, wz = gz - lx * sn + lz * c; p.setXYZ(i, wx, groundAt(wx, wz) + 0.05, wz); });
+    o.local.forEach(([lx0, lz0], i) => { const lx = lx0 * k, lz = lz0 * k, wx = gx + lx * c + lz * sn, wz = gz - lx * sn + lz * c; p.setXYZ(i, wx, groundAt(wx, wz) + 0.05, wz); });
     p.needsUpdate = true;
     o.rimIdx.forEach((k, i) => rp.setXYZ(i, p.getX(k), p.getY(k) + 0.01, p.getZ(k)));
     rp.needsUpdate = true;
@@ -470,8 +470,8 @@ export function createPeopleView(scene: THREE.Scene, style: Style, outline: Outl
         groundBlob(guard);
         lift(guard);
         if (p.parts.hat) { o.hatHop = Math.max(0, o.hatHop - dt); p.parts.hat.position.y = Math.sin((o.hatHop / 0.5) * Math.PI) * 0.25; }
-        o.cone.visible = o.rim.visible = g.mode !== "bag" && g.mode !== "slip" && g.mode !== "gaze" && g.mode !== "dunk" && !(g.mode === "snack" && g.timer > 0);
-        if (o.cone.visible) layCone(o, guard.x, guard.z, guard.facing + g.look - Math.PI / 2);
+        o.cone.visible = o.rim.visible = g.mode !== "bag" && g.mode !== "slip" && g.mode !== "gaze" && g.mode !== "dunk" && g.mode !== "brawl" && !(g.mode === "snack" && g.timer > 0);
+        if (o.cone.visible) layCone(o, guard.x, guard.z, guard.facing + g.look - Math.PI / 2, w.dark ? s.t.guard_dark_sight_range / sightRange : 1); // shorter on a dark night
         o.mat.color.copy(calm).lerp(alarm, g.mode === "chase" ? 1 : sus * 0.8);
         o.mat.opacity = g.mode === "chase" ? 0.3 : 0.18 + sus * 0.12;
         const level = g.mode === "chase" ? 11 : sus > 0.04 ? Math.round(sus * 10) : -1;

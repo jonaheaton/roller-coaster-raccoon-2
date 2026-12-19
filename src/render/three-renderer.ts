@@ -41,6 +41,18 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
   const isCel = style.id === "cel";
   renderer.shadowMap.type = isCel ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; // cel: hard-edged (unblurred) shadows
   parent.appendChild(renderer.domElement);
+  // A phone can take the 3D graphics away (memory pressure, switching apps). Without this the game goes grey for
+  // good: say so, and reload (the URL keeps the room and settings) when the graphics come back or on a tap.
+  renderer.domElement.addEventListener("webglcontextlost", (e) => {
+    e.preventDefault();
+    if (document.getElementById("gl-lost")) return;
+    const d = document.createElement("div"); d.id = "gl-lost";
+    d.textContent = "The phone reset the game's graphics. Tap to reload.";
+    d.style.cssText = "position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;background:#17142acc;color:#fff;font:600 18px system-ui,sans-serif;z-index:100";
+    d.addEventListener("click", () => location.reload());
+    document.body.appendChild(d);
+  });
+  renderer.domElement.addEventListener("webglcontextrestored", () => location.reload());
   // Cel uses constant-width ink shells; the other looks use the original world-space hull.
   const outlineFn = isCel ? (root: THREE.Object3D, c: number) => inkOutlines(root, c, 0.02) : addOutlines;
 
@@ -409,8 +421,9 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     if (skyTo) { sky.lerp(skyTo, style.grade.skyAmt * (1 - L.lamps * 0.7)); fog.lerp(skyTo, style.grade.skyAmt * (1 - L.lamps * 0.7)); }
     (scene.background as THREE.Color).copy(sky);
     (scene.fog as THREE.Fog).color.copy(fog);
-    hemi.color.set(L.hemiSky); hemi.groundColor.set(L.hemiGround); hemi.intensity = L.hemiI * style.grade.light;
-    sunLight.color.set(L.sun); sunLight.intensity = L.sunI * style.grade.light;
+    const dim = parkLights ? 1 : 1 - 0.5 * L.lamps; // the park lights out after dark: only the moon (it's L.lamps that says how night it is)
+    hemi.color.set(L.hemiSky); hemi.groundColor.set(L.hemiGround); hemi.intensity = L.hemiI * style.grade.light * dim;
+    sunLight.color.set(L.sun); sunLight.intensity = L.sunI * style.grade.light * dim;
     const el = THREE.MathUtils.degToRad(Math.max(4, L.elev)), az = THREE.MathUtils.degToRad(L.az);
     // The shadow box follows the player and grows with the zoom, so the shadow pass only draws
     // what is near enough to be seen, however big the park gets. Snapped to whole shadow-map

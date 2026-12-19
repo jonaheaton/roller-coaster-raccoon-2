@@ -442,10 +442,10 @@ export function flipRide(w: World, k: RideId, tick: number, t: Tunables, by: num
   const a = w.att;
   a.ridePower[k] = !a.ridePower[k]; w.ev.breakers++;
   const name = RIDE_BOXES[k].name;
-  if (a.ridePower[k]) { w.note = { text: `The ${name} is running again.`, until: tick + Math.round(2.5 * t.ticksPerSecond) }; return; }
+  if (a.ridePower[k]) { w.note = { text: `The ${name} ${k === "bumper" ? "are" : "is"} running again.`, until: tick + Math.round(2.5 * t.ticksPerSecond) }; return; }
   if (k === "ferris") { a.brake = 0; for (const g of w.guards) if (g.mode !== "chase" && g.mode !== "bag" && g.mode !== "slip") { g.snackId = -1; g.timer = 0; g.mode = "investigate"; g.tx = FERRIS.x + (g.id ? 2 : -2); g.tz = FERRIS.z + 3.5; g.path = []; g.navTick = 0; } pay(w, "stuck", tick, t.stuck_coins, by); }
   if (k === "drop") a.dropLever = 0;
-  w.note = { text: k === "ferris" ? "The Ferris wheel grinds to a stop, riders stuck up top! Both officers run over." : `The ${name} stops dead.`, until: tick + Math.round(3.5 * t.ticksPerSecond) };
+  w.note = { text: k === "ferris" ? "The Ferris wheel grinds to a stop, riders stuck up top! Both officers run over." : `The ${name} ${k === "bumper" ? "stop" : "stops"} dead.`, until: tick + Math.round(3.5 * t.ticksPerSecond) };
 }
 
 /** The wires' zapper (junction box on the alley pole): disarmed, the wires are a highway in the sky. Nothing else turns off. */
@@ -630,8 +630,8 @@ export function grabLabel(w: World, r: R, t: Tunables): string | null {
   if (r.sewer) return r.sewer.to < 0 ? "Climb out" : null;
   if (r.ride) return !a.purse && a.ferrisStop >= 0 && Math.abs(a.ferris - a.ferrisStop) < 0.01 ? "Grab purse" : null;
   if (dist(r.x, r.z, BREAKER.x, BREAKER.z) < 0.95 && r.y + 0.6 + (stackRole(w, r.id) === "top" ? t.stack_reach_bonus : 0) >= BREAKER.y) return a.lights ? "Lights off" : "Lights on";
-  if (dist(r.x, r.z, JUNCTION.x, JUNCTION.z) < 0.95 && r.y + 0.6 + (stackRole(w, r.id) === "top" ? t.stack_reach_bonus : 0) >= JUNCTION.y) return a.wiresLive ? "Disarm wires" : "Arm wires";
-  if (!stackRole(w, r.id) && r.y < 1.2) { const k = rideBoxAt(r.x, r.z); if (k) return a.ridePower[k] ? "Ride power off" : "Ride power on"; }
+  if (dist(r.x, r.z, JUNCTION.x, JUNCTION.z) < 0.95 && r.y + 0.6 + (stackRole(w, r.id) === "top" ? t.stack_reach_bonus : 0) >= JUNCTION.y) return a.wiresLive ? "Wires off" : "Wires on";
+  if (!stackRole(w, r.id) && r.y < 1.2) { const k = rideBoxAt(r.x, r.z); if (k) return a.ridePower[k] ? "Power off" : "Power on"; }
   { const fl = festLabel(w, r, t); if (fl) return fl; }
   if (stackRole(w, r.id)) return null;
   { const zl = zooLabel(w, r); if (zl) return zl; }

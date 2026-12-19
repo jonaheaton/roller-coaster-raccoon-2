@@ -45,7 +45,8 @@ export function stepMoods(w: World, hour: number, tick: number, t: Tunables, rem
     m.brawl = null; m.brawlNext = tick + Math.round(t.brawl_gap * tps);
     for (const g of w.guards) if (g.mode === "brawl") { g.mode = "return"; g.path = []; g.navTick = 0; }
   }
-  if (!m.brawl && parkAngry(w, t) && tick >= m.brawlNext && w.finale < 0) {
+  // (only while it's still a mealtime with no food, and a couple of seconds after the HANGRY note so it can be read)
+  if (!m.brawl && hungryNow && m.hungerT >= (t.hangry_time + 2.5) * tps && tick >= m.brawlNext && w.finale < 0) {
     const a = (((tick * 7919) % 360) / 360) * 6.283185307179586; // somewhere around the tables
     m.brawl = { x: FOOD_COURT.x + fcos(a) * 2.5, z: FOOD_COURT.z + 2.5 + fsin(a) * 1.5, until: tick + Math.round(t.brawl_time * tps) };
     // (urgent: it ends Dale's dunk-tank shift early, like the bear)
