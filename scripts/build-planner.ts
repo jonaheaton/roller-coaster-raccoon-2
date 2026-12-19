@@ -11,7 +11,7 @@ import { ZOO } from "../src/sim/zoo";
 import { FEST, HOUSES, PARKED } from "../src/sim/festival";
 import { defaultTunables as TUNABLES } from "../src/sim/tunables";
 // @ts-ignore plain JS shared with the page
-import { makePeople, ACTS } from "../planning/people.mjs";
+import { makePeople, ACTS, GATES } from "../planning/people.mjs";
 
 const plan = JSON.parse(fs.readFileSync("planning/plan.json", "utf8"));
 const P = (x: number, z: number) => [Math.round(x * 10) / 10, Math.round(z * 10) / 10];
@@ -94,7 +94,7 @@ fs.writeFileSync("planning/out/data.json", JSON.stringify(data, null, 1));
 {
   const look = (p: any) => (p.group === "kid" ? 3 : p.group === "senior" ? 4 : p.group === "teen" ? 2 : [0, 1, 5][Number(p.id.slice(1)) % 3]);
   const r3 = (v: number) => Math.round(v * 1000) / 1000;
-  const gates = ["gate", "gate_zoo", "gate_east"];
+  const gates: string[] = GATES; // same order as the planner's groups use
   const days = plan.week.map((_: string, d: number) => ({ day: plan.week[d], gate: places.gate.at, gates: gates.map((g) => (g === "gate" ? [places.gate.at[0], places.gate.at[1] - 1] : places[g].at)), groups: POP.plansFor(d).map((x: any) => ({ m: x.party.members.map((id: string) => look(POP.byId[id])), a: r3(x.arrive), l: r3(x.leave), g: [gates.indexOf(x.inGate), gates.indexOf(x.outGate)], s: x.stops.map((st: any) => [places[st[0]].at[0], places[st[0]].at[1], r3(st[1]), r3(st[2])]) })) }));
   fs.writeFileSync("src/sim/crowd-week.json", JSON.stringify({ days }));
   if (fs.existsSync("src/sim/crowd-day.json")) fs.unlinkSync("src/sim/crowd-day.json");

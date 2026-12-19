@@ -207,7 +207,7 @@ export function createZooView(scene: THREE.Scene, style: Style, outline: (o: THR
     // the clipboard, with the keeper's keycard clipped to it
     const cb = new THREE.Group(); box(0.26, 0.02, 0.34, m(0x8a5a2b), 0, 0, 0, cb); box(0.22, 0.012, 0.28, m(0xffffff), 0, 0.02, 0, cb);
     cb.position.set(ZOO.clipboard.x, y + 0.96, ZOO.clipboard.z); addGroup(cb);
-    keycardMesh = new THREE.Group(); box(0.12, 0.012, 0.08, m(0x2b6fd6), 0, 0, 0, keycardMesh); keycardMesh.position.set(ZOO.clipboard.x + 0.04, y + 0.995, ZOO.clipboard.z - 0.06); keycardMesh.rotation.y = 0.3; addGroup(keycardMesh);
+    keycardMesh = new THREE.Group(); box(0.12, 0.012, 0.08, m(0x2b6fd6), 0, 0, 0, keycardMesh); keycardMesh.position.set(ZOO.clipboard.x + 0.04, y + 0.995, ZOO.clipboard.z - 0.06); keycardMesh.rotation.y = 0.3; scene.add(keycardMesh); // (its own object, not merged into the static scenery, so it can disappear when taken)
   }
   // The zoo's service gate for the animal-control van, in the west fence.
   placeSign("ZOO SERVICE GATE", "#2f6b3a", "#ffffff", 1.9, 0.4, ZOO.serviceGate.x + 0.35, gy(ZOO.serviceGate.x, ZOO.serviceGate.z) + 2.2, ZOO.serviceGate.z, Math.PI / 2);
@@ -215,8 +215,8 @@ export function createZooView(scene: THREE.Scene, style: Style, outline: (o: THR
   const swing = (gt: { hinge: THREE.Group; leaf: THREE.Group; open: number }, open: boolean) => { gt.open += ((open ? 1 : 0) - gt.open) * 0.15; gt.leaf.rotation.y = gt.open * 1.4; };
   function update(s: GameState, t: number) {
     const z = s.w.zoo;
-    if (keycardMesh) keycardMesh.visible = !z.cardTaken;
     if (!z) return;
+    if (keycardMesh) keycardMesh.visible = !z.cardTaken;
     swing(bg, z.gates.beargate); swing(pg, z.gates.poolgate); swing(yg, z.gates.yardgate); swing(pd, z.gates.pendoor);
     lever.rotation.z = z.leverBy >= 0 ? 0.9 : -0.3;
     // Bruno: walking bob and leg swing when he's moving, a sniff when he's still.

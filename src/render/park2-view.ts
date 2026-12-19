@@ -378,7 +378,7 @@ export function createPark2View(scene: THREE.Scene, style: Style, outline: Out) 
   { const jy = gy(JUNCTION.x, JUNCTION.z), cx = JUNCTION.x - JUNCTION.nx * 0.3, cz = JUNCTION.z - JUNCTION.nz * 0.3, jyaw = Math.atan2(JUNCTION.nx, JUNCTION.nz);
     box(0.45, 0.55, 0.25, 0x5a6a5a, cx, jy + JUNCTION.y - 0.45, cz, statics).rotation.y = jyaw;
     const sg = sign("PHONE CO. ⚠ ZAPPER", "#ffffff", "#17142a", 0.5, 0.14); sg.position.set(cx + JUNCTION.nx * 0.14, jy + JUNCTION.y + 0.2, cz + JUNCTION.nz * 0.14); sg.rotation.y = jyaw; scene.add(sg); }
-  const junctionLamp = new THREE.MeshBasicMaterial({ color: 0xff3a2a }); { const l = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), junctionLamp); l.position.set(JUNCTION.x - JUNCTION.nx * 0.16, gy(JUNCTION.x, JUNCTION.z) + JUNCTION.y - 0.1, JUNCTION.z); scene.add(l); }
+  const junctionLamp = new THREE.MeshBasicMaterial({ color: 0xff3a2a }); { const l = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), junctionLamp); l.position.set(JUNCTION.x - JUNCTION.nx * 0.16, gy(JUNCTION.x, JUNCTION.z) + JUNCTION.y - 0.1, JUNCTION.z - JUNCTION.nz * 0.16); scene.add(l); }
   // The snack stand's stock crate (snacks on top while there are any) and a SOLD OUT board over the counter.
   { const cy = gy(STOCK.x, STOCK.z); box(0.8, 0.55, 0.6, 0x9a6a3a, STOCK.x - 0.55, cy, STOCK.z, statics); const lb = sign("SNACK STOCK", "#ffffff", "#17142a", 0.6, 0.15); lb.position.set(STOCK.x - 0.14, cy + 0.35, STOCK.z); lb.rotation.y = Math.PI / 2; scene.add(lb); }
   const stockSnacks: THREE.Mesh[] = [];

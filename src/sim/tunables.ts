@@ -37,6 +37,10 @@ export const defaultTunables = {
   crowd_size: 1, // the planner's whole week of guests (1 = as planned, 0 = none, 2 = twice as many)
   crowd_wake_radius: 8, // a crowd guest this close to a raccoon becomes a full guest (snacks, startles, points)
   crowd_sleep_margin: 4, // and goes back to its routine once both raccoons are this much further away
+  crowd_food_share: 0.3, // share of woken crowd guests holding a snack
+  crowd_back_on_route: 1.5, // m: an awake guest this close to its routine spot can go back to sleep
+  crowd_give_up: 3, // s an awake guest that can't get back to its route keeps trying before it goes back to sleep anyway
+  crowd_min_stay: 4, // s a guest stays at a stop at least, when the day has run ahead of them
   carry_capacity: 1,
   prank_count: 5,
   net_tick_rate: 20,
@@ -72,6 +76,9 @@ export const defaultTunables = {
   snack_restock_time: 120, // s until a sold-out snack stand is restocked
   lunch_from: 11.5, lunch_until: 14, dinner_from: 17.5, dinner_until: 19.5, // mealtimes (game hours): guests want food
   hangry_time: 12, // s of mealtime with no food before hungry turns angry
+  hunger_recover: 3, // hunger fades this many times faster than it builds once there's food (or the meal is over)
+  brawl_rush: 1.6, // officers hurry to a brawl at this multiple of their walking speed
+  brawl_scatter: 4, // m: guests this close to a brawl startle and drop their snacks
   angry_share: 0.5, // share of guests who turn angry
   brawl_time: 25, // s officers spend breaking up a brawl
   brawl_gap: 15, // s before the next brawl, if the park is still angry

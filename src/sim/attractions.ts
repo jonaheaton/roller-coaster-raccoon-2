@@ -7,7 +7,8 @@ import { OWL, OWL_MOVER, owlCar, owlSnack } from "./nightowl";
 import { fatan2, fcos, fsin, fsqrt } from "./fmath";
 import type { Tunables } from "./tunables";
 import { clamp, inPoly, lineOfSight, overlapsXZ, segDist } from "./geom";
-import { BACKLOT, BUMPER, DROP, DUCKS, DYN, FERRIS, LAYOUT, MOLES, SEESAW, STRIKER, TOSS, boxes, insidePark } from "./level";
+import { BACKLOT, BUMPER, DROP, DUCKS, DYN, FERRIS, JUNCTION, LAYOUT, MOLES, RIDE_BOXES, SEESAW, STOCK, STRIKER, TOSS, boxes, insidePark, type RideId } from "./level";
+export { JUNCTION, RIDE_BOXES, STOCK, type RideId } from "./level";
 import { type Carrier, type PrankId, type World, alertGuardAnywhere, angDiff, disguised, dist, dropFood, gentleman, pay, rand, say, stackRole, startleAt } from "./world";
 
 // ---------- places ----------
@@ -29,18 +30,14 @@ export const JACKPOT = { x: DROP.x + 2.3, y: DROP.top + 1.2, z: DROP.z }; // the
 export const PURSE = { x: FERRIS.x, y: FERRIS.hub + FERRIS.radius + 0.6, z: FERRIS.z - 0.9 }; // a purse on lost balloons, tangled on the wheel's mast
 const SEE = { ax: SEESAW.at[0] - SEESAW.len / 2 + 0.35, bx: SEESAW.at[0] + SEESAW.len / 2 - 0.35, z: SEESAW.at[1] }; // stomp end (west), launch end (east, by the wall)
 const backlotWall = boxes.filter((b) => b.kind === "backwall");
-/** The park's main breaker: a box high on the telephone pole in the dumpster alley. Only the top of a stack reaches its handle. */
-/** The park's main breaker, on the inside of the backlot's east wall (Jonah: it belongs in the staff area). (x, z) is where you reach it; (nx, nz) points out from the wall into the room. */
+/** The park lights breaker, on the inside of the backlot's east wall (Jonah: it belongs in the staff area). (x, z) is where you reach it; (nx, nz) points out from the wall into the room. */
 export const BREAKER = { x: 34.6, y: 2.0, z: -11, nx: -1, nz: 0 }; // the park lights breaker (backlot)
-export { JUNCTION, RIDE_BOXES, type RideId } from "./level";
-import { JUNCTION, RIDE_BOXES, STOCK, type RideId } from "./level";
 /** The food-court bins beside the snack stand, where piled-up food draws rats (once the sewer is open). */
 export const BINS = { x: -13.6, z: 12.6, r: 1.8 };
 /** The food court that gets roped off when the rats come: around the snack stand. */
 export const FOOD_COURT = { x: -9.6, z: 14.6, r: 6.5 };
 /** The snack stand's till, at its counter. */
 export const TILL = { x: -10, z: 15.2 };
-export { STOCK } from "./level";
 
 /** Places named on the security monitors. */
 const LANDMARKS: [string, number, number][] = [["the front gate", 0, 22], ["the fountain", 0, 5], ["the snack stand", -10, 14], ["the lake", -19, -1], ["the Ferris wheel", -20, -14],
@@ -435,7 +432,7 @@ export function flipLights(w: World, tick: number, t: Tunables, by: number) {
   const a = w.att;
   a.lights = !a.lights; w.ev.breakers++;
   if (a.lights) { w.note = { text: "The park lights are back on (and the cameras).", until: tick + Math.round(3 * t.ticksPerSecond) }; return; }
-  for (const g of w.guards) if (g.mode !== "chase" && g.mode !== "bag" && g.mode !== "slip") { g.mode = "investigate"; g.tx = BREAKER.x + BREAKER.nx * (2 + g.id); g.tz = BREAKER.z + 1.2 * (g.id ? 1 : -1); g.path = []; g.navTick = 0; }
+  for (const g of w.guards) if (g.mode !== "chase" && g.mode !== "bag" && g.mode !== "slip") { g.snackId = -1; g.timer = 0; g.mode = "investigate"; g.tx = BREAKER.x + BREAKER.nx * (2 + g.id); g.tz = BREAKER.z + 1.2 * (g.id ? 1 : -1); g.path = []; g.navTick = 0; }
   pay(w, "blackout", tick, t.blackout_coins, by);
   w.note = { text: "LIGHTS OUT! The lamps and cameras die, and the officers go to check the breaker. After dark, they won't see far.", until: tick + Math.round(4 * t.ticksPerSecond) };
 }
@@ -446,7 +443,7 @@ export function flipRide(w: World, k: RideId, tick: number, t: Tunables, by: num
   a.ridePower[k] = !a.ridePower[k]; w.ev.breakers++;
   const name = RIDE_BOXES[k].name;
   if (a.ridePower[k]) { w.note = { text: `The ${name} is running again.`, until: tick + Math.round(2.5 * t.ticksPerSecond) }; return; }
-  if (k === "ferris") { a.brake = 0; for (const g of w.guards) if (g.mode !== "chase" && g.mode !== "bag" && g.mode !== "slip") { g.mode = "investigate"; g.tx = FERRIS.x + (g.id ? 2 : -2); g.tz = FERRIS.z + 3.5; g.path = []; g.navTick = 0; } pay(w, "stuck", tick, t.stuck_coins, by); }
+  if (k === "ferris") { a.brake = 0; for (const g of w.guards) if (g.mode !== "chase" && g.mode !== "bag" && g.mode !== "slip") { g.snackId = -1; g.timer = 0; g.mode = "investigate"; g.tx = FERRIS.x + (g.id ? 2 : -2); g.tz = FERRIS.z + 3.5; g.path = []; g.navTick = 0; } pay(w, "stuck", tick, t.stuck_coins, by); }
   if (k === "drop") a.dropLever = 0;
   w.note = { text: k === "ferris" ? "The Ferris wheel grinds to a stop, riders stuck up top! Both officers run over." : `The ${name} stops dead.`, until: tick + Math.round(3.5 * t.ticksPerSecond) };
 }
@@ -507,6 +504,7 @@ function stepRats(w: World, raccoons: R[], tick: number, t: Tunables, remote: bo
   const n = 4 + pile.length * 2;
   for (let i = 0; i < n; i++) a.rats.push({ x: MANHOLES[k].x + (rand(w) - 0.5), z: MANHOLES[k].z + (rand(w) - 0.5), tx: BINS.x + (rand(w) - 0.5) * 2.4, tz: BINS.z + (rand(w) - 0.5) * 2.4 });
   a.closed = Math.round(t.closed_time * tps); a.till = false;
+  if (w.moods) w.moods.by = w.payBy; // (rats in the food court shut the food too: credit for any brawl)
   ratPanic(w, tick, t);
   pay(w, "rats", tick, 0, w.payBy >= 0 ? w.payBy : 0);
   w.ev.ratPanics++;

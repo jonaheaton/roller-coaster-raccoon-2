@@ -55,6 +55,18 @@ const emptyStock = (s: GameState) => { for (let i = 0; i < 20 && s.w.att.stock !
   run(s, 30 * tps);
   check("restocked: the hunger passes", s.w.att.stock === s.t.snack_stock && !parkHungry(s.w));
 }
+{ // with the real crowd (not the 15 test guests): angry crowd guests near you, a brawl, officers blind on the way
+  const s = createState(5); step(s, [{ type: "start" }]); skipTo(s, 12); emptyStock(s);
+  park(s, 0, -9, 18); park(s, 1, -6, 18); // by the food court
+  for (const g of s.w.guards) g.grace = [1e6, 1e6]; // (so they don't simply catch the two raccoons standing there)
+  run(s, s.t.hangry_time * tps + 5);
+  const crowdGuests = s.w.guests.filter((g) => g.ag !== undefined);
+  check("crowd guests near you are angry too", crowdGuests.some((g) => moodOf(s.w, g, s.t) === "angry"), `(${crowdGuests.length} awake)`);
+  const b = s.w.moods!.brawl, g0 = s.w.guards[0];
+  check("a brawl starts with the crowd in the park", !!b && g0.mode === "brawl");
+  park(s, 1, g0.x + Math.sin(g0.facing) * 2, g0.z + Math.cos(g0.facing) * 2);
+  check("officers on their way to a brawl don't stop for raccoons either", !guardSees(s.w, g0, s.raccoons[1], s.t));
+}
 { // determinism with moods
   const play = () => { const s = fresh(); skipTo(s, 12); emptyStock(s); run(s, 40 * tps); return JSON.stringify([s.w.moods, s.w.guards.map((g) => [Math.round(g.x * 100), Math.round(g.z * 100), g.mode])]); };
   check("two runs agree", play() === play());

@@ -226,6 +226,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
   // Guests, Officer Barb, food and coins.
   const outlineRoot = style.outline === null ? () => {} : isCel ? (o: THREE.Object3D) => inkOutlines(o, style.outline!, 0.02) : (o: THREE.Object3D) => addOutlines(o, style.outline!, 0.018);
   let fullGuests = 16;
+  const ranked: { id: number; k: number }[] = [], fullSet = new Set<number>();
   let crowdView: CrowdView | null = null, crowdModeWanted: CrowdView["mode"] | null = null;
   const crowdMax = (s: GameState) => Math.ceil(Math.max(...(WEEK.days as CrowdDay[]).map((d) => d.groups.reduce((n, g) => n + g.m.length, 0))) * Math.max(1, s.t.crowd_size) * 1.1);
   const people = createPeopleView(scene, style, outlineRoot, defaultTunables.guard_sight_range, defaultTunables.guard_sight_angle);
@@ -621,8 +622,15 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     let full: Set<number> | undefined;
     if (s.w.crowd) {
       const cx = camera.position.x, cz = camera.position.z;
-      const ranked = s.w.guests.map((g) => ({ id: g.id, k: (g.ag === undefined ? -2e6 : g.startled > 0 || g.pointing > 0 || g.lure !== -1 || moodOf(s.w, g, s.t) === "angry" ? -1e6 : g.food || moodOf(s.w, g, s.t) ? -5e5 : 0) + (g.x - cx) ** 2 + (g.z - cz) ** 2 })).sort((a, b) => a.k - b.k);
-      full = new Set(ranked.slice(0, fullGuests).map((r) => r.id));
+      ranked.length = 0;
+      for (const g of s.w.guests) {
+        const md = g.ag === undefined ? null : moodOf(s.w, g, s.t);
+        const busy = g.ag === undefined ? -2e6 : g.startled > 0 || g.pointing > 0 || g.lure !== -1 || md === "angry" ? -1e6 : g.food || md ? -5e5 : 0;
+        ranked.push({ id: g.id, k: busy + (g.x - cx) ** 2 + (g.z - cz) ** 2 - (fullSet.has(g.id) ? 25 : 0) }); // (a head start for those already full: no flicker at the cut-off)
+      }
+      ranked.sort((a, b) => a.k - b.k);
+      fullSet.clear(); for (let i = 0; i < Math.min(fullGuests, ranked.length); i++) fullSet.add(ranked[i].id);
+      full = fullSet;
     }
     parkLights = s.w.att.lights;
     people.update(s, Math.min(0.1, t - lastT), t, camera.position, full);

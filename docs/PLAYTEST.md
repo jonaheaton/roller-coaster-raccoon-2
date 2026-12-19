@@ -24,5 +24,7 @@ Live game: https://jonaheaton.github.io/roller-coaster-raccoon-2/
 14. **Two phones:** does the other raccoon move smoothly (on rides, in the sewer, in a Night Owl car)? Is joining quick, and does posting a 📝 note work?
 
 
+15. **This week's new jobs and the crowd:** Lights out after 8:30 pm (is the dark too easy or not dark enough?), Stuck at the top, Hangry park at lunch (is emptying the crate fun or a chore, is the brawl long enough to use?), the zoo keycard. Which were fun or confusing? Does the crowd feel lively or cluttered?
+
 ## Answered
 Moved to notes.md.

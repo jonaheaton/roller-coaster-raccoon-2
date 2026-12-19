@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Raccoon puzzle planner</title>
-<meta name="claude:search" content="An interactive planning board for a raccoon prank game set in an amusement park. Pick a weekday and a time on a timeline, flip world states like a loose bear or a blackout, and the park map shows who is where and which puzzles are possible. Like a game designer's level map with a schedule and a puzzle dependency checker.">
+<meta name="claude:search" content="An interactive planning board for a raccoon prank game set in an amusement park. Pick a weekday and a time on a timeline, flip world states like a loose bear or the park lights going out, and the park map shows who is where and which puzzles are possible. Like a game designer's level map with a schedule and a puzzle dependency checker.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -342,7 +342,7 @@ const SPOTS_UNUSED=(()=>{const out=[];let k=0;for(let r=0;r<8;r++) G.paths.forEa
 
 function drawMap(){
   const w=world(), o=[BASE];
-  const lvl=w.on.has("power_off")?(w.on.has("night")?.62:.3):w.on.has("night")?.42:0;
+  const lvl=w.on.has("night")?(w.on.has("power_off")?.62:.42):0; // the park lights only matter after dark
   o.push(`<g class="L-sewer">`);
   const sewer=w.on.has("sewer_open");
   for(const [a,b] of G.pipes){const A=G.manholes[a],B=G.manholes[b];o.push(`<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="#7a5a2a" stroke-width="${sewer?.6:.25}" stroke-dasharray="${sewer?"":"1 1"}" opacity="${sewer?.9:.35}"/>`)}
@@ -360,7 +360,7 @@ function drawMap(){
     else if(m.t==="trail") trails.push(m);
     else if(m.t==="crowd"){ if(m.away) away=P(m.away); else crowds.push(m) }
   }
-  if(w.on.has("dale_dunk")&&!w.on.has("bear_loose")&&!w.on.has("power_off")){pos.dale=P("dunk_tank");note.dale="on the dunk tank (blind)"}
+  if(w.on.has("dale_dunk")&&!w.on.has("bear_loose")&&!w.on.has("power_off")&&!w.on.has("guest_brawl")){pos.dale=P("dunk_tank");note.dale="on the dunk tank (blind)"}
   o.push(`<g class="L-chaos">`);
   for(const z of zones){const c=P(z.at),col={alarm:"#e2432f",pink:"#ff7ab8",water:"#4aa8e0",calm:"#1e8c8a",mess:"#a0702a",sick:"#7bbf2a",paint:"#c040d0",mud:"#6b4a2b"}[z.color]??"#e2432f";o.push(`<circle cx="${c.x}" cy="${c.y}" r="${z.r}" fill="${col}" opacity=".28" stroke="${col}" stroke-width=".4"/><text x="${c.x}" y="${c.y-z.r-.6}" font-size="1.6" text-anchor="middle" font-weight="600" fill="${col}">${esc(z.text)}</text>`)}
   for(const t of trails){const a=P(t.from),b=P(t.to);o.push(`<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#222" stroke-width=".35" stroke-dasharray="1 .7"/>`)}
@@ -420,7 +420,7 @@ o.push(`</g>`);o.push(`<g class="L-staff">`);
   // event places happening now
   for(const e of D.events) if(evOn(e,day,hour)){const c=P(e.place);o.push(`<circle cx="${c.x}" cy="${c.y}" r="2.6" fill="none" stroke="${e.built?"#1e8c8a":"#7a5ad8"}" stroke-width=".5"><animate attributeName="r" values="2;3.4;2" dur="2s" repeatCount="indefinite"/></circle>`)}
   if(lvl&&!layerOff.has("night")) o.push(`<rect x="-70" y="-46" width="122" height="116" fill="var(--night)" opacity="${lvl}" pointer-events="none"/>`);
-  if(w.on.has("power_off")) o.push(`<text x="${vb.x+vb.w/2}" y="${vb.y+vb.h*.12}" font-size="${vb.w/26}" text-anchor="middle" font-weight="700" fill="#ffc531" stroke="#000">Power off</text>`);
+  if(w.on.has("power_off")) o.push(`<text x="${vb.x+vb.w/2}" y="${vb.y+vb.h*.12}" font-size="${vb.w/26}" text-anchor="middle" font-weight="700" fill="#ffc531" stroke="#000">Lights off</text>`);
   // tap targets for places
   for(const a of D.areas??[]) o.push(`<circle data-areatap="${a.id}" cx="${a.at[0]}" cy="${a.at[1]}" r="${Math.min(a.r,2.4)}" fill="transparent"/>`);
   for(const [id,p] of Object.entries(PL)) o.push(`<circle data-place="${id}" cx="${p.at[0]}" cy="${p.at[1]}" r="1.6" fill="transparent"/>`);

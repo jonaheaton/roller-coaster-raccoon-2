@@ -1,5 +1,5 @@
 {
- "about": "The puzzle planner's data: places, the weekly schedule, world states and puzzle chains. scripts/build-planner.ts joins it with the real park layout and builds planning/out/index.html (the published planner artifact). Places that exist in the game get their positions from the game's own code; new ideas give theirs here. Times are park hours (24 h; 25 = 1 am). A round starts at 7:00 on Sunday; one park day is 12 real minutes.",
+ "about": "The puzzle planner's data: places, the weekly schedule, world states and puzzle chains. scripts/build-planner.ts joins it with the real park layout and builds planning/out/index.html (the published planner artifact). Places that exist in the game get their positions from the game's own code; new ideas give theirs here. Times are park hours (24 h; 25 = 1 am). A round starts at 7:00 on Sunday; one park day is 18 real minutes.",
  "week": [
   "Sun",
   "Mon",
@@ -578,7 +578,7 @@
    "hits": [
     {
      "who": "guests",
-     "how": "Stuck on rides, in the dark"
+     "how": "In the dark (at night)"
     },
     {
      "who": "officers",
@@ -609,7 +609,7 @@
    "id": "have_keys",
    "name": "Raccoons have Dale's keys",
    "built": true,
-   "desc": "Dale's keyring: opens manholes and the zoo keepers' yard."
+   "desc": "Dale's keyring: opens the manholes (the sewer) and the staff door."
   },
   {
    "id": "sewer_open",
@@ -782,7 +782,8 @@
    "built": true,
    "conflicts": [
     "bear_loose",
-    "power_off"
+    "power_off",
+    "guest_brawl"
    ],
    "desc": "Dale sits on the plank and sees nothing. Anything urgent (the bear, a blackout) calls him off.",
    "map": [
@@ -1022,21 +1023,6 @@
    "desc": "Officers wave. Kids want hugs."
   },
   {
-   "id": "lights_off",
-   "name": "Park lights off",
-   "built": false,
-   "fix": {
-    "by": "mechanic",
-    "secs": 60
-   },
-   "desc": "Proposal (replaces the blackout): only the lights. Rides keep running; at night the park goes dark.",
-   "map": [
-    {
-     "t": "dark"
-    }
-   ]
-  },
-  {
    "id": "wires_safe",
    "name": "Wire trap disarmed",
    "built": true,
@@ -1107,12 +1093,12 @@
   {
    "id": "ferris_stuck",
    "name": "Ferris wheel stopped",
-   "built": false,
+   "built": true,
    "fix": {
-    "by": "mechanic",
-    "secs": 90
+    "by": "raccoon",
+    "secs": 0
    },
-   "desc": "Just the wheel; riders stuck at the top.",
+   "desc": "The Ferris wheel's own power box is off: just the wheel stops, riders stuck at the top, and both officers run over. Flip it back to restart it (no mechanic yet).",
    "map": [
     {
      "t": "label",
@@ -2602,8 +2588,8 @@
    "mess": true,
    "built": true,
    "behaviour": true,
-   "cause": "Two angry guests bump into each other and it turns into a shoving match; others pile in.",
-   "desc": "Two angry guests at the food court start shoving; snacks go flying. Both officers rush over and, in the thick of it, notice nothing until it's broken up.",
+   "cause": "While the park is angry, a brawl breaks out at the food court; snacks go flying. Both officers rush over and, in the thick of it, notice nothing until it's broken up (then another, after a breather, while the park stays angry).",
+   "desc": "While the park is angry, a brawl breaks out at the food court; snacks go flying. Both officers rush over and, in the thick of it, notice nothing until it's broken up (then another, after a breather, while the park stays angry).",
    "recipe": {
     "states": [
      "mood_angry"
@@ -2616,7 +2602,7 @@
    ],
    "fix": {
     "by": "officer",
-    "secs": 40
+    "secs": 25
    },
    "map": [
     {
@@ -2948,6 +2934,18 @@
      "how": "Fall behind"
     }
    ]
+  },
+  {
+   "id": "drop_off",
+   "name": "Drop tower switched off",
+   "built": true,
+   "desc": "Its power box beside the tower is off: the ring stays where it is, the jackpot lever does nothing."
+  },
+  {
+   "id": "owl_off",
+   "name": "Night Owl switched off",
+   "built": true,
+   "desc": "Its power box by the station is off: the train stops where it is on the rail."
   }
  ],
  "events": [
@@ -3355,8 +3353,8 @@
      "do": "One raccoon rides a car",
      "needs": {
       "states": [
-       "!power_off",
-       "!ferris_closed"
+       "!ferris_closed",
+       "!ferris_stuck"
       ]
      }
     },
@@ -3378,7 +3376,7 @@
      "do": "One stands on the ring while it's down",
      "needs": {
       "states": [
-       "!power_off"
+       "!drop_off"
       ]
      }
     },
@@ -3455,7 +3453,7 @@
   },
   {
    "id": "blackout",
-   "name": "Blackout",
+   "name": "Lights out",
    "kind": "side",
    "built": true,
    "raccoons": 2,
@@ -3524,7 +3522,7 @@
      "do": "Climb a Night Owl support to the rail and grab a snack off a passing car",
      "needs": {
       "states": [
-       "!power_off"
+       "!owl_off"
       ]
      }
     }
@@ -3564,7 +3562,7 @@
      "do": "Climb the station tower and hop on a car for a full lap",
      "needs": {
       "states": [
-       "!power_off"
+       "!owl_off"
       ]
      }
     }
@@ -3656,11 +3654,9 @@
    "steps": [
     {
      "at": "yard_gate",
-     "do": "Get into the keepers' yard (Dale's keys, or the pen's latch from inside)",
+     "do": "Get into the keepers' yard (the keeper's keycard, or the pen's latch from inside)",
      "needs": {
-      "states": [
-       "have_keys"
-      ]
+      "area": "zoo_yard"
      }
     },
     {
@@ -4754,7 +4750,7 @@
   {
    "id": "hangry",
    "name": "Hangry park",
-   "kind": "idea",
+   "kind": "side",
    "built": true,
    "raccoons": 2,
    "steps": [
@@ -4927,6 +4923,24 @@
      "needs": {
       "states": [
        "stampede"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "stuck",
+   "name": "Stuck at the top",
+   "kind": "side",
+   "built": true,
+   "raccoons": 1,
+   "steps": [
+    {
+     "at": "ferris",
+     "do": "Flip the Ferris wheel's power box beside it: riders stuck at the top, both officers run over",
+     "makes": {
+      "states": [
+       "ferris_stuck"
       ]
      }
     }
@@ -5223,7 +5237,7 @@
    "found": [
     "vet_cart"
    ],
-   "does": "Opens the zoo keepers' yard gate (Dale's keys don't fit it). Clipped to the vet cart's clipboard; one a day."
+   "does": "Opens the zoo keepers' yard gate (Dale's keys don't fit it). Clipped to the vet cart's clipboard; one per round."
   },
   {
    "id": "bolt_cutters",
@@ -5502,7 +5516,8 @@
       "states": [
        "sewer_open"
       ]
-     }
+     },
+     "idea": true
     },
     {
      "how": "Through the penguin pool's filter pipe, underwater",
@@ -5510,7 +5525,8 @@
       "items": [
        "scuba"
       ]
-     }
+     },
+     "idea": true
     }
    ],
    "controls": [

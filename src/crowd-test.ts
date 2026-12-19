@@ -10,7 +10,8 @@ export function startCrowdTest(renderer: Renderer, params: URLSearchParams) {
   const size = Number(params.get("size") ?? 1);
   let mode: "batched" | "separate" = params.get("mode") === "separate" ? "separate" : "batched";
   renderer.setCrowdMode(mode);
-  let frames: number[] = [], shownAt = 0, check = "(after 10 s)", sendKBs = 0, startTick = -1, last: GameState | null = null;
+  let frames: number[] = [], shownAt = 0, check = "", sendKBs = 0, last: GameState | null = null;
+  const CHECK_TICK = 1200; // a fixed game tick (20 s in): both phones fingerprint the crowd at the same moment
   const panel = document.body.appendChild(document.createElement("div"));
   panel.id = "crowd-panel";
   panel.style.cssText = "position:fixed;left:max(8px,env(safe-area-inset-left));top:max(8px,env(safe-area-inset-top));z-index:50;background:#000b;color:#fff;font:12px/1.35 system-ui,sans-serif;padding:8px 10px;border-radius:10px;max-width:250px;pointer-events:auto";
@@ -24,7 +25,7 @@ export function startCrowdTest(renderer: Renderer, params: URLSearchParams) {
       ${c ? `${c.hereCount} guests in · ${c.awakeCount} awake (full guests)` : "starting…"}<br>
       <b>${avg ? (1000 / avg).toFixed(0) : "–"} fps</b> (frame ${avg.toFixed(1)} ms, slowest 5% ${p95.toFixed(1)} ms)<br>
       ${renderer.info().calls} draws · two-player send ${sendKBs.toFixed(0)} KB/s<br>
-      agree-check: <code>${check}</code><br>
+      agree-check: <code>${check || `(at tick ${CHECK_TICK})`}</code><br>
       Size ${[0.5, 1, 2, 3].map((k) => btn("×" + k, size === k, "size:" + k)).join("")}<br>
       Draw ${btn("batched", mode === "batched", "mode:batched")}${btn("separate", mode === "separate", "mode:separate")}`;
   }
@@ -42,9 +43,9 @@ export function startCrowdTest(renderer: Renderer, params: URLSearchParams) {
     update(s: GameState, dtMs: number) {
       last = s;
       if (s.phase !== "playing") return;
-      if (startTick < 0) startTick = s.tick;
-      // same moment on every phone: 10 s of game time after the round started
-      if (s.w.crowd && s.tick - startTick === 10 * s.t.ticksPerSecond) check = crowdHash(s.w.crowd);
+      // Several ticks can pass in one frame (and the other phone's tick jumps with each snapshot), so take the
+      // fingerprint at the first frame at or after the fixed tick, and show which tick it was.
+      if (!check && s.w.crowd && s.tick >= CHECK_TICK) check = `${crowdHash(s.w.crowd)} @${s.tick}`;
       frames.push(dtMs); if (frames.length > 180) frames.shift();
       const now = performance.now();
       if (now - shownAt > 1000) { sendKBs = (JSON.stringify(packWorld(s.w)).length * s.t.net_tick_rate) / 1024; draw(); shownAt = now; }

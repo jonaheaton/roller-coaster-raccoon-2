@@ -1,5 +1,6 @@
 // Crowd test, part 2 (in a browser): the real park with the crowd test on, both drawing modes, at each size.
 // Software rendering here (no GPU), so the fps numbers only compare modes; draws and CPU time are real.
+// (CASES='[["batched",0]]' measures the park with no crowd: the panel then has no crowd numbers.)
 // Run: npm run crowd:perf   (screenshots in playtest/out/crowd-*.png)
 import { chromium } from "playwright";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -7,7 +8,7 @@ const base = process.env.GAME_URL;
 mkdirSync("playtest/out", { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
 const rows = [], errs = [];
-for (const [mode, size] of (process.env.CASES ? JSON.parse(process.env.CASES) : [["batched", 0], ["batched", 1], ["batched", 2], ["separate", 1], ["separate", 2]])) {
+for (const [mode, size] of (process.env.CASES ? JSON.parse(process.env.CASES) : [["batched", 1], ["batched", 2], ["separate", 1], ["separate", 2]])) {
   const page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 })).newPage();
   page.on("pageerror", (e) => errs.push(e.message));
   await page.goto(base + `?seed=7&quality=0&autostart=1&crowd&size=${size}&mode=${mode}`);

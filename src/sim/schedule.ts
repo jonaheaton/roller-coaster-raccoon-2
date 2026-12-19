@@ -23,10 +23,13 @@ for (const e of (LAYOUT as unknown as { schedule?: ParkEvent[] }).schedule ?? []
 
 type Clocked = { tick: number; t: Tunables; w: { clock?: { shift: number } } };
 
+/** Park hours since the round began (start_hour at tick 0, not wrapped: 25 is 1 am the next day). */
+export function parkHours(w: { clock?: { shift: number } }, tick: number, t: { ticksPerSecond: number; start_hour: number; day_length_minutes: number }): number {
+  return t.start_hour + ((tick + (w.clock?.shift ?? 0)) / t.ticksPerSecond / 60 / t.day_length_minutes) * 24;
+}
 /** The park clock at a tick, 0 to 24 (the world's clock shift lets tests and debugging skip ahead). */
 export function hourAt(s: Clocked, tick: number): number {
-  const minutes = (tick + (s.w.clock?.shift ?? 0)) / s.t.ticksPerSecond / 60;
-  const h = s.t.start_hour + (minutes / s.t.day_length_minutes) * 24;
+  const h = parkHours(s.w, tick, s.t);
   return ((h % 24) + 24) % 24;
 }
 export const hourOfWorld = (s: Clocked) => hourAt(s, s.tick);

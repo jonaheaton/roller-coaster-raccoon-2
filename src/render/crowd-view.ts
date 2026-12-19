@@ -1,7 +1,7 @@
-// Crowd test: draws the sleep/wake crowd (src/sim/crowd.ts) two ways, to compare on a phone.
-//  "batched": the six real guest looks, each fused into a body and two legs (colours baked in), plus ink outlines
-//   and drawn faces, each drawn for every guest of that look at once (InstancedMesh): about 40 draws in all.
-//  "separate": today's way, one full guest model per person (as people-view does), animated.
+// The crowd renderer: every crowd guest who isn't drawn as a full model this frame (people-view draws those).
+//  "batched" (the game's way): the six real guest looks, each fused into a body and two legs (colours baked in),
+//   plus ink outlines and drawn faces, each drawn for every guest of that look at once (InstancedMesh): ~40 draws.
+//  "separate": one full guest model per person, only for comparison in the ?crowd test panel.
 import * as THREE from "three";
 import type { Crowd } from "../sim/crowd";
 import type { Guest } from "../sim/world";
@@ -14,14 +14,17 @@ import { groundAt } from "./terrain";
 export type CrowdView = { mode: "batched" | "separate"; update(c: Crowd, timeS: number, awake?: Guest[], full?: Set<number>): void; setMode(m: "batched" | "separate"): void; dispose(): void };
 
 export function createCrowdView(scene: THREE.Scene, style: Style, outline: (o: THREE.Object3D) => void, max: number): CrowdView {
-  const root = new THREE.Group(); root.name = "crowd-test"; scene.add(root);
+  const root = new THREE.Group(); root.name = "crowd"; scene.add(root);
   // ---- batched ----
   const looks = [0, 1, 2, 3, 4, 5].map((k) => bakeLook(style, k, max));
   for (const L of looks) for (const m of L.meshes) root.add(m);
   const blob = new THREE.InstancedMesh(new THREE.CircleGeometry(0.36, 12).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.25, depthWrite: false }), max);
   blob.frustumCulled = false; blob.count = 0; blob.renderOrder = 1; root.add(blob);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), pos = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), legM = new THREE.Matrix4(), rot = new THREE.Matrix4();
-  const last = new Map<number, number[]>();
+  // Per crowd guest: last drawn x, z and a smoothed "walking" amount (0 standing to 1 walking), for leg swing.
+  const last = new Float32Array(max * 3).fill(NaN);
+  const byAg = new Map<number, Guest>(); // awake crowd guests by crowd index (reused every frame)
+  const n = [0, 0, 0, 0, 0, 0];
   // ---- separate ----
   const pool: Person[] = [];
   let mode: "batched" | "separate" = "batched";
@@ -31,34 +34,37 @@ export function createCrowdView(scene: THREE.Scene, style: Style, outline: (o: T
     get mode() { return mode },
     setMode(m) { mode = m; hideBatched(); hideSeparate() },
     update(c, t, awake = [], full) {
-      // Who to draw: sleeping crowd guests on their routines, plus awake ones that aren't full models this frame.
-      const byAg = new Map<number, Guest>(); for (const g of awake) if (g.ag !== undefined) byAg.set(g.ag, g);
-      const show = (a: Crowd["agents"][number], i: number) => a.here && (!a.awake || (byAg.has(i) && !full?.has(byAg.get(i)!.id)));
-      const at = (a: Crowd["agents"][number], i: number) => { const g = a.awake ? byAg.get(i) : undefined; return g ? { x: g.x, z: g.z, facing: g.facing, hop: g.startled > 0 ? 0.3 : 0 } : { x: a.x, z: a.z, facing: a.facing, hop: 0 } };
-      const here = c.agents.map((a, i) => (show(a, i) ? { ...at(a, i), look: a.look } : null)).filter((v): v is NonNullable<typeof v> => !!v);
+      // Who to draw: sleeping guests on their routines, plus awake ones that aren't full models this frame.
+      byAg.clear(); for (const g of awake) if (g.ag !== undefined) byAg.set(g.ag, g);
+      let shown = 0;
+      if (mode === "batched") n.fill(0);
+      c.agents.forEach((a, idx) => {
+        const g = a.awake ? byAg.get(idx) : undefined;
+        if (!a.here || (a.awake && (!g || full?.has(g.id)))) { last[idx * 3] = NaN; return }
+        const x = g ? g.x : a.x, z = g ? g.z : a.z, facing = g ? g.facing : a.facing, hop = g && g.startled > 0 ? 0.3 : 0;
+        const y = groundAt(x, z);
+        if (mode === "separate") {
+          let p = pool[shown]; if (!p) { p = makeGuestLook(style, pool.length % 6); mergeStatic(p.group); p.group.traverse((o) => { o.castShadow = false }); outline(p.group); root.add(p.group); pool.push(p) }
+          p.group.visible = true; p.animate(t + shown * 0.37); p.group.position.set(x, p.group.position.y + y + hop, z); p.group.rotation.y = facing; shown++;
+          return;
+        }
+        const L = looks[a.look % 6], k = n[a.look % 6]++;
+        const px = last[idx * 3], moved = Number.isNaN(px) ? 0 : Math.hypot(x - px, z - last[idx * 3 + 1]);
+        const walk = Number.isNaN(px) ? 0 : last[idx * 3 + 2] * 0.8 + Math.min(1, moved * 25) * 0.2;
+        last[idx * 3] = x; last[idx * 3 + 1] = z; last[idx * 3 + 2] = walk;
+        const swing = Math.sin(t * 9 + idx) * 0.55 * walk;
+        q.setFromAxisAngle(up, facing); pos.set(x, y + hop + Math.abs(Math.sin(t * 9 + idx)) * 0.03 * walk, z);
+        m4.compose(pos, q, one);
+        for (const m of L.body) m.setMatrixAt(k, m4);
+        L.legs.forEach((leg, s) => { rot.makeRotationX(s ? swing : -swing); legM.copy(m4).multiply(leg.at).multiply(rot); for (const m of leg.meshes) m.setMatrixAt(k, legM) });
+        pos.set(x, y + 0.03, z); m4.compose(pos, q.identity(), one); blob.setMatrixAt(shown++, m4);
+      });
       if (mode === "batched") {
-        const n = looks.map(() => 0);
-        c.agents.forEach((a, idx) => {
-          if (!show(a, idx)) { last.delete(idx); return }
-          const P = at(a, idx);
-          const L = looks[a.look % 6], k = n[a.look % 6]++;
-          const p = last.get(idx), moved = p ? Math.hypot(P.x - p[0], P.z - p[1]) : 0; last.set(idx, [P.x, P.z, p ? p[2] * 0.8 + Math.min(1, moved * 25) * 0.2 : 0]);
-          const walk = last.get(idx)![2], y = groundAt(P.x, P.z), swing = Math.sin(t * 9 + idx) * 0.55 * walk;
-          q.setFromAxisAngle(up, P.facing); pos.set(P.x, y + P.hop + Math.abs(Math.sin(t * 9 + idx)) * 0.03 * walk, P.z);
-          m4.compose(pos, q, one);
-          for (const m of L.body) m.setMatrixAt(k, m4);
-          L.legs.forEach((leg, s) => { rot.makeRotationX(s ? swing : -swing); legM.copy(m4).multiply(leg.at).multiply(rot); for (const m of leg.meshes) m.setMatrixAt(k, legM) });
-          pos.set(P.x, y + 0.03, P.z); m4.compose(pos, q.identity(), one); blob.setMatrixAt(n.reduce((s2, v) => s2 + v, 0) - 1, m4);
-        });
         looks.forEach((L, li) => { for (const m of L.meshes) { m.count = n[li]; m.visible = n[li] > 0; m.instanceMatrix.needsUpdate = true } });
-        blob.count = n.reduce((s2, v) => s2 + v, 0); blob.instanceMatrix.needsUpdate = true;
-      } else {
-        while (pool.length < here.length) { const p = makeGuestLook(style, pool.length % 6); mergeStatic(p.group); p.group.traverse((o) => { o.castShadow = false }); outline(p.group); root.add(p.group); pool.push(p) }
-        here.forEach((a, i) => { const p = pool[i]; p.group.visible = true; p.animate(t + i * 0.37); p.group.position.set(a.x, p.group.position.y + groundAt(a.x, a.z) + a.hop, a.z); p.group.rotation.y = a.facing });
-        for (let i = here.length; i < pool.length; i++) pool[i].group.visible = false;
-      }
+        blob.count = shown; blob.instanceMatrix.needsUpdate = true;
+      } else for (let i = shown; i < pool.length; i++) pool[i].group.visible = false;
     },
-    dispose() { scene.remove(root) },
+    dispose() { scene.remove(root); root.traverse((o) => { const me = o as THREE.Mesh; if (me.isMesh) { me.geometry.dispose(); for (const mt of [me.material].flat()) mt.dispose(); } }) },
   };
 }
 
