@@ -445,3 +445,7 @@ Append a dated entry with every commit: what changed, why, what was tested, what
 - #4 dropping: a snack dropped from a ride car landed on the car itself and rode on with it. Drops now ignore ride cars and fall to the ground. Tested: corndog dropped from a car lands at y 0.
 - #3 east/zoo gates: the fence now has a real 2.8 m opening at each guest gate (hedge cut, `clipGates` in level.ts) filled with a full-height iron turnstile gate (`turnstile` box, drawn in assets/park.ts). Tested: a raccoon running and jumping at each gate from outside stays out; npm test, playtest pass. Screenshot of the east gate shows the framed opening; I could not get a clean debug-camera angle on the zoo gate.
 - Open: does the turnstile read as a gate on Jonah's phone?
+
+## 2026-12-22 — Relay config
+- Committed the `relay/fly.toml` that Fly generated on 2026-12-13: adds `primary_region` and an empty `[build]`; port, HTTPS, auto stop/start and VM size are unchanged.
+- Not tested or redeployed; config and notes only.
