@@ -514,3 +514,6 @@ Regression tests for all of these are in tests/fixes.test.ts (each one fails on 
 - PLAYTEST.md: two new questions; money went into "Whole round", stolen things into "Stacking and the coat".
 - Tested: npm test (new tests/messes.test.ts), build, playtest, test:multiplayer, screenshots at 390 px.
 - Open: officers hardly ever wade (one comes, looks and leaves), so litter as a place to run to is unproven. Near the food court Pat is on the job about 6 s after the crash.
+
+## 2026-12-24 — Pat and the bins against the "before" numbers
+- 24 rounds of each bot on f57b33b compared with lab/baseline.json: 0 of 63 differences flagged, no crashes, no impossible events. Messes last about 95 to 103 s (longest 188 s), none reached the 4-minute limit. Officers wade 0 to 3 s a round, so litter hardly works as an escape yet.
