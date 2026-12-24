@@ -52,8 +52,8 @@
   "bins": {
    "name": "Food-court bins",
    "at": [
-    -13.6,
-    12.6
+    -14.9,
+    12.3
    ]
   },
   "coat_hook": {
@@ -1834,23 +1834,20 @@
    "id": "mess_bins",
    "name": "Litter everywhere",
    "mess": true,
-   "built": false,
-   "cause": "Hide or tip over the food-court bins during the lunch rush: every wrapper goes on the ground, and it spreads.",
-   "recipe": {
-    "states": [
-     "lunch_rush"
-    ]
-   },
+   "built": true,
+   "cause": "Tip the food-court bins (Grab, any time of day): wrappers everywhere, and they spread until Pat gets there.",
+   "recipe": {},
    "opens": [
-    "Pigeons arrive (and follow the litter)",
-    "With the sewer open, rats come up for it",
-    "Pat the janitor is stuck sweeping for ages: his cart and cap sit unattended"
+    "Officers wade through it at 60% speed; you don't",
+    "With the sewer open, tipped bins count as two of the three snacks the rats want",
+    "Pat is busy sweeping for a minute and a half",
+    "Not built yet: pigeons, and Pat's cart, cap and soap"
    ],
    "fix": {
     "by": "janitor",
     "secs": 90
    },
-   "desc": "Hide or tip over the food-court bins during the lunch rush: every wrapper goes on the ground, and it spreads.",
+   "desc": "Tip the food-court bins (Grab, any time of day): wrappers everywhere, and they spread until Pat gets there.",
    "map": [
     {
      "t": "zone",
@@ -1862,20 +1859,20 @@
    ],
    "hits": [
     {
-     "who": "guests",
-     "how": "Step in litter, grumble; the tidy ones start picking it up (and lecturing)"
-    },
-    {
-     "who": "trait:tidy",
-     "how": "Spend the afternoon tidying instead of watching anything"
+     "who": "officers",
+     "how": "One in earshot comes to look; they wade through it"
     },
     {
      "who": "janitors",
-     "how": "Pat sweeps for ages"
+     "how": "Pat sweeps for ages, then stands the bins back up"
     },
     {
      "who": "animals",
-     "how": "Pigeons and rats move in"
+     "how": "The rats, with the sewer open"
+    },
+    {
+     "who": "guests",
+     "how": "Planned: step in it and grumble; the tidy ones start picking it up (and lecturing)"
     }
    ]
   },
@@ -4172,7 +4169,7 @@
    "steps": [
     {
      "at": "bins",
-     "do": "Pile three snacks by the food-court bins",
+     "do": "Pile three snacks by the food-court bins (one will do if the bins are tipped over)",
      "needs": {
       "items": [
        "snack"
@@ -6570,7 +6567,8 @@
    "name": "Pat",
    "role": "janitor",
    "home": "food_court",
-   "does": "Empties bins. A mess near the bins jumps the queue."
+   "does": "In the game. Potters round the food court with a push broom; sweeps up litter from tipped bins and stands them back up. Grumbles at raccoons, never calls an officer. A mess near the bins jumps the queue.",
+   "built": true
   },
   {
    "id": "ent1",
@@ -8991,8 +8989,8 @@
     20
    ],
    [
-    -16,
-    19
+    -20.5,
+    18.8
    ],
    [
     4,
@@ -9029,8 +9027,8 @@
     13
    ],
    [
-    -14,
-    15
+    -19.6,
+    15.6
    ],
    [
     -22,
@@ -9775,5 +9773,5 @@
   "start": 7,
   "dayMinutes": 18
  },
- "built": "2026-12-19 01:49 UTC"
+ "built": "2026-12-24 18:14 UTC"
 }

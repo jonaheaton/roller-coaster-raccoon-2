@@ -3,8 +3,9 @@
 import type { Who } from "../src/sim/state";
 import { BEATS, CAROUSEL, COAT_HOOK, FOUNTAIN, OPERATOR, type PrankId, TICKET_WINDOW, WAYPOINTS, guardSees, isFood, ticketPrice, type Thing } from "../src/sim/world";
 import { BINS, BOTTLES, BREAKER, BUTTON, CASH, CRANK, DESK, JACKPOT, JAR, LEVERS, MANHOLES, MOLE_HOLES, PIPES, RIDE_BOXES, RING_PEG, STOCK, TILL, carAngle, duckSpots } from "../src/sim/attractions";
-import { BACKLOT, DUCKS, FERRIS, LAYOUT, MOLES, SEESAW, STRIKER, TOSS } from "../src/sim/level";
+import { BACKLOT, BIN_SPOTS, DUCKS, FERRIS, LAYOUT, MOLES, SEESAW, STRIKER, TOSS } from "../src/sim/level";
 import { FEST } from "../src/sim/festival";
+import { canStart } from "../src/sim/messes";
 import { ZOO, inYard } from "../src/sim/zoo";
 import { OWL, OWL_MOVER, owlCar } from "../src/sim/nightowl";
 import { hourOf } from "../src/sim/state";
@@ -379,6 +380,17 @@ function* rats(c: Crew, a: Who): Gen {
   }
   yield* c.until(a, () => c.w.pranks.rats >= 0, 3);
   if (c.w.att.closed > 0 && !c.w.att.till) { yield* c.go(a, { x: TILL.x, z: TILL.z + 0.4 }, { near: 0.7 }); yield* c.grabLabel(a, "Raid till"); }
+}
+
+// ---------- mischief that isn't on the notepad ----------
+/** Could the food-court bins be tipped now, and are they within this many metres? */
+export const binsNearby = (c: Crew, who: Who, within: number) => canStart(c.w, "litter") && c.w.att.closed === 0 && !c.w.stack && dist(c.r(who), BINS) < within;
+/** Tip the food-court bins and clear off before the officer gets there. */
+export function* tipBins(c: Crew, a: Who): Gen {
+  yield* c.drop(a);
+  const b = BIN_SPOTS[1], had = c.w.ev.tips;
+  for (let k = 0; k < 2 && c.w.ev.tips === had && canStart(c.w, "litter"); k++) { yield* c.go(a, { x: b.x - 0.1, z: b.z + 0.8 }, { near: 0.35, secs: 40 }); yield* c.grabLabel(a, "Tip bins", 2); }
+  yield* c.go(a, { x: -19.6, z: 15.6 }, { near: 0.6, secs: 12 }); // (the bush to the west)
 }
 
 // ---------- side jobs for two ----------

@@ -12,6 +12,8 @@ type JobSum = { rounds: number; doneRate: number; medianSecs: number | null; att
 export type BotSum = {
   rounds: number; finishRate: number; finishSecs: { median: number; min: number; max: number } | null;
   catchesPerRound: number; byOfficer: Record<string, number>; noticesPerRound: number; stuckSecsPerRound: number; longestGapMedian: number; longestGapMax: number;
+  /** The living park (not in baselines made before it). Lifetimes leave out messes still there when the round ended. */
+  park?: { messesPerRound: number; lifeMedian: number | null; lifeMax: number | null; hitLimit: number | null; crewIdle: number; wadeSecsPerRound: number };
   coinsEarnedMedian: number; coinsEndMedian: number; coinCurve: number[]; coinSources: Record<string, number>; anomalies: Record<string, number>; jobs: Record<string, JobSum>; perRound: Values;
 };
 export const FORMAT = 2; // of summary.json and the baseline. 2: has every round's values
@@ -34,11 +36,14 @@ export function summarise(all: Round[], batch: Batch, crashes: Crash[] = []): Su
   for (const bot of [...new Set(all.map((r) => r.bot))].filter((b) => !b.startsWith("probe"))) {
     const rs = all.filter((r) => r.bot === bot), fin = rs.filter((r) => r.finished).map((r) => (r.done.ride as number) / 60), src: Record<string, number> = {};
     for (const r of rs) for (const [k, v] of Object.entries(r.coins.bySource)) src[k] = (src[k] ?? 0) + v;
+    const over = rs.flatMap((r) => r.messes.filter((m) => m.end !== "round over")), life = over.map((m) => m.secs);
     const len = Math.max(0, ...rs.map((r) => r.coins.curve.length));
     bots[bot] = {
       rounds: rs.length, finishRate: +(fin.length / rs.length).toFixed(3), finishSecs: fin.length ? { median: f1(median(fin)), min: f1(Math.min(...fin)), max: f1(Math.max(...fin)) } : null,
       catchesPerRound: +mean(rs.map((r) => r.catches.length)).toFixed(2), byOfficer: count(rs.flatMap((r) => r.catches.map((c) => c.officer))), noticesPerRound: +mean(rs.map((r) => r.notices)).toFixed(2),
       stuckSecsPerRound: +mean(rs.map((r) => sum(r.stuck.map((q) => q.secs)))).toFixed(2), longestGapMedian: f1(median(rs.map((r) => r.gap.secs))), longestGapMax: f1(Math.max(...rs.map((r) => r.gap.secs))),
+      park: { messesPerRound: +mean(rs.map((r) => r.messes.length)).toFixed(2), lifeMedian: life.length ? f1(median(life)) : null, lifeMax: life.length ? Math.max(...life) : null, hitLimit: over.length ? +(over.filter((m) => m.end === "limit").length / over.length).toFixed(3) : null,
+        crewIdle: +mean(rs.map((r) => r.crewIdle)).toFixed(3), wadeSecsPerRound: +mean(rs.map((r) => r.wadeSecs)).toFixed(2) },
       coinsEarnedMedian: median(rs.map((r) => r.coins.earned)), coinsEndMedian: median(rs.map((r) => r.coins.end)),
       coinCurve: Array.from({ length: len }, (_, i) => median(rs.filter((r) => r.coins.curve.length > i).map((r) => r.coins.curve[i]))),
       coinSources: Object.fromEntries(Object.entries(src).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, +(v / rs.length).toFixed(2)])),
@@ -46,6 +51,7 @@ export function summarise(all: Round[], batch: Batch, crashes: Crash[] = []): Su
       perRound: {
         finished: rs.map((r) => (r.finished ? 1 : 0)), rideSecs: rs.map((r) => (r.finished ? f1((r.done.ride as number) / 60) : null)), caught: rs.map((r) => r.catches.length),
         stuckSecs: rs.map((r) => f1(sum(r.stuck.map((q) => q.secs)))), quietSecs: rs.map((r) => r.gap.secs), coinsEarned: rs.map((r) => r.coins.earned),
+        messes: rs.map((r) => r.messes.length), messSecs: rs.map((r) => { const q = r.messes.filter((m) => m.end !== "round over").map((m) => m.secs); return q.length ? f1(median(q)) : null; }), crewIdle: rs.map((r) => r.crewIdle), wadeSecs: rs.map((r) => r.wadeSecs),
         ...Object.fromEntries((bot === "fuzz" ? [] : [...new Set(rs.flatMap((r) => Object.keys(r.done)))].sort()).map((id) => [`done ${id}`, rs.map((r) => (id in r.done ? 1 : 0))])),
         ...Object.fromEntries([...new Set(rs.flatMap((r) => r.anomalies.map((a) => a.kind)))].sort().map((k) => [`anomaly ${k}`, rs.map((r) => r.anomalies.filter((a) => a.kind === k).length)])),
       },
@@ -82,6 +88,10 @@ export function report(all: Round[], sm: Summary, perf: { bot: string; seed: num
     L.push("## Rounds", "", "| bot | what it does | rounds | finished | time to the ride, median (range) | caught / round | officers | noticed / round | stuck s / round | longest quiet spell, median (max) | coins earned, median |", "|---|---|---|---|---|---|---|---|---|---|---|");
     for (const [k, b] of bots) L.push(`| ${k} | ${BOTS[k]?.about ?? ""} | ${b.rounds} | ${pct(b.finishRate)} | ${b.finishSecs ? `${b.finishSecs.median} s (${b.finishSecs.min} to ${b.finishSecs.max})` : "-"} | ${b.catchesPerRound} | ${list(b.byOfficer)} | ${b.noticesPerRound} | ${b.stuckSecsPerRound} | ${b.longestGapMedian} s (${b.longestGapMax} s) | ${b.coinsEarnedMedian} |`);
     L.push("", "Chaos and team save the finale for the last quarter of the round, so their time to the ride mostly shows that rule, not how long the game takes.");
+    if (bots.some(([, b]) => b.park)) {
+      L.push("", "## The living park", "", "| bot | messes / round | how long they lasted, median (longest) | hit the time limit | the crew had nothing to do | officers wading, s / round |", "|---|---|---|---|---|---|");
+      for (const [k, { park: q }] of bots) if (q) L.push(`| ${k} | ${q.messesPerRound} | ${q.lifeMedian === null ? "-" : `${q.lifeMedian} s (${q.lifeMax} s)`} | ${q.hitLimit === null ? "-" : pct(q.hitLimit)} | ${pct(q.crewIdle)} | ${q.wadeSecsPerRound} |`);
+    }
     const players = bots.filter(([k]) => k !== "fuzz"), ids = [...new Set(players.flatMap(([, b]) => Object.keys(b.jobs)))].sort();
     L.push("", "## Jobs: share of rounds done (attempts, share that worked, median time done)", "", `| job | ${players.map(([k]) => k).join(" | ")} |`, `|---|${players.map(() => "---").join("|")}|`);
     for (const id of ids) L.push(`| ${id} | ${players.map(([, b]) => { const j = b.jobs[id]; return j ? `${pct(j.doneRate)} (${j.attempts}, ${pct(j.okRate)}${j.medianSecs !== null ? `, ${j.medianSecs} s` : ""})` : "-"; }).join(" | ")} |`);
@@ -157,6 +167,12 @@ export function compareRows(now: Summary, old: Summary): Row[] {
     row(k, "stuck s / round", A.stuckSecs, B.stuckSecs, mean, (v) => Math.max(2, v * 0.5), num);
     row(k, "longest quiet spell, s", A.quietSecs, B.quietSecs, median, (v) => Math.max(10, v * 0.25), num);
     row(k, "coins earned", A.coinsEarned, B.coinsEarned, median, (v) => Math.max(5, v * 0.2), num);
+    if (A.messes && B.messes) { // (a baseline from before the living park doesn't have these)
+      row(k, "messes / round", A.messes, B.messes, mean, (v) => Math.max(1, v * 0.3), num);
+      row(k, "a mess lasts, s", A.messSecs, B.messSecs, median, (v) => 0.15 * v, num);
+      row(k, "crew idle", A.crewIdle, B.crewIdle, mean, () => 0.1, pct);
+      row(k, "officers wading, s / round", A.wadeSecs, B.wadeSecs, mean, (v) => Math.max(5, v * 0.5), num);
+    }
     // (a job or anomaly that isn't listed never happened in that batch)
     for (const id of [...new Set([...Object.keys(A), ...Object.keys(B)])].sort()) {
       if (id.startsWith("done ")) row(k, `${id.slice(5)} done`, A[id] ?? zeros(a.rounds), B[id] ?? zeros(b.rounds), mean, () => 0.3, pct);

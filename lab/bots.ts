@@ -2,7 +2,7 @@
 import type { GameState, Who } from "../src/sim/state";
 import { WAYPOINTS, type PrankId } from "../src/sim/world";
 import { Crew, Fail, type Gen, type Traits, dist } from "./crew";
-import { JOBS, SIDE_IDS, STORY, officeRescue } from "./jobs";
+import { JOBS, SIDE_IDS, STORY, binsNearby, officeRescue, tipBins } from "./jobs";
 import { MANHOLES } from "../src/sim/attractions";
 import { LAYOUT } from "../src/sim/level";
 import { type P, inOffice } from "./nav";
@@ -49,6 +49,13 @@ function* finale(x: Ctx, ids: PrankId[]): Gen {
   for (;;) { const id = todo(c, ids)[0]; if (!id) { yield* wander(c, c.active); continue; } yield* attempt(x, id, c.t.solo ? c.active : 0); yield* c.idle(0); }
 }
 
+/** In passing: tip the food-court bins if they're not far off. */
+function* maybeTip(c: Crew, who: Who, within: number, p: number): Gen {
+  if (c.r(who).caught || !binsNearby(c, who, within) || !c.chance(p)) return;
+  yield* safely(c, tipBins(c, who));
+  if (c.r(who).caught || c.hunter(who)) yield* safely(c, c.recover(who));
+}
+
 /** Notepad order, avoiding officers. */
 function* careful(x: Ctx): Gen {
   for (const id of STORY.slice(0, 4)) for (let k = 0; k < 5 && x.c.w.pranks[id] < 0; k++) yield* attempt(x, id, x.c.active);
@@ -66,6 +73,7 @@ function* chaos(x: Ctx): Gen {
     if (!id) { yield* wander(c, c.active); yield* c.idle(0); continue; }
     tries[id] = (tries[id] ?? 0) + 1;
     yield* attempt(x, id, c.active);
+    yield* maybeTip(c, c.active, 25, 0.5);
     yield* c.idle(0);
   }
   yield* finale(x, ["lost", "ticket", "ride"]);
@@ -84,6 +92,7 @@ function* team(x: Ctx): Gen {
       const id = next(false, who); if (!id) return;
       taken.add(id); tries[id] = (tries[id] ?? 0) + 1;
       try { yield* attempt(x, id, who); } finally { taken.delete(id); }
+      yield* maybeTip(c, who, 22, 0.4);
       yield* c.idle(who);
     }
   }
@@ -105,6 +114,7 @@ function* beginner(x: Ctx): Gen {
   for (;;) {
     look();
     yield* loiter(c, c.active, c.rand(0.5, 3)); // reading, looking about
+    yield* maybeTip(c, c.active, 5, 0.3); // (by accident: right beside them, wondering what Grab does)
     const id = todo(c, STORY)[0];
     if (!id) { yield* wander(c, c.active); continue; }
     const near = todo(c, SIDE_IDS).filter((i) => (tries[i] ?? 0) < 2 && dist(JOBS[i].at(), c.r(c.active)) < 16).sort((p, q) => dist(JOBS[p].at(), c.r(c.active)) - dist(JOBS[q].at(), c.r(c.active)))[0];
