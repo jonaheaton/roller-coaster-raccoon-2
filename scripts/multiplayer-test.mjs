@@ -51,7 +51,9 @@ const g0 = await host.evaluate(() => window.__game.getState().raccoons[1].x);
 await guest.keyboard.down("d");
 await guest.waitForTimeout(1500);
 await guest.keyboard.up("d");
-await host.waitForTimeout(600);
+// (at 2 frames a second the last of the walk can take a couple of seconds to arrive: wait until both phones stand still)
+const still = async (pg, who) => { let a = null; for (let i = 0; i < 10; i++) { const r = await pg.evaluate((w) => { const q = window.__game.getState().raccoons[w]; return [q.x, q.z]; }, who); if (a && Math.hypot(r[0] - a[0], r[1] - a[1]) < 0.01) return; a = r; await pg.waitForTimeout(1200); } };
+await host.waitForTimeout(600); await still(guest, 1); await still(host, 1);
 const gHost = await host.evaluate(() => window.__game.getState().raccoons[1]);
 const gLocal = await guest.evaluate(() => window.__game.getState().raccoons[1]);
 check("host sees guest's raccoon move", gHost.x - g0 > 1.5, `moved ${(gHost.x - g0).toFixed(2)} m on host`);
@@ -62,7 +64,7 @@ const h0 = await guest.evaluate(() => window.__game.getState().raccoons[0].z);
 await host.keyboard.down("w");
 await host.waitForTimeout(1200);
 await host.keyboard.up("w");
-await guest.waitForTimeout(600);
+await guest.waitForTimeout(600); await still(host, 0); await still(guest, 0);
 const hG = await guest.evaluate(() => window.__game.getState().raccoons[0]);
 const hH = await host.evaluate(() => window.__game.getState().raccoons[0]);
 check("guest sees host's raccoon move", h0 - hG.z > 1, `moved ${(h0 - hG.z).toFixed(2)} m on guest`);
@@ -71,8 +73,10 @@ check("positions agree on host raccoon", Math.abs(hG.z - hH.z) < 0.6, `guest ${h
 // Chitter from the guest reaches the host.
 const c0 = await host.evaluate(() => window.__game.getState().raccoons[1].chitters);
 await guest.keyboard.press("x");
-await host.waitForTimeout(500);
-check("guest chitter reaches host", (await host.evaluate(() => window.__game.getState().raccoons[1].chitters)) === c0 + 1);
+// (software graphics can run at 2 frames a second here, so it takes up to about 2 s to arrive; then wait to see it arrives only once)
+await host.waitForFunction((c) => window.__game.getState().raccoons[1].chitters > c, c0, { timeout: 8000 }).catch(() => {});
+await host.waitForTimeout(1000);
+check("guest chitter reaches host, once", (await host.evaluate(() => window.__game.getState().raccoons[1].chitters)) === c0 + 1);
 check("swap hidden while a friend is here", await host.isHidden("#btn-swap"));
 
 // The park's people and pranks are the host's, and the guest sees the same world.
