@@ -2,7 +2,7 @@
 // panel shows what it costs on this phone. URL options: ?crowd&size=2&mode=separate
 //   size: crowd_size (0.5, 1, 2, 3); mode: batched (the game's way) | separate (one full model each, for comparison)
 import { crowdHash } from "./sim/crowd";
-import { packWorld } from "./net/pack";
+import { createSender } from "./net/pack";
 import type { Renderer } from "./render/three-renderer";
 import type { GameState } from "./sim/state";
 
@@ -10,7 +10,9 @@ export function startCrowdTest(renderer: Renderer, params: URLSearchParams) {
   const size = Number(params.get("size") ?? 1);
   let mode: "batched" | "separate" = params.get("mode") === "separate" ? "separate" : "batched";
   renderer.setCrowdMode(mode);
-  let frames: number[] = [], shownAt = 0, check = "", sendKBs = 0, last: GameState | null = null;
+  let frames: number[] = [], shownAt = 0, check = "", sendKBs = 0, sentTick = 0, sent = 0;
+  const sender = createSender();
+  let last: GameState | null = null;
   const CHECK_TICK = 1200; // a fixed game tick (20 s in): both phones fingerprint the crowd at the same moment
   const panel = document.body.appendChild(document.createElement("div"));
   panel.id = "crowd-panel";
@@ -47,8 +49,9 @@ export function startCrowdTest(renderer: Renderer, params: URLSearchParams) {
       // fingerprint at the first frame at or after the fixed tick, and show which tick it was.
       if (!check && s.w.crowd && s.tick >= CHECK_TICK) check = `${crowdHash(s.w.crowd)} @${s.tick}`;
       frames.push(dtMs); if (frames.length > 180) frames.shift();
+      if (s.tick - sentTick >= s.t.ticksPerSecond / s.t.net_tick_rate) { sent += JSON.stringify(sender.next(s)).length; sentTick = s.tick; } // what the host would send
       const now = performance.now();
-      if (now - shownAt > 1000) { sendKBs = (JSON.stringify(packWorld(s.w)).length * s.t.net_tick_rate) / 1024; draw(); shownAt = now; }
+      if (now - shownAt > 1000) { sendKBs = sent / 1.024 / (now - shownAt); sent = 0; draw(); shownAt = now; }
     },
   };
 }

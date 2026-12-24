@@ -6,7 +6,7 @@ import { walkerClear } from "../src/sim/geom";
 import { defaultTunables } from "../src/sim/tunables";
 import { createState, step, hashState, type GameState } from "../src/sim/state";
 import { skipTo } from "../src/sim/schedule";
-import { packWorld, unpackWorld } from "../src/net/pack";
+import { createReceiver, createSender } from "../src/net/pack";
 import type { Guest } from "../src/sim/world";
 
 let failed = 0;
@@ -43,16 +43,19 @@ const busy = (seed = 1): GameState => { const s = createState(seed); step(s, [{ 
   const host = busy(3), other = busy(3);
   for (const r of [...host.raccoons, ...other.raccoons]) Object.assign(r, { x: 0, z: 18 });
   other.remoteWorld = true;
-  let bytesNow = 0, bytesOld = 0;
+  let bytesNow = 0, bytesOld = 0, sends = 0;
+  const sender = createSender(), receiver = createReceiver();
+  const send = () => { const text = JSON.stringify(sender.next(host)); bytesNow += text.length; sends++; receiver.take(JSON.parse(text)); other.w = receiver.state(other.w)!.w; other.tick = host.tick; };
   for (let i = 0; i < 600; i++) {
     step(host, []); step(other, []);
-    if (i % 3 === 0) { const p = packWorld(host.w); bytesNow = JSON.stringify(p).length; other.w = unpackWorld(JSON.parse(JSON.stringify(p)), other.w); other.tick = host.tick; }
+    if (i % 3 === 0) send();
   }
-  { const p = packWorld(host.w); other.w = unpackWorld(JSON.parse(JSON.stringify(p)), other.w); other.tick = host.tick; step(host, []); step(other, []); } // a last snapshot, then one step each
+  send(); step(host, []); step(other, []); // a last snapshot, then one step each
   const { crowd: _c, ...rest } = host.w; bytesOld = JSON.stringify(rest, (_k, v) => (typeof v === "number" && !Number.isInteger(v) ? Math.round(v * 1000) / 1000 : v)).length;
   check("both phones agree where every sleeping guest is", crowdHash(host.w.crowd!) === crowdHash(other.w.crowd!));
   check("both phones have the same awake guests", JSON.stringify(host.w.guests.map((g) => g.id).sort()) === JSON.stringify(other.w.guests.map((g) => g.id).sort()), `(${host.w.guests.length} / ${other.w.guests.length})`);
-  check("the snapshot is smaller than the old format", bytesNow < bytesOld, `(${bytesNow} vs ${bytesOld} bytes; ${(bytesNow * 20 / 1024).toFixed(0)} KB/s at 20 a second, ${host.w.guests.length} awake)`);
+  bytesNow /= sends;
+  check("a message is much smaller than the whole world", bytesNow < bytesOld / 4, `(${bytesNow.toFixed(0)} vs ${bytesOld} bytes; ${(bytesNow * 20 / 1024).toFixed(0)} KB/s at 20 a second, ${host.w.guests.length} awake)`);
 }
 { // a whole day: guests arrive, the crowd grows and empties out by 2 am, and a new day brings Monday's
   const s = createState(1); step(s, [{ type: "start" }]);
@@ -65,9 +68,9 @@ const busy = (seed = 1): GameState => { const s = createState(seed); step(s, [{ 
 { // the compact snapshot keeps every guest field, and the moods
   const s = busy(4); for (const r of s.raccoons) Object.assign(r, { x: 0, z: 18 }); for (let i = 0; i < 30; i++) step(s, []);
   const g: Guest = { ...s.w.guests[s.w.guests.length - 1], food: "popcorn", bites: 7, startled: 3, pointing: 2, pointX: 1.25, pointZ: -2.5, calm: 4, lure: 9, lureT: 5, rx: 0.5, rz: 0.75, back: true, wait: 11, from: 3, to: 4 };
-  for (const k of ["x", "z", "facing"] as const) g[k] = Math.round(g[k] * 100) / 100; // (positions are sent to the centimetre)
+  for (const k of ["x", "z", "facing"] as const) g[k] = Math.round(g[k] * 100) / 100; // (positions are sent to the millimetre)
   s.w.guests.push(g); s.w.moods!.hungerT = 123;
-  const back = unpackWorld(JSON.parse(JSON.stringify(packWorld(s.w))), s.w);
+  const receiver = createReceiver(); receiver.take(JSON.parse(JSON.stringify(createSender().next(s)))); const back = receiver.state(s.w)!.w;
   check("a guest survives the compact snapshot field for field", JSON.stringify(back.guests[back.guests.length - 1]) === JSON.stringify(g));
   check("...and so do the moods", back.moods?.hungerT === 123);
 }

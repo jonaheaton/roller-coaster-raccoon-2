@@ -1,17 +1,19 @@
 // Online two-player session, host-authoritative.
-// The host (who tapped "Play with a friend") runs the real sim and sends snapshots.
+// The host (who tapped "Play with a friend") runs the real sim and sends snapshots (pack.ts: mostly just what
+// changed). Joining: the guest says hello with its version, the host answers with its own and, if they match,
+// starts with a whole snapshot. A guest that misses a message asks for a whole one ("resync").
 // The guest runs the same sim locally so its own raccoon responds instantly, sends its
 // commands to the host, and blends toward the host's snapshots.
-import { packWorld, unpackWorld, type PackedWorld } from "./pack";
+import { type StateMsg, createReceiver, createSender, netVersion } from "./pack";
 import { connect, newRoomCode, type RelayMessage } from "./client";
 import type { Command, GameState, Raccoon } from "../sim/state";
 import type { World } from "../sim/world";
 
 export type Role = "solo" | "host" | "guest";
-export type NetStatus = "offline" | "connecting" | "unreachable" | "disconnected" | "waiting" | "connected" | "full" | "host-left" | "friend-left";
+export type NetStatus = "offline" | "connecting" | "unreachable" | "disconnected" | "waiting" | "connected" | "full" | "versions" | "host-left" | "friend-left";
 
-type Snap = { t: "snap"; tick: number; phase: GameState["phase"]; r: Raccoon[]; w: PackedWorld };
-type Msg = Snap | { t: "cmd"; cmds: Command[] } | { t: "assign" } | { t: "full" };
+type Msg = StateMsg | { t: "cmd"; cmds: Command[] } | { t: "hello"; v: string } | { t: "assign"; v?: string } | { t: "full" } | { t: "resync" };
+const HELLO_WAIT = 5000; // ms: a friend who hasn't said hello by then has a version of the game from before hello
 
 export const DEFAULT_RELAY = (import.meta as { env?: Record<string, string> }).env?.VITE_RELAY_URL || "wss://roller-coaster-raccoon-relay.fly.dev";
 
@@ -22,40 +24,52 @@ export function createSession(opts: { relay: string; onStatus: (s: NetStatus) =>
   let room = "";
   let status: NetStatus = "offline";
   let link: ReturnType<typeof connect> | null = null;
-  let guestSeat = 0;
+  let guestSeat = 0, guestReady = false; // ready: said hello, with the same version as ours
+  const version = netVersion();
+  const sender = createSender(), receiver = createReceiver();
   const remoteCmds: Command[] = [];
-  let latestSnap: Snap | null = null;
+  let fresh = false; // a snapshot has arrived since the last reconcile
   let lastSentMove = "", lastMoveSentAt = 0;
 
   const setStatus = (s: NetStatus) => { status = s; opts.onStatus(s); };
   const onClose = (everOpened: boolean) => {
-    if (status === "full" || role === "solo") return;
+    if (status === "full" || status === "versions" || role === "solo") return;
     setStatus(everOpened ? "disconnected" : "unreachable");
   };
 
   function onMessage(m: RelayMessage) {
     if ("type" in m) {
       if (m.type === "welcome" && role === "host") setStatus("waiting");
-      if (m.type === "welcome" && role === "guest") setStatus("waiting");
+      if (m.type === "welcome" && role === "guest") { setStatus("waiting"); link!.send({ t: "hello", v: version }); }
       if (m.type === "join" && role === "host") {
-        if (!guestSeat) { guestSeat = m.seat; link!.send({ t: "assign" }); setStatus("connected"); }
+        if (!guestSeat) {
+          guestSeat = m.seat; guestReady = false;
+          setTimeout(() => { if (role === "host" && guestSeat === m.seat && !guestReady) setStatus("versions"); }, HELLO_WAIT);
+        }
         else link!.send({ t: "full" });
       }
       if (m.type === "leave") {
-        if (role === "host" && m.seat === guestSeat) { guestSeat = 0; setStatus("friend-left"); }
+        if (role === "host" && m.seat === guestSeat) { guestSeat = 0; guestReady = false; if (status !== "versions") setStatus("friend-left"); }
         if (role === "guest" && m.seat === 1) setStatus("host-left");
       }
       return;
     }
     const data = m.data as Msg;
-    if (role === "host" && m.from === guestSeat && data.t === "cmd") {
+    if (role === "host" && m.from === guestSeat && data.t === "hello") {
+      guestReady = data.v === version;
+      sender.restart();
+      link!.send({ t: "assign", v: version });
+      setStatus(guestReady ? "connected" : "versions");
+    }
+    if (role === "host" && m.from === guestSeat && data.t === "resync") sender.restart();
+    if (role === "host" && m.from === guestSeat && guestReady && data.t === "cmd") {
       // The guest only ever controls raccoon 1, whatever it claims.
       for (const c of data.cmds) if (c.type !== "start") remoteCmds.push({ ...c, who: 1 } as Command);
     }
     if (role === "guest" && m.from === 1) {
-      if (data.t === "assign") setStatus("connected");
+      if (data.t === "assign") { if (data.v === version) setStatus("connected"); else { setStatus("versions"); link?.close(); } }
       if (data.t === "full") { setStatus("full"); link?.close(); }
-      if (data.t === "snap") latestSnap = data;
+      if (data.t === "whole" || data.t === "delta") { fresh = true; if (!receiver.take(data)) link?.send({ t: "resync" }); }
     }
   }
 
@@ -85,9 +99,8 @@ export function createSession(opts: { relay: string; onStatus: (s: NetStatus) =>
 
     /** Host: send the world to the guest (call net_tick_rate times a second). */
     sendSnapshot(s: GameState) {
-      if (role !== "host" || !guestSeat) return;
-      // The world (guests, guard, food) rides along, rounded to keep the message small.
-      link?.send({ t: "snap", tick: s.tick, phase: s.phase, r: s.raccoons, w: packWorld(s.w) } satisfies Snap);
+      if (role !== "host" || !guestReady || !link?.open) return;
+      link.send(sender.next(s));
     },
 
     /** Guest: forward this tick's commands. Moves are sent when they change, or 10 times a second. */
@@ -105,14 +118,14 @@ export function createSession(opts: { relay: string; onStatus: (s: NetStatus) =>
 
     /** Guest: fold the newest host snapshot into the local predicted state. Returns the host's phase. */
     reconcile(s: GameState): GameState["phase"] | null {
-      const snap = latestSnap;
-      latestSnap = null;
+      const snap = fresh ? receiver.state(s.w) : null;
+      fresh = false;
       if (!snap) return null;
       s.phase = snap.phase;
-      s.tick = snap.tick;
+      s.tick = receiver.tick;
       // Climbing on, hopping off or toppling moves my raccoon on the host: take the host's position then.
       const roleOf = (st: World["stack"] | undefined) => (!st ? "" : st.top === 1 ? "top" : st.bottom === 1 ? "bottom" : "");
-      const roleChanged = roleOf(snap.w?.stack) !== roleOf(s.w.stack);
+      const roleChanged = roleOf(snap.w.stack) !== roleOf(s.w.stack);
       snap.r.forEach((hr, i) => {
         const lr = s.raccoons[i];
         const err = Math.hypot(hr.x - lr.x, hr.y - lr.y, hr.z - lr.z);
@@ -134,7 +147,7 @@ export function createSession(opts: { relay: string; onStatus: (s: NetStatus) =>
       });
       // The world is the host's: take it whole. The guest keeps stepping it between snapshots,
       // so people keep walking smoothly, and the renderer eases out the small corrections.
-      if (snap.w) s.w = unpackWorld(snap.w, s.w);
+      s.w = snap.w;
       s.remoteWorld = true;
       return snap.phase;
     },
