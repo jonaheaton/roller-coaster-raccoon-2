@@ -533,3 +533,7 @@ Regression tests for all of these are in tests/fixes.test.ts (each one fails on 
 - **Why officers hardly wade through litter** (looked at, nothing changed): neither beat goes through it (0% of the time), an officer is within earshot of the bins 23% of the time, and the one who comes stays about 6 s.
 - Tested: npm test (new tests/ketchup.test.ts), build, playtest, test:multiplayer, 390 px screenshots. The bush check in park2.test.ts uses another bush: a lamp now stands between the officer and the moved one.
 - Open: nobody has heard the sounds or played it on a phone.
+
+## 2026-12-24 — Mo and the ketchup against the "before" numbers
+- 24 rounds of each bot on 3890105 (step 2 merged with the walking fix) compared with lab/baseline.json: 0 of 55 differences flagged, no crashes, no mess reached the 4-minute limit. Ketchup puts about 0.8 officers down each time; Mr. Pembrook never slipped. Litter still slows officers for only 0 to 2 s a round. The two "inside a solid box" reports are the known lake edge.
+- Held back from the live game until Jonah has tried Pat.
