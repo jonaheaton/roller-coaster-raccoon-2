@@ -5,7 +5,7 @@ import { createRng, type Rng } from "./rng";
 import { fatan2, fcos, fsin, fsqrt } from "./fmath";
 import { type Tunables, withOverrides } from "./tunables";
 import { type Box, WIRE_Y, boxes, inPlay, spawns } from "./level";
-import { clamp, overlapsXZ, segDist, standingOn, supportAt } from "./geom";
+import { awayFrom, clamp, overlapsXZ, segDist, standingOn, supportAt } from "./geom";
 import { honestDeal, type Thing, type World, angDiff, chitterAt, createWorld, grab, misbehave, pay, safeSpot, stackRole, stepWorld, unstack } from "./world";
 import { type Extra, carAngle, carPos, setDynamic, splashOut, stepSewer, throwThing } from "./attractions";
 import { createMovers, stepMovers } from "./movers";
@@ -219,6 +219,31 @@ function isWall(bx: Box, y: number, t: Tunables): boolean {
   return bx.y1 > y + t.step_height && bx.y0 < y + t.raccoon_height;
 }
 
+/** The part of a step (vx, vz) from (x, z) that gets past the walls in its way, or null if there's no sliding here (something
+ *  climbable). Only ever takes speed away. */
+function slideAlong(x: number, z: number, vx: number, vz: number, y: number, t: Tunables): { x: number; z: number } | null {
+  const len = fsqrt(vx * vx + vz * vz), ahead = Math.max(len, 0.05), still = 0.0225 * ahead * ahead;
+  if (len === 0) return null;
+  vx *= ahead / len; vz *= ahead / len; // (look a full step ahead even from a standstill, so both sides of a corner count)
+  const wx = vx, wz = vz;
+  const near = boxes.filter((bx) => isWall(bx, y, t) && overlapsXZ(x, z, t.raccoon_radius + ahead + 1e-3, bx));
+  for (let k = 0; k < 4; k++) {
+    let worst = -1e-9, n: { x: number; z: number } | null = null, hit = false;
+    for (const bx of near) {
+      if (!overlapsXZ(x + vx, z + vz, t.raccoon_radius, bx)) continue;
+      if (bx.climbable) return null;
+      hit = true;
+      const o = awayFrom(x, z, bx), into = o ? vx * o.x + vz * o.z : 0;
+      if (o && into < worst) { worst = into; n = o; }
+    }
+    // (Pushing within 8 degrees or so of straight at it, or into a corner that would turn you back: stand still.)
+    if (!hit) return vx * vx + vz * vz < still || vx * wx + vz * wz <= 0 ? { x: 0, z: 0 } : { x: (vx * len) / ahead, z: (vz * len) / ahead };
+    if (!n) return null;
+    vx -= (worst - 1e-6) * n.x; vz -= (worst - 1e-6) * n.z; // (a hair off the wall, so rounding can't catch on it)
+  }
+  return { x: 0, z: 0 }; // wedged into a corner
+}
+
 function stepRaccoon(s: GameState, r: Raccoon, carrying = false) {
   const t = s.t, tps = t.ticksPerSecond;
   if (carrying) { r.jumpBuffer = 0; r.sprint = false; } // a raccoon with a partner on its shoulders can't jump or run
@@ -278,6 +303,7 @@ function stepRaccoon(s: GameState, r: Raccoon, carrying = false) {
   wireAssist(r, mag);
 
   let climbTarget: Box | null = null;
+  let slant = false, canClimb = false; // what was in the way: a slanted wall; something climbable
   let atEdge = false;
   const edgePauseTicks = t.edge_pause_time * tps;
   // Already overlapping a wall (landed on the end of an ivy patch beside the fence, say)? Moving away from it is always allowed.
@@ -289,6 +315,7 @@ function stepRaccoon(s: GameState, r: Raccoon, carrying = false) {
       if (!isWall(bx, r.y, t) || !overlapsXZ(nx, nz, t.raccoon_radius, bx)) continue;
       if (embedded.includes(bx) && clearance(nx, nz, bx) > clearance(r.x, r.z, bx) + 1e-6) continue;
       if (bx.climbable && (bx.tall || bx.y1 - r.y <= t.climb_reach + 1e-9)) climbTarget = bx;
+      if (bx.climbable) canClimb = true; else if (bx.seg || bx.round || bx.poly) slant = true;
       return false;
     }
     // Ledge hesitation: walking off something tall pauses briefly first. Running goes straight over.
@@ -298,8 +325,18 @@ function stepRaccoon(s: GameState, r: Raccoon, carrying = false) {
     }
     return true;
   };
+  const x0 = r.x, z0 = r.z, vx0 = r.vx, vz0 = r.vz;
   if (r.vx !== 0 && tryMove(r.x + r.vx, r.z)) r.x += r.vx; else if (r.vx !== 0 && !atEdge) r.vx = 0;
   if (r.vz !== 0 && tryMove(r.x, r.z + r.vz)) r.z += r.vz; else if (r.vz !== 0 && !atEdge) r.vz = 0;
+  // Trying x and z one at a time slides along walls that run straight up or across, but sticks on slanted and round ones:
+  // there, keep the part of the step that runs along the wall. Never on something climbable: pushing at that means climb it.
+  if (slant && !canClimb && !atEdge && !embedded.length && !r.launched) {
+    const v = slideAlong(x0, z0, vx0, vz0, r.y, t);
+    if (v) {
+      r.x = x0; r.z = z0; r.vx = v.x; r.vz = v.z;
+      if (tryMove(x0 + v.x, z0 + v.z)) { r.x += v.x; r.z += v.z; }
+    }
+  }
   r.edgeTicks = atEdge && mag > 0.3 ? r.edgeTicks + 1 : 0;
 
   // Auto-climb: jump at a climbable edge, or keep pushing into it briefly.

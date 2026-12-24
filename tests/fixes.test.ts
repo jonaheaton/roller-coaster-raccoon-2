@@ -22,6 +22,9 @@ function fresh(over: Record<string, number> = NOBODY): GameState {
 }
 const run = (s: GameState, n: number, cmds: Command[] = []) => { for (let i = 0; i < n; i++) step(s, i ? [] : cmds); };
 const put = (s: GameState, who: 0 | 1, x: number, z: number, o: object = {}) => Object.assign(s.raccoons[who], { x, z, y: 0, vx: 0, vy: 0, vz: 0, grounded: true, climb: null, launched: false, stun: 0, ...o });
+/** One quiet round used over and over (making a new one for each of thousands of tries is slow). */
+const lent = fresh();
+function again(): GameState { lent.w.items = []; for (const k in lent.w.ev) (lent.w.ev as Record<string, number>)[k] = 0; lent.w.att.wiresLive = true; for (const r of lent.raccoons) Object.assign(r, { holding: null, sewer: null, ride: null, caught: false, stun: 0, climbs: 0, pushTicks: 0, edgeTicks: 0, jumpBuffer: 0, dx: 0, dz: 0, maxY: 0 }); lent.w.stack = null; return lent; }
 const near = (p: { x: number; z: number }, q: { x: number; z: number }) => Math.hypot(p.x - q.x, p.z - q.z);
 
 // ---- 1. A coat dropped by the ticket window can be picked up again ----
@@ -93,7 +96,7 @@ const near = (p: { x: number; z: number }, q: { x: number; z: number }) => Math.
   let n = 0; const out = new Set<string>();
   for (const live of [true, false]) for (const p of tops) for (let a = 0; a < 12; a++) for (const how of ["run", "jump"]) {
     if ((!live && !/wire|pole/.test(p.id)) || inPlay(p.x + Math.sin((a * Math.PI) / 6) * 9, p.z + Math.cos((a * Math.PI) / 6) * 9)) continue; // (only the leaps toward the empty side)
-    const s = fresh(); s.w.att.wiresLive = live; s.w.items = []; put(s, 1, 0, 9);
+    const s = again(); s.w.att.wiresLive = live; put(s, 1, 0, 9);
     put(s, 0, p.x, p.z, { y: p.y });
     const r = s.raccoons[0], dx = Math.sin((a * Math.PI) / 6), dz = Math.cos((a * Math.PI) / 6);
     n++;
@@ -167,7 +170,7 @@ const near = (p: { x: number; z: number }, q: { x: number; z: number }) => Math.
 {
   let n = 0, up = 0, bins = 0, hit = 0;
   for (let k = 0; k < OWL.len; k += 0.75) for (let a = 0; a < 16; a++) for (const off of [-0.4, 0, 0.4]) {
-    const p = OWL.along(k), s = fresh(), x = p.x + p.nx * off, z = p.z + p.nz * off;
+    const p = OWL.along(k), s = again(), x = p.x + p.nx * off, z = p.z + p.nz * off;
     put(s, 1, -37, 20); put(s, 0, x, z, { y: OWL.railY, holding: "corndog", facing: (a * Math.PI) / 8 });
     step(s, [{ type: "grab", who: 0, drop: true }]);
     n++; const it = s.w.items.find((i) => i.kind === "corndog")!;
@@ -198,6 +201,70 @@ const near = (p: { x: number; z: number }, q: { x: number; z: number }) => Math.
   const share = n.Keycard / (n.Keycard + n["Ear tag"]);
   check("the keycard gets a fair share of the vet cart, the ear tags the rest", share > 0.35 && share < 0.6, `${(share * 100).toFixed(0)}%`);
   check("...and Grab does what the button says there", wrong === 0, `${wrong}`);
+}
+
+// ---- 6. Sliding along slanted and round walls ----
+{
+  /** Hold the stick this way from here; the position every tick. */
+  const push = (x: number, z: number, dx: number, dz: number, n: number, sprint = false) => {
+    const s = again(), r = s.raccoons[0]; put(s, 1, 0, 9); put(s, 0, x, z);
+    const at: [number, number][] = [];
+    for (let i = 0; i < n; i++) { step(s, [{ type: "move", who: 0, dx, dz, sprint }]); at.push([r.x, r.z]); }
+    return { s, r, at };
+  };
+  for (const off of [30, 45, 60]) {
+    const kept: number[] = [];
+    for (const b of boxes.filter((q) => (q.kind === "fence" || q.kind === "backwall") && q.w > 2)) for (const inward of [1, -1]) {
+      const [ax, az, ex, ez] = b.seg!, nx = (-(ez - az) / b.w) * inward, nz = ((ex - ax) / b.w) * inward, x = b.x - nx * 0.7, z = b.z - nz * 0.7;
+      if (!inPlay(x, z) || !roomAt(x, z)) continue;
+      for (const sg of [1, -1]) {
+        const tx = -nz * sg, tz = nx * sg, a = (off * Math.PI) / 180, { at } = push(x, z, nx * Math.cos(a) + tx * Math.sin(a), nz * Math.cos(a) + tz * Math.sin(a), 40);
+        kept.push(((at[39][0] - at[19][0]) * tx + (at[39][1] - at[19][1]) * tz) / Math.sin(a)); // of the 1 m that stick would walk in these 20 ticks
+      }
+    }
+    kept.sort((a, b) => a - b);
+    const stops = kept.filter((k) => k < 0.05).length;
+    check(`pushing at a slanted wall ${off} degrees off square slides along it`, kept.length > 150 && kept[kept.length >> 1] > 0.85 && stops / kept.length < 0.06, `median ${(kept[kept.length >> 1] * 100).toFixed(0)}% of the sideways speed, ${stops} of ${kept.length} stop dead`);
+  }
+  // Round things too: the bottom of the drop tower, a guest gate's turnstile and the lake shore are walls like any other.
+  // Everywhere near a wall that isn't climbable, in any direction: no speeding up, no jitter, never into or through a wall.
+  const walls = boxes.filter((b) => !b.climbable && !b.dyn && b.y1 > 0.3 && b.y0 < 0.6);
+  let n = 0, fast = 0, shake = 0, inside = 0, crossed = 0; const ex: string[] = [];
+  const inAt = (x: number, z: number, rad: number) => walls.some((b) => overlapsXZ(x, z, rad, b));
+  FLOOR.forEach((p, i) => {
+    if (i % 41 || !inAt(p.x, p.z, 1.1) || Math.hypot(p.x - 15, p.z - 4) < 5) return; // (the merry-go-round carries you round)
+    for (let a = 0; a < 8; a++) {
+      const ang = (a * Math.PI) / 4 + i * 0.37, sprint = a % 2 === 0, { r, s, at } = push(p.x, p.z, Math.sin(ang), Math.cos(ang), 75, sprint);
+      if (r.climbs || s.w.ev.splashes || s.w.ev.bonks || r.ride || r.maxY > 0.35) continue;
+      n++;
+      const most = (sprint ? s.t.raccoon_sprint_speed : s.t.raccoon_walk_speed) / 60 + 1e-4;
+      let turns = 0;
+      at.forEach(([x, z], k) => {
+        if (!k) return;
+        const vx = x - at[k - 1][0], vz = z - at[k - 1][1];
+        if (Math.hypot(vx, vz) > most) fast++;
+        if (inAt(x, z, 0.34)) inside++;
+        if (inAt(at[k - 1][0] + vx / 2, at[k - 1][1] + vz / 2, 0.3)) crossed++;
+        if (k > 40 /* settled */) { const ux = at[k - 1][0] - at[k - 2][0], uz = at[k - 1][1] - at[k - 2][1]; if (ux * vx + uz * vz < -1e-7) turns++; }
+      });
+      if (turns > 2) { shake++; ex.push(`${p.x.toFixed(1)},${p.z.toFixed(1)} toward ${((ang * 180) / Math.PI % 360).toFixed(0)}: ${turns}`); }
+    }
+  });
+  check("...never faster than walking or running", n > 1000 && fast === 0, `${n} pushes`);
+  check("...never into a wall or through it", inside === 0 && crossed === 0, `${inside} ${crossed}`);
+  check("...without shaking", shake === 0, `${shake} ${ex.slice(0, 5).join("; ")}`);
+  // Climbing is as it was: square on or at an angle, pushing at something climbable climbs it, without drifting along it first.
+  let climbed = 0, m = 0, drift = 0;
+  for (const b of boxes.filter((q) => q.kind === "ivy" || q.kind === "bearrail" || q.kind === "poolwall")) for (const inward of [1, -1]) for (const off of [0]) {
+    const [ax, az, ex2, ez] = b.seg!, nx = (-(ez - az) / b.w) * inward, nz = ((ex2 - ax) / b.w) * inward, gap = b.th! / 2 + 0.36, x = b.x - nx * gap, z = b.z - nz * gap;
+    if (b.w < 1.2 || !inPlay(x, z) || !roomAt(x, z)) continue;
+    const a = (off * Math.PI) / 180, dx = nx * Math.cos(a) - nz * Math.sin(a), dz = nz * Math.cos(a) + nx * Math.sin(a), s = again(), r = s.raccoons[0];
+    put(s, 0, x, z); m++;
+    let hold = 0; while (hold < 60 && !r.climbs) { step(s, [{ type: "move", who: 0, dx, dz }]); hold++; }
+    if (r.climbs && hold <= Math.ceil(s.t.climb_hold_time * 60) + 3) climbed++;
+    drift = Math.max(drift, Math.hypot(r.x - x, r.z - z));
+  }
+  check("pushing at something climbable climbs it after climb_hold_time", climbed === m && m > 40, `${climbed} of ${m}; moved at most ${drift.toFixed(2)} m along it first`);
 }
 void CLASSIC;
 

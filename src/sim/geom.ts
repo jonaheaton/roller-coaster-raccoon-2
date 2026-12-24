@@ -50,6 +50,27 @@ export function overlapsXZ(x: number, z: number, rad: number, bx: Box): boolean 
   return ex * ex + ez * ez < rad * rad;
 }
 
+/** The way straight out from a box at (x, z), as a unit vector; null from inside it. */
+export function awayFrom(x: number, z: number, bx: Box): { x: number; z: number } | null {
+  let cx: number, cz: number; // the box's nearest point
+  if (bx.seg) {
+    const [ax, az, ex, ez] = bx.seg, ux = (ex - ax) / bx.w, uz = (ez - az) / bx.w, h = bx.th! / 2;
+    const along = clamp((x - ax) * ux + (z - az) * uz, 0, bx.w), side = clamp((z - az) * ux - (x - ax) * uz, -h, h);
+    cx = ax + ux * along - uz * side; cz = az + uz * along + ux * side;
+  } else if (bx.poly) {
+    if (inPoly(x, z, bx.poly)) return null;
+    let bd = Infinity; cx = x; cz = z;
+    for (let i = 0, P = bx.poly, j = P.length - 1; i < P.length; j = i++) {
+      const [ax, az] = P[j], dx = P[i][0] - ax, dz = P[i][1] - az, l2 = dx * dx + dz * dz;
+      const k = l2 > 0 ? clamp(((x - ax) * dx + (z - az) * dz) / l2, 0, 1) : 0, px = ax + dx * k, pz = az + dz * k, d = (x - px) * (x - px) + (z - pz) * (z - pz);
+      if (d < bd) { bd = d; cx = px; cz = pz; }
+    }
+  } else if (bx.round) { cx = bx.x; cz = bx.z; }
+  else { cx = clamp(x, bx.x - bx.w / 2, bx.x + bx.w / 2); cz = clamp(z, bx.z - bx.d / 2, bx.z + bx.d / 2); }
+  const ex = x - cx, ez = z - cz, d = Math.sqrt(ex * ex + ez * ez);
+  return d > 1e-9 ? { x: ex / d, z: ez / d } : null;
+}
+
 /** Highest surface under a point that something at height y could be standing on. */
 export function supportAt(x: number, z: number, y: number, t: Tunables, noCars = false): number {
   let support = 0;
