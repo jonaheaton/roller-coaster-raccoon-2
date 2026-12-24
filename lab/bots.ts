@@ -38,6 +38,7 @@ const todo = (c: Crew, ids: PrankId[]) => ids.filter((id) => c.w.pranks[id] < 0)
 const ready = (c: Crew, id: PrankId) => JOBS[id].ready?.(c) ?? true;
 function* loiter(c: Crew, who: Who, s: number): Gen { yield* safely(c, c.wait(who, s)); if (c.r(who).caught || c.hunter(who)) yield* safely(c, c.recover(who)); }
 function* wander(c: Crew, who: Who): Gen {
+  who = (c.w.stack?.bottom ?? who) as Who; // (in a stack only the bottom one walks)
   const w = WAYPOINTS.filter((p) => !p.staff && dist(p, c.r(who)) < 28);
   yield* safely(c, c.go(who, c.pick(w.length ? w : WAYPOINTS), { near: 1.5, secs: 25 }));
   if (c.r(who).caught || c.hunter(who)) yield* safely(c, c.recover(who));

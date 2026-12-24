@@ -101,56 +101,55 @@
    "rounds": 8,
    "finishRate": 1,
    "finishSecs": {
-    "median": 952.5,
-    "min": 942.5,
-    "max": 1031.6
+    "median": 949.2,
+    "min": 937.9,
+    "max": 962.6
    },
-   "catchesPerRound": 4.5,
+   "catchesPerRound": 4,
    "byOfficer": {
     "Barb": 11,
-    "Dale": 25
+    "Dale": 21
    },
-   "noticesPerRound": 9.25,
-   "stuckSecsPerRound": 1.51,
-   "longestGapMedian": 69.8,
-   "longestGapMax": 106.7,
-   "coinsEarnedMedian": 149,
-   "coinsEndMedian": 134,
+   "noticesPerRound": 6.88,
+   "stuckSecsPerRound": 0,
+   "longestGapMedian": 79.7,
+   "longestGapMax": 199.7,
+   "coinsEarnedMedian": 151,
+   "coinsEndMedian": 136,
    "coinCurve": [
-    3,
-    17,
-    34.5,
-    42.5,
-    52.5,
-    75.5,
-    75.5,
-    79,
-    96.5,
-    104.5,
-    113,
+    5,
+    20.5,
+    33,
+    42,
+    50,
+    71,
+    78.5,
+    91,
+    102.5,
+    110.5,
+    123.5,
     128,
-    130,
-    140.5,
-    144,
-    138,
-    123
+    142.5,
+    143,
+    150.5,
+    135
    ],
    "coinSources": {
     "door": 20,
     "jackpot": 12,
     "brake": 10,
     "wish": 10,
-    "bucket": 8,
-    "The till! Nobody's minding the snack sta": 6.25,
+    "The till! Nobody's minding the snack sta": 7.5,
+    "bucket": 7,
     "bear": 6,
     "snack": 5,
     "hat": 5,
-    "rings": 5,
     "moles": 5,
     "fireworks": 5,
     "pinata": 4,
     "duck": 4,
     "striker": 4,
+    "rings": 3.75,
     "seesaw": 3,
     "snatch": 3,
     "cotton": 3,
@@ -158,15 +157,16 @@
     "skydrop": 3,
     "tagged": 3,
     "cameras": 3,
-    "blackout": 2.63,
+    "blackout": 3,
     "sewer": 2.63,
     "Pocket change down the seat!": 2,
     "monkeys": 2,
+    "hangry": 2,
     "joyride": 2,
-    "loose change": 1.88,
-    "penguins": 1.5,
-    "hangry": 1,
-    "dunk": 1,
+    "penguins": 2,
+    "dunk": 2,
+    "loose change": 1.75,
+    "rats": 1.25,
     "ticket": -15
    },
    "anomalies": {},
@@ -174,58 +174,57 @@
     "bear": {
      "rounds": 8,
      "doneRate": 1,
-     "medianSecs": 392.2,
-     "attempts": 9,
-     "okRate": 0.889,
+     "medianSecs": 634.1,
+     "attempts": 11,
+     "okRate": 0.636,
      "whyNot": {
-      "chased": 1
+      "caught": 2,
+      "chased": 1,
+      "couldn't take the keycard": 1
      }
     },
     "blackout": {
      "rounds": 8,
-     "doneRate": 0.875,
-     "medianSecs": 507.8,
-     "attempts": 10,
-     "okRate": 0.7,
+     "doneRate": 1,
+     "medianSecs": 492.4,
+     "attempts": 9,
+     "okRate": 0.889,
      "whyNot": {
-      "caught": 1,
-      "chased": 2
+      "caught": 1
      }
     },
     "brake": {
      "rounds": 8,
      "doneRate": 1,
-     "medianSecs": 265.5,
-     "attempts": 10,
-     "okRate": 0.8,
-     "whyNot": {
-      "caught": 2
-     }
+     "medianSecs": 238.6,
+     "attempts": 8,
+     "okRate": 1,
+     "whyNot": {}
     },
     "bucket": {
      "rounds": 8,
-     "doneRate": 1,
-     "medianSecs": 417.7,
-     "attempts": 9,
-     "okRate": 0.889,
+     "doneRate": 0.875,
+     "medianSecs": 351.1,
+     "attempts": 12,
+     "okRate": 0.583,
      "whyNot": {
+      "caught": 3,
+      "chased": 1,
       "no route": 1
      }
     },
     "cameras": {
      "rounds": 8,
      "doneRate": 1,
-     "medianSecs": 580.6,
-     "attempts": 9,
-     "okRate": 0.889,
-     "whyNot": {
-      "chased": 1
-     }
+     "medianSecs": 534.8,
+     "attempts": 8,
+     "okRate": 1,
+     "whyNot": {}
     },
     "cotton": {
      "rounds": 8,
      "doneRate": 1,
-     "medianSecs": 415.9,
+     "medianSecs": 386.3,
      "attempts": 8,
      "okRate": 1,
      "whyNot": {}
@@ -233,55 +232,52 @@
     "door": {
      "rounds": 8,
      "doneRate": 1,
-     "medianSecs": 350.2,
-     "attempts": 8,
-     "okRate": 1,
-     "whyNot": {}
+     "medianSecs": 326.8,
+     "attempts": 9,
+     "okRate": 0.889,
+     "whyNot": {
+      "caught": 1
+     }
     },
     "duck": {
      "rounds": 8,
      "doneRate": 1,
-     "medianSecs": 193.7,
-     "attempts": 9,
-     "okRate": 0.889,
-     "whyNot": {
-      "chased": 1
-     }
+     "medianSecs": 136.5,
+     "attempts": 8,
+     "okRate": 1,
+     "whyNot": {}
     },
     "dunk": {
      "rounds": 8,
-     "doneRate": 0.25,
-     "medianSecs": 252.4,
-     "attempts": 3,
-     "okRate": 0.667,
-     "whyNot": {
-      "chased": 1
-     }
+     "doneRate": 0.5,
+     "medianSecs": 273.4,
+     "attempts": 4,
+     "okRate": 1,
+     "whyNot": {}
     },
     "fireworks": {
      "rounds": 8,
      "doneRate": 1,
-     "medianSecs": 563.6,
-     "attempts": 9,
-     "okRate": 0.889,
+     "medianSecs": 777.5,
+     "attempts": 10,
+     "okRate": 0.8,
      "whyNot": {
-      "no fuse": 1
+      "chased": 1,
+      "did the steps, nothing happened": 1
      }
     },
     "hangry": {
      "rounds": 8,
-     "doneRate": 0.25,
-     "medianSecs": 252.6,
+     "doneRate": 0.5,
+     "medianSecs": 277,
      "attempts": 3,
-     "okRate": 0.667,
-     "whyNot": {
-      "chased": 1
-     }
+     "okRate": 1,
+     "whyNot": {}
     },
     "hat": {
      "rounds": 8,
      "doneRate": 1,
-     "medianSecs": 322.5,
+     "medianSecs": 260.8,
      "attempts": 8,
      "okRate": 1,
      "whyNot": {}
@@ -289,17 +285,17 @@
     "jackpot": {
      "rounds": 8,
      "doneRate": 1,
-     "medianSecs": 532.6,
-     "attempts": 9,
-     "okRate": 0.889,
+     "medianSecs": 506.7,
+     "attempts": 11,
+     "okRate": 0.727,
      "whyNot": {
-      "caught": 1
+      "caught": 3
      }
     },
     "joyride": {
      "rounds": 8,
      "doneRate": 1,
-     "medianSecs": 348.1,
+     "medianSecs": 338.2,
      "attempts": 8,
      "okRate": 1,
      "whyNot": {}
@@ -307,17 +303,15 @@
     "lost": {
      "rounds": 8,
      "doneRate": 1,
-     "medianSecs": 915.1,
-     "attempts": 10,
-     "okRate": 0.8,
-     "whyNot": {
-      "chased": 2
-     }
+     "medianSecs": 910.3,
+     "attempts": 8,
+     "okRate": 1,
+     "whyNot": {}
     },
     "moles": {
      "rounds": 8,
      "doneRate": 1,
-     "medianSecs": 207.3,
+     "medianSecs": 141.2,
      "attempts": 8,
      "okRate": 1,
      "whyNot": {}
@@ -325,62 +319,66 @@
     "monkeys": {
      "rounds": 8,
      "doneRate": 1,
-     "medianSecs": 325.7,
+     "medianSecs": 310,
      "attempts": 8,
      "okRate": 1,
      "whyNot": {}
     },
     "penguins": {
      "rounds": 8,
-     "doneRate": 0.375,
-     "medianSecs": 205.8,
+     "doneRate": 0.5,
+     "medianSecs": 326.9,
      "attempts": 4,
-     "okRate": 0.25,
+     "okRate": 0.5,
      "whyNot": {
-      "chased": 3
+      "chased": 2
      }
     },
     "pinata": {
      "rounds": 8,
      "doneRate": 1,
-     "medianSecs": 193.8,
-     "attempts": 8,
-     "okRate": 1,
-     "whyNot": {}
+     "medianSecs": 297.6,
+     "attempts": 10,
+     "okRate": 0.8,
+     "whyNot": {
+      "caught": 1,
+      "chased": 1
+     }
     },
     "rats": {
      "rounds": 8,
-     "doneRate": 0.625,
-     "medianSecs": 748.6,
-     "attempts": 6,
-     "okRate": 0.833,
+     "doneRate": 0.875,
+     "medianSecs": 684.7,
+     "attempts": 9,
+     "okRate": 0.778,
      "whyNot": {
-      "chased": 1
+      "chased": 1,
+      "no snack at the crate": 1
      }
     },
     "ride": {
      "rounds": 8,
      "doneRate": 1,
-     "medianSecs": 952.5,
+     "medianSecs": 949.2,
      "attempts": 8,
      "okRate": 1,
      "whyNot": {}
     },
     "rings": {
      "rounds": 8,
-     "doneRate": 1,
-     "medianSecs": 725,
-     "attempts": 15,
-     "okRate": 0.533,
+     "doneRate": 0.75,
+     "medianSecs": 684.1,
+     "attempts": 17,
+     "okRate": 0.353,
      "whyNot": {
       "chased": 4,
-      "did the steps, nothing happened": 3
+      "did the steps, nothing happened": 7
      }
     },
     "seesaw": {
      "rounds": 8,
      "doneRate": 1,
-     "medianSecs": 100.2,
+     "medianSecs": 84.7,
      "attempts": 2,
      "okRate": 1,
      "whyNot": {}
@@ -388,37 +386,35 @@
     "sewer": {
      "rounds": 8,
      "doneRate": 0.875,
-     "medianSecs": 820.6,
-     "attempts": 16,
-     "okRate": 0.438,
+     "medianSecs": 633.3,
+     "attempts": 13,
+     "okRate": 0.538,
      "whyNot": {
       "caught": 1,
-      "chased": 6,
-      "crate sold out": 2
+      "chased": 2,
+      "no snack at the crate": 3
      }
     },
     "skydrop": {
      "rounds": 8,
      "doneRate": 1,
-     "medianSecs": 486,
-     "attempts": 9,
-     "okRate": 0.889,
-     "whyNot": {
-      "caught": 1
-     }
+     "medianSecs": 389.8,
+     "attempts": 8,
+     "okRate": 1,
+     "whyNot": {}
     },
     "snack": {
      "rounds": 8,
      "doneRate": 1,
-     "medianSecs": 397.9,
-     "attempts": 4,
+     "medianSecs": 330.8,
+     "attempts": 2,
      "okRate": 1,
      "whyNot": {}
     },
     "snatch": {
      "rounds": 8,
      "doneRate": 1,
-     "medianSecs": 544.9,
+     "medianSecs": 540.9,
      "attempts": 8,
      "okRate": 1,
      "whyNot": {}
@@ -426,15 +422,17 @@
     "striker": {
      "rounds": 8,
      "doneRate": 1,
-     "medianSecs": 402.7,
-     "attempts": 8,
-     "okRate": 1,
-     "whyNot": {}
+     "medianSecs": 416.1,
+     "attempts": 9,
+     "okRate": 0.889,
+     "whyNot": {
+      "chased": 1
+     }
     },
     "stuck": {
      "rounds": 8,
      "doneRate": 1,
-     "medianSecs": 590.4,
+     "medianSecs": 555.4,
      "attempts": 8,
      "okRate": 1,
      "whyNot": {}
@@ -442,29 +440,29 @@
     "tagged": {
      "rounds": 8,
      "doneRate": 1,
-     "medianSecs": 506.4,
-     "attempts": 8,
-     "okRate": 1,
-     "whyNot": {}
+     "medianSecs": 504.7,
+     "attempts": 10,
+     "okRate": 0.8,
+     "whyNot": {
+      "caught": 2
+     }
     },
     "ticket": {
      "rounds": 8,
      "doneRate": 1,
-     "medianSecs": 927.7,
-     "attempts": 9,
-     "okRate": 0.889,
-     "whyNot": {
-      "caught": 1
-     }
+     "medianSecs": 924.5,
+     "attempts": 8,
+     "okRate": 1,
+     "whyNot": {}
     },
     "wish": {
      "rounds": 8,
      "doneRate": 1,
-     "medianSecs": 549.2,
+     "medianSecs": 468.3,
      "attempts": 9,
      "okRate": 0.889,
      "whyNot": {
-      "caught": 1
+      "chased": 1
      }
     }
    }
@@ -541,81 +539,80 @@
   },
   "beginner": {
    "rounds": 8,
-   "finishRate": 0.625,
+   "finishRate": 0.75,
    "finishSecs": {
-    "median": 552.7,
-    "min": 261.8,
-    "max": 704.6
+    "median": 567.8,
+    "min": 452.1,
+    "max": 1101.1
    },
    "catchesPerRound": 3.63,
    "byOfficer": {
-    "Barb": 16,
-    "Dale": 13
+    "Barb": 19,
+    "Dale": 10
    },
    "noticesPerRound": 6.38,
    "stuckSecsPerRound": 0,
    "longestGapMedian": 104.3,
-   "longestGapMax": 300.2,
-   "coinsEarnedMedian": 43,
-   "coinsEndMedian": 28,
+   "longestGapMax": 208.8,
+   "coinsEarnedMedian": 46.5,
+   "coinsEndMedian": 31.5,
    "coinCurve": [
     7,
     9.5,
     15,
     17.5,
-    26,
-    29,
-    29,
-    33,
+    27,
+    30,
+    27.5,
+    30,
+    30,
     34.5,
-    41,
-    46,
-    36,
-    36,
-    36,
-    26,
-    26,
-    26,
-    26,
-    26,
-    26
+    28,
+    35,
+    39,
+    39,
+    43,
+    43,
+    51,
+    51,
+    50,
+    51.5
    ],
    "coinSources": {
     "wish": 10,
     "snack": 5,
     "hat": 5,
     "rings": 3.13,
-    "duck": 2.5,
+    "jackpot": 3,
+    "duck": 3,
+    "striker": 2.5,
     "brake": 2.5,
-    "moles": 1.88,
-    "skydrop": 1.5,
+    "seesaw": 1.88,
+    "tagged": 1.5,
     "cotton": 1.5,
-    "jackpot": 1.5,
     "hangry": 1.5,
-    "striker": 1.5,
-    "seesaw": 1.13,
+    "skydrop": 1.5,
+    "bear": 1.5,
     "snatch": 1.13,
-    "penguins": 1,
-    "tagged": 0.75,
-    "bear": 0.75,
+    "monkeys": 0.75,
+    "joyride": 0.75,
+    "stuck": 0.75,
+    "moles": 0.63,
+    "fireworks": 0.63,
     "pinata": 0.5,
     "Pocket change down the seat!": 0.5,
-    "sewer": 0.38,
-    "stuck": 0.38,
-    "monkeys": 0.25,
-    "loose change": 0.25,
-    "joyride": 0.25,
+    "penguins": 0.5,
+    "loose change": 0.38,
+    "cameras": 0.38,
     "ticket": -15
    },
-   "anomalies": {
-    "coat out of reach at the ticket window": 2
-   },
+   "anomalies": {},
    "jobs": {
     "bear": {
      "rounds": 8,
-     "doneRate": 0.125,
-     "medianSecs": 389.7,
-     "attempts": 1,
+     "doneRate": 0.25,
+     "medianSecs": 782.3,
+     "attempts": 2,
      "okRate": 1,
      "whyNot": {}
     },
@@ -623,44 +620,36 @@
      "rounds": 8,
      "doneRate": 0.25,
      "medianSecs": 315.9,
-     "attempts": 2,
-     "okRate": 1,
-     "whyNot": {}
+     "attempts": 3,
+     "okRate": 0.667,
+     "whyNot": {
+      "caught": 1
+     }
     },
     "cameras": {
      "rounds": 8,
-     "doneRate": 0,
-     "medianSecs": null,
-     "attempts": 1,
-     "okRate": 0,
+     "doneRate": 0.125,
+     "medianSecs": 1016,
+     "attempts": 2,
+     "okRate": 0.5,
      "whyNot": {
-      "chased": 1
+      "caught": 1
      }
     },
     "cotton": {
      "rounds": 8,
      "doneRate": 0.5,
-     "medianSecs": 410.9,
+     "medianSecs": 316.1,
      "attempts": 4,
      "okRate": 1,
      "whyNot": {}
     },
-    "door": {
-     "rounds": 8,
-     "doneRate": 0,
-     "medianSecs": null,
-     "attempts": 1,
-     "okRate": 0,
-     "whyNot": {
-      "caught": 1
-     }
-    },
     "duck": {
      "rounds": 8,
-     "doneRate": 0.625,
-     "medianSecs": 251.3,
-     "attempts": 6,
-     "okRate": 0.833,
+     "doneRate": 0.75,
+     "medianSecs": 285.5,
+     "attempts": 7,
+     "okRate": 0.857,
      "whyNot": {
       "caught": 1
      }
@@ -672,16 +661,25 @@
      "attempts": 8,
      "okRate": 0,
      "whyNot": {
-      "Dale isn't on the plank": 5,
+      "Dale isn't on the plank": 4,
+      "caught": 1,
       "chased": 3
      }
+    },
+    "fireworks": {
+     "rounds": 8,
+     "doneRate": 0.125,
+     "medianSecs": 1090.5,
+     "attempts": 1,
+     "okRate": 1,
+     "whyNot": {}
     },
     "hangry": {
      "rounds": 8,
      "doneRate": 0.375,
      "medianSecs": 261.4,
-     "attempts": 8,
-     "okRate": 0.25,
+     "attempts": 9,
+     "okRate": 0.333,
      "whyNot": {
       "did the steps, nothing happened": 6
      }
@@ -689,59 +687,61 @@
     "hat": {
      "rounds": 8,
      "doneRate": 1,
-     "medianSecs": 371.5,
+     "medianSecs": 284.5,
      "attempts": 8,
      "okRate": 1,
      "whyNot": {}
     },
     "jackpot": {
      "rounds": 8,
-     "doneRate": 0.125,
-     "medianSecs": 264,
-     "attempts": 1,
+     "doneRate": 0.25,
+     "medianSecs": 627.6,
+     "attempts": 2,
      "okRate": 1,
      "whyNot": {}
     },
     "joyride": {
      "rounds": 8,
-     "doneRate": 0.125,
-     "medianSecs": 368,
-     "attempts": 1,
+     "doneRate": 0.375,
+     "medianSecs": 407.7,
+     "attempts": 3,
      "okRate": 1,
      "whyNot": {}
     },
     "lost": {
      "rounds": 8,
      "doneRate": 1,
-     "medianSecs": 434.6,
-     "attempts": 8,
-     "okRate": 1,
-     "whyNot": {}
+     "medianSecs": 348,
+     "attempts": 9,
+     "okRate": 0.889,
+     "whyNot": {
+      "caught": 1
+     }
     },
     "moles": {
      "rounds": 8,
-     "doneRate": 0.375,
-     "medianSecs": 595.4,
-     "attempts": 4,
-     "okRate": 0.75,
+     "doneRate": 0.125,
+     "medianSecs": 326.8,
+     "attempts": 2,
+     "okRate": 0.5,
      "whyNot": {
       "did the steps, nothing happened": 1
      }
     },
     "monkeys": {
      "rounds": 8,
-     "doneRate": 0.125,
-     "medianSecs": 291.2,
-     "attempts": 1,
+     "doneRate": 0.375,
+     "medianSecs": 508,
+     "attempts": 3,
      "okRate": 1,
      "whyNot": {}
     },
     "penguins": {
      "rounds": 8,
-     "doneRate": 0.25,
-     "medianSecs": 311.1,
-     "attempts": 4,
-     "okRate": 0.5,
+     "doneRate": 0.125,
+     "medianSecs": 201.9,
+     "attempts": 3,
+     "okRate": 0.333,
      "whyNot": {
       "gate won't open": 1,
       "no bucket out": 1
@@ -759,61 +759,61 @@
      "rounds": 8,
      "doneRate": 0,
      "medianSecs": null,
-     "attempts": 6,
+     "attempts": 9,
      "okRate": 0,
      "whyNot": {
-      "sewer still locked": 6
+      "sewer still locked": 9
      }
     },
     "ride": {
      "rounds": 8,
-     "doneRate": 0.625,
-     "medianSecs": 552.7,
-     "attempts": 43,
-     "okRate": 0.116,
+     "doneRate": 0.75,
+     "medianSecs": 567.8,
+     "attempts": 7,
+     "okRate": 0.857,
      "whyNot": {
-      "chased": 4,
-      "coat out of reach by the ticket window": 34
+      "caught": 1
      }
     },
     "rings": {
      "rounds": 8,
      "doneRate": 0.625,
-     "medianSecs": 535.7,
-     "attempts": 6,
-     "okRate": 0.833,
+     "medianSecs": 408.3,
+     "attempts": 9,
+     "okRate": 0.556,
      "whyNot": {
-      "did the steps, nothing happened": 1
+      "chased": 1,
+      "did the steps, nothing happened": 3
      }
     },
     "seesaw": {
      "rounds": 8,
-     "doneRate": 0.375,
-     "medianSecs": 251.1,
+     "doneRate": 0.625,
+     "medianSecs": 303.1,
      "attempts": 0,
      "okRate": 0,
      "whyNot": {}
     },
     "sewer": {
      "rounds": 8,
-     "doneRate": 0.125,
-     "medianSecs": 538.3,
-     "attempts": 5,
-     "okRate": 0.2,
+     "doneRate": 0,
+     "medianSecs": null,
+     "attempts": 6,
+     "okRate": 0,
      "whyNot": {
-      "caught": 1,
-      "chased": 3
+      "chased": 5,
+      "crate sold out": 1
      }
     },
     "skydrop": {
      "rounds": 8,
      "doneRate": 0.5,
-     "medianSecs": 407.6,
-     "attempts": 6,
-     "okRate": 0.667,
+     "medianSecs": 424.4,
+     "attempts": 8,
+     "okRate": 0.5,
      "whyNot": {
-      "couldn't pick up corndog": 1,
-      "crate sold out": 1
+      "chased": 1,
+      "crate sold out": 3
      }
     },
     "snack": {
@@ -827,33 +827,33 @@
     "snatch": {
      "rounds": 8,
      "doneRate": 0.375,
-     "medianSecs": 539.3,
+     "medianSecs": 1018.6,
      "attempts": 3,
      "okRate": 1,
      "whyNot": {}
     },
     "striker": {
      "rounds": 8,
-     "doneRate": 0.375,
-     "medianSecs": 322.2,
-     "attempts": 1,
+     "doneRate": 0.625,
+     "medianSecs": 417.5,
+     "attempts": 3,
      "okRate": 1,
      "whyNot": {}
     },
     "stuck": {
      "rounds": 8,
-     "doneRate": 0.125,
-     "medianSecs": 390.3,
-     "attempts": 1,
+     "doneRate": 0.25,
+     "medianSecs": 492.7,
+     "attempts": 2,
      "okRate": 1,
      "whyNot": {}
     },
     "tagged": {
      "rounds": 8,
-     "doneRate": 0.25,
-     "medianSecs": 347.8,
-     "attempts": 3,
-     "okRate": 0.667,
+     "doneRate": 0.5,
+     "medianSecs": 457.6,
+     "attempts": 5,
+     "okRate": 0.8,
      "whyNot": {
       "no tag": 1
      }
@@ -861,12 +861,11 @@
     "ticket": {
      "rounds": 8,
      "doneRate": 1,
-     "medianSecs": 546.5,
+     "medianSecs": 498.5,
      "attempts": 11,
      "okRate": 0.727,
      "whyNot": {
-      "caught": 1,
-      "chased": 1,
+      "caught": 2,
       "stacked without the coat": 1
      }
     },
@@ -886,37 +885,38 @@
    "rounds": 8,
    "finishRate": 1,
    "finishSecs": {
-    "median": 938.5,
-    "min": 532.4,
-    "max": 943.4
+    "median": 761.3,
+    "min": 538,
+    "max": 949.2
    },
-   "catchesPerRound": 5.38,
+   "catchesPerRound": 4.38,
    "byOfficer": {
-    "Barb": 29,
-    "Dale": 14
+    "Barb": 20,
+    "Dale": 15
    },
-   "noticesPerRound": 7.63,
-   "stuckSecsPerRound": 3.77,
-   "longestGapMedian": 94,
-   "longestGapMax": 137.2,
-   "coinsEarnedMedian": 154.5,
-   "coinsEndMedian": 139.5,
+   "noticesPerRound": 6.25,
+   "stuckSecsPerRound": 3.91,
+   "longestGapMedian": 74.9,
+   "longestGapMax": 413.8,
+   "coinsEarnedMedian": 153.5,
+   "coinsEndMedian": 138.5,
    "coinCurve": [
     24,
     29,
     59,
     81,
-    98,
-    111,
-    130.5,
-    145.5,
-    154,
+    99,
+    120,
+    132,
+    146,
+    140,
+    147.5,
+    147.5,
+    147.5,
+    147.5,
     149,
-    154,
-    154,
-    154,
-    154,
-    154
+    149,
+    135
    ],
    "coinSources": {
     "door": 20,
@@ -924,7 +924,7 @@
     "wish": 10,
     "brake": 10,
     "bucket": 8,
-    "bear": 6,
+    "bear": 5.25,
     "snack": 5,
     "hat": 5,
     "rings": 5,
@@ -933,66 +933,66 @@
     "The till! Nobody's minding the snack sta": 5,
     "duck": 4,
     "striker": 4,
-    "hangry": 4,
     "pinata": 4,
+    "hangry": 3.5,
     "penguins": 3.5,
     "skydrop": 3,
     "tagged": 3,
     "stuck": 3,
     "cotton": 3,
     "seesaw": 3,
+    "sewer": 3,
     "snatch": 3,
     "cameras": 3,
     "blackout": 3,
-    "sewer": 2.63,
     "monkeys": 2,
     "joyride": 2,
     "Pocket change down the seat!": 2,
-    "dunk": 1.5,
+    "dunk": 2,
     "rats": 1.25,
-    "loose change": 0.63,
+    "loose change": 1,
+    "DING!": 0.13,
     "ticket": -15
    },
    "anomalies": {
-    "shut in the office": 1
+    "inside a solid box": 1
    },
    "jobs": {
     "bear": {
      "rounds": 8,
-     "doneRate": 1,
-     "medianSecs": 462.5,
-     "attempts": 9,
-     "okRate": 0.778,
+     "doneRate": 0.875,
+     "medianSecs": 441.6,
+     "attempts": 11,
+     "okRate": 0.455,
      "whyNot": {
-      "caught": 2
+      "caught": 3,
+      "no latch": 3
      }
     },
     "blackout": {
      "rounds": 8,
      "doneRate": 1,
-     "medianSecs": 359.3,
-     "attempts": 10,
-     "okRate": 0.8,
-     "whyNot": {
-      "chased": 1,
-      "did the steps, nothing happened": 1
-     }
+     "medianSecs": 330.8,
+     "attempts": 8,
+     "okRate": 1,
+     "whyNot": {}
     },
     "brake": {
      "rounds": 8,
      "doneRate": 1,
-     "medianSecs": 356.5,
-     "attempts": 10,
-     "okRate": 0.8,
+     "medianSecs": 467.7,
+     "attempts": 12,
+     "okRate": 0.667,
      "whyNot": {
-      "chased": 1,
+      "caught": 1,
+      "chased": 2,
       "no route": 1
      }
     },
     "bucket": {
      "rounds": 8,
      "doneRate": 1,
-     "medianSecs": 363,
+     "medianSecs": 334.5,
      "attempts": 8,
      "okRate": 1,
      "whyNot": {}
@@ -1000,7 +1000,7 @@
     "cameras": {
      "rounds": 8,
      "doneRate": 1,
-     "medianSecs": 291.2,
+     "medianSecs": 291.8,
      "attempts": 8,
      "okRate": 1,
      "whyNot": {}
@@ -1008,7 +1008,7 @@
     "cotton": {
      "rounds": 8,
      "doneRate": 1,
-     "medianSecs": 94.7,
+     "medianSecs": 94.8,
      "attempts": 8,
      "okRate": 1,
      "whyNot": {}
@@ -1016,10 +1016,13 @@
     "door": {
      "rounds": 8,
      "doneRate": 1,
-     "medianSecs": 390.4,
-     "attempts": 8,
-     "okRate": 1,
-     "whyNot": {}
+     "medianSecs": 365.9,
+     "attempts": 10,
+     "okRate": 0.8,
+     "whyNot": {
+      "caught": 1,
+      "no cash box": 1
+     }
     },
     "duck": {
      "rounds": 8,
@@ -1031,18 +1034,18 @@
     },
     "dunk": {
      "rounds": 8,
-     "doneRate": 0.375,
-     "medianSecs": 255.6,
-     "attempts": 4,
-     "okRate": 0.75,
+     "doneRate": 0.5,
+     "medianSecs": 254.9,
+     "attempts": 6,
+     "okRate": 0.667,
      "whyNot": {
-      "Dale isn't on the plank": 1
+      "Dale isn't on the plank": 2
      }
     },
     "fireworks": {
      "rounds": 8,
      "doneRate": 1,
-     "medianSecs": 234.5,
+     "medianSecs": 240.9,
      "attempts": 9,
      "okRate": 0.889,
      "whyNot": {
@@ -1051,13 +1054,13 @@
     },
     "hangry": {
      "rounds": 8,
-     "doneRate": 1,
+     "doneRate": 0.875,
      "medianSecs": 217,
      "attempts": 11,
-     "okRate": 0.636,
+     "okRate": 0.545,
      "whyNot": {
       "caught": 1,
-      "crate not empty": 3
+      "crate not empty": 4
      }
     },
     "hat": {
@@ -1071,12 +1074,11 @@
     "jackpot": {
      "rounds": 8,
      "doneRate": 1,
-     "medianSecs": 156.8,
+     "medianSecs": 157.3,
      "attempts": 10,
      "okRate": 0.8,
      "whyNot": {
-      "caught": 1,
-      "chased": 1
+      "chased": 2
      }
     },
     "joyride": {
@@ -1090,7 +1092,7 @@
     "lost": {
      "rounds": 8,
      "doneRate": 1,
-     "medianSecs": 905,
+     "medianSecs": 725.3,
      "attempts": 9,
      "okRate": 0.889,
      "whyNot": {
@@ -1100,7 +1102,7 @@
     "moles": {
      "rounds": 8,
      "doneRate": 1,
-     "medianSecs": 221.5,
+     "medianSecs": 233.3,
      "attempts": 8,
      "okRate": 1,
      "whyNot": {}
@@ -1116,37 +1118,39 @@
     "penguins": {
      "rounds": 8,
      "doneRate": 0.875,
-     "medianSecs": 194.3,
+     "medianSecs": 194.6,
      "attempts": 8,
-     "okRate": 0.75,
+     "okRate": 0.625,
      "whyNot": {
       "caught": 1,
-      "chased": 1
+      "chased": 2
      }
     },
     "pinata": {
      "rounds": 8,
      "doneRate": 1,
-     "medianSecs": 316.4,
-     "attempts": 10,
-     "okRate": 0.8,
+     "medianSecs": 273.9,
+     "attempts": 9,
+     "okRate": 0.889,
      "whyNot": {
-      "caught": 1,
-      "did the steps, nothing happened": 1
+      "caught": 1
      }
     },
     "rats": {
      "rounds": 8,
      "doneRate": 0.875,
      "medianSecs": 199.9,
-     "attempts": 6,
-     "okRate": 1,
-     "whyNot": {}
+     "attempts": 8,
+     "okRate": 0.75,
+     "whyNot": {
+      "chased": 1,
+      "no snack at the crate": 1
+     }
     },
     "ride": {
      "rounds": 8,
      "doneRate": 1,
-     "medianSecs": 938.5,
+     "medianSecs": 761.3,
      "attempts": 8,
      "okRate": 1,
      "whyNot": {}
@@ -1154,7 +1158,7 @@
     "rings": {
      "rounds": 8,
      "doneRate": 1,
-     "medianSecs": 234.8,
+     "medianSecs": 242,
      "attempts": 13,
      "okRate": 0.615,
      "whyNot": {
@@ -1164,21 +1168,20 @@
     "seesaw": {
      "rounds": 8,
      "doneRate": 1,
-     "medianSecs": 149.3,
-     "attempts": 0,
-     "okRate": 0,
+     "medianSecs": 149.7,
+     "attempts": 1,
+     "okRate": 1,
      "whyNot": {}
     },
     "sewer": {
      "rounds": 8,
-     "doneRate": 0.875,
-     "medianSecs": 198.8,
-     "attempts": 13,
-     "okRate": 0.538,
+     "doneRate": 1,
+     "medianSecs": 199.1,
+     "attempts": 12,
+     "okRate": 0.667,
      "whyNot": {
-      "chased": 4,
-      "crate sold out": 1,
-      "no snack at the crate": 1
+      "chased": 2,
+      "no snack at the crate": 2
      }
     },
     "skydrop": {
@@ -1232,7 +1235,7 @@
     "ticket": {
      "rounds": 8,
      "doneRate": 1,
-     "medianSecs": 914.1,
+     "medianSecs": 737,
      "attempts": 8,
      "okRate": 1,
      "whyNot": {}
@@ -1240,7 +1243,7 @@
     "wish": {
      "rounds": 8,
      "doneRate": 1,
-     "medianSecs": 140,
+     "medianSecs": 140.5,
      "attempts": 9,
      "okRate": 0.889,
      "whyNot": {
@@ -1253,49 +1256,54 @@
    "rounds": 8,
    "finishRate": 0,
    "finishSecs": null,
-   "catchesPerRound": 11,
+   "catchesPerRound": 13.5,
    "byOfficer": {
-    "Barb": 46,
-    "Dale": 42
+    "Barb": 57,
+    "Dale": 51
    },
-   "noticesPerRound": 13.38,
-   "stuckSecsPerRound": 2.2,
-   "longestGapMedian": 96.8,
-   "longestGapMax": 197.8,
-   "coinsEarnedMedian": 8,
-   "coinsEndMedian": 8,
+   "noticesPerRound": 16.5,
+   "stuckSecsPerRound": 0.56,
+   "longestGapMedian": 70.8,
+   "longestGapMax": 121.5,
+   "coinsEarnedMedian": 14,
+   "coinsEndMedian": 14,
    "coinCurve": [
     0,
-    3.5,
+    5,
+    5,
     5,
     6,
     6,
-    7,
     7.5,
     7.5,
-    7.5,
     8,
     8,
-    8,
-    8,
-    8,
-    8,
-    8,
-    8,
-    8,
-    8,
-    8
+    10.5,
+    10.5,
+    10.5,
+    11.5,
+    11.5,
+    13,
+    13,
+    13,
+    14,
+    14
    ],
    "coinSources": {
     "snack": 5,
-    "stuck": 1.5,
+    "fireworks": 2.5,
+    "stuck": 1.13,
     "duck": 1,
     "monkeys": 1,
-    "loose change": 0.25
+    "loose change": 0.75,
+    "rings": 0.63,
+    "striker": 0.5,
+    "dunk": 0.5,
+    "cotton": 0.38,
+    "snatch": 0.38,
+    "The golden duck again!": 0.13
    },
-   "anomalies": {
-    "outside the world": 4
-   },
+   "anomalies": {},
    "jobs": {}
   }
  }
