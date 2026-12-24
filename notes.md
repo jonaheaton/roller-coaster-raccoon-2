@@ -470,3 +470,11 @@ Append a dated entry with every commit: what changed, why, what was tested, what
 - Bugs found and reproduced (fixes follow): a coat dropped at the ticket window can't be picked up, so the round can't be finished; poles at (-27.3, -19) and (40, -14) lead out of the world; thrown items pass through the fence; Bombs away works from about 1.75 m of rail; the keycard spot is tiny; raccoons stop dead on slanted walls.
 - Questions for Jonah: is a 73 s finale OK; should Hangry park end Dunk Dale for the day; should the first snack be this risky; how should a raccoon get out of the office cage?
 - Tested: npm test (with the new tests/lab.test.ts), build, playtest.
+
+## 2026-12-24 — Two-player and lab fixes from an independent review
+- Two-player: a friend whose connection drops and who reloads gets their seat back at once (each tab has a random id; before, "room full" for up to a minute while the relay held the old connection). A stranger can't take it. The seat goes to whoever says hello with the right version, so an old phone no longer holds it. The friend's raccoon stops when they leave, or after half a second without a move. Commands from the other phone are checked field by field. The version now also covers the tunables, the map and the planner's guests. The host hears about its own lost connection after a version mix-up, and gets Swap back.
+- Lab: `--compare` flags only what is big enough and unlikely to be luck (shuffle test on every round's values). Same code, other seeds: 0.15 flags a comparison on average (was 9 to 16 rows). With guard_sight_range 14 and guard_chase_speed 5.5 it flags catches for careful, chaos and fuzz, and careful's time. Stuck spells at the end of a round count; crashed rounds are in the report and summary; new `--set NAME=N`.
+- lab/baseline.json is still in the old format and is refused until it's made again: `npm run lab -- --rounds 24 --seed 1 --save lab/baseline.json`.
+- Docs: "Two phones" in LIVING-PARK-1, the numbers in CROWD-TEST, comparing and thumb limits in lab/README.
+- Tested: npm test (new cases in net.test and lab.test), build, playtest, test:multiplayer (now also a stranger and a reload in real browsers).
+- Open: a friend who comes back in a new tab (not a reload) still waits until the relay lets the old seat go; no automatic reconnect; not tried on real phones.

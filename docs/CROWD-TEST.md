@@ -13,15 +13,17 @@ Code: `src/sim/crowd.ts` (routines on the path network), `src/sim/world.ts` (ste
 ## Now (2026-12-18, `npm run crowd:bench`, the real game step)
 Saturday 2 pm, two raccoons running laps through the busy middle for 60 s, run twice.
 
-| crowd | in park | awake (mean) | game step (mean, worst) | two-player send (worst) | two runs agree |
+| crowd | in park | awake (mean) | game step (mean, worst) | two-player send, busiest second (2026-12-24) | two runs agree |
 |---|---|---|---|---|---|
-| ×0.5 | 68 | 7 | 0.26, 13.9 ms | 119 KB/s | yes |
-| ×1 | 171 | 22 | 0.10, 4.2 ms | 170 KB/s | yes |
-| ×2 | 341 | 46 | 0.13, 3.4 ms | 226 KB/s | yes |
-| ×3 | 506 | 67 | 0.16, 4.3 ms | 277 KB/s | yes |
+| ×0.5 | 68 | 7 | 0.26, 13.9 ms | 29 KB/s | yes |
+| ×1 | 171 | 22 | 0.10, 4.2 ms | 62 KB/s | yes |
+| ×2 | 341 | 46 | 0.13, 3.4 ms | 79 KB/s | yes |
+| ×3 | 506 | 67 | 0.16, 4.3 ms | 165 KB/s | yes |
 
-The game step is cheap on average, with occasional slow steps (not yet investigated). The two-player send is the
-main cost: most of each snapshot is the rest of the world, not the guests.
+The game step is cheap on average, with occasional slow steps (not yet investigated). Two-player
+sends only what changed since 2026-12-23 (it was 119 to 277 KB/s): on average about 28 KB/s in the plaza at ×1
+(`npm run net:bench`), before WebSocket compression. Awake guests are now the largest part. The busiest second
+includes a whole snapshot, which goes out every 5 s.
 
 ## The first prototype (2026-12-15, kept as a record)
 ### Part 1: no phone needed (the prototype's own sim, since removed)
@@ -67,4 +69,4 @@ Jonah's first run (2026-12-15, prototype): about 45 fps at worst at ×3.
 
 ## Not covered yet
 - The occasional slow game steps in the bench (4 to 14 ms).
-- Snapshot size at ×2 and ×3 on real mobile data.
+- Two-player sending at ×2 and ×3 on real mobile data.

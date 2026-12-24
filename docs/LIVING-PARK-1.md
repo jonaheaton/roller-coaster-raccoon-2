@@ -146,7 +146,13 @@ Work times are the planner's, except balloons: 60, not 120, because the Night Ow
 
 **State.** Two new files, `src/sim/messes.ts` and `src/sim/crew.ts`. Five fixed mess slots (when it started, work done, who's on it, direction, foam yes or no) and four workers. Litter pieces are not stored: both phones work out how many and where from the slot. The crew walks with `navTo`, like officers and Pembrook. It uses no world random numbers, so existing seeded tests shouldn't shift. New state goes into `hashState`.
 
-**Two phones.** Only the host runs the crew, as with Bruno. At the fountain at 2 pm I measured a 5.7 KB snapshot, about 115 KB/s at 20 a second. One officer alone is 308 bytes. Four workers sent that way would add about 25 KB/s; packed into short arrays like the guests, crew and messes together should be near 0.5 KB, or 10 KB/s. The separate network branch may touch `pack.ts`, so land that first.
+**Two phones.** Only the host runs the crew, as with Bruno. The host sends only what changed since the last message (`src/net/delta.ts`), so new world fields go across by themselves and `pack.ts` needs nothing for the crew or the messes. Three things to know when adding state:
+
+- Give every item in an array an `id` (messes, workers, balloons). When the list grows or shrinks, items are lined up by id; without one, more is sent again than needed.
+- Things that sit still cost almost nothing, whatever their number: a puddle is sent once, then again only in the whole snapshot every 5 seconds. Whole-number timers that go up or down by one each tick are free too.
+- Things that move cost bytes. An awake guest costs about 0.45 KB/s and an officer about 0.9 (`npm run net:bench`; the plaza at 2 pm is about 28 KB/s in all, before WebSocket compression). Expect 2 to 4 KB/s for four walking workers; check it with the bench in step 1. Don't store what can be worked out from the clock, or decimals that change every tick for show.
+
+The version the phones compare includes the world's fields, the tunables, the map and the planner's guests, so a phone with an older build is told so. A change to the rules' code alone isn't noticed: raise `FORMAT` in `pack.ts` if it matters.
 
 **Drawing.** Litter and popcorn are instanced; puddles are one flat shape each. The four workers are the real cost. Target: no more than 60 extra draw calls at any `npm run perf` spot, measured in step 1 before going on.
 
