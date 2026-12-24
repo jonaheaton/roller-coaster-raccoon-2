@@ -517,3 +517,7 @@ Regression tests for all of these are in tests/fixes.test.ts (each one fails on 
 
 ## 2026-12-24 — Pat and the bins against the "before" numbers
 - 24 rounds of each bot on f57b33b compared with lab/baseline.json: 0 of 63 differences flagged, no crashes, no impossible events. Messes last about 95 to 103 s (longest 188 s), none reached the 4-minute limit. Officers wade 0 to 3 s a round, so litter hardly works as an escape yet.
+
+## 2026-12-24 — Fix: people shuffling on the spot
+- Two of the careful bot's 24 rounds with Pat stalled (953 s and 308 s): Mr. Pembrook, lured by a chitter from the carousel roof, stood still for minutes. Not Pat's doing: an old bug in navTo, which officers and the crew use too. Where the straight way just grazes a wall it opened and closed as they walked, so they turned back and forth for good.
+- Now, the second time that happens on the way to the same goal, they go straight on for 3 s and slide past the corner. 1,116 lures round the carousel: 11 never arrived before, 0 now. Both rounds play normally again. Test in tests/fixes.test.ts (fails on the old code).

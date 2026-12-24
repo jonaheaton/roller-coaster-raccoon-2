@@ -127,6 +127,7 @@ export type Nav = {
   x: number; z: number; facing: number;
   ex: number; ez: number; esc: number;
   path: number[]; goalX: number; goalZ: number; navTick: number; direct: boolean;
+  fx?: number; fz?: number; keep?: number;
 };
 
 export type OwnerMode = "stroll" | "pause" | "lured" | "shocked" | "follow" | "chasehat" | "sulk";
@@ -908,7 +909,14 @@ export function navTo(g: Nav, tx: number, tz: number, speed: number, tps: number
   if (--g.navTick <= 0) {
     g.navTick = 20;
     g.goalX = tx; g.goalZ = tz;
+    // Straight there, or round by the paths? Where the straight line only just grazes a wall, the answer flips as they
+    // walk, and they'd shuffle on the spot for good. So the second time the straight way closes on the same goal
+    // (fx, fz), they go straight on anyway for a few seconds, sliding past the corner.
+    const sameGoal = g.fx !== undefined && dist(g.fx, g.fz!, tx, tz) < 0.5, was = g.direct;
+    if (!sameGoal) g.keep = 0;
     g.direct = clearWalk(g.x, g.z, tx, tz);
+    if (was && !g.direct && !g.keep) { if (sameGoal) g.keep = 9; else { g.fx = tx; g.fz = tz; } } // (9 looks: 3 s)
+    if (g.keep && --g.keep > 0) g.direct = true;
     if (g.direct) g.path = [];
     else if (!g.path.length) {
       g.path = route(g.x, g.z, tx, tz);

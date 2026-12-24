@@ -320,6 +320,12 @@ const near = (p: { x: number; z: number }, q: { x: number; z: number }) => Math.
   }
   check("climbing something never leaves you inside a wall", m > 500 && bad.size === 0, `${m} climbs ${[...bad].join(", ")}`);
 }
+{ // Mr. Pembrook, lured to a noise past the carousel: the straight way grazes it, and he shuffled on the spot for good
+  const s = createState(1); step(s, [{ type: "start" }]); const o = s.w.owner; let k = 0;
+  Object.assign(o, { x: 5.225, z: 1.579, mode: "lured", tx: 11.17, tz: 3.66, arrived: false, timer: 360, path: [], navTick: 0, stuck: 0 });
+  while (!o.arrived && k < 3600) { step(s); k++; }
+  check("somebody whose straight way just grazes a wall still gets there", o.arrived && k < 900, `(${(k / 60).toFixed(1)} s)`);
+}
 void CLASSIC;
 
 if (fails) { console.log(`\n${fails} FAILED`); process.exit(1); }
