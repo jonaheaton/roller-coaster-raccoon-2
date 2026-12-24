@@ -19,7 +19,7 @@ import { OWL, OWL_MOVER, owlCar } from "./sim/nightowl";
 import { ZOO, inPen, inYard } from "./sim/zoo";
 import { FEST, festAim } from "./sim/festival";
 import { skipTo } from "./sim/schedule";
-import { BINS, BREAKER, BUSHES, JUNCTION, RIDE_BOXES, STOCK, BUTTON, CAMERAS, CASH, CRANK, DESK, JACKPOT, LEVERS, MANHOLES, MOLE_HOLES, RING_PEG, TILL, carAngle, duckSpots, grabLabel, inBush } from "./sim/attractions";
+import { BINS, BREAKER, BUSHES, JUNCTION, RIDE_BOXES, STOCK, BUTTON, CAMERAS, CASH, CRANK, DESK, JACKPOT, LEVERS, MANHOLES, MOLE_HOLES, RING_PEG, TILL, carAngle, duckSpots, grabLabel, inBush, inOffice } from "./sim/attractions";
 
 declare const __BUILD__: string;
 
@@ -164,7 +164,7 @@ const SIDE: { id: PrankId; label: string; at: { x: number; z: number }; hint: st
   { id: "brake", label: "Ferris wheel brake", at: FERRIS, hint: "Two-raccoon job: one rides a car (stand on the deck), the other pulls the BRAKE lever in the backlot's ride control as that car nears the top. Stopped up there? Grab the balloon purse." },
   { id: "jackpot", label: "Drop tower jackpot", at: DROP, hint: "Two-raccoon job: one pulls the JACKPOT lever in ride control (backlot); the other waits on the yellow ring by the tower and catches the bag. Miss it and it bursts!" },
   { id: "cameras", label: "Eyes on the cameras", at: DESK, hint: "At the security desk in the backlot, Grab to switch the cameras off for a while, then sneak past one." },
-  { id: "door", label: "Hold the door", at: CASH, hint: "Two-raccoon job: one stands on the yellow button in the backlot to open the cage in Pembrook's office; the other runs in and grabs the cash box." },
+  { id: "door", label: "Hold the door", at: CASH, hint: "Two-raccoon job: one stands on the yellow button in the backlot to open the cage in Pembrook's office; the other runs in and grabs the cash box. (Shut in? The cage has a latch on the inside.)" },
   { id: "seesaw", label: "Seesaw launch", at: { x: SEESAW.at[0], z: SEESAW.at[1] }, hint: "Two-raccoon job: one sits on the seesaw's end by the backlot wall; the other jumps off the crate onto the far end. Up and over!" },
   { id: "bucket", label: "Bucket lift", at: loft, hint: "Two-raccoon job (backlot): one stands in the bucket, the other turns the crank. Step off onto the tall shelf and grab the coin jar." },
 ];
@@ -181,7 +181,7 @@ SIDE.unshift(
   { id: "tagged", label: "Caught on purpose", at: ZOO.vetCart, hint: "Take an ear tag from the zoo's vet cart, then let an officer catch you while you're wearing it. Animal control brings tagged animals back to the zoo: straight into the quarantine pen, inside the keepers' yard." },
   { id: "bear", label: "Bear necessities", at: ZOO.bearGate, hint: "Two-raccoon job. Inside the keepers' yard, one raccoon holds the bolt lever up; at the same moment the other lifts the bear gate's latch. (Into the yard: get caught wearing an ear tag, or bring the keeper's keycard from the vet cart's clipboard.) Bruno follows his nose: a snack trail, or the food court." },
   { id: "pinata", label: "Piñata party", at: FEST.pinata, hint: "Festival Green, inside the front gate: the piñata hangs in the party pavilion, too high for one raccoon. Stack under it and the top one whacks it (Grab) until it bursts. Coins everywhere, and the guests all dive in." },
-  { id: "dunk", label: "Dunk Dale", at: FEST.target, hint: "From noon Officer Dale sits on the charity dunk tank on Festival Green (he sees nothing up there, he's waving at the crowd). Grab a softball from the bucket by the target (or bring anything), stand a few steps in front of the red target and face it: the button says Throw. SPLASH, and his keyring flies out." },
+  { id: "dunk", label: "Dunk Dale", at: FEST.target, hint: "From noon to 2:30 Officer Dale sits on the charity dunk tank on Festival Green (he sees nothing up there, he's waving at the crowd). If a brawl calls him away, he comes back after. Grab a softball from the bucket by the target (or bring anything), stand a few steps in front of the red target and face it: the button says Throw. SPLASH, and his keyring flies out." },
   { id: "cotton", label: "Sticky situation", at: FEST.cart, hint: "Turn the crank on the cotton-candy cart (Festival Green). With the power on, a sticky pink cloud billows out for a while: an officer who walks into it is stuck fast. Lead one through it." },
   { id: "fireworks", label: "Fireworks", at: FEST.fuse, hint: "The fireworks rack by Festival Green's east fence goes off at 9 pm, and every officer stops to stare up. Or light the fuse (Grab) whenever you like… but there's only one show's worth of rockets." },
   { id: "rats", label: "Rat panic", at: BINS, hint: "Pile three snacks by the food-court bins (beside the snack stand). Once the sewer is open, rats come up for them, the guests flee and the food court is roped off. Then raid the unattended till." },
@@ -241,11 +241,12 @@ const PLACE_HINTS: { id: string; when: (r: Me) => boolean; text: string }[] = [
   { id: "owlstation", when: (r) => near2(r, OWL.station.x, OWL.station.z, 2.6) && r.y < OWL.seatY + 0.1, text: "The Night Owl's station. Climb the tower; when the train stops, step into a car. Stay on for a whole lap!" },
   { id: "owlrail", when: (r) => r.y > OWL.railY - 0.2 && r.grounded, text: "On the Night Owl's rail: a path in the sky, and officers never look up. When a car swings by underneath, Grab to snatch the rider's snack." },
   { id: "owlride", when: (r) => r.grounded && Math.abs(r.y - OWL.seatY) < 0.05 && [0, 1, 2].some((k) => { const c = owlCar(state.w.movers, k); return near2(r, c.x, c.z, 0.8); }), text: "Riding the Night Owl! Stay aboard for a whole lap. Jumping off up here is a long way down." },
-  { id: "festival", when: (r) => near2(r, 0, 36.5, 5), text: "Festival Green! A piñata, the dunk tank (Officer Dale's on it from noon), a cotton-candy machine and the fireworks rack." },
+  { id: "festival", when: (r) => near2(r, 0, 36.5, 5), text: "Festival Green! A piñata, the dunk tank (Officer Dale's on it from noon to 2:30), a cotton-candy machine and the fireworks rack." },
   { id: "pinata", when: (r) => near2(r, FEST.pinata.x, FEST.pinata.z, 2.2) && state.w.fest.pinata >= 0, text: "The piñata. Too high for one raccoon: stack up under it and the top one whacks it." },
   { id: "dunktank", when: (r) => near2(r, FEST.target.x, FEST.target.z + 2, 2.5), text: "The dunk tank. There's a bucket of softballs: hit the red target and whoever's on the plank goes SPLASH." },
   { id: "cottoncart", when: (r) => near2(r, FEST.crank.x, FEST.crank.z, 1.8), text: "A cotton-candy machine with a big crank. It runs off the park's power…" },
   { id: "fwrack", when: (r) => near2(r, FEST.fuse.x, FEST.fuse.z, 2), text: "The fireworks rack, set for 9 pm. There's a fuse right here…" },
+  { id: "office", when: (r) => inOffice(r) && state.w.att.cage === 0, text: "Shut in with Mr. Pembrook's portrait! There's a latch on this side of the cage: Grab by the door and you're out." },
   { id: "backdoor", when: (r) => near2(r, BACKLOT.door[0], BACKLOT.door[1], 3), text: "STAFF ONLY. The door opens for Mr. Pembrook… or someone who looks like him (coat + top hat)." },
 ];
 /** The next thing to try for a prank, from what's happening right now (shown under it on the notepad). */

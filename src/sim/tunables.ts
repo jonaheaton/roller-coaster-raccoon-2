@@ -21,6 +21,7 @@ export const defaultTunables = {
   raccoon_radius: 0.35,
   raccoon_height: 0.6,
   stack_reach_bonus: 1.0,
+  barb_start_stop: 4, // which stop on her beat Officer Barb starts a round at (4: by the Ferris wheel, about 40 s from the first snack; 0 is right beside it)
   guard_walk_speed: 1.6,
   guard_chase_speed: 4.2,
   guard_sight_range: 8,
@@ -70,6 +71,8 @@ export const defaultTunables = {
   brake_coins: 10, // the balloon purse at the top of the Ferris wheel
   camera_range: 8, camera_angle: 70, camera_off_time: 20, cameras_coins: 3,
   cage_hold_time: 1.0, // the office cage stays open this long after the button is let go
+  office_latch_reach: 1.3, // m from the office cage, on the inside, where Grab lifts its latch
+  office_latch_time: 2.5, // seconds the cage then stays open: time to walk out
   cash_coins: 20, jar_coins: 8,
   blackout_coins: 3, sewer_coins: 3, // first time the park lights go out; unlocking the sewer with Dale's keyring
   snack_stock: 6, // snacks in the snack stand's stock crate; take them all and it's SOLD OUT
@@ -100,6 +103,7 @@ export const defaultTunables = {
   bear_free_time: 100, // seconds loose before he wanders home
   bear_raid_time: 30, // seconds he spends raiding the food court (it stays shut a bit longer)
   bear_panic_radius: 8, bear_coins: 6,
+  clipboard_reach: 0.9, // m from the vet cart's clipboard (its east end) where Grab takes the keycard rather than an ear tag
   tagged_coins: 3, // caught on purpose with an ear tag
   // Festival Green (Park 3.0, slice 3)
   pinata_whacks: 3, // whacks from the top of a stack before the piñata bursts
@@ -126,6 +130,7 @@ export const defaultTunables = {
   snatch_coins: 3, skydrop_coins: 3, joyride_coins: 2,
   joyride_share: 0.75, // share of a Night Owl lap that counts as a joyride (boarding ~3 s late still counts)
   skydrop_height: 3, // a snack dropped from this high (m) onto the food-court bins counts as "bombs away"
+  rail_drop_reach: 1.3, // how far over the side a raccoon on the Night Owl's rail can hold what it drops (the rail is 0.9 wide)
   mover_knock_speed: 2.5, // a ride car going at least this fast (m/s) knocks a raccoon in its way flying
   mover_knock_up: 3.5, // ...this fast upward (m/s)
   mover_knock_stun: 0.8, // ...dazed this long (s)

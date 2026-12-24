@@ -2,10 +2,11 @@
 // the rides and the backlot door and cameras. Run: npx tsx tests/park2.test.ts
 import { createState, step, hashState, type GameState, type Command } from "../src/sim/state";
 import { CLASSIC } from "./classic";
+import { overlapsXZ } from "../src/sim/geom";
 import { skipTo } from "../src/sim/schedule";
 import { guardSees } from "../src/sim/world";
-import { BACKLOT, DROP, FERRIS, LAYOUT, WIRE_Y, BUMPER } from "../src/sim/level";
-import { BINS, BREAKER, JUNCTION, RIDE_BOXES, BUSHES, CAMERAS, DESK, MANHOLES, PIPES, TILL } from "../src/sim/attractions";
+import { BACKLOT, boxes, DROP, FERRIS, LAYOUT, WIRE_Y, BUMPER } from "../src/sim/level";
+import { BINS, BREAKER, BUTTON, CASH, grabLabel, JUNCTION, RIDE_BOXES, BUSHES, CAMERAS, DESK, MANHOLES, PIPES, TILL } from "../src/sim/attractions";
 
 let fails = 0;
 const check = (name: string, ok: boolean, info = "") => { console.log(`${ok ? "PASS" : "FAIL"} ${name} ${info}`); if (!ok) fails++; };
@@ -275,6 +276,44 @@ const calm = (s: GameState) => s.w.guests.forEach((g) => Object.assign(g, { x: 2
   };
   const a = runOnce(), b = runOnce();
   check("deterministic with rides, bumper cars and moles", a === b, `${a} ${b}`);
+}
+
+// ---- Mr. Pembrook's office: in with a partner on the button, out by the latch on the inside ----
+{
+  const o = BACKLOT.office, wx = o.at[0] - o.w / 2, wz = o.at[1], inside = (r: { x: number; z: number }) => Math.abs(r.x - o.at[0]) < o.w / 2 && Math.abs(r.z - o.at[1]) < o.d / 2;
+  const s = fresh(); offDuty(s); calm(s); const a = s.raccoons[0], tps = s.t.ticksPerSecond;
+  s.w.att.cams = 1e9;
+  park(s, 1, BUTTON.x, BUTTON.z); park(s, 0, wx - 0.8, wz); run(s, 3);
+  run(s, 60, () => [move(0, 1, 0)]); run(s, 5, () => [move(0, 0, 0)]);
+  check("a partner on the button lets you into the office", inside(a), `x=${a.x.toFixed(1)}`);
+  a.x = CASH.x - 0.3; a.z = CASH.z; step(s, [{ type: "grab", who: 0 }]);
+  check("...the cash box is there", s.w.att.cash && s.w.pranks.door >= 0);
+  // The partner wanders off: shut in.
+  park(s, 1, 30.5, -8); run(s, 3 * tps);
+  run(s, 60, () => [move(0, -1, 0)]); run(s, 5, () => [move(0, 0, 0)]);
+  check("...and shuts behind you once they step off it", s.w.att.cage === 0 && inside(a));
+  check("by the cage, Grab offers the latch", grabLabel(s.w, a, s.t) === "Lift latch", `${grabLabel(s.w, a, s.t)}`);
+  a.holding = "keys";
+  check("...with full paws too", grabLabel(s.w, a, s.t) === "Lift latch");
+  step(s, [{ type: "grab", who: 0 }]);
+  check("...it opens", s.w.att.cage > 0 && a.holding === "keys"); a.holding = null;
+  run(s, 60, () => [move(0, -1, 0)]);
+  check("...and out you walk, all by yourself", !inside(a) && a.x < wx - 0.3, `x=${a.x.toFixed(1)}`);
+  run(s, 4 * tps, () => [move(0, 0, 0)]);
+  // From outside there's still no way in: not by hand from anywhere, nor by throwing something in.
+  const before = s.w.att.cage; let tries = 0, opened = 0, offered = 0, thrownIn = 0;
+  for (let x = wx - 1.8; x < wx + o.w + 1.8; x += 0.15) for (let z = wz - o.d / 2 - 1.5; z < wz + o.d / 2 + 1.5; z += 0.15) {
+    if (inside({ x, z }) || boxes.some((b) => b.y1 > 0.3 && b.y0 < 0.6 && overlapsXZ(x, z, 0.3, b))) continue;
+    for (const holding of [null, "keys", "tag"] as const) {
+      park(s, 0, x, z); a.holding = holding; a.stun = 0; s.w.items = []; tries++;
+      if (grabLabel(s.w, a, s.t) === "Lift latch") offered++;
+      a.facing = Math.atan2(o.at[0] - x, o.at[1] - z);
+      step(s, [{ type: holding === "keys" ? "throw" : "grab", who: 0 }]);
+      if (holding === "keys") { park(s, 0, 30.5, -8); for (let i = 0; i < 60; i++) step(s, []); if (s.w.items.some((it) => inside(it))) thrownIn++; }
+      if (s.w.att.cage > 0) opened++;
+    }
+  }
+  check("from outside the latch can't be reached, nor worked by throwing something at the cage", before === 0 && tries > 300 && opened === 0 && offered === 0 && thrownIn === 0, `${tries} tries: ${offered} offered, ${opened} opened, ${thrownIn} thrown in`);
 }
 
 console.log(fails ? `\n${fails} FAILED` : "\nALL PASSED");

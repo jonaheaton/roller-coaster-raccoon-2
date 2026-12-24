@@ -165,12 +165,14 @@ for (const [i, g] of GUEST_GATES.entries()) {
 }
 
 // ---------- outside: the dumpster alley and the street, closed off by tall walls ----------
+// (60 m high: nobody gets over them, whatever they jump off.)
+const EAST = 44.7; // (clear of the easternmost house, so climbing it can't leave you inside the wall)
 const bounds: Box[] = [
-  seg("bound-w", "bound", -41.5, 6, -41.5, 59.5, 1, 6, false),
-  seg("bound-alley-n", "bound", -41.5, 7.6, -33.4, 7.6, 1, 6, false),
-  seg("bound-s", "bound", -41.5, 59.5, 44, 59.5, 1, 6, false), // behind the houses across the street (Park 3.0: the front moved south)
-  seg("bound-e", "bound", 44, 59.5, 44, -15, 1, 6, false),
-  seg("bound-road-n", "bound", 36.4, -15, 44, -15, 1, 6, false),
+  seg("bound-w", "bound", -41.5, 6, -41.5, 59.5, 1, 60, false),
+  seg("bound-alley-n", "bound", -41.5, 7.6, -33.4, 7.6, 1, 60, false),
+  seg("bound-s", "bound", -41.5, 59.5, EAST, 59.5, 1, 60, false), // behind the houses across the street (Park 3.0: the front moved south)
+  seg("bound-e", "bound", EAST, 59.5, EAST, -15, 1, 60, false),
+  seg("bound-road-n", "bound", 36.4, -15, EAST, -15, 1, 60, false),
 ];
 const alley: Box[] = [
   ...L.outside.dumpsters.map(([x, z], i) => b(`dumpster-${i + 1}`, "dumpster", x, z, 1.5, 2.6, 1.3)),
@@ -325,6 +327,13 @@ export function insidePark(x: number, z: number): boolean {
     if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) inside = !inside;
   }
   return inside;
+}
+
+/** Is (x, z) somewhere the game goes on: the park, or the alley and the streets round its front and east side? Everywhere
+ *  else is empty grass nobody can come back from. The fence keeps raccoons in on the ground; this line, straight up from
+ *  it, does it for one leaping off a telephone pole (state.ts) and for anything thrown (world.ts). */
+export function inPlay(x: number, z: number): boolean {
+  return (x > -41.5 && x < EAST && z > 7.6 && z < 59.5) || (x > 30 && x < EAST && z > -15 && z < 59.5) || insidePark(x, z);
 }
 
 // ---------- moving and opening things ----------

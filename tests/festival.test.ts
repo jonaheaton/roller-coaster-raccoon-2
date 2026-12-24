@@ -67,6 +67,38 @@ const tps = 60;
   check("after the hour he goes back on patrol", s.w.fest.duty === "done" && dale.mode !== "dunk", `mode=${dale.mode}`);
 }
 
+// ---- a brawl calls Dale off the tank, and he goes back when it's over ----
+{
+  const s = fresh(); shelve(s, 1); shelve(s, 0);
+  s.w.guards.forEach((g) => Object.assign(g, { mode: "patrol" }));
+  const f = s.w.fest, dale = s.w.guards[1], until = (ok: () => boolean, secs: number) => { for (let i = 0; i < secs * tps && !ok(); i++) step(s, []); return ok(); };
+  skipTo(s, s.t.dunk_hour + 0.01); until(() => f.duty === "seated", 60);
+  // The stand is sold out at lunch: brawls, one after another.
+  s.w.att.stock = 0; s.w.att.restock = 1e9;
+  check("a brawl calls him off the plank", until(() => f.duty === "away" && dale.mode === "brawl", 60), `duty=${f.duty}`);
+  check("...he goes back to the tank when it's over", until(() => f.duty === "seated", s.t.brawl_time + 25), `duty=${f.duty} mode=${dale.mode}`);
+  check("...a second brawl calls him off again", until(() => f.duty === "away", 60), `duty=${f.duty}`);
+  s.w.att.stock = 6; s.w.att.restock = 0;
+  check("...and he goes back again", until(() => f.duty === "seated", s.t.brawl_time + 25), `duty=${f.duty}`);
+  s.raccoons[0].holding = null; const n = f.dunks;
+  park(s, 0, FEST.target.x, FEST.target.z + 3); s.raccoons[0].holding = "ball"; s.raccoons[0].facing = Math.PI;
+  step(s, [{ type: "throw", who: 0 }]); run(s, 90);
+  check("...where he can be dunked", f.dunks === n + 1);
+}
+{ // A brawl on when his slot ends: straight back to his beat, not the tank.
+  const s = fresh(); shelve(s, 1); shelve(s, 0);
+  s.w.guards.forEach((g) => Object.assign(g, { mode: "patrol" }));
+  const f = s.w.fest, dale = s.w.guards[1];
+  skipTo(s, s.t.dunk_hour + 0.01); for (let i = 0; i < 60 * tps && f.duty !== "seated"; i++) step(s, []);
+  s.w.att.stock = 0; s.w.att.restock = 1e9; s.w.moods!.hungerT = 1e4; run(s, 2);
+  check("a brawl near the end of his slot", f.duty === "away", `duty=${f.duty}`);
+  s.w.att.stock = 6; skipTo(s, s.t.dunk_hour + 2.55); run(s, 2);
+  const left = f.duty; run(s, (s.t.brawl_time + 2) * tps);
+  check("...and when the slot is over he's off duty, back on his beat", left === "done" && f.duty === "done" && dale.mode !== "dunk" && dale.mode !== "brawl", `duty=${f.duty} mode=${dale.mode}`);
+  const at = { x: dale.x, z: dale.z }; run(s, 5 * tps);
+  check("...and really walking it", Math.hypot(dale.x - at.x, dale.z - at.z) > 1);
+}
+
 // ---- the softball bucket ----
 {
   const s = fresh(); offDuty(s); shelve(s, 1);

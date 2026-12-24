@@ -1,14 +1,13 @@
 // Plays one round headless and measures it. The measuring reads state only and knows nothing about
 // what the bot meant to do, so a bot's own bugs show up here as well as the game's.
 import { type Command, type GameState, createState, hashState, step } from "../src/sim/state";
-import { type PrankId, PRANK_IDS, TICKET_WINDOW } from "../src/sim/world";
+import { type PrankId, PRANK_IDS } from "../src/sim/world";
 import { boxes, insidePark } from "../src/sim/level";
 import { overlapsXZ } from "../src/sim/geom";
 import { nearPlace } from "../src/sim/attractions";
 import type { Tunables } from "../src/sim/tunables";
 import { placeMovers } from "../src/sim/movers";
 import { Over, dist } from "./crew";
-import { inBacklot, inOffice } from "./nav";
 import { type Attempt, makeBot } from "./bots";
 
 export type Anomaly = { kind: string; tick: number; who: number; x: number; y: number; z: number; info: string };
@@ -50,7 +49,7 @@ export function playRound(o: { bot: string; seed: number; minutes: number; job?:
   };
   const ms: number[] = [];
   const box = [0, 1].map(() => ({ inside: 0, out: 0, x: 0, z: 0, since: 0, moving: 0, cx: 0, cz: 0, cSince: 0 }));
-  const flagged = new Set<number>(); let shutIn = 0;
+  const flagged = new Set<number>();
   let coins = 0, caught = [false, false], lastEvent = 0, over = false, pops = 0;
   let ev = { ...s.w.ev } as Record<string, number>;
   const donePrev: Record<string, number> = { ...s.w.pranks };
@@ -115,12 +114,6 @@ export function playRound(o: { bot: string; seed: number; minutes: number; job?:
     for (const k of ["coat", "keys", "hat", "keycard"] as const) {
       const it = w.items.find((q) => q.kind === k && !q.flying);
       if (it && !inWorld(it.x, it.z) && !flagged.has(it.id)) { flagged.add(it.id); bad("item outside the world", -1, `${k} at ${f1(it.x)},${f1(it.z)}`); }
-      // Grab within window_reach of the ticket window always talks to the clerk, so a coat this close can't be picked up from anywhere.
-      if (it && k === "coat" && dist(it, TICKET_WINDOW) < s.t.window_reach - s.t.grab_reach && !flagged.has(it.id)) { flagged.add(it.id); bad("coat out of reach at the ticket window", -1, `coat at ${f1(it.x)},${f1(it.z)}`); }
-    }
-    { // One in the office with the cage shut, the other not in the backlot to stand on the button.
-      const i = s.raccoons.findIndex((r) => inOffice(r) && !r.caught && !r.sewer), in2 = i >= 0 && w.att.cage === 0 && !inBacklot(s.raccoons[1 - i]);
-      shutIn = in2 ? shutIn + 1 : 0; if (shutIn === 300) bad("shut in the office", i, "partner outside the backlot");
     }
     const coats = w.items.filter((q) => q.kind === "coat").length + s.raccoons.filter((r) => r.holding === "coat").length + (w.stack?.coat ? 1 : 0);
     if (coats !== 1) bad("coat count", -1, String(coats));

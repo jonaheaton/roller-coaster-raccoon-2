@@ -1,7 +1,7 @@
 // Shared geometry for the sim: collision against the park's boxes and line-of-sight.
 // Pure: no DOM, no randomness.
 import type { Tunables } from "./tunables";
-import { type Box, boxes } from "./level";
+import { type Box, boxes, inPlay } from "./level";
 
 export const clamp = (v: number, lo: number, hi: number) => (v < lo ? lo : v > hi ? hi : v);
 
@@ -48,6 +48,27 @@ export function overlapsXZ(x: number, z: number, rad: number, bx: Box): boolean 
   const cz = clamp(z, bx.z - bx.d / 2, bx.z + bx.d / 2);
   const ex = x - cx, ez = z - cz;
   return ex * ex + ez * ez < rad * rad;
+}
+
+/** The way straight out from a box at (x, z), as a unit vector; null from inside it. */
+export function awayFrom(x: number, z: number, bx: Box): { x: number; z: number } | null {
+  let cx: number, cz: number; // the box's nearest point
+  if (bx.seg) {
+    const [ax, az, ex, ez] = bx.seg, ux = (ex - ax) / bx.w, uz = (ez - az) / bx.w, h = bx.th! / 2;
+    const along = clamp((x - ax) * ux + (z - az) * uz, 0, bx.w), side = clamp((z - az) * ux - (x - ax) * uz, -h, h);
+    cx = ax + ux * along - uz * side; cz = az + uz * along + ux * side;
+  } else if (bx.poly) {
+    if (inPoly(x, z, bx.poly)) return null;
+    let bd = Infinity; cx = x; cz = z;
+    for (let i = 0, P = bx.poly, j = P.length - 1; i < P.length; j = i++) {
+      const [ax, az] = P[j], dx = P[i][0] - ax, dz = P[i][1] - az, l2 = dx * dx + dz * dz;
+      const k = l2 > 0 ? clamp(((x - ax) * dx + (z - az) * dz) / l2, 0, 1) : 0, px = ax + dx * k, pz = az + dz * k, d = (x - px) * (x - px) + (z - pz) * (z - pz);
+      if (d < bd) { bd = d; cx = px; cz = pz; }
+    }
+  } else if (bx.round) { cx = bx.x; cz = bx.z; }
+  else { cx = clamp(x, bx.x - bx.w / 2, bx.x + bx.w / 2); cz = clamp(z, bx.z - bx.d / 2, bx.z + bx.d / 2); }
+  const ex = x - cx, ez = z - cz, d = Math.sqrt(ex * ex + ez * ez);
+  return d > 1e-9 ? { x: ex / d, z: ez / d } : null;
 }
 
 /** Highest surface under a point that something at height y could be standing on. */
@@ -125,4 +146,27 @@ export function lineOfSight(ax: number, az: number, bx: number, bz: number, hide
 export function standingOn(x: number, z: number, y: number, t: Tunables): Box | undefined {
   const footR = t.raccoon_radius * 0.5;
   return boxes.find((bx) => Math.abs(bx.y1 - y) < 1e-6 && overlapsXZ(x, z, footR, bx));
+}
+
+// ---------- loose things against tall walls ----------
+/** What a dropped or thrown thing can't fly through. Everything else (counters, crates, trees, lamps, ride cars) it passes, as ever. */
+const TALL = new Set<Box["kind"]>(["fence", "bound", "gatepost", "turnstile", "ivy", "backwall", "staffdoor", "zoofence", "zoogate", "office", "cage", "booth", "stand", "shed", "monkeyhouse", "giftshop", "house", "owlstation", "tunnel"]);
+const ITEM_R = 0.1;
+let tall: Box[] | null = null;
+/** Would a thing at (x, z), at height y, be inside a tall wall (or over the edge of the world)? */
+export function itemBlocked(x: number, z: number, y: number, t: Tunables): boolean {
+  if (!inPlay(x, z)) return true;
+  for (const bx of (tall ??= boxes.filter((b) => TALL.has(b.kind)))) if (bx.y1 > y + t.step_height && bx.y0 < y + ITEM_R && overlapsXZ(x, z, ITEM_R, bx)) return true;
+  return false;
+}
+/** How far a thing gets from a toward b before a tall wall stops it (all the way, if nothing's there). */
+export function itemReach(ax: number, az: number, bx: number, bz: number, y: number, t: Tunables): { x: number; z: number; hit: boolean } {
+  const dx = bx - ax, dz = bz - az, n = Math.max(1, Math.ceil(Math.sqrt(dx * dx + dz * dz) / 0.08));
+  let x = ax, z = az;
+  for (let i = 1; i <= n; i++) {
+    const nx = i === n ? bx : ax + (dx * i) / n, nz = i === n ? bz : az + (dz * i) / n;
+    if (itemBlocked(nx, nz, y, t)) return { x, z, hit: true };
+    x = nx; z = nz;
+  }
+  return { x, z, hit: false };
 }

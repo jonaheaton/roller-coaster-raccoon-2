@@ -31,6 +31,8 @@ Rounds with different seeds differ a lot, so `--compare` marks a row **look** on
 
 So with 8 rounds only drastic changes show, and the beginner's times are too scattered to compare at all. No flag never proves that nothing changed.
 
+`baseline-before-fixes.json` and `baseline-after-fixes.json` are 8-round records in the old format, kept to read. `--compare` refuses them.
+
 ## The bots
 
 | bot | plays like |

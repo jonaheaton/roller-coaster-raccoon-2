@@ -316,8 +316,10 @@ export function createPark2View(scene: THREE.Scene, style: Style, outline: Out) 
     const g = new THREE.Group();
     box(1.4, 0.8, 0.7, "wood", DESK.x, ly, DESK.z, g);
     box(0.5, 2.4, 1.6, "metal", BACKLOT.ride_panel[0], ly, BACKLOT.ride_panel[1], g);
-    box(1.3, 3.8, 1.3, "wood", BACKLOT.loft[0], ly, BACKLOT.loft[1], g);
-    for (let k = 1; k < 4; k++) box(1.35, 0.06, 1.35, "dark", BACKLOT.loft[0], ly + k * 0.95, BACKLOT.loft[1], g);
+    const shelf = new THREE.Group(), office = new THREE.Group(); // (each fades when it hides your raccoon, or you couldn't see yourself in the office)
+    box(1.3, 3.8, 1.3, "wood", BACKLOT.loft[0], ly, BACKLOT.loft[1], shelf);
+    for (let k = 1; k < 4; k++) box(1.35, 0.06, 1.35, "dark", BACKLOT.loft[0], ly + k * 0.95, BACKLOT.loft[1], shelf);
+    addGroup(shelf, true);
     // Hoist post and arm over the bucket; the crank on its own post.
     cyl(0.1, 0.1, 5.4, "metal", BACKLOT.bucket[0] - 0.75, ly, BACKLOT.bucket[1] - 0.6, g, 6);
     box(1.0, 0.1, 0.1, "metal", BACKLOT.bucket[0] - 0.3, ly + 5.35, BACKLOT.bucket[1] - 0.6, g);
@@ -325,10 +327,11 @@ export function createPark2View(scene: THREE.Scene, style: Style, outline: Out) 
     box(0.8, 0.06, 0.8, "yellow", BUTTON.x, ly, BUTTON.z, g);
     // Pembrook's office: walls, a roof, a picture of himself, the cash box on a table.
     const o = BACKLOT.office;
-    for (const b of boxes.filter((q) => q.kind === "office" && q.seg)) { const [ax, az, ex, ez] = b.seg!; const wl = box(Math.hypot(ex - ax, ez - az) + 0.2, 2.4, 0.2, "cream", (ax + ex) / 2, ly, (az + ez) / 2, g); wl.rotation.y = -Math.atan2(ez - az, ex - ax); }
-    box(o.w + 0.4, 0.2, o.d + 0.4, "red", o.at[0], ly + 2.4, o.at[1], g);
-    box(0.7, 0.6, 0.5, "wood", CASH.x, ly, CASH.z, g);
-    const ps = sign("MR. P", "#6b3fa0", "#ffd84a", 0.8, 0.5); ps.position.set(o.at[0] + o.w / 2 - 0.12, ly + 1.6, o.at[1]); ps.rotation.y = -Math.PI / 2; g.add(ps);
+    for (const b of boxes.filter((q) => q.kind === "office" && q.seg)) { const [ax, az, ex, ez] = b.seg!; const wl = box(Math.hypot(ex - ax, ez - az) + 0.2, 2.4, 0.2, "cream", (ax + ex) / 2, ly, (az + ez) / 2, office); wl.rotation.y = -Math.atan2(ez - az, ex - ax); }
+    box(o.w + 0.4, 0.2, o.d + 0.4, "red", o.at[0], ly + 2.4, o.at[1], office);
+    box(0.7, 0.6, 0.5, "wood", CASH.x, ly, CASH.z, office);
+    const ps = sign("MR. P", "#6b3fa0", "#ffd84a", 0.8, 0.5); ps.position.set(o.at[0] + o.w / 2 - 0.12, ly + 1.6, o.at[1]); ps.rotation.y = -Math.PI / 2; office.add(ps);
+    addGroup(office, true);
     for (const c of CAMERAS) { const br = box(0.12, 0.12, 0.6, "dark", c.x, ly + c.y - 0.06, c.z, g); br.rotation.y = c.facing; }
     addGroup(g);
   }
@@ -339,7 +342,7 @@ export function createPark2View(scene: THREE.Scene, style: Style, outline: Out) 
     void panel; door.position.set(ax, ly, az); door.rotation.y = -Math.atan2(ez - az, ex - ax); mergeStatic(door); outline(door); scene.add(door); }
   const doorYaw = door.rotation.y;
   const cage = new THREE.Group();
-  { const o = BACKLOT.office; for (let k = 0; k < 6; k++) cyl(0.025, 0.025, 2.3, "metal", 0, 0, -0.45 + k * 0.18, cage, 4); box(0.06, 0.06, 1.0, "metal", 0, 2.2, 0, cage); cage.position.set(o.at[0] - o.w / 2, ly, o.at[1]); mergeStatic(cage); scene.add(cage); }
+  { const o = BACKLOT.office; for (let k = 0; k < 6; k++) cyl(0.025, 0.025, 2.3, "metal", 0, 0, -0.45 + k * 0.18, cage, 4); box(0.06, 0.06, 1.0, "metal", 0, 2.2, 0, cage); box(0.1, 0.3, 0.22, "yellow", 0.08, 0.75, 0.3, cage); /* the latch, on the inside */ cage.position.set(o.at[0] - o.w / 2, ly, o.at[1]); mergeStatic(cage); scene.add(cage); }
   const cashBox = new THREE.Group(); { box(0.4, 0.25, 0.3, 0x2e7d32, 0, 0, 0, cashBox); box(0.1, 0.06, 0.02, "gold", 0, 0.12, 0.16, cashBox); cashBox.position.set(CASH.x, ly + 0.6, CASH.z); outline(cashBox); scene.add(cashBox); }
   const jar = new THREE.Group(); { cyl(0.2, 0.2, 0.42, 0xbfe6ff, 0, 0, 0, jar, 12); cyl(0.17, 0.17, 0.25, "gold", 0, 0.02, 0, jar, 12); cyl(0.21, 0.21, 0.06, "red", 0, 0.42, 0, jar, 12); jar.position.set(JAR.x, ly + JAR.y, JAR.z); outline(jar); scene.add(jar); }
   const bucket = new THREE.Group(); { cyl(0.5, 0.42, 0.5, "wood", 0, -0.5, 0, bucket, 12); cyl(0.52, 0.52, 0.05, "dark", 0, -0.08, 0, bucket, 12); outline(bucket); scene.add(bucket); }

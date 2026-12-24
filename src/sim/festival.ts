@@ -79,7 +79,7 @@ type Clock = { tick: number; t: Tunables; w: { clock?: { shift: number } } };
 export type FestState = {
   pinata: number; // whacks so far (it bursts at pinata_whacks); -1 once burst
   swing: number; // ticks of piñata swing left (render)
-  duty: "none" | "walk" | "seated" | "wet" | "done"; // Dale at the dunk tank
+  duty: "none" | "walk" | "seated" | "wet" | "away" | "done"; // Dale at the dunk tank (away: called off to a brawl, back when it's over)
   dunkTimer: number; // ticks: dripping on the ladder after a dunk
   dunks: number; // splashes this round
   cloud: number; // ticks of cotton-candy cloud left
@@ -110,7 +110,7 @@ export function stepFest(w: World, raccoons: Carrier[], clock: Clock, remote: bo
   // A new day (skipping the clock ahead counts too): a new piñata, the rack reloaded, Dale's duty again at noon.
   const day = Math.floor((t.start_hour + ((tick + (clock.w.clock?.shift ?? 0)) / tps / 60 / t.day_length_minutes) * 24) / 24);
   if (f.day !== day) {
-    if (f.day > 0 || day > 0) { if (f.duty === "done") f.duty = "none"; if (f.fireworks === 0) f.rockets = true; if (f.pinata < 0) f.pinata = 0; }
+    if (f.day > 0 || day > 0) { if (f.duty === "done" || f.duty === "away") f.duty = "none"; if (f.fireworks === 0) f.rockets = true; if (f.pinata < 0) f.pinata = 0; }
     f.day = day;
   }
   stepDunk(w, clock);
@@ -150,12 +150,15 @@ function stepDunk(w: World, clock: Clock) {
   const f = w.fest, t = clock.t, tick = clock.tick, tps = t.ticksPerSecond, g = w.guards[1];
   if (!g) return;
   const on = isOn(clock, "dunk");
-  if (f.duty === "none" && on && free(g)) {
+  if (f.duty === "away" && !on) f.duty = "done"; // his slot ran out while he was busy
+  if ((f.duty === "none" || f.duty === "away") && on && free(g)) {
+    const back = f.duty === "away";
     f.duty = "walk"; g.mode = "dunk"; g.target = -1; g.sus = [0, 0]; g.path = []; g.navTick = 0;
-    note(w, "Noon: Officer Dale heads off to the charity dunk tank. Three throws for a dollar!", tick, 3.5, t);
+    note(w, back ? "Fight's over: Officer Dale trudges back to the dunk tank. A deal's a deal." : "Noon: Officer Dale heads off to the charity dunk tank. Three throws for a dollar!", tick, 3.5, t);
   }
-  if (f.duty === "none" || f.duty === "done") return;
-  if (g.mode !== "dunk") { if (f.duty !== "walk") { g.x = FEST.stand.x; g.z = FEST.stand.z; } f.duty = "done"; return; } // something more urgent came up (a bear, say): off the plank
+  if (f.duty === "none" || f.duty === "away" || f.duty === "done") return;
+  // Something more urgent came up: off the plank. After a brawl he comes back; a bear or the lights going out ends his shift.
+  if (g.mode !== "dunk") { if (f.duty !== "walk") { g.x = FEST.stand.x; g.z = FEST.stand.z; } f.duty = g.mode === "brawl" ? "away" : "done"; return; }
   if (!on && f.duty !== "wet") { f.duty = "done"; g.mode = "return"; g.wp = nearestBeat(g); g.path = []; g.navTick = 0; return; }
   if (f.duty === "walk") {
     if (navTo(g, FEST.stand.x, FEST.stand.z, t.guard_walk_speed * 1.6, tps) || dist(g.x, g.z, FEST.stand.x, FEST.stand.z) < 0.5) { f.duty = "seated"; g.x = FEST.seat.x; g.z = FEST.seat.z; g.facing = 0; }

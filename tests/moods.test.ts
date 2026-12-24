@@ -9,7 +9,8 @@ import { moodOf, parkAngry, parkHungry } from "../src/sim/moods";
 let failed = 0;
 const check = (name: string, ok: boolean, info = "") => { console.log(`${ok ? "PASS" : "FAIL"} ${name}${info ? " " + info : ""}`); if (!ok) failed++; };
 const tps = 60;
-const fresh = (): GameState => { const s = createState(5, CLASSIC); step(s, [{ type: "start" }]); return s; };
+const fresh = (): GameState => { const s = createState(5, { ...CLASSIC, barb_start_stop: 0 }); // (Barb by the food court, so she gets to the brawl in the 12 s these tests give her)
+  step(s, [{ type: "start" }]); return s; };
 const park = (s: GameState, who: 0 | 1, x: number, z: number) => Object.assign(s.raccoons[who], { x, y: 0, z, vx: 0, vy: 0, vz: 0, climb: null, grounded: true, ride: null, sewer: null, stun: 0, holding: null });
 const run = (s: GameState, n: number) => { for (let i = 0; i < n; i++) step(s, []); };
 const emptyStock = (s: GameState) => { for (let i = 0; i < 20 && s.w.att.stock !== 0; i++) { park(s, 0, STOCK.x, STOCK.z); step(s, [{ type: "grab", who: 0 }]); } park(s, 0, 30, 25); };

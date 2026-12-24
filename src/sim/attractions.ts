@@ -9,7 +9,7 @@ import type { Tunables } from "./tunables";
 import { clamp, inPoly, lineOfSight, overlapsXZ, segDist } from "./geom";
 import { BACKLOT, BUMPER, DROP, DUCKS, DYN, FERRIS, JUNCTION, LAYOUT, MOLES, RIDE_BOXES, SEESAW, STOCK, STRIKER, TOSS, boxes, insidePark, type RideId } from "./level";
 export { JUNCTION, RIDE_BOXES, STOCK, type RideId } from "./level";
-import { type Carrier, type PrankId, type World, alertGuardAnywhere, angDiff, disguised, dist, dropFood, gentleman, pay, rand, say, stackRole, startleAt } from "./world";
+import { type Carrier, type PrankId, type World, alertGuardAnywhere, angDiff, disguised, dist, dropFood, gentleman, looseInReach, pay, preciousInReach, rand, say, stackRole, startleAt } from "./world";
 
 // ---------- places ----------
 export const MANHOLES = LAYOUT.sewer.manholes.map(([x, z]) => ({ x, z }));
@@ -24,6 +24,11 @@ export const CRANK = { x: BACKLOT.crank[0], z: BACKLOT.crank[1] };
 export const LEVERS = { brake: { x: BACKLOT.lever_brake[0], z: BACKLOT.lever_brake[1] }, drop: { x: BACKLOT.lever_drop[0], z: BACKLOT.lever_drop[1] } };
 export const DESK = { x: BACKLOT.security_desk[0], z: BACKLOT.security_desk[1] };
 export const CASH = { x: BACKLOT.office.cash[0], z: BACKLOT.office.cash[1] };
+/** The latch on the inside of the office cage: anyone shut in can let themselves out. */
+export const OFFICE_LATCH = { x: BACKLOT.office.at[0] - BACKLOT.office.w / 2, z: BACKLOT.office.at[1] };
+/** Inside Mr. Pembrook's office (between its walls, so the latch can't be worked through the bars from outside). */
+export const inOffice = (r: { x: number; z: number; y: number }) => r.y < 1 && r.x > OFFICE_LATCH.x + 0.1 && r.x < OFFICE_LATCH.x + BACKLOT.office.w && Math.abs(r.z - OFFICE_LATCH.z) < BACKLOT.office.d / 2;
+const atLatch = (w: World, r: { x: number; z: number; y: number }, t: Tunables) => w.att.cage === 0 && inOffice(r) && dist(r.x, r.z, OFFICE_LATCH.x, OFFICE_LATCH.z) < t.office_latch_reach;
 export const JAR = { x: BACKLOT.jar[0], y: 3.8, z: BACKLOT.jar[1] };
 export const CAMERAS = BACKLOT.cameras.map((c) => ({ x: c.at[0], z: c.at[1], y: c.h, facing: fatan2(c.look[0] - c.at[0], c.look[1] - c.at[1]) }));
 export const JACKPOT = { x: DROP.x + 2.3, y: DROP.top + 1.2, z: DROP.z }; // the money bag hangs off the tower's top arm
@@ -348,6 +353,7 @@ export function attractionGrab(w: World, r: R, tick: number, t: Tunables, raccoo
     noteSay(w, "Nothing to grab from here.", tick, t, 1.5);
     return true;
   }
+  if (preciousInReach(w, r, t)) return false; // the coat (hat, keys...) lying here comes first
   // The breaker: too high for one raccoon; the top of a stack (or anyone up high enough) reaches the handle.
   if (dist(r.x, r.z, BREAKER.x, BREAKER.z) < 0.95 && r.y + 0.6 + (role === "top" ? t.stack_reach_bonus : 0) >= BREAKER.y) { flipLights(w, tick, t, r.id); return true; }
   // The wires' junction box on the alley pole: same reach as the breaker.
@@ -373,7 +379,7 @@ export function attractionGrab(w: World, r: R, tick: number, t: Tunables, raccoo
     return true;
   }
   // The snack stand's stock crate: one snack per grab; the last one and it's SOLD OUT.
-  if (!r.holding && r.y < 1.2 && dist(r.x, r.z, STOCK.x, STOCK.z) < 1.0) {
+  if (!r.holding && r.y < 1.2 && dist(r.x, r.z, STOCK.x, STOCK.z) < 1.0 && !(a.stock === 0 && looseInReach(w, r, t))) { // (sold out: something else to take here comes first)
     if (a.stock < 0) a.stock = t.snack_stock;
     if (a.stock === 0) { noteSay(w, "Empty. The snack stand is SOLD OUT until the delivery comes.", tick, t, 2.5); return true; }
     a.stock--; r.holding = (["corndog", "icecream", "popcorn"] as const)[a.stock % 3]; w.ev.snags++;
@@ -400,6 +406,7 @@ export function attractionGrab(w: World, r: R, tick: number, t: Tunables, raccoo
   }
   if (dist(r.x, r.z, CRANK.x, CRANK.z) < 0.8 && r.y < 1) { a.crank = Math.round(t.lever_hold_time * tps); w.ev.levers++; noteSay(w, "Cranking! The bucket goes up.", tick, t, 2); return true; }
   if (!a.cash && dist(r.x, r.z, CASH.x, CASH.z) < 0.9 && r.y < 1) { a.cash = true; goal(w, "door", tick, t.cash_coins, r.id); return true; }
+  if (atLatch(w, r, t)) { a.cage = Math.round(t.office_latch_time * tps); w.ev.levers++; noteSay(w, "Click. The cage only locks people OUT. Off you go!", tick, t, 2.5); return true; }
   if (!a.jar && dist(r.x, r.z, JAR.x, JAR.z) < 0.9 && Math.abs(r.y - JAR.y) < 0.3) { a.jar = true; goal(w, "bucket", tick, t.jar_coins, r.id); return true; }
   void raccoons;
   return false;
@@ -626,19 +633,20 @@ export function splashOut(r: R, t: Tunables): boolean {
 /** What Grab would do here for this raccoon, if it's one of the new things (for the button's label). */
 export function grabLabel(w: World, r: R, t: Tunables): string | null {
   const a = w.att;
-  if (!r.holding && r.y < 1.2 && dist(r.x, r.z, STOCK.x, STOCK.z) < 1.0 && !r.sewer && !r.ride) return a.stock === 0 ? "Sold out" : "Take snack";
   if (r.sewer) return r.sewer.to < 0 ? "Climb out" : null;
   if (r.ride) return !a.purse && a.ferrisStop >= 0 && Math.abs(a.ferris - a.ferrisStop) < 0.01 ? "Grab purse" : null;
+  if (preciousInReach(w, r, t)) return null; // (plain "Grab": it picks that up)
   if (dist(r.x, r.z, BREAKER.x, BREAKER.z) < 0.95 && r.y + 0.6 + (stackRole(w, r.id) === "top" ? t.stack_reach_bonus : 0) >= BREAKER.y) return a.lights ? "Lights off" : "Lights on";
   if (dist(r.x, r.z, JUNCTION.x, JUNCTION.z) < 0.95 && r.y + 0.6 + (stackRole(w, r.id) === "top" ? t.stack_reach_bonus : 0) >= JUNCTION.y) return a.wiresLive ? "Wires off" : "Wires on";
   if (!stackRole(w, r.id) && r.y < 1.2) { const k = rideBoxAt(r.x, r.z); if (k) return a.ridePower[k] ? "Power off" : "Power on"; }
   { const fl = festLabel(w, r, t); if (fl) return fl; }
   if (stackRole(w, r.id)) return null;
-  { const zl = zooLabel(w, r); if (zl) return zl; }
+  { const zl = zooLabel(w, r, t); if (zl) return zl; }
   if (snatchable(w, r, t) >= 0) return "Snatch snack";
   if (a.closed > 0 && dist(r.x, r.z, TILL.x, TILL.z) < 1.3 && r.y < 1.3 && (!a.till || !r.holding)) return a.till ? "Free snack" : "Raid till";
-  if (r.holding !== "coat" && r.grounded && r.y < 0.15 && MANHOLES.some((m) => dist(m.x, m.z, r.x, r.z) < t.manhole_reach)) return !a.sewerOpen ? (r.holding === "keys" ? "Unlock" : r.holding ? null : "Locked") : "Go down";
   if (dist(r.x, r.z, DUCKS.x, DUCKS.z) < DUCKS.r + 0.8 && r.y < 1) return "Pick duck";
+  if (!r.holding && r.y < 1.2 && dist(r.x, r.z, STOCK.x, STOCK.z) < 1.0 && !(a.stock === 0 && looseInReach(w, r, t))) return a.stock === 0 ? "Sold out" : "Take snack";
+  if (r.holding !== "coat" && r.grounded && r.y < 0.15 && MANHOLES.some((m) => dist(m.x, m.z, r.x, r.z) < t.manhole_reach)) return !a.sewerOpen ? (r.holding === "keys" ? "Unlock" : r.holding ? null : "Locked") : "Go down";
   if (!r.holding && dist(r.x, r.z, RING_PEG.x, RING_PEG.z) < 1.0 && r.y < 1.2) return "Take ring";
   if (r.y >= 1) return !a.jar && dist(r.x, r.z, JAR.x, JAR.z) < 0.9 && Math.abs(r.y - JAR.y) < 0.3 ? "Take jar" : null;
   if (dist(r.x, r.z, DESK.x, DESK.z) < 1.3) return "Cameras off";
@@ -646,6 +654,7 @@ export function grabLabel(w: World, r: R, t: Tunables): string | null {
   if (dist(r.x, r.z, LEVERS.drop.x, LEVERS.drop.z) < 0.6) return "Jackpot!";
   if (dist(r.x, r.z, CRANK.x, CRANK.z) < 0.8) return "Crank";
   if (!a.cash && dist(r.x, r.z, CASH.x, CASH.z) < 0.9) return "Take cash";
+  if (atLatch(w, r, t)) return "Lift latch";
   return null;
 }
 
