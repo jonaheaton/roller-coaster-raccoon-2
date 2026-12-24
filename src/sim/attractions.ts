@@ -3,12 +3,12 @@
 import { setZooDynamic } from "./zoo";
 import { stepZoo, zooGrab, zooLabel } from "./zoo-life";
 import { festAim, festGrab, festLabel, stepFest } from "./festival";
-import { binTop, canTip, litterFood, tipBins } from "./messes";
+import { binTop, canTip, litterFood, stompBottles, tipBins } from "./messes";
 import { OWL, OWL_MOVER, owlCar, owlSnack } from "./nightowl";
 import { fatan2, fcos, fsin, fsqrt } from "./fmath";
 import { type Tunables, defaultTunables } from "./tunables";
 import { clamp, inPoly, lineOfSight, overlapsXZ, segDist } from "./geom";
-import { BACKLOT, BINS, BUMPER, DROP, DUCKS, DYN, FERRIS, JUNCTION, LAYOUT, MOLES, RIDE_BOXES, SEESAW, STOCK, STRIKER, TOSS, boxes, insidePark, type RideId } from "./level";
+import { BACKLOT, BINS, BUMPER, CONDIMENTS, DROP, DUCKS, DYN, FERRIS, JUNCTION, LAYOUT, MOLES, RIDE_BOXES, SEESAW, STOCK, STRIKER, TOSS, boxes, insidePark, type RideId } from "./level";
 export { BINS, JUNCTION, RIDE_BOXES, STOCK, type RideId } from "./level";
 import { type Carrier, type PrankId, type World, alertGuardAnywhere, angDiff, disguised, dist, dropFood, gentleman, looseInReach, pay, preciousInReach, rand, say, stackRole, startleAt } from "./world";
 
@@ -211,6 +211,8 @@ export function stepAttractions(w: World, raccoons: R[], tick: number, t: Tunabl
       if (w.pranks.striker < 0) goal(w, "striker", tick, t.striker_coins, r.id);
       else if (fresh) { a.change[r.id] = tick; coinsFound(w, r, 1, "DING!", tick, t); }
     }
+    // The condiment table: a hard landing on the pump bottles squirts ketchup.
+    if (r.landTick === tick && onTop(r, CONDIMENTS.h) && Math.abs(r.x - CONDIMENTS.x) < CONDIMENTS.w / 2 + 0.18 && Math.abs(r.z - CONDIMENTS.z) < CONDIMENTS.d / 2 + 0.18) stompBottles(w, r, tick, t);
     // Seesaw: a hard landing on the west end flings whoever sits on the east end up onto the backlot wall.
     if (r.landTick === tick && r.landV < -t.seesaw_stomp_speed && Math.abs(r.z - SEE.z) < 0.5 && Math.abs(r.x - SEE.ax) < 0.7 && onTop(r, 0.3)) {
       for (const p of raccoons) {

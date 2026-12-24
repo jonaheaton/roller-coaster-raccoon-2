@@ -1,10 +1,10 @@
 // The living park's messes (docs/LIVING-PARK-1.md): something goes wrong, it stays wrong, and somebody has to walk over
-// and fix it (crew.ts). Built so far: litter, from tipping the food-court bins. The other kinds get an entry in MESSES
-// when they're built; everything that isn't about one kind works from that table.
+// and fix it (crew.ts). Built so far: litter, from tipping the food-court bins, and ketchup, from stomping on the condiment
+// table. The other kinds get an entry in MESSES when they're built; everything that isn't about one kind works from that table.
 // No random numbers from the world in here: what's scattered where follows from the mess's id, on both phones.
-import { type Carrier, type World, alertGuard, dist, looseInReach, stackRole } from "./world";
-import { BIN, BIN_SPOTS, boxes } from "./level";
-import { overlapsXZ, clamp } from "./geom";
+import { type Carrier, type World, alertGuard, dist, looseInReach, stackRole, standSpot } from "./world";
+import { BIN, BIN_SPOTS, CONDIMENTS, boxes } from "./level";
+import { overlapsXZ, clamp, walkerClear } from "./geom";
 import { fcos, fsin, fsqrt } from "./fmath";
 import type { Tunables } from "./tunables";
 
@@ -17,6 +17,8 @@ export type Mess = {
   work: number; // ticks of work done on it
   known: boolean; // a worker has seen it, or somebody has told them
   by: number; // the worker who has taken it on, -1 if nobody
+  dir?: number; len?: number; // a lane: which way it runs from where it started (radians, like facing) and how far, m
+  slipped?: string[]; // who has gone down in it already (slipKey): nobody does twice
 };
 /** rest: ticks before each kind can happen again. made: how many there have been (their ids). */
 export type MessState = { list: Mess[]; rest: Partial<Record<MessKind, number>>; made: number };
@@ -24,19 +26,30 @@ export const createMesses = (): MessState => ({ list: [], rest: {}, made: 0 });
 
 type Num = keyof Tunables;
 type P = { x: number; z: number };
+/** The crew, by their place in CREW (crew.ts). */
+export const PAT = 0, MO = 1;
 export type MessSpec = {
-  at: P; // where it happens
-  radius: Num; // how far it reaches at its worst
+  source: P; // where it comes from (nobody works on it while this is roped off)
+  who: number[]; // whose job it is: the first of these who's free takes it
+  radius: Num; // how far it reaches at its worst (a lane: its length)
   fix: Num; // seconds of work
   from?: Num; grow?: Num; // starts at this share, and is at its worst after this many seconds (left out: at its worst at once)
   wade?: boolean; // officers can only wade through
-  spots: P[]; // where a worker stands to work on it, one after another
-  finish?: P; // ...and for the last bit
+  slick?: (m: Mess, x: number, z: number, t: Tunables) => boolean; // is it slippery here? People go down in it, once each
+  spot: (m: Mess, t: Tunables) => P; // where a worker stands to work on it just now
+  finish?: P; // ...and for the finishing touches, if it has any
 };
+const SWEEP: P[] = [{ x: -15.6, z: 14.4 }, { x: -16.7, z: 13.4 }, { x: -14.6, z: 13.5 }, { x: -16.4, z: 12.2 }, { x: -15.2, z: 12.6 }];
 export const MESSES: Partial<Record<MessKind, MessSpec>> = {
   litter: {
-    at: { x: -15.3, z: 13.2 }, radius: "litter_radius", fix: "litter_fix_time", from: "litter_start_share", grow: "litter_grow_time", wade: true,
-    spots: [{ x: -15.6, z: 14.4 }, { x: -16.7, z: 13.4 }, { x: -14.6, z: 13.5 }, { x: -16.4, z: 12.2 }, { x: -15.2, z: 12.6 }], finish: { x: -14.95, z: 11.8 },
+    source: { x: -15.3, z: 13.2 }, who: [PAT, MO], radius: "litter_radius", fix: "litter_fix_time", from: "litter_start_share", grow: "litter_grow_time", wade: true,
+    spot: (m, t) => SWEEP[Math.floor(m.work / (t.crew_spot_time * t.ticksPerSecond)) % SWEEP.length], finish: { x: -14.95, z: 11.8 },
+  },
+  ketchup: {
+    source: { x: CONDIMENTS.x, z: CONDIMENTS.z }, who: [MO, PAT], radius: "ketchup_length", fix: "ketchup_fix_time",
+    slick: (m, x, z, t) => { const p = alongLane(m, x, z); return p.along > 0 && p.along < laneLeft(m, t) && Math.abs(p.side) < t.ketchup_width / 2; },
+    // Mopped from the far end back to the table.
+    spot: (m, t) => { for (let d = laneLeft(m, t); d > 0; d -= 0.25) for (const side of [0, 0.7, -0.7]) { const p = lanePoint(m, d, side); if (walkerClear(p.x, p.z, 0.3)) return p; } return standSpot(m.x, m.z); },
   },
 };
 
@@ -44,13 +57,13 @@ export const messOf = (w: World, kind: MessKind) => w.messes.list.find((m) => m.
 /** The share of the work that's done. */
 const doneShare = (m: Mess, t: Tunables) => m.work / ((t[MESSES[m.kind]!.fix] as number) * t.ticksPerSecond);
 /** Nearly done: time for the finishing touches (for litter: standing the bins back up). */
-export const finishing = (m: Mess, t: Tunables) => doneShare(m, t) >= t.mess_finish_share;
+export const finishing = (m: Mess, t: Tunables) => !!MESSES[m.kind]!.finish && doneShare(m, t) >= t.mess_finish_share;
 const CLEAR_SECS = 5; // a mess nobody got to fades away over its last few seconds
 /** How bad a mess is right now, 0 to 1: it spreads while it's left alone and shrinks as somebody works on it. */
 export function messAmount(m: Mess, t: Tunables): number {
   const sp = MESSES[m.kind]!, tps = t.ticksPerSecond, from = sp.from ? t[sp.from] : 1;
   const grown = sp.grow ? from + (1 - from) * Math.min(1, m.grew / (t[sp.grow] * tps)) : 1;
-  return grown * clamp(1 - doneShare(m, t) / t.mess_finish_share, 0, 1) * clamp((t.mess_max_time * tps - m.age) / (CLEAR_SECS * tps), 0, 1);
+  return grown * clamp(1 - doneShare(m, t) / (sp.finish ? t.mess_finish_share : 1), 0, 1) * clamp((t.mess_max_time * tps - m.age) / (CLEAR_SECS * tps), 0, 1);
 }
 /** How far it reaches right now. (Its area goes with its amount.) */
 export const messReach = (m: Mess, t: Tunables) => t[MESSES[m.kind]!.radius] * fsqrt(messAmount(m, t));
@@ -61,12 +74,15 @@ export function wadeShare(w: World, x: number, z: number, t: Tunables): number {
   return 1;
 }
 
-/** Start a mess, unless there's one of its kind already or it's too soon after the last. One officer in earshot comes to look, once. */
-export function startMess(w: World, kind: MessKind, t: Tunables): boolean {
+/** Start a mess, unless there's one of its kind already or it's too soon after the last. One officer in earshot comes to look, once.
+ *  A lane says which way it runs and how far. */
+export function startMess(w: World, kind: MessKind, t: Tunables, lane?: { dir: number; len: number }): boolean {
   if (!canStart(w, kind)) return false;
-  const { x, z } = MESSES[kind]!.at;
-  w.messes.list.push({ id: ++w.messes.made, kind, x, z, age: 0, grew: 0, work: 0, known: false, by: -1 });
-  alertGuard(w, x, z, t);
+  const { source } = MESSES[kind]!, m: Mess = { id: ++w.messes.made, kind, ...source, age: 0, grew: 0, work: 0, known: false, by: -1, ...lane };
+  if (lane) { m.x += (fsin(lane.dir) * lane.len) / 2; m.z += (fcos(lane.dir) * lane.len) / 2; } // (its middle)
+  if (MESSES[kind]!.slick) m.slipped = [];
+  w.messes.list.push(m);
+  alertGuard(w, m.x, m.z, t);
   return true;
 }
 export const canStart = (w: World, kind: MessKind) => !!MESSES[kind] && !messOf(w, kind) && !((w.messes.rest[kind] ?? 0) > 0);
@@ -83,6 +99,63 @@ export function stepMesses(w: World, t: Tunables) {
   }
   for (const m of ms.list) if (doneShare(m, t) >= 1 || m.age >= t.mess_max_time * tps) ms.rest[m.kind] = Math.round(t.mess_rest_time * tps);
   ms.list = ms.list.filter((m) => doneShare(m, t) < 1 && m.age < t.mess_max_time * tps);
+}
+
+// ---------- slipping ----------
+/** Who somebody is, for a mess's list of people who have gone down in it. */
+export const slipKey = (who: "officer" | "pembrook" | "guest", id = 0) => `${who[0]}${id}`;
+/** The slick mess underfoot at (x, z), if any. */
+export const slickAt = (w: World, x: number, z: number, t: Tunables) => w.messes.list.find((m) => MESSES[m.kind]!.slick?.(m, x, z, t));
+/** Does this one slip here now? They must be in a slick mess they haven't been down in yet. Of the guests only some ever do:
+ *  the same ones on every phone, others in the next mess. */
+export function slipsIn(w: World, x: number, z: number, key: string, t: Tunables, guest?: number): Mess | undefined {
+  const m = slickAt(w, x, z, t);
+  if (!m || m.slipped!.includes(key)) return undefined;
+  if (guest !== undefined && (Math.imul(guest + m.id * 7919, 2654435761) >>> 0) / 4294967296 >= t.slick_guest_share) return undefined;
+  return m;
+}
+/** Has this officer been down in the mess underfoot already? Then it's tiptoes. */
+export const tiptoeing = (w: World, g: { id: number; x: number; z: number }, t: Tunables) => !!slickAt(w, g.x, g.z, t)?.slipped!.includes(slipKey("officer", g.id));
+/** What share of their usual speed an officer manages where they are. */
+export const paceShare = (w: World, g: { id: number; x: number; z: number }, t: Tunables) => (w.messes.list.length ? Math.min(wadeShare(w, g.x, g.z, t), tiptoeing(w, g, t) ? t.tiptoe_speed_share : 1) : 1);
+
+// ---------- ketchup: the condiment table ----------
+const LANE_START = 0.45; // m from the middle of the table to where the lane begins
+/** A point d metres along a lane, and that far to its side. */
+export const lanePoint = (m: Mess, d: number, side = 0): P => {
+  const { source } = MESSES[m.kind]!, s = fsin(m.dir ?? 0), c = fcos(m.dir ?? 0);
+  return { x: source.x + s * (LANE_START + d) + c * side, z: source.z + c * (LANE_START + d) - s * side };
+};
+function alongLane(m: Mess, x: number, z: number) {
+  const { source } = MESSES[m.kind]!, dx = x - source.x, dz = z - source.z, s = fsin(m.dir ?? 0), c = fcos(m.dir ?? 0);
+  return { along: dx * s + dz * c - LANE_START, side: dx * c - dz * s };
+}
+/** How much of a lane is left, m. */
+export const laneLeft = (m: Mess, t: Tunables) => (m.len ?? 0) * messAmount(m, t);
+/** How far ketchup flies from the table that way: over low things (a bench), but not through the snack stand or into the lake. */
+export function squirtReach(dir: number, t: Tunables): number {
+  const probe = { kind: "ketchup", dir } as Mess;
+  for (let d = 0.2; d <= t.ketchup_length; d += 0.2) { const p = lanePoint(probe, d); if (boxes.some((b) => (b.kind === "water" || (b.y1 > 1 && b.y0 < 0.5 && b.w > 1)) && overlapsXZ(p.x, p.z, 0.1, b))) return Math.max(0, d - 0.2); }
+  return t.ketchup_length;
+}
+/** The way the ketchup goes for a raccoon facing `facing`: that way, or if the snack stand's in the way, the nearest way that's open. */
+export function squirtWay(facing: number, t: Tunables): { dir: number; len: number } {
+  for (let k = 0; k <= 12; k++) for (const sd of k ? [1, -1] : [1]) { const dir = facing + (sd * k * Math.PI) / 12, len = squirtReach(dir, t); if (len >= t.ketchup_length / 2) return { dir, len }; }
+  return { dir: facing, len: squirtReach(facing, t) };
+}
+/** Falling onto the condiment table, and fast enough by the time it lands to squirt it? */
+export function stompComing(r: { x: number; y: number; z: number; vy: number }, t: Tunables): boolean {
+  const { x, z, w, d, h } = CONDIMENTS;
+  return r.y > h && Math.abs(r.x - x) < w / 2 && Math.abs(r.z - z) < d / 2 && r.vy * r.vy + 2 * t.gravity * t.fall_gravity_multiplier * (r.y - h) > t.ketchup_stomp_speed ** 2;
+}
+/** A raccoon has just come down on the condiment table. Hard enough, and it squirts the way the raccoon is facing. */
+export function stompBottles(w: World, r: { facing: number; landV: number }, tick: number, t: Tunables) {
+  const note = (text: string, secs: number) => { w.note = { text, until: tick + Math.round(secs * t.ticksPerSecond) }; };
+  if (messOf(w, "ketchup")) return;
+  if (r.landV > -t.ketchup_stomp_speed) { if (r.landV < -t.ketchup_stomp_speed / 2) note("Squeak. The bottles hold. Come down on them from higher up.", 2.2); return; }
+  if (!startMess(w, "ketchup", t, squirtWay(r.facing, t))) { note("Pffft. Empty. Somebody's gone for a refill.", 2.2); return; }
+  w.ev.squirts++;
+  note("SPLURT! Ketchup, all over the path.", 2.5);
 }
 
 // ---------- litter: the food-court bins ----------

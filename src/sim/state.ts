@@ -10,6 +10,7 @@ import { honestDeal, type Thing, type World, angDiff, chitterAt, createWorld, gr
 import { type Extra, carAngle, carPos, setDynamic, splashOut, stepSewer, throwThing } from "./attractions";
 import { createMovers, stepMovers } from "./movers";
 import { OWL, OWL_MOVER, createOwl } from "./nightowl";
+import { stompComing } from "./messes";
 import { hourOfWorld, startedNow } from "./schedule";
 export { supportAt };
 
@@ -301,6 +302,9 @@ function stepRaccoon(s: GameState, r: Raccoon, carrying = false) {
     if (mag > 0.05) r.facing = fatan2(r.dx, r.dz);
   }
   wireAssist(r, mag);
+  // Coming down on the condiment table hard enough to squirt it: drop onto it, even with the stick still pushed (a thumb can't let
+  // go in time). You go on facing where the stick points, so the squirt can still be aimed.
+  if (!r.grounded && r.vy < 0 && stompComing(r, t)) { r.vx *= t.stomp_drift; r.vz *= t.stomp_drift; }
 
   let climbTarget: Box | null = null;
   let slant = false, canClimb = false; // what was in the way: a slanted wall; something climbable
@@ -490,7 +494,7 @@ export function hashState(s: GameState): string {
     a: [q(s.w.att.ferris), s.w.att.drop, (s.w.movers ?? []).map((m) => [q(m.s), m.wait]), s.w.clock?.shift ?? 0, s.w.att.bumper.map((c) => [q(c.x), q(c.z)]), s.w.att.moles, s.w.coins],
     w: [s.w.rng, s.w.coins, s.w.guests.map((g) => [q(g.x), q(g.z), g.food]), s.w.guards.map((g) => [q(g.x), q(g.z), g.mode]), s.w.items.map((it) => [it.kind, q(it.x), q(it.z)]),
       q(s.w.owner.x), q(s.w.owner.z), s.w.owner.mode, s.w.owner.hat, s.w.stack, s.w.ticket, s.w.finale, s.w.pranks],
-    m: [s.w.messes, s.w.crew.map((c) => [q(c.x), q(c.z), c.mode, c.leg, c.timer, c.job])] });
+    m: [s.w.messes, s.w.crew.map((c) => [q(c.x), q(c.z), c.mode, c.leg, c.timer, c.job, c.cart])] });
   let h = 0x811c9dc5;
   for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); }
   return (h >>> 0).toString(16);
