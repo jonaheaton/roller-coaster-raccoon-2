@@ -456,3 +456,10 @@ Append a dated entry with every commit: what changed, why, what was tested, what
 - Found: the popcorn cart is only a position in park-layout.json (nothing drawn or solid); the food-court bins are placed on top of the stock crate (from coordinates, not a screenshot); the planner has two states with the id mess_popcorn; raccoons don't slip on ice cream though SPEC says whoever steps on it does.
 - Jonah approved it the same evening, with the recommended option for all five decisions. SPEC.md updated.
 - Open: build waits for the robot lab's baseline and the network branch.
+
+## 2026-12-23 — Smaller two-player messages
+- The host now sends only what changed (src/net/delta.ts, pack.ts), with a whole snapshot on join, on request and every 5 s. Plaza at 2 pm: 191 to 28 KB/s; festival 131 to 16; zoo 138 to 19; backlot 121 to 14 (`npm run net:bench`, before WebSocket compression).
+- New world fields sync by themselves; only the crowd is left out. A guest that misses a message asks for a whole one. Phones with different versions now say so (the version includes a hash of the world's fields).
+- Fixed: a third person opening the room link disconnected the real guest (the relay sends "full" to everyone; it now names a seat).
+- Tests: new tests/net.test.ts. The "guest chitter reaches host" flake was the test waiting 0.5 s while software graphics ran at 2 frames a second; it and the position checks now wait for the news.
+- Open: not tried on real phones; no automatic reconnect after a dropped connection.

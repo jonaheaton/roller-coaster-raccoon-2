@@ -152,6 +152,13 @@ const chit = (k: number) => (k % 70 === 0 ? [{ type: "chitter" as const, who: 0 
   guest = joinAs(code); bad = beat(host, guest);
   check("a friend who comes back has the whole world again", !bad && host.session.status === "connected", bad);
 }
+{ // the relay passes every message to the whole room, so "full" has to reach only the third phone
+  const { host, code } = pair(), guest = joinAs(code), third = phone();
+  third.session.join(code); settle();
+  check("a third phone is told the room is full", third.session.status === "full", third.session.status);
+  const bad = beat(host, guest);
+  check("...and the two already playing carry on", !bad && host.session.status === "connected" && guest.session.status === "connected", `${host.session.status} / ${guest.session.status} ${bad}`);
+}
 { // the end of the round freezes the clock; news still gets through
   const { host, code } = pair(), guest = joinAs(code);
   check("before the start the guest waits at the title", !beat(host, guest) && guest.s.phase === "title");

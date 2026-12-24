@@ -12,7 +12,7 @@ import type { World } from "../sim/world";
 export type Role = "solo" | "host" | "guest";
 export type NetStatus = "offline" | "connecting" | "unreachable" | "disconnected" | "waiting" | "connected" | "full" | "versions" | "host-left" | "friend-left";
 
-type Msg = StateMsg | { t: "cmd"; cmds: Command[] } | { t: "hello"; v: string } | { t: "assign"; v?: string } | { t: "full" } | { t: "resync" };
+type Msg = StateMsg | { t: "cmd"; cmds: Command[] } | { t: "hello"; v: string } | { t: "assign"; v?: string } | { t: "full"; seat?: number } | { t: "resync" };
 const HELLO_WAIT = 5000; // ms: a friend who hasn't said hello by then has a version of the game from before hello
 
 export const DEFAULT_RELAY = (import.meta as { env?: Record<string, string> }).env?.VITE_RELAY_URL || "wss://roller-coaster-raccoon-relay.fly.dev";
@@ -24,7 +24,7 @@ export function createSession(opts: { relay: string; onStatus: (s: NetStatus) =>
   let room = "";
   let status: NetStatus = "offline";
   let link: ReturnType<typeof connect> | null = null;
-  let guestSeat = 0, guestReady = false; // ready: said hello, with the same version as ours
+  let mySeat = 0, guestSeat = 0, guestReady = false; // ready: said hello, with the same version as ours
   const version = netVersion();
   const sender = createSender(), receiver = createReceiver();
   const remoteCmds: Command[] = [];
@@ -39,6 +39,7 @@ export function createSession(opts: { relay: string; onStatus: (s: NetStatus) =>
 
   function onMessage(m: RelayMessage) {
     if ("type" in m) {
+      if (m.type === "welcome") mySeat = m.seat;
       if (m.type === "welcome" && role === "host") setStatus("waiting");
       if (m.type === "welcome" && role === "guest") { setStatus("waiting"); link!.send({ t: "hello", v: version }); }
       if (m.type === "join" && role === "host") {
@@ -46,7 +47,7 @@ export function createSession(opts: { relay: string; onStatus: (s: NetStatus) =>
           guestSeat = m.seat; guestReady = false;
           setTimeout(() => { if (role === "host" && guestSeat === m.seat && !guestReady) setStatus("versions"); }, HELLO_WAIT);
         }
-        else link!.send({ t: "full" });
+        else link!.send({ t: "full", seat: m.seat }); // the relay tells everyone, so say who it's for
       }
       if (m.type === "leave") {
         if (role === "host" && m.seat === guestSeat) { guestSeat = 0; guestReady = false; if (status !== "versions") setStatus("friend-left"); }
@@ -68,7 +69,7 @@ export function createSession(opts: { relay: string; onStatus: (s: NetStatus) =>
     }
     if (role === "guest" && m.from === 1) {
       if (data.t === "assign") { if (data.v === version) setStatus("connected"); else { setStatus("versions"); link?.close(); } }
-      if (data.t === "full") { setStatus("full"); link?.close(); }
+      if (data.t === "full" && (data.seat ?? mySeat) === mySeat) { setStatus("full"); link?.close(); }
       if (data.t === "whole" || data.t === "delta") { fresh = true; if (!receiver.take(data)) link?.send({ t: "resync" }); }
     }
   }
