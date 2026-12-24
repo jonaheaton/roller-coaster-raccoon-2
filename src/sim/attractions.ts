@@ -3,12 +3,13 @@
 import { setZooDynamic } from "./zoo";
 import { stepZoo, zooGrab, zooLabel } from "./zoo-life";
 import { festAim, festGrab, festLabel, stepFest } from "./festival";
+import { binTop, canTip, litterFood, tipBins } from "./messes";
 import { OWL, OWL_MOVER, owlCar, owlSnack } from "./nightowl";
 import { fatan2, fcos, fsin, fsqrt } from "./fmath";
-import type { Tunables } from "./tunables";
+import { type Tunables, defaultTunables } from "./tunables";
 import { clamp, inPoly, lineOfSight, overlapsXZ, segDist } from "./geom";
-import { BACKLOT, BUMPER, DROP, DUCKS, DYN, FERRIS, JUNCTION, LAYOUT, MOLES, RIDE_BOXES, SEESAW, STOCK, STRIKER, TOSS, boxes, insidePark, type RideId } from "./level";
-export { JUNCTION, RIDE_BOXES, STOCK, type RideId } from "./level";
+import { BACKLOT, BINS, BUMPER, DROP, DUCKS, DYN, FERRIS, JUNCTION, LAYOUT, MOLES, RIDE_BOXES, SEESAW, STOCK, STRIKER, TOSS, boxes, insidePark, type RideId } from "./level";
+export { BINS, JUNCTION, RIDE_BOXES, STOCK, type RideId } from "./level";
 import { type Carrier, type PrankId, type World, alertGuardAnywhere, angDiff, disguised, dist, dropFood, gentleman, looseInReach, pay, preciousInReach, rand, say, stackRole, startleAt } from "./world";
 
 // ---------- places ----------
@@ -37,10 +38,8 @@ const SEE = { ax: SEESAW.at[0] - SEESAW.len / 2 + 0.35, bx: SEESAW.at[0] + SEESA
 const backlotWall = boxes.filter((b) => b.kind === "backwall");
 /** The park lights breaker, on the inside of the backlot's east wall (Jonah: it belongs in the staff area). (x, z) is where you reach it; (nx, nz) points out from the wall into the room. */
 export const BREAKER = { x: 34.6, y: 2.0, z: -11, nx: -1, nz: 0 }; // the park lights breaker (backlot)
-/** The food-court bins beside the snack stand, where piled-up food draws rats (once the sewer is open). */
-export const BINS = { x: -13.6, z: 12.6, r: 1.8 };
 /** The food court that gets roped off when the rats come: around the snack stand. */
-export const FOOD_COURT = { x: -9.6, z: 14.6, r: 6.5 };
+export const FOOD_COURT = { x: -10.6, z: 14.6, r: 6.5 };
 /** The snack stand's till, at its counter. */
 export const TILL = { x: -10, z: 15.2 };
 
@@ -128,7 +127,7 @@ const goal = (w: World, id: PrankId, tick: number, coins: number, by: number) =>
 
 // ---------- the dynamic boxes ----------
 /** Set the heights of everything that moves or opens from the world, and carry anyone standing on them. */
-export function setDynamic(w: World, raccoons: R[] = []) {
+export function setDynamic(w: World, raccoons: R[] = [], t: Tunables = defaultTunables) {
   setZooDynamic(w.zoo); // the zoo's gates
   const a = w.att, set = (bx: typeof DYN.drop, y0: number, y1: number) => {
     const old = bx.y1;
@@ -143,6 +142,7 @@ export function setDynamic(w: World, raccoons: R[] = []) {
   set(DYN.drop, a.dropY - 0.3, a.dropY);
   set(DYN.bucket, a.bucket - 0.3, a.bucket);
   set(DYN.door, a.door > 0 ? -5 : 0, a.door > 0 ? -5 : 3);
+  DYN.bins.forEach((bx, i) => set(bx, 0, binTop(w, i, t)));
   set(DYN.cage, a.cage > 0 ? -5 : 0, a.cage > 0 ? -5 : 2.4);
 }
 
@@ -386,6 +386,8 @@ export function attractionGrab(w: World, r: R, tick: number, t: Tunables, raccoo
     if (a.stock === 0) { a.restock = Math.round(t.snack_restock_time * tps); if (w.moods) w.moods.by = r.id; w.note = { text: "That was the last one: the snack stand is SOLD OUT!", until: tick + Math.round(3 * tps) }; }
     return true;
   }
+  // The food-court bins: one tug and the lot goes over.
+  if (tipBins(w, r, tick, t)) return true;
   // Ring toss: take a ring from the peg (paws must be free).
   if (!r.holding && dist(r.x, r.z, RING_PEG.x, RING_PEG.z) < 1.0 && r.y < 1.2) { r.holding = "ring"; w.ev.snags++; return true; }
   // The backlot: monitors, levers, the crank, the cash box and the coin jar.
@@ -503,7 +505,7 @@ function stepRats(w: World, raccoons: R[], tick: number, t: Tunables, remote: bo
     if (!a.rats.length) a.ratFrom = -1;
     return;
   }
-  if (pile.length < t.rat_food_count) return;
+  if (pile.length + litterFood(w, t) < t.rat_food_count) return; // (tipped bins count as a couple of snacks, but not as the whole pile)
   if (!a.sewerOpen) { if (tick % Math.round(8 * tps) === 0) w.note = { text: "Something under the drains is sniffing at that food… but the manholes are locked.", until: tick + Math.round(3 * tps) }; return; }
   // Here they come: out of the nearest manhole, straight for the food. Guests nearby panic.
   let k = 0; MANHOLES.forEach((m, i) => { if (dist(m.x, m.z, BINS.x, BINS.z) < dist(MANHOLES[k].x, MANHOLES[k].z, BINS.x, BINS.z)) k = i; });
@@ -646,6 +648,7 @@ export function grabLabel(w: World, r: R, t: Tunables): string | null {
   if (a.closed > 0 && dist(r.x, r.z, TILL.x, TILL.z) < 1.3 && r.y < 1.3 && (!a.till || !r.holding)) return a.till ? "Free snack" : "Raid till";
   if (dist(r.x, r.z, DUCKS.x, DUCKS.z) < DUCKS.r + 0.8 && r.y < 1) return "Pick duck";
   if (!r.holding && r.y < 1.2 && dist(r.x, r.z, STOCK.x, STOCK.z) < 1.0 && !(a.stock === 0 && looseInReach(w, r, t))) return a.stock === 0 ? "Sold out" : "Take snack";
+  if (canTip(w, r, t)) return "Tip bins";
   if (r.holding !== "coat" && r.grounded && r.y < 0.15 && MANHOLES.some((m) => dist(m.x, m.z, r.x, r.z) < t.manhole_reach)) return !a.sewerOpen ? (r.holding === "keys" ? "Unlock" : r.holding ? null : "Locked") : "Go down";
   if (!r.holding && dist(r.x, r.z, RING_PEG.x, RING_PEG.z) < 1.0 && r.y < 1.2) return "Take ring";
   if (r.y >= 1) return !a.jar && dist(r.x, r.z, JAR.x, JAR.z) < 0.9 && Math.abs(r.y - JAR.y) < 0.3 ? "Take jar" : null;

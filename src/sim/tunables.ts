@@ -188,6 +188,24 @@ export const defaultTunables = {
   slip_time: 2.5, // seconds anyone who steps on dropped ice cream is down
   popcorn_lure_radius: 6, // guests this close (with a clear path) wander over to dropped popcorn
   popcorn_gather_time: 8, // seconds they crowd round it before it's gone
+  // The cleanup crew and the messes (docs/LIVING-PARK-1.md)
+  crew_walk_speed: 1.6,
+  crew_notice_radius: 10, // a worker this close to a mess they can fix sees it
+  crew_look_time: 2, // seconds they look round for a chitter (or stare at a fresh mess before setting off)
+  crew_pause_time: 4, // seconds they potter at each stop of their route
+  crew_spot_time: 6, // seconds in one spot before they move on round the mess
+  crew_grumble_radius: 3.5, crew_grumble_gap: 9, // a raccoon this close gets grumbled at; seconds before the next grumble
+  mess_report_time: 20, // seconds before somebody tells the crew about a mess none of them has seen
+  mess_max_time: 240, // seconds a mess can last; then it clears itself
+  mess_rest_time: 30, // seconds before the same kind of mess can happen again
+  mess_finish_share: 0.85, // share of the work that's the cleaning; the rest is finishing touches (standing the bins up)
+  wade_speed_share: 0.6, // officers wading through litter: share of their usual speed (raccoons are never slowed)
+  bin_tip_reach: 1.0, // m from a bin where Grab tips the lot
+  litter_fix_time: 90, // seconds of Pat's work
+  litter_radius: 2.6, // m, once it has spread as far as it goes
+  litter_start_share: 0.45, litter_grow_time: 45, // how much lands at the crash, and seconds until there's as much as there'll be
+  litter_max_pieces: 24, // drawn
+  litter_rat_food: 2, // snacks' worth of food the tipped bins are to the rats
   sell_coins: 3, // the man in the coat sells a snack to a guest
 };
 export type Tunables = typeof defaultTunables;

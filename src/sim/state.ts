@@ -132,7 +132,7 @@ export function step(s: GameState, commands: Command[] = []): void {
     if (s.tick - w.finale >= s.t.finale_ride_time * s.t.ticksPerSecond && !s.remoteWorld) s.phase = "done";
     return;
   }
-  setDynamic(w, s.raccoons); // the drop tower's ring, the bucket and the doors, with anyone standing on them
+  setDynamic(w, s.raccoons, s.t); // the drop tower's ring, the bucket and the doors, with anyone standing on them
   { // ride cars and vehicles, with their riders
     const mv = stepMovers(w.movers ??= createMovers(), s.raccoons, s.t, w.att.ridePower.owl);
     if (!s.remoteWorld) {
@@ -489,7 +489,8 @@ export function hashState(s: GameState): string {
   const str = JSON.stringify({ tick: s.tick, r: s.raccoons.map((r) => [q(r.x), q(r.y), q(r.z), q(r.vy), r.climbs, r.chitters, r.holding, r.caught, r.ride, r.sewer]),
     a: [q(s.w.att.ferris), s.w.att.drop, (s.w.movers ?? []).map((m) => [q(m.s), m.wait]), s.w.clock?.shift ?? 0, s.w.att.bumper.map((c) => [q(c.x), q(c.z)]), s.w.att.moles, s.w.coins],
     w: [s.w.rng, s.w.coins, s.w.guests.map((g) => [q(g.x), q(g.z), g.food]), s.w.guards.map((g) => [q(g.x), q(g.z), g.mode]), s.w.items.map((it) => [it.kind, q(it.x), q(it.z)]),
-      q(s.w.owner.x), q(s.w.owner.z), s.w.owner.mode, s.w.owner.hat, s.w.stack, s.w.ticket, s.w.finale, s.w.pranks] });
+      q(s.w.owner.x), q(s.w.owner.z), s.w.owner.mode, s.w.owner.hat, s.w.stack, s.w.ticket, s.w.finale, s.w.pranks],
+    m: [s.w.messes, s.w.crew.map((c) => [q(c.x), q(c.z), c.mode, c.leg, c.timer, c.job])] });
   let h = 0x811c9dc5;
   for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); }
   return (h >>> 0).toString(16);
