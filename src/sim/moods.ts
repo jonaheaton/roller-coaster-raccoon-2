@@ -49,7 +49,7 @@ export function stepMoods(w: World, hour: number, tick: number, t: Tunables, rem
   if (!m.brawl && hungryNow && m.hungerT >= (t.hangry_time + 2.5) * tps && tick >= m.brawlNext && w.finale < 0) {
     const a = (((tick * 7919) % 360) / 360) * 6.283185307179586; // somewhere around the tables
     m.brawl = { x: FOOD_COURT.x + fcos(a) * 2.5, z: FOOD_COURT.z + 2.5 + fsin(a) * 1.5, until: tick + Math.round(t.brawl_time * tps) };
-    // (urgent: it ends Dale's dunk-tank shift early, like the bear)
+    // (urgent: it calls Dale off the dunk tank; he goes back when it's over, if his slot isn't: festival.ts)
     let coming = 0;
     for (const g of w.guards) if (g.mode !== "chase" && g.mode !== "bag" && g.mode !== "slip") { g.mode = "brawl"; g.target = -1; g.sus = [0, 0]; g.path = []; g.navTick = 0; g.snackId = -1; g.timer = 0; coming++; }
     // Snacks go flying around the fight.
