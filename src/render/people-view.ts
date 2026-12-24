@@ -7,8 +7,10 @@ import { BACKLOT } from "../sim/level";
 import type { GameState } from "../sim/state";
 import { CAROUSEL, COAT_HOOK, FOUNTAIN, OPERATOR, TICKET_WINDOW, type Food, type Guest, type Thing } from "../sim/world";
 import type { Style } from "./styles";
+import { CART_AHEAD, CREW } from "../sim/crew";
+import { tiptoeing } from "../sim/messes";
 import { FEST } from "../sim/festival";
-import { makeGuard, makeGuard2, makePat, makeGuestLook, makeOperator, makeOwner, type Person } from "../assets/people";
+import { makeGuard, makeGuard2, makePat, makeMo, makeCart, makeGuestLook, makeOperator, makeOwner, type Person } from "../assets/people";
 import { groundAt } from "./terrain";
 import { mergeStatic } from "./merge";
 
@@ -307,7 +309,8 @@ export function createPeopleView(scene: THREE.Scene, style: Style, outline: Outl
   const operator = make(makeOperator(style));
   operator.x = OPERATOR.x; operator.z = OPERATOR.z;
   // The cleanup crew, one model each in the order of CREW (sim/crew.ts).
-  const crew = [makePat(style)].map((p) => make(p));
+  const crew = [makePat(style), makeMo(style)].map((p) => make(p));
+  const carts = CREW.map((c) => { if (!c.cart) return null; const g = makeCart(style); mergeStatic(g); outline(g); g.name = "cart"; scene.add(g); return g; });
   // Speech bubbles: Pembrook, the operator, the ticket clerk, and kids remarking on the weird man.
   const bubble = () => { const b = sprite(sayTex("…", false).tex, 1, 0.3); b.visible = false; scene.add(b); return b; };
   const bubbles = { owner: bubble(), operator: bubble(), clerk: bubble(), staff: bubble() };
@@ -466,7 +469,10 @@ export function createPeopleView(scene: THREE.Scene, style: Style, outline: Outl
           arms[0].rotation.x = -1.5; arms[1].rotation.x = -2.6 + Math.sin(t * 5) * 0.1;
           p.setFace("happy");
         } else {
-          walkCycle(guard, dt, 8.5, 0.45);
+          const tip = w.messes.list.length > 0 && tiptoeing(w, g, s.t); // through the ketchup, second time round: high steps, arms out
+          walkCycle(guard, dt, tip ? 11 : 8.5, tip ? 0.1 : 0.45);
+          arms[0].rotation.z = tip ? -1.1 : -0.12; arms[1].rotation.z = tip ? 1.1 : 0.12;
+          if (tip) guard.p.group.position.y += 0.06;
           p.setFace(sus > 0.25 ? "squint" : (t + 1.3 + gi) % 3.7 < 0.13 ? "blink" : "normal");
         }
         setHeld(guard, g.mode === "snack" && g.timer > 0 ? "corndog" : null, food);
@@ -531,21 +537,27 @@ export function createPeopleView(scene: THREE.Scene, style: Style, outline: Outl
       w.crew.forEach((c, i) => {
         const v = crew[i]; if (!v) return;
         place(v, c.x, c.z, c.facing, dt);
-        const p = v.p, broom = p.group.userData.broom as THREE.Group, still = v.speed < 0.25, sweep = c.mode === "work" || (c.mode === "pause" && c.job < 0);
-        p.group.rotation.x = 0; p.parts.head.rotation.set(0, 0, 0); broom.rotation.set(0, 0, 0);
+        const p = v.p, tool = p.group.userData.tool as THREE.Object3D, push = p.group.userData.push as THREE.Object3D | undefined, still = v.speed < 0.25, sweep = c.mode === "work" || (c.mode === "pause" && c.job < 0 && !push);
+        const cart = carts[i], pushing = !!push && !c.cart;
+        if (push) { push.visible = pushing; tool.visible = !pushing; }
+        p.group.rotation.x = 0; p.parts.head.rotation.set(0, 0, 0); tool.rotation.set(0, 0, 0);
         if (c.mode === "slip") {
-          p.group.rotation.x = -1.45; p.group.position.y = 0.25; broom.rotation.x = -1.1; // flat on their back, broom in the air
+          p.group.rotation.x = -1.45; p.group.position.y = 0.25; tool.rotation.x = -1.1; // flat on their back, broom in the air
           for (const l of p.parts.legs) l.rotation.x = -0.5;
           p.setFace("shock");
         } else {
           walkCycle(v, dt, sweep ? 6 : 8.5, 0);
           if (sweep) {
             // Long strokes from side to side, the whole body going with them.
-            const k = Math.sin(t * (c.mode === "work" ? 5.2 : 3)); broom.rotation.y = k * 0.75; p.group.rotation.y += k * 0.22; p.parts.head.rotation.x = 0.28;
-          } else if (!still) broom.rotation.x = -0.12; // carried just off the ground
+            const k = Math.sin(t * (c.mode === "work" ? 5.2 : 3) + i); tool.rotation.y = k * 0.75; p.group.rotation.y += k * 0.22; p.parts.head.rotation.x = 0.28;
+          } else if (!still) tool.rotation.x = -0.12; // carried just off the ground
           if (c.mode === "gaze") { p.parts.head.rotation.x = -0.6; p.setFace("shock"); }
           else if (c.mode === "look") p.setFace(c.job >= 0 ? "yell" : "squint");
-          else p.setFace(c.say.until > s.tick && c.job >= 0 ? "yell" : c.mode === "wait" ? "squint" : (t + 2.9) % 4.1 < 0.13 ? "blink" : "normal");
+          else p.setFace(c.say.until > s.tick && c.job >= 0 ? "yell" : c.mode === "wait" ? "squint" : (t + 2.9 + i) % 4.1 < 0.13 ? "blink" : "normal");
+        }
+        if (cart) {
+          const x = c.cart ? c.cart.x : v.x + Math.sin(v.facing) * CART_AHEAD, z = c.cart ? c.cart.z : v.z + Math.cos(v.facing) * CART_AHEAD;
+          cart.position.set(x, groundAt(x, z), z); cart.rotation.y = c.cart ? c.cart.facing : v.facing;
         }
         groundBlob(v); lift(v); inkLod(v, cam);
         if (c.say.until > s.tick && c.say.text) showLine(crewTalk[i], c.say.text, v.x, groundAt(v.x, v.z) + p.height + 0.7, v.z, false); else crewTalk[i].visible = false;

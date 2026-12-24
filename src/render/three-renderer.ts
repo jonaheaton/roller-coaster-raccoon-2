@@ -8,7 +8,7 @@ import { makeBox, makeCoaster, makeRaccoon, makeTree, mat, palette } from "../as
 import { type SimClock, dressBox, makeBalloons, makeBush, makeCoasterStyled, makeTrashCan, makeTreeStyled } from "../assets/park";
 import { makeFence, makeParkGround } from "../assets/ground";
 import { groundAt } from "./terrain";
-import { LAYOUT } from "../sim/level";
+import { CONDIMENTS, LAYOUT } from "../sim/level";
 import { RELEASE, VAN_STOPS } from "../sim/world";
 import { addOutlines, type Style } from "./styles";
 import { createCrowdView, type CrowdView } from "./crowd-view";
@@ -121,7 +121,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     const lowStatic = new THREE.Group();
     lowStatic.name = "box:low";
     boxMeshes = [];
-    for (const bx of boxes.filter((b) => !b.seg && !b.poly && b.kind !== "bin")) { // (the bins fall over: mess-view.ts)
+    for (const bx of boxes.filter((b) => !b.seg && !b.poly && b.kind !== "bin" && b.kind !== "condiments")) { // (those two: mess-view.ts)
       const d = dressBox(bx, style);
       if (d.animate) animators.push(d.animate);
       if (d.lights) glowSpots.push(...d.lights);
@@ -353,7 +353,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     }
   };
   const CONFETTI = [0xff5a6e, 0xffd84a, 0x5ab0ff, 0x7ee06a, 0xff9de0, 0xffffff];
-  const fxSeen = { tips: 0, pranks: -1, zaps: 0, splashes: 0, lands: [0, 0] };
+  const fxSeen = { tips: 0, squirts: 0, pranks: -1, zaps: 0, splashes: 0, lands: [0, 0] };
   function stepParticles(s: GameState, dt: number) {
     // What happened since last frame (render only: diffing counters in state).
     const done = Object.values(s.w.pranks).filter((v) => v >= 0).length;
@@ -368,6 +368,8 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     fxSeen.splashes = s.w.ev.splashes;
     if (s.w.ev.tips > fxSeen.tips) burst(BINS.x, groundAt(BINS.x, BINS.z) + 0.7, BINS.z - 0.9, 60, [0xffffff, 0xe5303a, 0xffd84a, 0xd9c9a8], 3.4, 4.5, 8, 1.2); // wrappers fly
     fxSeen.tips = s.w.ev.tips;
+    if (s.w.ev.squirts > fxSeen.squirts) burst(CONDIMENTS.x, groundAt(CONDIMENTS.x, CONDIMENTS.z) + 1, CONDIMENTS.z, 50, [0xd8202a, 0xe5303a, 0xb0141e, 0xffcf33], 3, 4.2, 9, 1); // ketchup flies
+    fxSeen.squirts = s.w.ev.squirts;
     s.raccoons.forEach((r, i) => {
       if (r.lands > fxSeen.lands[i] && !r.sewer) burst(r.x, groundAt(r.x, r.z) + r.y + 0.05, r.z, 10, [0xd9c9a8, 0xc8b894, 0xe8dcc4], 1.4, 0.9, 3, 0.45);
       fxSeen.lands[i] = r.lands;

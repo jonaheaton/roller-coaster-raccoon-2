@@ -3,7 +3,7 @@
 import type { Who } from "../src/sim/state";
 import { BEATS, CAROUSEL, COAT_HOOK, FOUNTAIN, OPERATOR, type PrankId, TICKET_WINDOW, WAYPOINTS, guardSees, isFood, ticketPrice, type Thing } from "../src/sim/world";
 import { BINS, BOTTLES, BREAKER, BUTTON, CASH, CRANK, DESK, JACKPOT, JAR, LEVERS, MANHOLES, MOLE_HOLES, PIPES, RIDE_BOXES, RING_PEG, STOCK, TILL, carAngle, duckSpots } from "../src/sim/attractions";
-import { BACKLOT, BIN_SPOTS, DUCKS, FERRIS, LAYOUT, MOLES, SEESAW, STRIKER, TOSS } from "../src/sim/level";
+import { BACKLOT, BIN_SPOTS, CONDIMENTS, DUCKS, FERRIS, LAYOUT, MOLES, SEESAW, STRIKER, TOSS } from "../src/sim/level";
 import { FEST } from "../src/sim/festival";
 import { canStart } from "../src/sim/messes";
 import { ZOO, inYard } from "../src/sim/zoo";
@@ -391,6 +391,23 @@ export function* tipBins(c: Crew, a: Who): Gen {
   const b = BIN_SPOTS[1], had = c.w.ev.tips;
   for (let k = 0; k < 2 && c.w.ev.tips === had && canStart(c.w, "litter"); k++) { yield* c.go(a, { x: b.x - 0.1, z: b.z + 0.8 }, { near: 0.35, secs: 40 }); yield* c.grabLabel(a, "Tip bins", 2); }
   yield* c.go(a, { x: -19.6, z: 15.6 }, { near: 0.6, secs: 12 }); // (the bush to the west)
+}
+
+/** Could the condiment table be stomped on now, and is it within this many metres? */
+export const bottlesNearby = (c: Crew, who: Who, within: number) => canStart(c.w, "ketchup") && c.w.att.closed === 0 && !c.w.stack && dist(c.r(who), CONDIMENTS) < within;
+/** Up on the counter, off its end, and down on the pump bottles, facing east or south: both ways run across Barb's beat. */
+export function* squirt(c: Crew, a: Who): Gen {
+  const r = c.r(a), had = c.w.ev.squirts, aim = c.chance(0.5) ? Math.PI / 2 : c.rand(0, Math.PI / 2);
+  for (let k = 0; k < 3 && c.w.ev.squirts === had && canStart(c.w, "ketchup"); k++) {
+    yield* c.climbOnto(a, { x: -8.6, z: 14.1 }, 1.1);
+    yield* c.pushTo(a, { x: -8.3, z: 14 }, () => Math.abs(r.x + 8.3) < 0.2, 2);
+    if (r.y < 1) continue;
+    c.stick(a, 1, 0); for (let i = 0; i < 8; i++) yield* c.tick(a);
+    yield* c.press(a, "jump");
+    for (let i = 0; i < 90 && !r.grounded; i++) { if (i === 26) c.stick(a, Math.sin(aim), Math.cos(aim)); yield* c.tick(a, true); }
+    c.stop(a); yield* c.tick(a, true);
+  }
+  yield* c.go(a, { x: -11, z: 18.5 }, { near: 1, secs: 12 });
 }
 
 // ---------- side jobs for two ----------

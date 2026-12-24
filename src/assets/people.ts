@@ -208,11 +208,30 @@ export function makeGuard2(style: Style): Person {
   });
 }
 
-/** Pat, the food court's janitor: orange dungarees and cap, yellow gloves, and a push broom held in both hands. The arms and the
- *  broom are one piece (group.userData.broom, turning at the shoulders), which keeps Pat to a dozen draws. */
+// The janitors. Arms and tool are one piece turning at the shoulders (group.userData.tool), which keeps each of them to a dozen draws.
+const v3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+function rigFor(k: Kit, b: Body) {
+  const g = new THREE.Group(); g.position.set(0, b.shoulderY - 0.04, 0); b.root.add(g);
+  const rod = (p0: THREE.Vector3, p1: THREE.Vector3, r0: number, r1: number, c: number | ColorName) => {
+    const d = p1.clone().sub(p0), me = k.mesh(new THREE.CylinderGeometry(r1, r0, d.length(), 8), c, 0, 0, 0, g);
+    me.position.copy(p0).addScaledVector(d, 0.5); me.quaternion.setFromUnitVectors(v3(0, 1, 0), d.normalize());
+  };
+  /** An arm from the shoulder (side: 1 right, -1 left) to a gloved hand. */
+  const arm = (side: number, hand: THREE.Vector3, sleeve: number, glove: number, wide = 0.25) => { rod(v3(side * wide, 0, 0), hand, 0.062, 0.05, sleeve); k.mesh(new THREE.SphereGeometry(0.08, 8, 6), glove, hand.x, hand.y, hand.z, g); };
+  return { g, rod, arm };
+}
+/** Fewer draws: the hat never flies off, and there's no blush or button nose. */
+function plainHead(style: Style, p: Person) {
+  const { head, hat } = p.parts;
+  if (hat) { for (const c of [...hat.children]) head.add(c); hat.removeFromParent(); p.parts.hat = undefined; }
+  if (style.id === "cel") for (const c of [...head.children]) if (c.userData.noOutline && !((c as THREE.Mesh).material as THREE.MeshBasicMaterial).map) c.removeFromParent();
+  return p;
+}
+
+/** Pat, the food court's janitor: short and square, orange dungarees and cap, yellow gloves, and a push broom held in both hands. */
 export function makePat(style: Style): Person {
   const ORANGE = 0xf47a20, H = 1.64;
-  const p = buildPerson(style, {
+  return plainHead(style, buildPerson(style, {
     name: "Pat", height: H, wide: 1.2, skin: SKIN[1], top: 0xfff3dc, bottom: ORANGE, shoes: "dark", hair: 0xb9b4ae, hairStyle: "bun", hat: "cap", hatColor: ORANGE,
     extras: (k, b) => {
       // Dungarees: a bib, a waist and two straps over a pale shirt.
@@ -221,25 +240,61 @@ export function makePat(style: Style): Person {
       k.mesh(new THREE.BoxGeometry(0.27, 0.24, 0.08), ORANGE, 0, hip + 0.33, r * 0.76, b.root);
       for (const s of [-1, 1]) k.mesh(new THREE.TorusGeometry(0.2, 0.028, 4, 12, Math.PI), ORANGE, s * 0.11, b.shoulderY - 0.03, 0, b.root).rotation.y = Math.PI / 2;
       for (const a of [b.armL, b.armR]) a.clear();
-      const rig = new THREE.Group(); rig.position.set(0, b.shoulderY - 0.04, 0); b.root.add(rig); b.root.userData.broom = rig;
-      // Everything in the rig hangs off the broom's handle, which runs from up by the right shoulder down to the ground in front.
-      const top = new THREE.Vector3(0.12, 0.3, 0.2), foot = new THREE.Vector3(-0.06, 0.12 - rig.position.y, 0.98), at = (q: number) => top.clone().lerp(foot, q);
-      const rod = (p0: THREE.Vector3, p1: THREE.Vector3, r0: number, r1: number, c: number | ColorName) => {
-        const d = p1.clone().sub(p0), me = k.mesh(new THREE.CylinderGeometry(r1, r0, d.length(), 8), c, 0, 0, 0, rig);
-        me.position.copy(p0).addScaledVector(d, 0.5); me.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
-      };
+      // The broom's handle runs from up by the right shoulder down to the ground in front.
+      const { g, rod, arm } = rigFor(k, b), top = v3(0.12, 0.3, 0.2), foot = v3(-0.06, 0.12 - g.position.y, 0.98);
+      b.root.userData.tool = g;
       rod(top, foot, 0.034, 0.034, 0xc98a4a);
-      for (const [s, q] of [[1, 0.24], [-1, 0.5]] as const) { const h = at(q); rod(new THREE.Vector3(s * 0.25, 0, 0), h, 0.062, 0.05, 0xfff3dc); k.mesh(new THREE.SphereGeometry(0.08, 8, 6), 0xffd93b, h.x, h.y, h.z, rig); }
-      const y = foot.y; // the head: a wide block of bright bristles
-      k.mesh(new THREE.BoxGeometry(0.88, 0.09, 0.17), 0xc98a4a, foot.x, y + 0.09, foot.z, rig);
-      k.mesh(new THREE.BoxGeometry(0.94, 0.17, 0.22), 0x2f9bff, foot.x, y - 0.03, foot.z, rig);
+      arm(1, top.clone().lerp(foot, 0.24), 0xfff3dc, 0xffd93b); arm(-1, top.clone().lerp(foot, 0.5), 0xfff3dc, 0xffd93b);
+      // The head: a wide block of bright bristles.
+      k.mesh(new THREE.BoxGeometry(0.88, 0.09, 0.17), 0xc98a4a, foot.x, foot.y + 0.09, foot.z, g);
+      k.mesh(new THREE.BoxGeometry(0.94, 0.17, 0.22), 0x2f9bff, foot.x, foot.y - 0.03, foot.z, g);
     },
-  });
-  // Fewer draws: the cap never flies off, and there's no blush or button nose.
-  const { head, hat } = p.parts;
-  if (hat) { for (const c of [...hat.children]) head.add(c); hat.removeFromParent(); p.parts.hat = undefined; }
-  if (style.id === "cel") for (const c of [...head.children]) if (c.userData.noOutline && !((c as THREE.Mesh).material as THREE.MeshBasicMaterial).map) c.removeFromParent();
-  return p;
+  }));
+}
+
+/** Mo, the other janitor: a head taller than Pat and thin as a rake, a long teal oilskin coat, yellow sou'wester and boots, a big dark
+ *  beard and a string mop. Pushes a cart (userData.push: arms on its handle, the mop riding upright in the bucket) and mops when it's parked. */
+export function makeMo(style: Style): Person {
+  const TEAL = 0x0fa3a0, YELLOW = 0xffd21a, H = 2.02, BEARD = 0x2a1c14;
+  return plainHead(style, buildPerson(style, {
+    name: "Mo", height: H, wide: 0.92, skin: SKIN[3], top: TEAL, bottom: TEAL, shoes: YELLOW, hair: BEARD, hairStyle: "short",
+    extras: (k, b) => {
+      const r = H * 0.14, hip = H * 0.3;
+      // A long oilskin coat, flaring to the knee, buttoned in yellow; tall boots.
+      k.mesh(new THREE.CylinderGeometry(0.17, 0.3, 0.52, 12), TEAL, 0, hip + 0.02, 0, b.root);
+      for (let i = 0; i < 3; i++) k.mesh(new THREE.SphereGeometry(0.035, 6, 4), YELLOW, 0, hip + 0.22 + i * 0.17, 0.19 - i * 0.012, b.root);
+      for (const l of [b.legL, b.legR]) k.mesh(new THREE.CylinderGeometry(0.095, 0.085, 0.3, 8), YELLOW, 0, -hip + 0.17, 0, l);
+      // The sou'wester: a dome with a wide brim, longer at the back.
+      k.mesh(new THREE.SphereGeometry(r * 1.1, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.45), YELLOW, 0, r * 0.22, 0, b.head);
+      const brim = k.mesh(new THREE.CylinderGeometry(r * 1.2, r * 1.75, r * 0.3, 14), YELLOW, 0, r * 0.32, -r * 0.18, b.head); brim.rotation.x = -0.12;
+      // The beard.
+      const beard = k.mesh(new THREE.SphereGeometry(r * 0.74, 10, 8), BEARD, 0, -r * 0.78, r * 0.42, b.head); beard.scale.set(1.1, 1.15, 0.75);
+      for (const a of [b.armL, b.armR]) a.clear();
+      const mopHead = (g: THREE.Group, x: number, y: number, z: number, up: number) => {
+        k.mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.08, 8), YELLOW, x, y + up * -0.1, z, g);
+        for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2, s = k.mesh(new THREE.SphereGeometry(0.13, 6, 5), 0xf4f1ea, x + Math.sin(a) * 0.17, y, z + Math.cos(a) * 0.15, g); s.scale.set(0.8, 0.75, 1.3); s.rotation.y = a; }
+      };
+      const mop = rigFor(k, b), top = v3(0.12, 0.34, 0.2), foot = v3(-0.05, 0.12 - mop.g.position.y, 0.95);
+      mop.rod(top, foot, 0.032, 0.032, 0xe9d3a3); mop.arm(1, top.clone().lerp(foot, 0.22), TEAL, YELLOW, 0.21); mop.arm(-1, top.clone().lerp(foot, 0.46), TEAL, YELLOW, 0.21); mopHead(mop.g, foot.x, foot.y, foot.z, -1);
+      const push = rigFor(k, b), y = 0.95 - push.g.position.y;
+      for (const s of [-1, 1]) push.arm(s, v3(s * 0.17, y, 0.42), TEAL, YELLOW, 0.21);
+      push.rod(v3(0.16, 0.45 - push.g.position.y, 1.08), v3(0.2, 1.75 - push.g.position.y, 0.98), 0.03, 0.03, 0xe9d3a3); mopHead(push.g, 0.2, 1.84 - push.g.position.y, 0.98, 1);
+      push.g.visible = false;
+      b.root.userData.tool = mop.g; b.root.userData.push = push.g;
+    },
+  }));
+}
+
+/** The janitor's cart: a yellow trolley with a red bucket and a rubbish sack, about 0.8 m long, its handle at the back. */
+export function makeCart(style: Style): THREE.Group {
+  const k = kit(style), g = new THREE.Group(), box = (w: number, h: number, d: number, c: number | ColorName, x: number, y: number, z: number) => k.mesh(new THREE.BoxGeometry(w, h, d), c, x, y, z, g);
+  box(0.62, 0.1, 0.95, 0xd9a400, 0, 0.22, 0.02);
+  box(0.58, 0.5, 0.42, 0xffcf33, 0, 0.5, -0.2); box(0.62, 0.05, 0.46, 0xfff6e2, 0, 0.77, -0.2);
+  k.mesh(new THREE.CylinderGeometry(0.24, 0.19, 0.38, 12), 0xe5303a, 0.02, 0.45, 0.26, g); k.mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.02, 12), 0x9fd8f0, 0.02, 0.63, 0.26, g);
+  const sack = k.mesh(new THREE.SphereGeometry(0.2, 10, 8), 0xfff6e2, -0.05, 0.93, -0.2, g); sack.scale.set(1.1, 0.8, 1);
+  for (const s of [-1, 1]) { const p = k.mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.55, 6), "metal", s * 0.26, 0.72, -0.42, g); p.rotation.x = -0.12; for (const z of [-0.34, 0.36]) k.mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.07, 10), "dark", s * 0.3, 0.1, z, g).rotation.z = Math.PI / 2; }
+  k.mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.58, 6), "metal", 0, 0.98, -0.45, g).rotation.z = Math.PI / 2;
+  return g;
 }
 
 export function makeOwner(style: Style): Person {

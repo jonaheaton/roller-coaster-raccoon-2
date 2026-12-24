@@ -62,7 +62,8 @@ check("comparing a batch with itself shows no change", compare(sm, sm).includes(
   check("chaos tips the bins, and the lab times the mess", r.messes.length > 0 && r.messes.some((m) => m.end === "fixed" && m.secs > 60 && m.secs < 240) && r.crewIdle > 0 && r.crewIdle < 1, JSON.stringify([r.messes, r.crewIdle, r.wadeSecs]));
   const q = playRound({ bot: "careful", seed: 3, minutes: 6 }).round; check("careful never does", q.messes.length === 0 && q.crewIdle === 1);
   check("...and the report shows it", /## The living park[^]*\| chaos \| /.test(report([r], s, [])));
-  const old = JSON.parse(JSON.stringify(s)) as Summary; delete old.bots.chaos.park; for (const k of ["messes", "messSecs", "crewIdle", "wadeSecs"]) delete old.bots.chaos.perRound[k]; old.bots.chaos.perRound.caught = [99];
+  const { round: k } = playRound({ bot: "chaos", seed: 5, minutes: 10 }), kr = report([k], summarise([k], { ...batch, bots: ["chaos"] }), []); check("chaos squirts ketchup too, and slips are counted by mess", k.messes.some((m) => m.kind === "ketchup") && /\| chaos \| ketchup \| /.test(kr), JSON.stringify(k.messes));
+  const old = JSON.parse(JSON.stringify(s)) as Summary; delete old.bots.chaos.park; for (const k of ["messes", "messSecs", "crewIdle", "wadeSecs", "officerSlips"]) delete old.bots.chaos.perRound[k]; old.bots.chaos.perRound.caught = [99];
   const rows = compareRows(s, old); check("a baseline from before the living park still compares, row for row", baselineProblem(old) === "" && rows.length === 1 && rows[0].name === "caught / round", rows.map((x) => x.name).join());
 }
 

@@ -104,6 +104,10 @@ export function binCrash() {
 }
 /** One stroke of Pat's broom. near: 0 (far off) to 1 (right here). */
 export function broomSound(near = 1) { hiss(2600, 260, 0.11 * near, 0, 0.6); }
+/** Three pump bottles under a falling raccoon: a fat splurt and a spatter. */
+export function splurt() { sweep(520, 70, 340, "sawtooth", 0.08); sweep(300, 900, 90, "square", 0.04); hiss(900, 420, 0.22, 20, 1.4); for (let i = 0; i < 5; i++) hiss(2400 - i * 250, 70, 0.08, 330 + i * 70, 2); }
+/** One wet stroke of Mo's mop. */
+export function mopSound(near = 1) { hiss(850, 330, 0.12 * near, 0, 1.1); sweep(240, 170, 160, "sine", 0.03 * near, 120); }
 /** A bin set back on its feet. */
 export function binUp() { sweep(180, 120, 110, "square", 0.07); hiss(1500, 90, 0.1); }
 
