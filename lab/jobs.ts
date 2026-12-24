@@ -435,6 +435,15 @@ export function* officeRescue(c: Crew): Gen {
   const b = ([0, 1] as Who[]).find((w) => inOffice(c.r(w)) && !c.r(w).caught); if (b === undefined) return;
   const a = c.other(b);
   if (c.w.att.cage === 0) {
+    if (!inBacklot(c.r(a)) && c.w.att.sewerOpen) { // up the backlot's own manhole
+      yield* c.drop(a);
+      yield* c.go(a, MANHOLES[5], { near: 0.5 });
+      if (yield* c.grabLabel(a, "Go down", 3)) {
+        const r = c.r(a), to = MANHOLES[6];
+        for (let i = 0; i < 600 && r.sewer && r.sewer.at !== 6; i++) { if (i % 6 === 0) { const d = dist(r, to) || 1; c.stick(a, (to.x - r.x) / d, (to.z - r.z) / d); } yield* c.tick(a); }
+        c.stop(a); yield* c.grabLabel(a, "Climb out", 4); for (let i = 0; i < 30; i++) yield* c.tick(a);
+      }
+    }
     if (!inBacklot(c.r(a))) { yield* getKeys(c, a); yield* c.go(a, { x: 32.1, z: -6 }, { near: 0.8 }); }
     yield* c.go(a, BUTTON, { near: 0.2 });
     need(yield* c.until(a, () => c.w.att.cage > 0, 3), "cage stayed shut");

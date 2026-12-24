@@ -107,7 +107,18 @@ export class Crew {
     yield* this.press(who, "grab");
     return true;
   }
-  *drop(who: Who): Gen { if (this.r(who).holding) { yield* this.use(who); this.cmd({ type: "grab", who, drop: true }); yield* this.tick(who, true); for (let i = 0; i < 12; i++) yield* this.tick(who, true); } }
+  /** Put down what's in its mouth. (By a manhole or a machine, Grab does something else: step away and try again.) */
+  *drop(who: Who): Gen {
+    const r = this.r(who);
+    for (let k = 0; k < 4 && r.holding; k++) {
+      yield* this.use(who);
+      this.cmd({ type: "grab", who, drop: true });
+      for (let i = 0; i < 13; i++) yield* this.tick(who, true);
+      if (!r.holding) return;
+      if (r.sewer) { this.cmd({ type: "grab", who, drop: true }); for (let i = 0; i < 40; i++) yield* this.tick(who, true); }
+      const a = this.rand(0, 6.283); yield* this.pushTo(who, { x: r.x + Math.sin(a) * 3, z: r.z + Math.cos(a) * 3 }, () => false, 0.8, false, true);
+    }
+  }
 
   // ---------- the stick ----------
   stick(who: Who, dx: number, dz: number, sprint = false) {

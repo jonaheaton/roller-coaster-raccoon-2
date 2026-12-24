@@ -1,4 +1,5 @@
 // Automated players for simulations and tests. Each bot maps state -> commands for one raccoon.
+// (These two are the small built-in ones for the balancing script. The full playtest bots live in lab/: npm run lab.)
 import type { Command, GameState, Who } from "./state";
 
 export type Bot = (s: GameState, who: Who) => Command[];
