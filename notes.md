@@ -478,3 +478,4 @@ Append a dated entry with every commit: what changed, why, what was tested, what
 - Docs: "Two phones" in LIVING-PARK-1, the numbers in CROWD-TEST, comparing and thumb limits in lab/README.
 - Tested: npm test (new cases in net.test and lab.test), build, playtest, test:multiplayer (now also a stranger and a reload in real browsers).
 - Open: a friend who comes back in a new tab (not a reload) still waits until the relay lets the old seat go; no automatic reconnect; not tried on real phones.
+- Then: a friend who drops and taps the link again (a new tab, so a new tab id) also gets straight back in, once the old tab has been quiet for a second. Tested in tests/net.test.ts.

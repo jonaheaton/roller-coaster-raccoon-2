@@ -2,7 +2,8 @@
 // The host (who tapped "Play with a friend") runs the real sim and sends snapshots (pack.ts: mostly just what
 // changed). Joining: the guest says hello with its version and its tab's id, the host answers with its own version
 // and, if they match, starts with a whole snapshot. The seat goes to whoever says hello properly first; after that
-// only the same tab can take it over (a reload: the relay can hold a dropped connection's seat for a minute).
+// only the same tab can take it over (a reload: the relay can hold a dropped connection's seat for a minute), or
+// another tab in the same browser once the first has gone quiet (tapping the link again opens a new tab).
 // The relay passes every message to the whole room, so answers to one phone name its seat.
 // A guest that misses a message asks for a whole one ("resync").
 // The guest runs the same sim locally so its own raccoon responds instantly, sends its
@@ -15,20 +16,22 @@ import type { World } from "../sim/world";
 export type Role = "solo" | "host" | "guest";
 export type NetStatus = "offline" | "connecting" | "unreachable" | "disconnected" | "waiting" | "connected" | "full" | "versions" | "host-left" | "friend-left";
 
-type Msg = StateMsg | { t: "cmd"; cmds: Command[] } | { t: "hello"; v: string; id?: string } | { t: "assign"; v?: string; seat?: number } | { t: "full"; seat?: number } | { t: "resync" };
+type Msg = StateMsg | { t: "cmd"; cmds: Command[] } | { t: "hello"; v: string; id?: string; device?: string } | { t: "assign"; v?: string; seat?: number } | { t: "full"; seat?: number } | { t: "resync" };
 const HELLO_WAIT = 5000; // ms: a friend who hasn't said hello by then has a version of the game from before hello
 const MOVE_WAIT = 30; // host ticks (half a second) without a move before the friend's raccoon stops: a guest repeats its moves about every 0.1 s, still ones too
 
 export const DEFAULT_RELAY = (import.meta as { env?: Record<string, string> }).env?.VITE_RELAY_URL || "wss://roller-coaster-raccoon-relay.fly.dev";
 
-/** This tab's id: the same after a reload, different in every other tab. */
-function tabId(): string {
-  const KEY = "rcr-tab";
-  try { const old = sessionStorage.getItem(KEY); if (old) return old; } catch { /* storage is off: then a reload is a stranger */ }
+const QUIET = 60; // host ticks (a second) without a word before another tab on the friend's own phone may take over
+
+/** A random id kept in a storage: per tab (the same after a reload) or per browser (shared by all its tabs). */
+function idIn(storage: () => Storage, KEY: string): string {
+  try { const old = storage().getItem(KEY); if (old) return old; } catch { /* storage is off: then a reload is a stranger */ }
   const id = [...crypto.getRandomValues(new Uint32Array(4))].map((v) => v.toString(36)).join("");
-  try { sessionStorage.setItem(KEY, id); } catch { /* as above */ }
+  try { storage().setItem(KEY, id); } catch { /* as above */ }
   return id;
 }
+const tabId = () => idIn(() => sessionStorage, "rcr-tab"), deviceId = () => idIn(() => localStorage, "rcr-device");
 
 /** A command from the other phone, checked field by field and made to be raccoon 1's; null if it's no good.
  *  (The guest only ever controls raccoon 1, whatever it claims.) */
@@ -48,12 +51,12 @@ export function createSession(opts: { relay: string; onStatus: (s: NetStatus) =>
   let status: NetStatus = "offline";
   let link: ReturnType<typeof connect> | null = null;
   let mySeat = 0, assigned = false; // guest: my seat at the relay, and whether the host has said yes
-  let friend: { seat: number; id?: string } | null = null; // host: the phone playing raccoon 1 (it said hello, with our version)
+  let friend: { seat: number; id?: string; device?: string } | null = null; // host: the phone playing raccoon 1 (it said hello, with our version)
   const silent = new Map<number, ReturnType<typeof setTimeout>>(); // host: seats that haven't said hello yet
   const version = netVersion();
   const sender = createSender(), receiver = createReceiver();
   const remoteCmds: Command[] = [];
-  let walking = false, sinceMove = 0; // host: is the friend's stick pushed, and ticks since its last move
+  let walking = false, sinceMove = 0, sinceWord = 0; // host: is the friend's stick pushed, and ticks since its last move and last message
   let fresh = false; // a snapshot has arrived since the last reconcile
   let lastSentMove = "", lastMoveSentAt = 0;
 
@@ -71,15 +74,17 @@ export function createSession(opts: { relay: string; onStatus: (s: NetStatus) =>
   const refuse = (seat: number) => link!.send({ t: "full", seat });
 
   /** Host: a phone in the room said hello. */
-  function onHello(seat: number, v: unknown, id: unknown) {
+  function onHello(seat: number, v: unknown, id: unknown, device: unknown) {
     heard(seat);
     if (v !== version) { link!.send({ t: "assign", v: version, seat }); if (!friend) setStatus("versions"); return; }
     if (friend && friend.seat !== seat) {
-      if (typeof id !== "string" || !id || id !== friend.id) return refuse(seat);
+      const same = (a: unknown, b?: string) => typeof a === "string" && a !== "" && a === b;
+      if (!same(id, friend.id) && !(same(device, friend.device) && sinceWord > QUIET)) return refuse(seat);
       refuse(friend.seat); // the same tab again: its old connection is dead (or it's a copy of the tab, and the newest plays)
       letGo();
     }
-    friend = { seat, id: typeof id === "string" ? id : undefined };
+    friend = { seat, id: typeof id === "string" ? id : undefined, device: typeof device === "string" ? device : undefined };
+    sinceWord = 0;
     sender.restart();
     link!.send({ t: "assign", v: version, seat });
     setStatus("connected");
@@ -89,7 +94,7 @@ export function createSession(opts: { relay: string; onStatus: (s: NetStatus) =>
     if ("type" in m) {
       if (m.type === "welcome") mySeat = m.seat;
       if (m.type === "welcome" && role === "host") setStatus("waiting");
-      if (m.type === "welcome" && role === "guest") { setStatus("waiting"); link!.send({ t: "hello", v: version, id: tabId() }); }
+      if (m.type === "welcome" && role === "guest") { setStatus("waiting"); link!.send({ t: "hello", v: version, id: tabId(), device: deviceId() }); }
       if (m.type === "join" && role === "host") {
         const { seat } = m;
         heard(seat);
@@ -104,8 +109,9 @@ export function createSession(opts: { relay: string; onStatus: (s: NetStatus) =>
     const data = m.data as Msg;
     if (typeof data !== "object" || !data) return;
     if (role === "host") {
-      if (data.t === "hello") onHello(m.from, data.v, data.id);
+      if (data.t === "hello") onHello(m.from, data.v, data.id, data.device);
       if (m.from !== friend?.seat) return;
+      sinceWord = 0;
       if (data.t === "resync") sender.restart();
       if (data.t === "cmd" && Array.isArray(data.cmds)) for (const raw of data.cmds) {
         const c = remoteCommand(raw); if (!c) continue;
@@ -143,6 +149,7 @@ export function createSession(opts: { relay: string; onStatus: (s: NetStatus) =>
 
     /** Host: commands that arrived from the guest since last tick (call once a tick). */
     takeRemote(): Command[] {
+      sinceWord++;
       if (walking && ++sinceMove > MOVE_WAIT) letGo();
       return remoteCmds.splice(0);
     },

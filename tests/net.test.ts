@@ -197,6 +197,19 @@ const chit = (k: number) => (k % 70 === 0 ? [{ type: "chitter" as const, who: 0 
     check("joining works with storage switched off", g.session.status === "connected", g.session.status);
   }
 }
+{ // tapping the link again opens a new tab: a new tab id, but the same browser
+  let browser = new Map<string, string>(); const had = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, value: { getItem: (k: string) => browser.get(k) ?? null, setItem: (k: string, v: string) => { browser.set(k, v); } } });
+  const { host, code } = pair(), theirs = new Map<string, string>(); browser = theirs; const first = joinAs(code);
+  const wait = (n: number) => { for (let k = 0; k < n; k++) host.session.takeRemote(); };
+  first.session.sendCommands([{ type: "move", who: 1, dx: 0, dz: 0 }], 1e6); settle(); wait(6);
+  check("a second tab can't push out a friend who is still playing", joinAs(code).session.status === "full" && first.session.status === "connected");
+  sock(code, 2).drop(); wait(90);
+  browser = new Map(); check("a stranger's phone still can't have a quiet friend's seat", joinAs(code).session.status === "full");
+  browser = theirs; const again = joinAs(code), bad = beat(host, again);
+  check("a friend who drops and taps the link again gets straight back in", again.session.status === "connected" && host.session.status === "connected" && !bad, `${again.session.status} ${bad}`);
+  if (had) Object.defineProperty(globalThis, "localStorage", had); else delete (globalThis as { localStorage?: unknown }).localStorage;
+}
 { // the friend's raccoon stops when nobody is steering it
   const far = (g: Phone["s"], x: number, z: number) => Math.hypot(g.raccoons[1].x - x, g.raccoons[1].z - z);
   for (const [how, end] of [["leaves", (g: Phone, _c: string) => g.session.leave()], ["goes silent", () => {}], ["is cut off with the host", (_g: Phone, c: string) => sock(c, 1).drop()]] as [string, (g: Phone, c: string) => void][]) {
