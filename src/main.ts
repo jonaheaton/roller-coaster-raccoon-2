@@ -67,7 +67,8 @@ $("zoom").addEventListener("pointerdown", (e) => { e.stopPropagation(); e.preven
 const netLabel: Record<NetStatus, string> = {
   offline: "", connecting: "Connecting…", unreachable: "Couldn't reach the game server. Try again in a minute.",
   disconnected: "Lost the connection", waiting: "Waiting for your friend…", connected: "🦝🦝 Friend connected",
-  full: "That room already has two raccoons", "host-left": "Your friend's game closed", "friend-left": "Your friend left",
+  full: "That room already has two raccoons", versions: "Your phones have different versions of the game. Close it and open it again on both.",
+  "host-left": "Your friend's game closed", "friend-left": "Your friend left",
 };
 const session = createSession({
   relay: params.get("relay") ?? DEFAULT_RELAY,

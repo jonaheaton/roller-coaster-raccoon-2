@@ -1,34 +1,82 @@
-// The world as the host sends it to the other phone, kept small:
-// - the crowd is never sent: both phones work out every sleeping guest from its routine and the shared clock;
-// - guests (the awake ones) go as short arrays instead of named fields;
-// - every other number is rounded to the millimetre.
-import { FOODS, type Guest, type World } from "../sim/world";
+// The game as the host sends it to the other phone, kept small:
+// - only what changed since the last message goes out (delta.ts), with the whole thing now and then;
+// - numbers are rounded: the world to the millimetre, the raccoons to a thousandth of that (their speeds are
+//   in metres per tick, and collision compares heights closely);
+// - the crowd is never sent: both phones work out every sleeping guest from its routine and the shared clock.
+// Everything else in the world is sent, whatever it is: a new field in World needs nothing here.
+import { type GameState, type Raccoon, createState } from "../sim/state";
+import type { World } from "../sim/world";
+import { type Json, type Patch, clean, copy, diff, guess, patch } from "./delta";
 
-const r3 = (v: number) => Math.round(v * 1000) / 1000, r2 = (v: number) => Math.round(v * 100) / 100;
-export type PackedWorld = Omit<World, "guests" | "crowd" | "crowdDay" | "crowdHour"> & { gp: number[][] };
+const FULL_EVERY = 100; // messages between whole snapshots (5 s at 20 a second): a safety net, recovery doesn't wait for it
+const ASK_EVERY = 10; // after a gap, ask again every this many unusable messages (half a second)
 
-function packGuest(g: Guest): number[] {
-  return [g.id, r2(g.x), r2(g.z), r2(g.facing), g.look, g.from, g.to, g.wait, g.food ? FOODS.indexOf(g.food) : -1, g.bites, g.startled, g.pointing, r2(g.pointX), r2(g.pointZ), g.calm, g.lure, g.lureT, r2(g.rx), r2(g.rz), g.back ? 1 : 0, g.ag ?? -1];
+/** n counts the host's messages; k is the game tick. */
+export type FullMsg = { t: "whole"; n: number; k: number; s: Json };
+export type DeltaMsg = { t: "delta"; n: number; k: number; p?: Patch };
+export type StateMsg = FullMsg | DeltaMsg;
+export type Shared = { phase: GameState["phase"]; r: Raccoon[]; w: World };
+
+export function packState(s: Pick<GameState, "phase" | "raccoons" | "w">): Json {
+  // The only fields left out. (Each phone builds these from the clock; see stepCrowdWorld in sim/world.ts.)
+  const { crowd: _c, crowdDay: _d, crowdHour: _h, ...w } = s.w;
+  return { phase: s.phase, r: clean(s.raccoons, 1e6), w: clean(w, 1e3) };
 }
-function unpackGuest(a: number[]): Guest {
-  const [id, x, z, facing, look, from, to, wait, food, bites, startled, pointing, pointX, pointZ, calm, lure, lureT, rx, rz, back, ag] = a;
-  const g: Guest = { id, x, z, facing, look, from, to, wait, food: food >= 0 ? FOODS[food] : null, bites, startled, pointing, pointX, pointZ, calm, lure, lureT, rx, rz, back: back === 1 };
-  if (ag >= 0) g.ag = ag;
-  return g;
+
+/** The last two trees both phones have, and the next one as both would guess it. */
+type Known = { tree: Json; k: number; before?: Json; k0: number };
+const expected = (a: Known, k: number) => guess(a.before, a.tree, a.k - a.k0, k - a.k);
+
+/** Host: turns the state into the next message. */
+export function createSender() {
+  let known: Known | null = null, n = 0;
+  return {
+    /** Make the next message a whole snapshot (someone joined, or missed one). */
+    restart() { known = null; },
+    next(s: GameState): StateMsg {
+      const tree = packState(s), k = s.tick;
+      n++;
+      if (!known || n % FULL_EVERY === 0) { known = { tree, k, k0: k }; return { t: "whole", n, k, s: tree }; }
+      const p = diff(expected(known, k), tree);
+      known = { tree, k, before: known.tree, k0: known.k };
+      return { t: "delta", n, k, p };
+    },
+  };
 }
 
-export function packWorld(w: World): PackedWorld {
-  const { guests, crowd: _c, crowdDay: _d, crowdHour: _h, ...rest } = w;
-  const out = JSON.parse(JSON.stringify(rest, (_k, v) => (typeof v === "number" && !Number.isInteger(v) ? r3(v) : v)));
-  out.gp = guests.map(packGuest);
-  return out;
+/** Guest: rebuilds the host's state from the messages. It keeps the host's values apart from the world it plays
+ *  in, so whatever its own sim does to that world between snapshots is put right by the next one. */
+export function createReceiver() {
+  let known: Known | null = null, n = 0, unusable = 0;
+  return {
+    /** False when a message was missed and a whole snapshot has to be asked for. */
+    take(m: StateMsg): boolean {
+      if (m.t === "whole") { known = { tree: m.s, k: m.k, k0: m.k }; n = m.n; unusable = 0; return true; }
+      if (known && m.n === n + 1) {
+        try { known = { tree: patch(expected(known, m.k), m.p), k: m.k, before: known.tree, k0: known.k }; n = m.n; return true; } catch { /* doesn't fit: ask for a whole one */ }
+      }
+      known = null;
+      return unusable++ % ASK_EVERY !== 0;
+    },
+    get tick() { return known?.k ?? -1; },
+    /** The host's state as of the last message, as fresh objects, keeping this phone's own crowd. */
+    state(mine: World): Shared | null {
+      if (!known) return null;
+      const s = copy(known.tree) as unknown as Shared;
+      s.w.crowd = mine.crowd; s.w.crowdDay = mine.crowdDay; s.w.crowdHour = mine.crowdHour;
+      return s;
+    },
+  };
 }
 
-/** The host's world, keeping this phone's own crowd (it's the same: same clock, same routines). */
-export function unpackWorld(p: PackedWorld, mine: World): World {
-  const { gp, ...rest } = p;
-  const w = rest as unknown as World;
-  w.guests = gp.map(unpackGuest);
-  w.crowd = mine.crowd; w.crowdDay = mine.crowdDay; w.crowdHour = mine.crowdHour;
-  return w;
+/** Phones can only play together if they speak the same format and their worlds have the same fields. The second
+ *  part is worked out from a new world, so adding a field changes it by itself. */
+const FORMAT = 2;
+export function netVersion(s: GameState = createState(1)): string {
+  const paths = new Set<string>();
+  const walk = (v: Json, at: string) => { paths.add(at); if (typeof v === "object" && v) for (const [k, x] of Object.entries(v)) walk(x, `${at}.${Array.isArray(v) ? "*" : k}`); };
+  walk(packState(s), "");
+  let h = 0x811c9dc5;
+  for (const c of [...paths].sort().join()) { h ^= c.charCodeAt(0); h = Math.imul(h, 0x01000193); }
+  return `${FORMAT}.${(h >>> 0).toString(16)}`;
 }
