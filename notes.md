@@ -486,3 +486,4 @@ Regression tests for all of these are in tests/fixes.test.ts (each one fails on 
 
 ## 2026-12-24 — Four decisions from Jonah
 - **Dunk Dale and brawls.** A brawl used to end Dale's dunk-tank duty for the day. Now it calls him away (`duty: "away"`) and he walks back when it's over if it's still before 2:30; if not, he's off duty and back on his beat. Tests: two brawls in a row, a dunk after them, and a brawl running past the end of his slot.
+- **The office cage has a latch on the inside.** Grab by the cage ("Lift latch") opens it for office_latch_time (2.5 s), full paws or not, for whoever is inside; a yellow latch shows on the bars, with a short hint. Checked from 581 spots outside with empty paws, throwing keys and holding a tag: it's never offered, never opens, and nothing gets thrown in. The lab's "shut in the office" check is gone, and its rescue now lifts the latch.

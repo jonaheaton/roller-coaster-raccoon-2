@@ -24,6 +24,11 @@ export const CRANK = { x: BACKLOT.crank[0], z: BACKLOT.crank[1] };
 export const LEVERS = { brake: { x: BACKLOT.lever_brake[0], z: BACKLOT.lever_brake[1] }, drop: { x: BACKLOT.lever_drop[0], z: BACKLOT.lever_drop[1] } };
 export const DESK = { x: BACKLOT.security_desk[0], z: BACKLOT.security_desk[1] };
 export const CASH = { x: BACKLOT.office.cash[0], z: BACKLOT.office.cash[1] };
+/** The latch on the inside of the office cage: anyone shut in can let themselves out. */
+export const OFFICE_LATCH = { x: BACKLOT.office.at[0] - BACKLOT.office.w / 2, z: BACKLOT.office.at[1] };
+/** Inside Mr. Pembrook's office (between its walls, so the latch can't be worked through the bars from outside). */
+export const inOffice = (r: { x: number; z: number; y: number }) => r.y < 1 && r.x > OFFICE_LATCH.x + 0.1 && r.x < OFFICE_LATCH.x + BACKLOT.office.w && Math.abs(r.z - OFFICE_LATCH.z) < BACKLOT.office.d / 2;
+const atLatch = (w: World, r: { x: number; z: number; y: number }, t: Tunables) => w.att.cage === 0 && inOffice(r) && dist(r.x, r.z, OFFICE_LATCH.x, OFFICE_LATCH.z) < t.office_latch_reach;
 export const JAR = { x: BACKLOT.jar[0], y: 3.8, z: BACKLOT.jar[1] };
 export const CAMERAS = BACKLOT.cameras.map((c) => ({ x: c.at[0], z: c.at[1], y: c.h, facing: fatan2(c.look[0] - c.at[0], c.look[1] - c.at[1]) }));
 export const JACKPOT = { x: DROP.x + 2.3, y: DROP.top + 1.2, z: DROP.z }; // the money bag hangs off the tower's top arm
@@ -401,6 +406,7 @@ export function attractionGrab(w: World, r: R, tick: number, t: Tunables, raccoo
   }
   if (dist(r.x, r.z, CRANK.x, CRANK.z) < 0.8 && r.y < 1) { a.crank = Math.round(t.lever_hold_time * tps); w.ev.levers++; noteSay(w, "Cranking! The bucket goes up.", tick, t, 2); return true; }
   if (!a.cash && dist(r.x, r.z, CASH.x, CASH.z) < 0.9 && r.y < 1) { a.cash = true; goal(w, "door", tick, t.cash_coins, r.id); return true; }
+  if (atLatch(w, r, t)) { a.cage = Math.round(t.office_latch_time * tps); w.ev.levers++; noteSay(w, "Click. The cage only locks people OUT. Off you go!", tick, t, 2.5); return true; }
   if (!a.jar && dist(r.x, r.z, JAR.x, JAR.z) < 0.9 && Math.abs(r.y - JAR.y) < 0.3) { a.jar = true; goal(w, "bucket", tick, t.jar_coins, r.id); return true; }
   void raccoons;
   return false;
@@ -648,6 +654,7 @@ export function grabLabel(w: World, r: R, t: Tunables): string | null {
   if (dist(r.x, r.z, LEVERS.drop.x, LEVERS.drop.z) < 0.6) return "Jackpot!";
   if (dist(r.x, r.z, CRANK.x, CRANK.z) < 0.8) return "Crank";
   if (!a.cash && dist(r.x, r.z, CASH.x, CASH.z) < 0.9) return "Take cash";
+  if (atLatch(w, r, t)) return "Lift latch";
   return null;
 }
 

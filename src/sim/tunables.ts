@@ -70,6 +70,8 @@ export const defaultTunables = {
   brake_coins: 10, // the balloon purse at the top of the Ferris wheel
   camera_range: 8, camera_angle: 70, camera_off_time: 20, cameras_coins: 3,
   cage_hold_time: 1.0, // the office cage stays open this long after the button is let go
+  office_latch_reach: 1.3, // m from the office cage, on the inside, where Grab lifts its latch
+  office_latch_time: 2.5, // seconds the cage then stays open: time to walk out
   cash_coins: 20, jar_coins: 8,
   blackout_coins: 3, sewer_coins: 3, // first time the park lights go out; unlocking the sewer with Dale's keyring
   snack_stock: 6, // snacks in the snack stand's stock crate; take them all and it's SOLD OUT

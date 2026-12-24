@@ -19,7 +19,7 @@ import { OWL, OWL_MOVER, owlCar } from "./sim/nightowl";
 import { ZOO, inPen, inYard } from "./sim/zoo";
 import { FEST, festAim } from "./sim/festival";
 import { skipTo } from "./sim/schedule";
-import { BINS, BREAKER, BUSHES, JUNCTION, RIDE_BOXES, STOCK, BUTTON, CAMERAS, CASH, CRANK, DESK, JACKPOT, LEVERS, MANHOLES, MOLE_HOLES, RING_PEG, TILL, carAngle, duckSpots, grabLabel, inBush } from "./sim/attractions";
+import { BINS, BREAKER, BUSHES, JUNCTION, RIDE_BOXES, STOCK, BUTTON, CAMERAS, CASH, CRANK, DESK, JACKPOT, LEVERS, MANHOLES, MOLE_HOLES, RING_PEG, TILL, carAngle, duckSpots, grabLabel, inBush, inOffice } from "./sim/attractions";
 
 declare const __BUILD__: string;
 
@@ -164,7 +164,7 @@ const SIDE: { id: PrankId; label: string; at: { x: number; z: number }; hint: st
   { id: "brake", label: "Ferris wheel brake", at: FERRIS, hint: "Two-raccoon job: one rides a car (stand on the deck), the other pulls the BRAKE lever in the backlot's ride control as that car nears the top. Stopped up there? Grab the balloon purse." },
   { id: "jackpot", label: "Drop tower jackpot", at: DROP, hint: "Two-raccoon job: one pulls the JACKPOT lever in ride control (backlot); the other waits on the yellow ring by the tower and catches the bag. Miss it and it bursts!" },
   { id: "cameras", label: "Eyes on the cameras", at: DESK, hint: "At the security desk in the backlot, Grab to switch the cameras off for a while, then sneak past one." },
-  { id: "door", label: "Hold the door", at: CASH, hint: "Two-raccoon job: one stands on the yellow button in the backlot to open the cage in Pembrook's office; the other runs in and grabs the cash box." },
+  { id: "door", label: "Hold the door", at: CASH, hint: "Two-raccoon job: one stands on the yellow button in the backlot to open the cage in Pembrook's office; the other runs in and grabs the cash box. (Shut in? The cage has a latch on the inside.)" },
   { id: "seesaw", label: "Seesaw launch", at: { x: SEESAW.at[0], z: SEESAW.at[1] }, hint: "Two-raccoon job: one sits on the seesaw's end by the backlot wall; the other jumps off the crate onto the far end. Up and over!" },
   { id: "bucket", label: "Bucket lift", at: loft, hint: "Two-raccoon job (backlot): one stands in the bucket, the other turns the crank. Step off onto the tall shelf and grab the coin jar." },
 ];
@@ -246,6 +246,7 @@ const PLACE_HINTS: { id: string; when: (r: Me) => boolean; text: string }[] = [
   { id: "dunktank", when: (r) => near2(r, FEST.target.x, FEST.target.z + 2, 2.5), text: "The dunk tank. There's a bucket of softballs: hit the red target and whoever's on the plank goes SPLASH." },
   { id: "cottoncart", when: (r) => near2(r, FEST.crank.x, FEST.crank.z, 1.8), text: "A cotton-candy machine with a big crank. It runs off the park's power…" },
   { id: "fwrack", when: (r) => near2(r, FEST.fuse.x, FEST.fuse.z, 2), text: "The fireworks rack, set for 9 pm. There's a fuse right here…" },
+  { id: "office", when: (r) => inOffice(r) && state.w.att.cage === 0, text: "Shut in with Mr. Pembrook's portrait! There's a latch on this side of the cage: Grab by the door and you're out." },
   { id: "backdoor", when: (r) => near2(r, BACKLOT.door[0], BACKLOT.door[1], 3), text: "STAFF ONLY. The door opens for Mr. Pembrook… or someone who looks like him (coat + top hat)." },
 ];
 /** The next thing to try for a prank, from what's happening right now (shown under it on the notepad). */

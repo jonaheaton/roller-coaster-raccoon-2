@@ -339,7 +339,7 @@ export function createPark2View(scene: THREE.Scene, style: Style, outline: Out) 
     void panel; door.position.set(ax, ly, az); door.rotation.y = -Math.atan2(ez - az, ex - ax); mergeStatic(door); outline(door); scene.add(door); }
   const doorYaw = door.rotation.y;
   const cage = new THREE.Group();
-  { const o = BACKLOT.office; for (let k = 0; k < 6; k++) cyl(0.025, 0.025, 2.3, "metal", 0, 0, -0.45 + k * 0.18, cage, 4); box(0.06, 0.06, 1.0, "metal", 0, 2.2, 0, cage); cage.position.set(o.at[0] - o.w / 2, ly, o.at[1]); mergeStatic(cage); scene.add(cage); }
+  { const o = BACKLOT.office; for (let k = 0; k < 6; k++) cyl(0.025, 0.025, 2.3, "metal", 0, 0, -0.45 + k * 0.18, cage, 4); box(0.06, 0.06, 1.0, "metal", 0, 2.2, 0, cage); box(0.1, 0.3, 0.22, "yellow", 0.08, 0.75, 0.3, cage); /* the latch, on the inside */ cage.position.set(o.at[0] - o.w / 2, ly, o.at[1]); mergeStatic(cage); scene.add(cage); }
   const cashBox = new THREE.Group(); { box(0.4, 0.25, 0.3, 0x2e7d32, 0, 0, 0, cashBox); box(0.1, 0.06, 0.02, "gold", 0, 0.12, 0.16, cashBox); cashBox.position.set(CASH.x, ly + 0.6, CASH.z); outline(cashBox); scene.add(cashBox); }
   const jar = new THREE.Group(); { cyl(0.2, 0.2, 0.42, 0xbfe6ff, 0, 0, 0, jar, 12); cyl(0.17, 0.17, 0.25, "gold", 0, 0.02, 0, jar, 12); cyl(0.21, 0.21, 0.06, "red", 0, 0.42, 0, jar, 12); jar.position.set(JAR.x, ly + JAR.y, JAR.z); outline(jar); scene.add(jar); }
   const bucket = new THREE.Group(); { cyl(0.5, 0.42, 0.5, "wood", 0, -0.5, 0, bucket, 12); cyl(0.52, 0.52, 0.05, "dark", 0, -0.08, 0, bucket, 12); outline(bucket); scene.add(bucket); }
