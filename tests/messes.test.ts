@@ -5,7 +5,8 @@ import { BINS, BUSHES, FOOD_COURT, STOCK, grabLabel, inFoodCourt } from "../src/
 import { BIN, BIN_SPOTS, boxes } from "../src/sim/level";
 import { overlapsXZ, walkerClear } from "../src/sim/geom";
 import { WAYPOINTS, clearWalk, dropFood } from "../src/sim/world";
-import { MESSES, binsUp, canTip, litterPieces, litterSpots, messAmount, messOf, messReach, startMess, wadeShare } from "../src/sim/messes";
+import { type Mess, MESSES, binsUp, canTip, litterPieces, litterSpots, messAmount, messOf, messReach, startMess, wadeShare } from "../src/sim/messes";
+import { defaultTunables } from "../src/sim/tunables";
 import { CREW } from "../src/sim/crew";
 import { FEST } from "../src/sim/festival";
 import { createReceiver, createSender } from "../src/net/pack";
@@ -13,7 +14,7 @@ import { playRound } from "../lab/round";
 
 let failed = 0;
 const check = (name: string, ok: boolean, info: unknown = "") => { console.log(`${ok ? "PASS" : "FAIL"} ${name} ${info}`); if (!ok) failed++; };
-const tps = 60, LIT = MESSES.litter!, PILE_FRONT = { x: -15, z: 11.7 };
+const tps = 60, LIT = MESSES.litter!, PILE_FRONT = { x: -15, z: 11.7 }, SPOTS = [0, 1, 2, 3, 4].map((k) => LIT.spot({ work: k * 361 } as Mess, defaultTunables));
 const fresh = (o: Parameters<typeof createState>[1] = {}, seed = 1) => { const s = createState(seed, { crowd_size: 0, ...o }); step(s, [{ type: "start" }]); park(s, 0, -37, 20); park(s, 1, -36, 20); return s; };
 const park = (s: GameState, who: 0 | 1, x: number, z: number, y = 0) => Object.assign(s.raccoons[who], { x, z, y, vx: 0, vz: 0, vy: 0, dx: 0, dz: 0, grounded: true, climb: null, ride: null, sewer: null, stun: 0, caught: false });
 const run = (s: GameState, secs: number, each?: () => void) => { for (let i = 0; i < secs * tps; i++) { step(s); each?.(); } };
@@ -168,7 +169,7 @@ for (const kind of ["icecream", "peel"] as const) { // ---- slipping ----
 }
 { // ---- hands off ----
   const s = fresh({ ground_food_time: 1e6 }), c = pat(s); away(s); put(s, -9, 16.4); tip(s);
-  const lay = ["hat", "keys", "keycard", "tag", "corndog", "popcorn"] as const; lay.forEach((k, i) => dropFood(s.w, k, LIT.spots[i % 5].x, 0, LIT.spots[i % 5].z + (i > 4 ? 0.3 : 0), 0, 0, 0, false));
+  const lay = ["hat", "keys", "keycard", "tag", "corndog", "popcorn"] as const; lay.forEach((k, i) => dropFood(s.w, k, SPOTS[i % 5].x, 0, SPOTS[i % 5].z + (i > 4 ? 0.3 : 0), 0, 0, 0, false));
   s.w.owner.mode = "sulk"; s.w.owner.hat = false;
   const mine = () => s.w.items.filter((i) => (lay as readonly string[]).includes(i.kind)).map((i) => `${i.id}${i.kind}${i.x.toFixed(2)}`).join(), ids = mine(); until(s, () => c.mode === "work", 25); until(s, () => !messOf(s.w, "litter"), 100);
   check("Pat sweeps round your things and never touches them", !messOf(s.w, "litter") && mine() === ids && ids.split(",").length === lay.length);
@@ -203,7 +204,7 @@ for (const kind of ["icecream", "peel"] as const) { // ---- slipping ----
   }
   check("half-way through the job, the other phone has the same Pat, litter and bins in every message", bad === 0 && worked > 0, `(${n} messages)`);
   check("...and leaves them to the host in between", moved === 0);
-  check("...where a wading officer is slowed too", Math.abs(wadeShare(guest.w, LIT.at.x, LIT.at.z, guest.t) - guest.t.wade_speed_share) < 1e-9);
+  check("...where a wading officer is slowed too", Math.abs(wadeShare(guest.w, LIT.source.x, LIT.source.z, guest.t) - guest.t.wade_speed_share) < 1e-9);
 }
 { // ---- the whole story, with litter about from start to finish ----
   for (const bot of ["speedrunner", "careful"]) {

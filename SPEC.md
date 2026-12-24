@@ -140,7 +140,7 @@ As built (stages 2 to 4):
 - **Keys:** Dale's keys open the manholes and the staff door. The keepers' yard opens with the keeper's keycard, clipped to the vet cart's clipboard (one per round).
 - **Moods (first slice):** at mealtimes with no food anywhere (the snack stand's stock crate emptied, SOLD OUT until snack_restock_time, or the food court roped off for rats) the park goes hungry; after hangry_time, angry_share of guests turn angry and a brawl breaks out at the food court. Both officers rush over and see nothing there until it ends (brawl_time); another follows after brawl_gap while the park stays angry. Not yet: the other moods.
 
-## Living park, slice 1: the cleanup crew (approved 2026-12-23; step 1, Pat and litter, built 2026-12-24)
+## Living park, slice 1: the cleanup crew (approved 2026-12-23; steps 1 and 2, Pat and litter, Mo and ketchup, built 2026-12-24)
 Full design: docs/LIVING-PARK-1.md. Two janitors (Pat, Mo) and two mechanics (Gus, Ines) walk to messes and fix them. Five messes: litter, ketchup, fountain overflow, balloons, popcorn. Decided (Jonah):
 - Workers grumble at raccoons. They never catch them and never call an officer.
 - Raccoons don't slip or slow down in messes.
@@ -149,10 +149,14 @@ Full design: docs/LIVING-PARK-1.md. Two janitors (Pat, Mo) and two mechanics (Gu
 - Ketchup is the fifth mess. The food fight waits for the moods slice.
 - No chaos meter, no overall pressure.
 
-**Built so far (step 1).** Not yet: Mo, Gus and Ines, the other four messes, soap, toolboxes, ride boxes switched back on, the three side jobs.
+**Built so far (steps 1 and 2).** Not yet: Gus and Ines, the other three messes, soap, toolboxes, ride boxes switched back on, the three side jobs.
 - **The bins:** three solid bins in a row west of the stock crate, food pile in front of them (they used to be drawn inside the crate). Grab with free paws (label "Tip bins") sends all three over at once. A loose snack or a guest's snack in reach comes first, and with something in your mouth it's still Drop. Not from a stack.
 - **Litter:** the crash brings one officer in earshot, once. It starts at litter_start_share and spreads until somebody starts on it. Officers wade at wade_speed_share. Tipped bins are litter_rat_food of the rat_food_count snacks. No coins. At mess_max_time it clears itself; then mess_rest_time before the next.
 - **Pat:** walks a loop from the entry plaza past the food court and round the west side of the snack stand to the lake path. Sees a mess within crew_notice_radius, or is told after mess_report_time; stares, walks over, sweeps for litter_fix_time while it shrinks, and stands the bins up one by one at the end. Grumbles at raccoons, never catches or reports them, never touches anything of yours. Slips on ice cream and peels, looks up at fireworks, looks round for a chitter, waits at the edge while the food court is roped off.
+- **Ketchup:** the condiment table stands off the east end of the snack stand's counter, lower than the counter. A landing at ketchup_stomp_speed or more squirts it: a jump off the counter does, a hop on the table or a step down from the counter doesn't (the game says so). While you're dropping onto it that fast, stomp_drift takes most of your sideways speed, so a stick held down still lands on it; the way the stick points at that moment is where the ketchup goes. If the snack stand is in the way, it goes the nearest open way. The lane is ketchup_length by ketchup_width, and brings one officer in earshot, once.
+- **Slipping (any slick mess):** officers and Mr. Pembrook slip, and slick_guest_share of guests, each once per mess. The usual things follow: a bagged raccoon tumbles free, Dale's keys fly, the hat flies, a guest's snack does. After that an officer tiptoes at tiptoe_speed_share. An officer who slips on the way to a brawl still goes on to it. Raccoons, the coat and the crew never slip in it, and no slip calls an officer.
+- **Mo:** walks between the north-west of the fountain, the plaza and the lakeside path, pushing a cart. Mops ketchup from the far end back to the table for ketchup_fix_time, with the cart left a few steps off on dry ground, then fetches it. The cart is scenery for now.
+- **Who does what:** each kind of mess has somebody whose job it is first (bins: Pat; ketchup: Mo). The other one shouts for them, and takes it only if they're busy. One worker a mess.
 - **Code:** `src/sim/messes.ts` (a table entry for each kind of mess) and `src/sim/crew.ts` (one for each worker). Only the host runs them.
 
 ## Surprise and delight
@@ -295,6 +299,9 @@ Online, host-authoritative. Player 1 taps "Play with a friend" and gets a link a
 | mess_report_time / mess_max_time / mess_rest_time | 20 / 240 / 30 | s | Until the crew is told; until a mess clears itself; before the same kind again | |
 | mess_finish_share | 0.85 | share | Of the work that is cleaning; the rest is standing the bins up | |
 | wade_speed_share | 0.6 | × speed | Officers in litter | |
+| ketchup_stomp_speed / stomp_drift | 9.5 / 0.35 | m/s / share a tick | Landing this fast squirts it; sideways speed kept while dropping onto it (1: no help) | |
+| ketchup_length / ketchup_width / ketchup_fix_time | 6 / 1.2 / 45 | m / m / s | The lane; Mo's work | |
+| slick_guest_share / tiptoe_speed_share | 0.2 / 0.7 | share / × speed | Guests who slip; officers who already have | |
 | bin_tip_reach | 1.0 | m | From a bin, Grab tips the lot | |
 | litter_fix_time / litter_radius / litter_start_share / litter_grow_time | 90 / 2.6 / 0.45 / 45 | s / m / share / s | Pat's work; how far it spreads; how much lands at once; until it's all there | a mess left to Pat lasts 1.5 to 2.5 min |
 | litter_max_pieces / litter_rat_food | 24 / 2 | pieces / snacks | Drawn; what tipped bins are worth to the rats | |
@@ -343,6 +350,7 @@ Online, host-authoritative. Player 1 taps "Play with a friend" and gets a link a
 3. **Pranks feel samey or confusing again.** Check: run the prank review table (verbs used, the locked thing you can see, the reaction) before building each prank, and get Jonah's "fun or not" verdict on each one from his phone before starting the next.
 
 ## Changelog
+- 2026-12-24: Built step 2 of the living park: the condiment table, ketchup lanes, slipping once per mess, and Mo with a cart. Differs from the design: ketchup is Mo's job first and the bins Pat's, rather than whoever is nearest (Pat is almost always nearer to both, so Mo would have stood idle); only Mo has a cart; the drop onto the table is helped a little. Barb now walks round the table on her way past the counter, and one bush by the fountain moved 2.5 m north, off the lane.
 - 2026-12-24: Built step 1 of the living park (docs/LIVING-PARK-1.md): tipping the food-court bins, litter, and Pat the janitor. Differs from the design in small ways: one tug tips all three bins; Pat notices a mess at once within 10 m, so near the food court the head start is about 6 s, not 10 to 25. Moved to make it work: the bins (out of the stock crate; the food pile is now at -14.9, 12.3, radius 2.0 instead of 1.8), the roped-off circle (1 m west, so the bins are in it), one tree and one bush (west, out of the camera's way).
 - 2026-12-24: Decided (Jonah): a fast finish stays possible. Someone who knows the park can snatch 15 coins, the coat and the ticket and be on the coaster in little over a minute (the lab's speedrunner: 73 s when this was decided, 65 s since Barb starts farther away and no longer catches it); no minimum time, no extra gate. The side jobs are there for those who stay.
 - 2026-12-24: Decided (Jonah): the first snack should usually come off. Barb starts the round at the fourth stop on her beat, by the Ferris wheel, instead of right beside the first guest, and reaches the plaza about 40 s in (new tunable barb_start_stop). Her beat, speed, sight and catching are unchanged.

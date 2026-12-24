@@ -11,15 +11,15 @@ import { installDebug } from "./debug";
 import { createSession, DEFAULT_RELAY, type NetStatus } from "./net/session";
 import { joinUrl } from "./net/client";
 import qrcode from "qrcode-generator";
-import { binCrash, binUp, broomSound, blip, bump, caughtSound, chitterSound, coinsSound, fanfare, growl, gulp, hmm, honk, shriek, splash, fireworksSound, thwack, isMuted, scrabble, toggleMute, unlockAudio, whistle, whoosh, yelp } from "./assets/audio";
+import { binCrash, binUp, broomSound, mopSound, splurt, blip, bump, caughtSound, chitterSound, coinsSound, fanfare, growl, gulp, hmm, honk, shriek, splash, fireworksSound, thwack, isMuted, scrabble, toggleMute, unlockAudio, whistle, whoosh, yelp } from "./assets/audio";
 import { CAROUSEL, COAT_HOOK, FOUNTAIN, OPERATOR, TICKET_WINDOW, type PrankId, WAYPOINTS, disguised, route } from "./sim/world";
 import { setupFeedback } from "./feedback";
-import { BACKLOT, BUMPER, DROP, DUCKS, FERRIS, LAYOUT, MOLES, SEESAW, STRIKER, TOSS } from "./sim/level";
+import { BACKLOT, BUMPER, CONDIMENTS, DROP, DUCKS, FERRIS, LAYOUT, MOLES, SEESAW, STRIKER, TOSS } from "./sim/level";
 import { OWL, OWL_MOVER, owlCar } from "./sim/nightowl";
 import { ZOO, inPen, inYard } from "./sim/zoo";
 import { FEST, festAim } from "./sim/festival";
 import { skipTo } from "./sim/schedule";
-import { binsUp } from "./sim/messes";
+import { MO, binsUp } from "./sim/messes";
 import { BINS, BREAKER, BUSHES, JUNCTION, RIDE_BOXES, STOCK, BUTTON, CAMERAS, CASH, CRANK, DESK, JACKPOT, LEVERS, MANHOLES, MOLE_HOLES, RING_PEG, TILL, carAngle, duckSpots, grabLabel, inBush, inOffice } from "./sim/attractions";
 
 declare const __BUILD__: string;
@@ -231,6 +231,7 @@ const PLACE_HINTS: { id: string; when: (r: Me) => boolean; text: string }[] = [
   { id: "zap", when: (r) => r.stun > 0 && r.y > 1.5, text: "ZAP! The wires are armed. The junction box on the alley pole switches the zapper off…" },
   { id: "keys", when: (r) => r.holding === "keys", text: "Officer Dale's keys! Use them on a manhole (Grab) to open the sewer. They fit the staff door, too." },
   { id: "bins", when: (r) => near2(r, BINS.x, BINS.z, 2.5), text: "The food-court bins. Wobbly. One good tug and Pat will be here all afternoon." },
+  { id: "condiments", when: (r) => near2(r, CONDIMENTS.x, CONDIMENTS.z, 2.2), text: "The condiment table, with big squishy pump bottles. Climb the counter, jump off the end and land on them. Mind which way you're facing…" },
   { id: "zoo", when: (r) => near2(r, ZOO.entrance.x, ZOO.entrance.z, 3), text: "Wildside Zoo! Monkeys, penguins, and Bruno the bear. The keepers' yard is locked… from the outside." },
   { id: "monkeyhouse", when: (r) => r.y < 1 && Math.abs(r.x - ZOO.monkeys.x) < ZOO.monkeys.w / 2 + 1 && r.z > ZOO.monkeys.frontZ && r.z < ZOO.monkeys.frontZ + 4, text: "The monkeys are watching you. Chitter at them and see what happens…" },
   { id: "poolgate", when: (r) => near2(r, ZOO.poolGate.x, ZOO.poolGate.z, 2.2), text: "The penguin pool. At feeding time (10:30 and 3:30) a keeper leaves a bucket of fish here. Penguins follow fish anywhere…" },
@@ -359,7 +360,7 @@ function showResults() {
     [state.w.pranks.fireworks >= 0, "🎆 <b>Early show</b>: set the fireworks off yourself"],
     [ev.snatches >= 2, `🦉 <b>Night Owl</b>: snatched ${ev.snatches} snacks from riders`],
     [ev.breakers > 0, "⚡ <b>Lights Out</b>: blacked out the whole park"],
-    [ev.slips >= 3, `🍦 <b>Slippery Customers</b>: ${ev.slips} people slipped on ice cream`],
+    [ev.slips >= 3, `🍦 <b>Slippery Customers</b>: ${ev.slips} people slipped and fell`],
     [ev.zaps >= 3, `🔌 <b>Live Wire</b>: zapped ${ev.zaps} times`],
     [ev.doorOpens > 0, "🎩 <b>The Gentleman</b>: waved through the staff door as Mr. Pembrook"],
     [ev.sales >= 2, `🌭 <b>Businessman</b>: sold ${ev.sales} stolen snacks`],
@@ -439,11 +440,13 @@ function sounds() {
   if (ev.alarms > seenEv.alarms) whistle();
   if (ev.doorOpens > seenEv.doorOpens) { hmm(); toast("\"Evening, Mr. Pembrook! Go right in.\"", 2600); }
   if ((ev.tips ?? 0) > (seenEv.tips ?? 0)) binCrash();
-  { // Pat's broom, if you're near enough to hear it, and each bin being stood back up.
-    const up = binsUp(state.w, state.t), c = state.w.crew[0], me = state.raccoons[active], d = Math.hypot(c.x - me.x, c.z - me.z), now = performance.now();
+  if ((ev.squirts ?? 0) > (seenEv.squirts ?? 0)) splurt();
+  { // Whichever janitor is working nearest, if you're close enough to hear them, and each bin being stood back up.
+    const up = binsUp(state.w, state.t), me = state.raccoons[active], now = performance.now(), d = (c: { x: number; z: number }) => Math.hypot(c.x - me.x, c.z - me.z);
     if (up > binsSeen) binUp();
     binsSeen = up;
-    if (c.mode === "work" && d < 14 && now > nextStroke && state.phase === "playing") { broomSound(1 - d / 15); nextStroke = now + 600; } // (as fast as the strokes in people-view)
+    const c = state.w.crew.filter((q) => q.mode === "work").sort((a, b) => d(a) - d(b))[0];
+    if (c && d(c) < 14 && now > nextStroke && state.phase === "playing") { (c.id === MO ? mopSound : broomSound)(1 - d(c) / 15); nextStroke = now + 600; } // (as fast as the strokes in people-view)
   }
   if (ev.splashes > seenEv.splashes) { yelp(); toast("Splash! Raccoons don't swim in this park. Use the bridge.", 2200); }
   if (ev.bursts > seenEv.bursts) bump();
@@ -477,7 +480,7 @@ function sounds() {
   if (ev.hatBack > seenEv.hatBack) { hmm(); toast("Mr. Pembrook got his hat back.", 2200); }
   if (ev.lured > seenEv.lured) hmm();
   if (ev.refused > seenEv.refused) yelp();
-  if (ev.slips > seenEv.slips) { bump(); yelp(); toast(state.w.guards.some((g) => g.mode === "slip") ? "An officer slipped on the ice cream!" : "Splat! Someone slipped on the ice cream.", 2200); }
+  if (ev.slips > seenEv.slips) { bump(); yelp(); toast(state.w.guards.some((g) => g.mode === "slip") ? "Splat! An officer goes down." : "Splat! Someone slipped.", 2200); }
   if (ev.barbSnacks > seenEv.barbSnacks) { gulp(); toast("Officer Barb can't resist a corn dog. She's busy for a bit!", 3000); }
   if (ev.sales > seenEv.sales) { coinsSound(); toast(`Sold! +${state.t.sell_coins} coins`, 1800); }
   if (ev.buys > seenEv.buys) { coinsSound(); toast("A ticket, please ✓  Now to the coaster!", 3000); }

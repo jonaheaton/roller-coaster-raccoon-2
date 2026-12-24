@@ -1,11 +1,12 @@
-// Draws the messes (sim/messes.ts): the food-court bins, standing or on their sides, and the litter. Each is one instanced mesh
+// Draws the messes (sim/messes.ts): the food-court bins, standing or on their sides, the litter, the condiment table and the lane of
+// ketchup (one flat shape, laid over the ground). The bins and the litter are each one instanced mesh
 // plus its ink outline, however many pieces there are. Where every wrapper lies is worked out here from the mess's id.
 // Render only: reads GameState, never changes it.
 import * as THREE from "three";
 import { mergeGeometries, mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { GameState } from "../sim/state";
-import { BIN, BIN_SPOTS, BINS } from "../sim/level";
-import { binsUp, litterPieces, litterSpots, messOf } from "../sim/messes";
+import { BIN, BIN_SPOTS, BINS, CONDIMENTS } from "../sim/level";
+import { type Mess, binsUp, laneLeft, lanePoint, litterPieces, litterSpots, messOf } from "../sim/messes";
 import { defaultTunables } from "../sim/tunables";
 import { inkMatInstanced } from "./crowd-view";
 import { groundAt } from "./terrain";
@@ -55,6 +56,48 @@ export function createMessView(scene: THREE.Scene, style: Style) {
     part(new THREE.BoxGeometry(0.26, 0.03, 0.2), YELLOW, (o) => { o.position.set(0.12, 0.04, 0.16); o.rotation.set(0.12, 0.7, 0.1); }),
   ], n, 0.014, false);
 
+  // The condiment table: a red and white cloth, and three big pump bottles along the back that squash flat when they're stomped on.
+  const T = CONDIMENTS, ty = groundAt(T.x, T.z), solid = (parts: THREE.BufferGeometry[], ink: number) => {
+    const geo = mergeGeometries(parts)!, g = new THREE.Group(), body = new THREE.Mesh(geo, mat); body.castShadow = body.receiveShadow = style.shadows; g.add(body);
+    if (style.outline !== null) { const hull = new THREE.BufferGeometry(); hull.setAttribute("position", geo.attributes.position.clone()); const h = mergeVertices(hull, 1e-3); h.computeVertexNormals(); const im = new THREE.InstancedMesh(h, inkMatInstanced(style.outline, ink), 1); im.setMatrixAt(0, new THREE.Matrix4()); im.userData.outline = true; g.add(im); }
+    g.traverse((o) => { o.userData.noOutline = true; }); g.name = "condiments"; scene.add(g); return g;
+  };
+  const cloth: THREE.BufferGeometry[] = [part(new THREE.BoxGeometry(T.w, T.h - 0.12, T.d), CREAM, (o) => o.position.set(0, (T.h - 0.12) / 2 + 0.06, 0)), part(new THREE.BoxGeometry(T.w + 0.1, 0.1, T.d + 0.1), RED, (o) => o.position.set(0, T.h - 0.05, 0))];
+  for (let i = 0; i < 4; i++) cloth.push(part(new THREE.BoxGeometry(T.w / 8, T.h - 0.14, T.d + 0.03), RED, (o) => o.position.set(-T.w / 2 + (i * 2 + 1) * (T.w / 8), (T.h - 0.12) / 2 + 0.06, 0)));
+  solid(cloth, 0.02).position.set(T.x, ty, T.z);
+  const bottle = (x: number, color: number) => [
+    part(cyl(0.16, 0.19, 0.42), color, (o) => o.position.set(x, 0.21, 0)), part(cyl(0.07, 0.16, 0.12), color, (o) => o.position.set(x, 0.48, 0)), part(cyl(0.165, 0.185, 0.14), CREAM, (o) => { o.position.set(x, 0.22, 0); o.scale.set(1.05, 1, 1.05); }),
+    part(cyl(0.035, 0.035, 0.14), CREAM, (o) => o.position.set(x, 0.6, 0)), part(new THREE.BoxGeometry(0.1, 0.07, 0.24), CREAM, (o) => o.position.set(x, 0.68, 0.06)),
+  ];
+  const bottles = solid([...bottle(-0.5, RED), ...bottle(0, YELLOW), ...bottle(0.5, RED)], 0.018); bottles.position.set(T.x, ty + T.h, T.z - 0.28);
+  let squash = 1;
+  // The lane: a ribbon with ragged edges and splashes to either side, in order from the table outward, so that showing less of it is
+  // drawing fewer triangles.
+  const laneMat = (style.material(0xffffff) as THREE.Material).clone() as THREE.MeshToonMaterial;
+  Object.assign(laneMat, { vertexColors: true, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6, side: THREE.DoubleSide });
+  const lane = new THREE.Mesh(new THREE.BufferGeometry(), laneMat); lane.name = "ketchup"; lane.visible = false; lane.renderOrder = 1; lane.receiveShadow = style.shadows; lane.userData.noOutline = true; scene.add(lane);
+  let laneId = 0, laneShown = 0, ends: number[] = [];
+  const STEP = 0.12;
+  function layLane(m: Mess, width: number) {
+    const P: number[] = [], C: number[] = [], red = new THREE.Color(0xe0141e), dark = new THREE.Color(0x8e0a12), shine = new THREE.Color(0xff6a6a), n = Math.ceil(m.len! / STEP);
+    const rnd = (i: number) => { const h = Math.sin(i * 127.1 + m.id * 311.7) * 43758.5453; return h - Math.floor(h); };
+    const at = (d: number, side: number, up = 0) => { const p = lanePoint(m, d, side); return [p.x, groundAt(p.x, p.z) + 0.045 + up, p.z]; };
+    const tri = (a: number[], b: number[], c: number[], col: THREE.Color) => { P.push(...a, ...b, ...c); for (let i = 0; i < 3; i++) C.push(col.r, col.g, col.b); };
+    const half = (i: number, s: number) => (width / 2) * (0.82 + 0.3 * rnd(Math.floor(i / 2) + s * 50)) * (i > n - 4 ? Math.max(0.15, (n - i) / 4) : i < 3 ? 0.55 + i * 0.15 : 1);
+    ends = [0];
+    for (let i = 0; i < n; i++) {
+      const d0 = i * STEP, d1 = d0 + STEP * 1.02, l0 = -half(i, 1), l1 = -half(i + 1, 1), r0 = half(i, 2), r1 = half(i + 1, 2), e = 0.07;
+      const strip = (a0: number, b0: number, a1: number, b1: number, col: THREE.Color, up = 0) => { tri(at(d0, a0, up), at(d1, a1, up), at(d0, b0, up), col); tri(at(d1, a1, up), at(d1, b1, up), at(d0, b0, up), col); };
+      strip(l0 - e, l0, l1 - e, l1, dark); strip(l0, 0, l1, 0, red); strip(0, r0, 0, r1, red); strip(r0, r0 + e, r1, r1 + e, dark);
+      if (i % 9 > 1 && i % 9 < 7) strip(l0 * 0.55, l0 * 0.55 + 0.07, l1 * 0.55, l1 * 0.55 + 0.07, shine, 0.006); // a wet glint
+      if (i % 5 === 2) { const sd = rnd(i) > 0.5 ? 1 : -1, off = sd * (width / 2 + 0.16 + rnd(i + 9) * 0.22), rad = 0.07 + rnd(i + 5) * 0.1; for (let k = 0; k < 8; k++) { const f = (q: number) => at(d0 + Math.sin((q / 8) * Math.PI * 2) * rad, off + Math.cos((q / 8) * Math.PI * 2) * rad); tri(at(d0, off), f(k), f(k + 1), k > 5 ? dark : red); } }
+      ends.push(P.length / 3);
+    }
+    lane.geometry.dispose(); lane.geometry = new THREE.BufferGeometry();
+    lane.geometry.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); lane.geometry.setAttribute("color", new THREE.Float32BufferAttribute(C, 3));
+    lane.geometry.setAttribute("normal", new THREE.Float32BufferAttribute(P.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); lane.geometry.computeBoundingSphere();
+  }
+
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), pos = new THREE.Vector3(), sc = new THREE.Vector3(1, 1, 1);
   const fall = BIN_SPOTS.map(() => ({ k: 0, v: 0, wait: 0 })); // how far over each bin is (0 standing, 1 lying), with a bit of bounce
   let wasUp = BIN_SPOTS.length, id = 0, spots: ReturnType<typeof litterSpots> = [], binsMoved = true;
@@ -91,6 +134,13 @@ export function createMessView(scene: THREE.Scene, style: Style) {
         litter.set(shown++, m4.compose(pos.set(p.x, groundAt(p.x, p.z) + 0.01, p.z), q, sc.setScalar(size[i] * (1 + (i % 3) * 0.14))));
       }
       litter.show(shown);
+      // Ketchup shoots out from the table, and goes back the same way under the mop.
+      const k = messOf(s.w, "ketchup");
+      if (k && k.id !== laneId) { laneId = k.id; laneShown = 0; layLane(k, s.t.ketchup_width); }
+      if (k) { const left = laneLeft(k, s.t); laneShown = Math.min(left, laneShown + dt * 16); lane.geometry.setDrawRange(0, ends[Math.min(ends.length - 1, Math.round(laneShown / STEP))]); }
+      lane.visible = !!k && laneShown > STEP;
+      const flat = k || (s.w.messes.rest.ketchup ?? 0) > 0 ? 0.35 : 1;
+      if (Math.abs(squash - flat) > 0.001) { squash += (flat - squash) * Math.min(1, dt * (flat < 1 ? 18 : 5)); bottles.scale.set(1 + (1 - squash) * 0.35, squash, 1 + (1 - squash) * 0.35); }
     },
   };
 }

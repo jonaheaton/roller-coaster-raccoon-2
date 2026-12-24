@@ -13,7 +13,7 @@ export type BotSum = {
   rounds: number; finishRate: number; finishSecs: { median: number; min: number; max: number } | null;
   catchesPerRound: number; byOfficer: Record<string, number>; noticesPerRound: number; stuckSecsPerRound: number; longestGapMedian: number; longestGapMax: number;
   /** The living park (not in baselines made before it). Lifetimes leave out messes still there when the round ended. */
-  park?: { messesPerRound: number; lifeMedian: number | null; lifeMax: number | null; hitLimit: number | null; crewIdle: number; wadeSecsPerRound: number };
+  park?: { messesPerRound: number; lifeMedian: number | null; lifeMax: number | null; hitLimit: number | null; crewIdle: number; wadeSecsPerRound: number; byKind?: Record<string, { perRound: number; lifeMedian: number | null; officers: number; guests: number; pembrook: number }> };
   coinsEarnedMedian: number; coinsEndMedian: number; coinCurve: number[]; coinSources: Record<string, number>; anomalies: Record<string, number>; jobs: Record<string, JobSum>; perRound: Values;
 };
 export const FORMAT = 2; // of summary.json and the baseline. 2: has every round's values
@@ -43,7 +43,9 @@ export function summarise(all: Round[], batch: Batch, crashes: Crash[] = []): Su
       catchesPerRound: +mean(rs.map((r) => r.catches.length)).toFixed(2), byOfficer: count(rs.flatMap((r) => r.catches.map((c) => c.officer))), noticesPerRound: +mean(rs.map((r) => r.notices)).toFixed(2),
       stuckSecsPerRound: +mean(rs.map((r) => sum(r.stuck.map((q) => q.secs)))).toFixed(2), longestGapMedian: f1(median(rs.map((r) => r.gap.secs))), longestGapMax: f1(Math.max(...rs.map((r) => r.gap.secs))),
       park: { messesPerRound: +mean(rs.map((r) => r.messes.length)).toFixed(2), lifeMedian: life.length ? f1(median(life)) : null, lifeMax: life.length ? Math.max(...life) : null, hitLimit: over.length ? +(over.filter((m) => m.end === "limit").length / over.length).toFixed(3) : null,
-        crewIdle: +mean(rs.map((r) => r.crewIdle)).toFixed(3), wadeSecsPerRound: +mean(rs.map((r) => r.wadeSecs)).toFixed(2) },
+        crewIdle: +mean(rs.map((r) => r.crewIdle)).toFixed(3), wadeSecsPerRound: +mean(rs.map((r) => r.wadeSecs)).toFixed(2),
+        byKind: Object.fromEntries([...new Set(rs.flatMap((r) => r.messes.map((m) => m.kind)))].sort().map((kind) => { const q = rs.flatMap((r) => r.messes.filter((m) => m.kind === kind)), l = q.filter((m) => m.end !== "round over").map((m) => m.secs), per = (f: (m: (typeof q)[number]) => number) => +(sum(q.map(f)) / q.length).toFixed(2);
+          return [kind, { perRound: +(q.length / rs.length).toFixed(2), lifeMedian: l.length ? f1(median(l)) : null, officers: per((m) => m.slips.officers), guests: per((m) => m.slips.guests), pembrook: per((m) => m.slips.pembrook) }]; })) },
       coinsEarnedMedian: median(rs.map((r) => r.coins.earned)), coinsEndMedian: median(rs.map((r) => r.coins.end)),
       coinCurve: Array.from({ length: len }, (_, i) => median(rs.filter((r) => r.coins.curve.length > i).map((r) => r.coins.curve[i]))),
       coinSources: Object.fromEntries(Object.entries(src).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, +(v / rs.length).toFixed(2)])),
@@ -51,7 +53,7 @@ export function summarise(all: Round[], batch: Batch, crashes: Crash[] = []): Su
       perRound: {
         finished: rs.map((r) => (r.finished ? 1 : 0)), rideSecs: rs.map((r) => (r.finished ? f1((r.done.ride as number) / 60) : null)), caught: rs.map((r) => r.catches.length),
         stuckSecs: rs.map((r) => f1(sum(r.stuck.map((q) => q.secs)))), quietSecs: rs.map((r) => r.gap.secs), coinsEarned: rs.map((r) => r.coins.earned),
-        messes: rs.map((r) => r.messes.length), messSecs: rs.map((r) => { const q = r.messes.filter((m) => m.end !== "round over").map((m) => m.secs); return q.length ? f1(median(q)) : null; }), crewIdle: rs.map((r) => r.crewIdle), wadeSecs: rs.map((r) => r.wadeSecs),
+        messes: rs.map((r) => r.messes.length), messSecs: rs.map((r) => { const q = r.messes.filter((m) => m.end !== "round over").map((m) => m.secs); return q.length ? f1(median(q)) : null; }), crewIdle: rs.map((r) => r.crewIdle), officerSlips: rs.map((r) => sum(r.messes.map((m) => m.slips.officers))), wadeSecs: rs.map((r) => r.wadeSecs),
         ...Object.fromEntries((bot === "fuzz" ? [] : [...new Set(rs.flatMap((r) => Object.keys(r.done)))].sort()).map((id) => [`done ${id}`, rs.map((r) => (id in r.done ? 1 : 0))])),
         ...Object.fromEntries([...new Set(rs.flatMap((r) => r.anomalies.map((a) => a.kind)))].sort().map((k) => [`anomaly ${k}`, rs.map((r) => r.anomalies.filter((a) => a.kind === k).length)])),
       },
@@ -91,6 +93,8 @@ export function report(all: Round[], sm: Summary, perf: { bot: string; seed: num
     if (bots.some(([, b]) => b.park)) {
       L.push("", "## The living park", "", "| bot | messes / round | how long they lasted, median (longest) | hit the time limit | the crew had nothing to do | officers wading, s / round |", "|---|---|---|---|---|---|");
       for (const [k, { park: q }] of bots) if (q) L.push(`| ${k} | ${q.messesPerRound} | ${q.lifeMedian === null ? "-" : `${q.lifeMedian} s (${q.lifeMax} s)`} | ${q.hitLimit === null ? "-" : pct(q.hitLimit)} | ${pct(q.crewIdle)} | ${q.wadeSecsPerRound} |`);
+      L.push("", "| bot | mess | a round | lasted, median | officers down in each | guests | Mr. Pembrook |", "|---|---|---|---|---|---|---|");
+      for (const [k, { park: q }] of bots) for (const [kind, m] of Object.entries(q?.byKind ?? {})) L.push(`| ${k} | ${kind} | ${m.perRound} | ${m.lifeMedian ?? "-"} s | ${m.officers} | ${m.guests} | ${m.pembrook} |`);
     }
     const players = bots.filter(([k]) => k !== "fuzz"), ids = [...new Set(players.flatMap(([, b]) => Object.keys(b.jobs)))].sort();
     L.push("", "## Jobs: share of rounds done (attempts, share that worked, median time done)", "", `| job | ${players.map(([k]) => k).join(" | ")} |`, `|---|${players.map(() => "---").join("|")}|`);
@@ -171,6 +175,7 @@ export function compareRows(now: Summary, old: Summary): Row[] {
       row(k, "messes / round", A.messes, B.messes, mean, (v) => Math.max(1, v * 0.3), num);
       row(k, "a mess lasts, s", A.messSecs, B.messSecs, median, (v) => 0.15 * v, num);
       row(k, "crew idle", A.crewIdle, B.crewIdle, mean, () => 0.1, pct);
+      if (A.officerSlips && B.officerSlips) row(k, "officers slipping in messes / round", A.officerSlips, B.officerSlips, mean, (v) => Math.max(1, v * 0.4), num);
       row(k, "officers wading, s / round", A.wadeSecs, B.wadeSecs, mean, (v) => Math.max(5, v * 0.5), num);
     }
     // (a job or anomaly that isn't listed never happened in that batch)

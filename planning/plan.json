@@ -281,10 +281,10 @@
    ]
   },
   "condiments": {
-   "name": "Condiment station",
+   "name": "Condiment table",
    "at": [
-    -14.8,
-    11.2
+    -6.4,
+    14
    ]
   },
   "paint_cans": {
@@ -2284,18 +2284,20 @@
    "id": "mess_condiments",
    "name": "Condiment carnage",
    "mess": true,
-   "built": false,
-   "cause": "Stomp on the condiment station's pump bottles: ketchup and mustard lanes across the path.",
+   "built": true,
+   "cause": "Climb the snack stand's counter, jump off its east end and land on the condiment table: ketchup shoots 6 m the way you're facing.",
    "recipe": {},
    "opens": [
-    "A slick lane officers skid on",
-    "Yellow and red paw prints, like paint"
+    "An officer who steps in it goes down once, then tiptoes (a bagged raccoon tumbles free, Dale's keys fly)",
+    "Mr. Pembrook loses his hat in it, if you lure him over",
+    "Mo is busy mopping for 45 seconds, with the cart left standing",
+    "Not built yet: mustard, and paw prints"
    ],
    "fix": {
     "by": "janitor",
     "secs": 45
    },
-   "desc": "Stomp on the condiment station's pump bottles: ketchup and mustard lanes across the path.",
+   "desc": "Climb the snack stand's counter, jump off its east end and land on the condiment table: ketchup shoots 6 m the way you're facing.",
    "map": [
     {
      "t": "zone",
@@ -2307,16 +2309,20 @@
    ],
    "hits": [
     {
+     "who": "officers",
+     "how": "Slip once, then tiptoe"
+    },
+    {
      "who": "guests",
-     "how": "Ketchup shoes"
+     "how": "One in five slips and drops a snack"
+    },
+    {
+     "who": "pembrook",
+     "how": "Slips, if he's lured into it: his hat flies"
     },
     {
      "who": "janitors",
-     "how": "Wiping"
-    },
-    {
-     "who": "trait:tidy",
-     "how": "Tuts loudly"
+     "how": "Mo mops it up (Pat, if Mo's busy)"
     }
    ]
   },
@@ -6174,7 +6180,8 @@
    "name": "Mo",
    "role": "janitor",
    "home": "janitor_closet",
-   "does": "Pushes the janitor's cart. Cleans up messes: popcorn, foam, floods, rat-panic litter. Leaves the cart behind while mopping."
+   "does": "In the game. Pushes the janitor's cart round the north-west of the fountain; mops up ketchup, and takes Pat's bins when Pat's busy. Leaves the cart a few steps away while mopping. Planned: popcorn, foam, floods, and soap on the cart.",
+   "built": true
   },
   {
    "id": "jan2",

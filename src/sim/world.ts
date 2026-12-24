@@ -11,7 +11,7 @@ import type { Tunables } from "./tunables";
 import { type Crowd, type CrowdDay, createCrowd, routinePos } from "./crowd";
 import { type MoodState, createMoods, stepMoods } from "./moods";
 import { parkHours } from "./schedule";
-import { type MessState, createMesses, stepMesses, wadeShare } from "./messes";
+import { type MessState, createMesses, paceShare, slipKey, slipsIn, stepMesses } from "./messes";
 import { type Worker, createCrew, crewHears, slipWorker, stepCrew } from "./crew";
 import WEEK from "./crowd-week.json";
 import { blocksWalker, clamp, inPoly, itemReach, lineOfSight, overlapsXZ, standingOn, supportAt, walkerClear, walkerClearExact } from "./geom";
@@ -199,7 +199,7 @@ export type World = {
     stacks: number; unstacks: number; topples: number; blown: number; hats: number; hatBack: number; lured: number; refused: number; buys: number; boards: number;
     slips: number; barbSnacks: number; sales: number;
     change: number; jackpots: number; bells: number; launches: number; doorOpens: number; alarms: number; bumps: number; bonks: number;
-    whacks: number; squeaks: number; monitors: number; levers: number; manholes: number; throws: number; ringers: number; splashes: number; bursts: number; coinPicks: number; breakers: number; zaps: number; knocks: number; events: number; snatches: number; skydrops: number; peels: number; herds: number; bearOut: number; bearSnacks: number; unlocks: number; ratPanics: number; ratsMore: number; dunks: number; cotton: number; fireworks: number; tips: number;
+    whacks: number; squeaks: number; monitors: number; levers: number; manholes: number; throws: number; ringers: number; splashes: number; bursts: number; coinPicks: number; breakers: number; zaps: number; knocks: number; events: number; snatches: number; skydrops: number; peels: number; herds: number; bearOut: number; bearSnacks: number; unlocks: number; ratPanics: number; ratsMore: number; dunks: number; cotton: number; fireworks: number; tips: number; squirts: number;
   };
 };
 export type PrankId = "snack" | "wish" | "hat" | "lost" | "ticket" | "ride"
@@ -243,7 +243,7 @@ export function createWorld(seed: number, t: Tunables): World {
       stacks: 0, unstacks: 0, topples: 0, blown: 0, hats: 0, hatBack: 0, lured: 0, refused: 0, buys: 0, boards: 0,
       slips: 0, barbSnacks: 0, sales: 0,
       change: 0, jackpots: 0, bells: 0, launches: 0, doorOpens: 0, alarms: 0, bumps: 0, bonks: 0,
-      whacks: 0, squeaks: 0, monitors: 0, levers: 0, manholes: 0, throws: 0, ringers: 0, splashes: 0, bursts: 0, coinPicks: 0, breakers: 0, zaps: 0, knocks: 0, events: 0, snatches: 0, skydrops: 0, peels: 0, herds: 0, bearOut: 0, bearSnacks: 0, unlocks: 0, ratPanics: 0, ratsMore: 0, dunks: 0, cotton: 0, fireworks: 0, tips: 0,
+      whacks: 0, squeaks: 0, monitors: 0, levers: 0, manholes: 0, throws: 0, ringers: 0, splashes: 0, bursts: 0, coinPicks: 0, breakers: 0, zaps: 0, knocks: 0, events: 0, snatches: 0, skydrops: 0, peels: 0, herds: 0, bearOut: 0, bearSnacks: 0, unlocks: 0, ratPanics: 0, ratsMore: 0, dunks: 0, cotton: 0, fireworks: 0, tips: 0, squirts: 0,
     },
     guards: BEATS.map((beat, id) => ({ beat, id, from: id === 0 ? t.barb_start_stop : 0 })).map(({ beat, id, from }): Guard => ({
       id, x: WAYPOINTS[beat[from]].x, z: WAYPOINTS[beat[from]].z, facing: 0, look: 0, mode: "patrol", wp: (from + 1) % beat.length, timer: 0, tx: 0, tz: 0,
@@ -430,7 +430,8 @@ export function chitterAt(w: World, r: Carrier, t: Tunables, tick = 0, all: Carr
 }
 
 export const startleAt = (w: World, gu: Guest, sx: number, sz: number, t: Tunables) => startle(w, gu, sx, sz, t);
-function startle(w: World, gu: Guest, sx: number, sz: number, t: Tunables) {
+/** quiet: nobody comes to see what the fuss is about. */
+function startle(w: World, gu: Guest, sx: number, sz: number, t: Tunables, quiet = false) {
   const tps = t.ticksPerSecond;
   gu.startled = Math.round(t.startle_time * tps);
   gu.calm = Math.round(t.startle_cooldown * tps);
@@ -448,7 +449,7 @@ function startle(w: World, gu: Guest, sx: number, sz: number, t: Tunables) {
     gu.food = null;
     w.ev.flings++;
   }
-  alertGuard(w, sx, sz, t);
+  if (!quiet) alertGuard(w, sx, sz, t);
 }
 
 /** Things a round can't do without: in reach, they come before anything fixed that Grab could work (a lever, a gate, the
@@ -571,7 +572,7 @@ export function stepWorld(w: World, raccoons: Carrier[], tick: number, t: Tunabl
   stepAttractions(w, raccoons, tick, t, remote);
   stepItems(w, remote ? [] : raccoons, tick, t);
   stepGuards(w, raccoons, tick, t);
-  if (!remote) { stepMesses(w, t); stepCrew(w, raccoons, tick, t); }
+  if (!remote) { stepMesses(w, t); stepSlicks(w, raccoons, tick, t); stepCrew(w, raccoons, tick, t); }
   if (!remote) { stepOwner(w, raccoons, tick, t); stepOperator(w, raccoons, tick, t); }
 }
 
@@ -788,44 +789,73 @@ function lureGuests(w: World, it: Item, t: Tunables) {
   }
 }
 
-/** Dropped ice cream: whoever steps on it goes down. Barb lets go of a raccoon she's carrying; Pembrook loses his hat. */
+// Going down. An officer lets go of a raccoon in the sack (and Dale of his keys); Mr. Pembrook's hat flies; a guest's snack does.
+function slipGuard(w: World, g: Guard, raccoons: Carrier[], tick: number, t: Tunables) {
+  if (g.mode === "bag") freeFromSack(w, g, raccoons, t); // the raccoon tumbles free
+  g.mode = "slip"; g.timer = Math.round(t.slip_time * t.ticksPerSecond); g.target = -1; g.sus = [0, 0]; g.path = []; g.navTick = 0; g.cue = "";
+  w.ev.slips++;
+  dropKeys(w, g, tick, t); // Officer Dale's keyring flies off (the sewer key)
+}
+function slipOwner(w: World, tick: number, t: Tunables) {
+  const o = w.owner;
+  if (o.hat) {
+    o.hat = false;
+    dropFood(w, "hat", o.x, 2.0, o.z, fsin(o.facing) * 2, 2.5, fcos(o.facing) * 2, true);
+    say(w, "owner", "WHOA! My hat!", tick, 2.5, t);
+    w.ev.hats++;
+  }
+  o.mode = "shocked"; o.timer = Math.round(t.slip_time * t.ticksPerSecond); o.path = []; o.navTick = 0;
+  w.ev.slips++;
+}
+function slipGuest(w: World, gu: Guest, x: number, z: number, t: Tunables, quiet = false) {
+  startle(w, gu, x + fsin(gu.facing), z + fcos(gu.facing), t, quiet);
+  gu.startled = Math.round(t.slip_time * t.ticksPerSecond);
+  if (quiet) gu.pointing = 0; // (it wasn't a raccoon)
+  w.ev.slips++;
+}
+
+/** Dropped ice cream: whoever steps on it goes down. */
 function slipCheck(w: World, raccoons: Carrier[], it: Item, tick: number, t: Tunables): boolean {
   if (it.age < 20 || it.y > 0.05) return false; // not the moment it's dropped, and only on the ground
-  const tps = t.ticksPerSecond, near = (p: { x: number; z: number }) => dist(p.x, p.z, it.x, it.z) < 0.4;
+  const near = (p: { x: number; z: number }) => dist(p.x, p.z, it.x, it.z) < 0.4;
   for (const g of w.guards) {
     if (!near(g) || g.mode === "slip" || g.mode === "snack" || g.mode === "dunk") continue;
-    if (g.mode === "bag") freeFromSack(w, g, raccoons, t); // the raccoon tumbles free
-    g.mode = "slip"; g.timer = Math.round(t.slip_time * tps); g.target = -1; g.sus = [0, 0]; g.path = []; g.navTick = 0; g.cue = "";
-    w.ev.slips++;
-    dropKeys(w, g, tick, t); // Officer Dale's keyring flies off (the sewer key)
+    slipGuard(w, g, raccoons, tick, t);
     return true;
   }
-  const o = w.owner;
-  if (near(o) && o.mode !== "shocked") {
-    if (o.hat) {
-      o.hat = false;
-      dropFood(w, "hat", o.x, 2.0, o.z, fsin(o.facing) * 2, 2.5, fcos(o.facing) * 2, true);
-      say(w, "owner", "WHOA! My hat!", tick, 2.5, t);
-      w.ev.hats++;
-    }
-    o.mode = "shocked"; o.timer = Math.round(t.slip_time * tps); o.path = []; o.navTick = 0;
-    w.ev.slips++;
-    return true;
-  }
+  if (near(w.owner) && w.owner.mode !== "shocked") { slipOwner(w, tick, t); return true; }
   for (const c of w.crew) {
     if (!near(c) || c.mode === "slip") continue;
-    slipWorker(c, tick, t);
+    slipWorker(w, c, tick, t);
     w.ev.slips++;
     return true;
   }
   for (const gu of w.guests) {
     if (!near(gu) || gu.startled > 0) continue;
-    startle(w, gu, it.x + fsin(gu.facing), it.z + fcos(gu.facing), t);
-    gu.startled = Math.round(t.slip_time * tps);
-    w.ev.slips++;
+    slipGuest(w, gu, it.x, it.z, t);
     return true;
   }
   return false;
+}
+
+/** Slick messes (ketchup): everybody goes down in one at most once. The crew wear boots, and raccoons are light on their feet.
+ *  Nobody comes running for a slip: the mess itself brought an officer when it happened. */
+function stepSlicks(w: World, raccoons: Carrier[], tick: number, t: Tunables) {
+  if (!w.messes.list.some((m) => m.slipped)) return;
+  for (const g of w.guards) {
+    if (g.mode === "slip" || g.mode === "dunk" || (g.mode === "snack" && g.timer > 0)) continue;
+    const key = slipKey("officer", g.id), m = slipsIn(w, g.x, g.z, key, t);
+    if (!m) continue;
+    m.slipped!.push(key); g.snackId = -1;
+    slipGuard(w, g, raccoons, tick, t);
+  }
+  const o = w.owner, mo = o.mode !== "shocked" ? slipsIn(w, o.x, o.z, slipKey("pembrook"), t) : undefined;
+  if (mo) { mo.slipped!.push(slipKey("pembrook")); slipOwner(w, tick, t); }
+  for (const gu of w.guests) {
+    if (gu.startled > 0) continue;
+    const key = slipKey("guest", gu.id), m = slipsIn(w, gu.x, gu.z, key, t, gu.id);
+    if (m) { m.slipped!.push(key); slipGuest(w, gu, gu.x, gu.z, t, true); }
+  }
 }
 
 // ---------- the officers ----------
@@ -899,13 +929,15 @@ function escapeSpot(x: number, z: number): { x: number; z: number } | null {
   return null;
 }
 
-export function navTo(g: Nav, tx: number, tz: number, speed: number, tps: number): boolean {
+/** steady (the crew): having set off straight for it, carry on, sliding round whatever they brush against. Otherwise somebody at a
+ *  corner can go back and forth for ever between a line that's just clear and one that just isn't. (Set g.direct to false to look again.) */
+export function navTo(g: Nav, tx: number, tz: number, speed: number, tps: number, steady = false): boolean {
   if (g.esc > 0) { // getting out of a tight spot first
     g.esc--;
     if (walk(g, g.ex, g.ez, speed, tps)) { g.esc = 0; g.navTick = 0; g.path = []; }
     return false;
   }
-  if (dist(g.goalX, g.goalZ, tx, tz) > 2.5) { g.navTick = 0; g.path = []; }
+  if (dist(g.goalX, g.goalZ, tx, tz) > 2.5) { g.navTick = 0; g.path = []; if (steady) g.direct = false; }
   if (--g.navTick <= 0) {
     g.navTick = 20;
     g.goalX = tx; g.goalZ = tz;
@@ -914,7 +946,7 @@ export function navTo(g: Nav, tx: number, tz: number, speed: number, tps: number
     // (fx, fz), they go straight on anyway for a few seconds, sliding past the corner.
     const sameGoal = g.fx !== undefined && dist(g.fx, g.fz!, tx, tz) < 0.5, was = g.direct;
     if (!sameGoal) g.keep = 0;
-    g.direct = clearWalk(g.x, g.z, tx, tz);
+    g.direct = (steady && g.direct) || clearWalk(g.x, g.z, tx, tz);
     if (was && !g.direct && !g.keep) { if (sameGoal) g.keep = 9; else { g.fx = tx; g.fz = tz; } } // (9 looks: 3 s)
     if (g.keep && --g.keep > 0) g.direct = true;
     if (g.direct) g.path = [];
@@ -996,7 +1028,7 @@ function stepGuards(w: World, raccoons: Carrier[], tick: number, t: Tunables) {
 }
 
 function stepGuard(w: World, g: Guard, raccoons: Carrier[], tick: number, t: Tunables) {
-  const tps = t.ticksPerSecond, beat = BEATS[g.id], wade = wadeShare(w, g.x, g.z, t); // (slower through litter)
+  const tps = t.ticksPerSecond, beat = BEATS[g.id], wade = paceShare(w, g, t); // (slower through litter, and on tiptoe)
   const go = (x: number, z: number, speed: number) => navTo(g, x, z, speed * wade, tps);
   // The finale: everyone stops and stares at the coaster, baffled.
   if (w.finale >= 0) {
@@ -1025,7 +1057,10 @@ function stepGuard(w: World, g: Guard, raccoons: Carrier[], tick: number, t: Tun
   // Down on the ground after stepping in ice cream.
   if (g.mode === "slip") {
     g.look = 0;
-    if (--g.timer <= 0) { g.mode = "search"; g.timer = Math.round(t.guard_search_time * tps); }
+    if (--g.timer <= 0) {
+      if (w.moods?.brawl) g.mode = "brawl"; // (there's still a fight to get to: late, but there)
+      else { g.mode = "search"; g.timer = Math.round(t.guard_search_time * tps); }
+    }
     return;
   }
   // A raccoon in the sack: she radios for the animal-control van, which takes it away shortly.

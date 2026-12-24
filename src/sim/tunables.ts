@@ -201,6 +201,12 @@ export const defaultTunables = {
   mess_finish_share: 0.85, // share of the work that's the cleaning; the rest is finishing touches (standing the bins up)
   wade_speed_share: 0.6, // officers wading through litter: share of their usual speed (raccoons are never slowed)
   bin_tip_reach: 1.0, // m from a bin where Grab tips the lot
+  ketchup_stomp_speed: 9.5, // m/s: landing this fast on the condiment table squirts it (a jump off the counter does, a hop on the table doesn't)
+  stomp_drift: 0.35, // what's left of the sideways speed each tick while dropping onto the bottles (aim assist; 1: none)
+  ketchup_length: 6, ketchup_width: 1.2, // m: the lane of ketchup, the way the raccoon was facing
+  ketchup_fix_time: 45, // seconds of a janitor's work
+  slick_guest_share: 0.2, // share of guests who slip in a slick mess (officers and Mr. Pembrook always do); everyone at most once a mess
+  tiptoe_speed_share: 0.7, // an officer who has slipped in it already tiptoes through: share of their usual speed
   litter_fix_time: 90, // seconds of Pat's work
   litter_radius: 2.6, // m, once it has spread as far as it goes
   litter_start_share: 0.45, litter_grow_time: 45, // how much lands at the crash, and seconds until there's as much as there'll be

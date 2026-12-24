@@ -59,7 +59,7 @@ const calm = (s: GameState) => s.w.guests.forEach((g) => Object.assign(g, { x: 2
   check("climbing a tree puts you in its crown", s.raccoons[0].y > 2.2, `y=${s.raccoons[0].y.toFixed(2)}`);
   guard(s, tx, tz + 4, Math.PI);
   check("an officer right below can't see a raccoon up a tree", !guardSees(s.w, s.w.guards[0], s.raccoons[0], s.t));
-  const b = BUSHES[0];
+  const b = BUSHES[1];
   park(s, 0, b.x, b.z);
   guard(s, b.x, b.z + 5, Math.PI);
   check("an officer 5 m away can't see a raccoon in a bush", !guardSees(s.w, s.w.guards[0], s.raccoons[0], s.t));

@@ -521,3 +521,15 @@ Regression tests for all of these are in tests/fixes.test.ts (each one fails on 
 ## 2026-12-24 — Fix: people shuffling on the spot
 - Two of the careful bot's 24 rounds with Pat stalled (953 s and 308 s): Mr. Pembrook, lured by a chitter from the carousel roof, stood still for minutes. Not Pat's doing: an old bug in navTo, which officers and the crew use too. Where the straight way just grazes a wall it opened and closed as they walked, so they turned back and forth for good.
 - Now, the second time that happens on the way to the same goal, they go straight on for 3 s and slide past the corner. 1,116 lures round the carousel: 11 never arrived before, 0 now. Both rounds play normally again. Test in tests/fixes.test.ts (fails on the old code).
+
+## 2026-12-24 — Living park, step 2: Mo and ketchup
+- **The condiment table** stands off the east end of the snack stand's counter, 0.75 m high against the counter's 1.1. A jump off the counter lands at about 10 m/s and squirts it; a hop on the table lands at 8.9 and doesn't (ketchup_stomp_speed 9.5). Barb's way past the counter now goes round the table, across the usual lane. The bush at (-3, 13) moved to (-3.7, 10.6), off the lane.
+- **Can a thumb do it?** Simulated jumps with the stick held down all the way, never let go: walking, 88% squirt from the last 1.7 m of the counter with the stick up to 15 degrees off (73% at 30). Running, which is what a thumb at the edge of the stick does, was 29%: it flew over. stomp_drift now takes most of the sideways speed while dropping onto the table fast enough: 85%. Aiming by turning the stick in the air: 73 to 100% still land, depending on the direction, if you turn 0.4 s after the jump.
+- **Slipping once** is general (messes.ts `slick`, `slipsIn`; world.ts `stepSlicks`): a slick mess only has to say where it's slippery.
+- **Mo** and the cart; whose job is whose (bins Pat, ketchup Mo, the other if they're busy).
+- **Route finding (crew only).** Somebody at a corner could go back and forth for ever between a straight line that was just clear and one that just wasn't: Mo did, by the lake. The crew now stick to a line once they've set off on it. Officers and Mr. Pembrook use the old way and could in principle do the same; not seen, not changed.
+- **Cost:** the whole crew, both messes, the cart, the bins and the table: 35 draw calls at most in three views, against a budget of 60. Two-player 28.8 KB/s in the plaza (28.3 after step 1).
+- **Lab** (6 rounds each of chaos, team, fuzz): ketchup lasted 71 to 79 s (median), 0.8 to 0.9 officers down in each, 0.7 to 1.9 guests; no mess hit the limit; nothing impossible seen.
+- **Why officers hardly wade through litter** (looked at, nothing changed): neither beat goes through it (0% of the time), an officer is within earshot of the bins 23% of the time, and the one who comes stays about 6 s.
+- Tested: npm test (new tests/ketchup.test.ts), build, playtest, test:multiplayer, 390 px screenshots. The bush check in park2.test.ts uses another bush: a lamp now stands between the officer and the moved one.
+- Open: nobody has heard the sounds or played it on a phone.

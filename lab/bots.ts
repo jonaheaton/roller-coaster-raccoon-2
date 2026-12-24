@@ -2,7 +2,7 @@
 import type { GameState, Who } from "../src/sim/state";
 import { WAYPOINTS, type PrankId } from "../src/sim/world";
 import { Crew, Fail, type Gen, type Traits, dist } from "./crew";
-import { JOBS, SIDE_IDS, STORY, binsNearby, officeRescue, tipBins } from "./jobs";
+import { JOBS, SIDE_IDS, STORY, binsNearby, bottlesNearby, officeRescue, squirt, tipBins } from "./jobs";
 import { MANHOLES } from "../src/sim/attractions";
 import { LAYOUT } from "../src/sim/level";
 import { type P, inOffice } from "./nav";
@@ -56,6 +56,13 @@ function* maybeTip(c: Crew, who: Who, within: number, p: number): Gen {
   if (c.r(who).caught || c.hunter(who)) yield* safely(c, c.recover(who));
 }
 
+/** In passing: jump on the condiment table. */
+function* maybeSquirt(c: Crew, who: Who, within: number, p: number): Gen {
+  if (c.r(who).caught || !bottlesNearby(c, who, within) || !c.chance(p)) return;
+  yield* safely(c, squirt(c, who));
+  if (c.r(who).caught || c.hunter(who)) yield* safely(c, c.recover(who));
+}
+
 /** Notepad order, avoiding officers. */
 function* careful(x: Ctx): Gen {
   for (const id of STORY.slice(0, 4)) for (let k = 0; k < 5 && x.c.w.pranks[id] < 0; k++) yield* attempt(x, id, x.c.active);
@@ -74,6 +81,7 @@ function* chaos(x: Ctx): Gen {
     tries[id] = (tries[id] ?? 0) + 1;
     yield* attempt(x, id, c.active);
     yield* maybeTip(c, c.active, 25, 0.5);
+    yield* maybeSquirt(c, c.active, 25, 0.5);
     yield* c.idle(0);
   }
   yield* finale(x, ["lost", "ticket", "ride"]);
@@ -93,6 +101,7 @@ function* team(x: Ctx): Gen {
       taken.add(id); tries[id] = (tries[id] ?? 0) + 1;
       try { yield* attempt(x, id, who); } finally { taken.delete(id); }
       yield* maybeTip(c, who, 22, 0.4);
+      yield* maybeSquirt(c, who, 22, 0.4);
       yield* c.idle(who);
     }
   }
