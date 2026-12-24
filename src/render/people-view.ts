@@ -8,7 +8,7 @@ import type { GameState } from "../sim/state";
 import { CAROUSEL, COAT_HOOK, FOUNTAIN, OPERATOR, TICKET_WINDOW, type Food, type Guest, type Thing } from "../sim/world";
 import type { Style } from "./styles";
 import { FEST } from "../sim/festival";
-import { makeGuard, makeGuard2, makeGuestLook, makeOperator, makeOwner, type Person } from "../assets/people";
+import { makeGuard, makeGuard2, makePat, makeGuestLook, makeOperator, makeOwner, type Person } from "../assets/people";
 import { groundAt } from "./terrain";
 import { mergeStatic } from "./merge";
 
@@ -306,6 +306,8 @@ export function createPeopleView(scene: THREE.Scene, style: Style, outline: Outl
   const owner = make(makeOwner(style));
   const operator = make(makeOperator(style));
   operator.x = OPERATOR.x; operator.z = OPERATOR.z;
+  // The cleanup crew, one model each in the order of CREW (sim/crew.ts).
+  const crew = [makePat(style)].map((p) => make(p));
   // Speech bubbles: Pembrook, the operator, the ticket clerk, and kids remarking on the weird man.
   const bubble = () => { const b = sprite(sayTex("…", false).tex, 1, 0.3); b.visible = false; scene.add(b); return b; };
   const bubbles = { owner: bubble(), operator: bubble(), clerk: bubble(), staff: bubble() };
@@ -324,6 +326,7 @@ export function createPeopleView(scene: THREE.Scene, style: Style, outline: Outl
     dunk: ["Step right up!", "Can't hit me!", "Three throws a dollar!"],
     brawl: ["Break it up!", "Settle DOWN, folks!", "Hey! Hands off!"],
   };
+  const crewTalk = crew.map(() => bubble());
   const guardTalk = [0, 1].map(() => ({ b: bubble(), mode: "", cue: "", until: 0, n: 0 }));
   // Bubbles grow with distance from the camera so their text stays readable on a phone.
   let camPos = new THREE.Vector3();
@@ -524,6 +527,29 @@ export function createPeopleView(scene: THREE.Scene, style: Style, outline: Outl
         lift(operator);
         inkLod(operator, cam);
       }
+      // ---- the cleanup crew ----
+      w.crew.forEach((c, i) => {
+        const v = crew[i]; if (!v) return;
+        place(v, c.x, c.z, c.facing, dt);
+        const p = v.p, broom = p.group.userData.broom as THREE.Group, still = v.speed < 0.25, sweep = c.mode === "work" || (c.mode === "pause" && c.job < 0);
+        p.group.rotation.x = 0; p.parts.head.rotation.set(0, 0, 0); broom.rotation.set(0, 0, 0);
+        if (c.mode === "slip") {
+          p.group.rotation.x = -1.45; p.group.position.y = 0.25; broom.rotation.x = -1.1; // flat on their back, broom in the air
+          for (const l of p.parts.legs) l.rotation.x = -0.5;
+          p.setFace("shock");
+        } else {
+          walkCycle(v, dt, sweep ? 6 : 8.5, 0);
+          if (sweep) {
+            // Long strokes from side to side, the whole body going with them.
+            const k = Math.sin(t * (c.mode === "work" ? 5.2 : 3)); broom.rotation.y = k * 0.75; p.group.rotation.y += k * 0.22; p.parts.head.rotation.x = 0.28;
+          } else if (!still) broom.rotation.x = -0.12; // carried just off the ground
+          if (c.mode === "gaze") { p.parts.head.rotation.x = -0.6; p.setFace("shock"); }
+          else if (c.mode === "look") p.setFace(c.job >= 0 ? "yell" : "squint");
+          else p.setFace(c.say.until > s.tick && c.job >= 0 ? "yell" : c.mode === "wait" ? "squint" : (t + 2.9) % 4.1 < 0.13 ? "blink" : "normal");
+        }
+        groundBlob(v); lift(v); inkLod(v, cam);
+        if (c.say.until > s.tick && c.say.text) showLine(crewTalk[i], c.say.text, v.x, groundAt(v.x, v.z) + p.height + 0.7, v.z, false); else crewTalk[i].visible = false;
+      });
       // ---- speech ----
       const speak = (who: keyof typeof bubbles, x: number, y: number, z: number) => {
         const line = w.say[who];

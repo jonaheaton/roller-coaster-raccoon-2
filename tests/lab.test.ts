@@ -57,5 +57,14 @@ check("comparing a batch with itself shows no change", compare(sm, sm).includes(
   check("the saved text reads back as the same summary", JSON.stringify(JSON.parse(toText(sm))) === JSON.stringify(sm));
 }
 
+{ // the living park's numbers, and a baseline from before it
+  const r = playRound({ bot: "chaos", seed: 3, minutes: 6 }).round, s = summarise([r], { ...batch, bots: ["chaos"] });
+  check("chaos tips the bins, and the lab times the mess", r.messes.length > 0 && r.messes.some((m) => m.end === "fixed" && m.secs > 60 && m.secs < 240) && r.crewIdle > 0 && r.crewIdle < 1, JSON.stringify([r.messes, r.crewIdle, r.wadeSecs]));
+  const q = playRound({ bot: "careful", seed: 3, minutes: 6 }).round; check("careful never does", q.messes.length === 0 && q.crewIdle === 1);
+  check("...and the report shows it", /## The living park[^]*\| chaos \| /.test(report([r], s, [])));
+  const old = JSON.parse(JSON.stringify(s)) as Summary; delete old.bots.chaos.park; for (const k of ["messes", "messSecs", "crewIdle", "wadeSecs"]) delete old.bots.chaos.perRound[k]; old.bots.chaos.perRound.caught = [99];
+  const rows = compareRows(s, old); check("a baseline from before the living park still compares, row for row", baselineProblem(old) === "" && rows.length === 1 && rows[0].name === "caught / round", rows.map((x) => x.name).join());
+}
+
 if (fails) { console.log(`\n${fails} FAILED`); process.exit(1); }
 console.log("\nALL PASSED");

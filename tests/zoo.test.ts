@@ -140,6 +140,7 @@ function walkTo(s: GameState, who: 0 | 1, x: number, z: number, maxSecs = 60, sp
   check("Bruno comes out", B.mode === "out" && Math.hypot(B.x - ZOO.bear.x, B.z - ZOO.bear.z) > ZOO.bear.railR, `${B.mode} at ${B.x.toFixed(1)},${B.z.toFixed(1)}`);
   for (let i = 0; i < 70 * tps && s.w.pranks.bear < 0; i++) step(s);
   check("he follows his nose to the food court", s.w.pranks.bear >= 0 && B.mode === "raid" && s.w.att.closed > 0, `${B.mode} at ${B.x.toFixed(1)},${B.z.toFixed(1)}`);
+  for (let i = 0; i < 2 * tps && !s.w.guards.every((g) => g.mode === "investigate" || g.mode === "search"); i++) step(s); // (they're told where he is every 2 s)
   check("...and the officers are after him", s.w.guards.every((g) => g.mode === "investigate" || g.mode === "search"));
   check("...near the food court", Math.hypot(B.x - FOOD_COURT.x, B.z - FOOD_COURT.z) < 6);
   for (let i = 0; i < 150 * tps && B.mode !== "home"; i++) step(s);

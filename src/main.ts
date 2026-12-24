@@ -11,7 +11,7 @@ import { installDebug } from "./debug";
 import { createSession, DEFAULT_RELAY, type NetStatus } from "./net/session";
 import { joinUrl } from "./net/client";
 import qrcode from "qrcode-generator";
-import { blip, bump, caughtSound, chitterSound, coinsSound, fanfare, growl, gulp, hmm, honk, shriek, splash, fireworksSound, thwack, isMuted, scrabble, toggleMute, unlockAudio, whistle, whoosh, yelp } from "./assets/audio";
+import { binCrash, binUp, broomSound, blip, bump, caughtSound, chitterSound, coinsSound, fanfare, growl, gulp, hmm, honk, shriek, splash, fireworksSound, thwack, isMuted, scrabble, toggleMute, unlockAudio, whistle, whoosh, yelp } from "./assets/audio";
 import { CAROUSEL, COAT_HOOK, FOUNTAIN, OPERATOR, TICKET_WINDOW, type PrankId, WAYPOINTS, disguised, route } from "./sim/world";
 import { setupFeedback } from "./feedback";
 import { BACKLOT, BUMPER, DROP, DUCKS, FERRIS, LAYOUT, MOLES, SEESAW, STRIKER, TOSS } from "./sim/level";
@@ -19,6 +19,7 @@ import { OWL, OWL_MOVER, owlCar } from "./sim/nightowl";
 import { ZOO, inPen, inYard } from "./sim/zoo";
 import { FEST, festAim } from "./sim/festival";
 import { skipTo } from "./sim/schedule";
+import { binsUp } from "./sim/messes";
 import { BINS, BREAKER, BUSHES, JUNCTION, RIDE_BOXES, STOCK, BUTTON, CAMERAS, CASH, CRANK, DESK, JACKPOT, LEVERS, MANHOLES, MOLE_HOLES, RING_PEG, TILL, carAngle, duckSpots, grabLabel, inBush, inOffice } from "./sim/attractions";
 
 declare const __BUILD__: string;
@@ -174,7 +175,7 @@ SIDE.unshift(
   { id: "stuck", label: "Stuck at the top", at: RIDE_BOXES.ferris, hint: "Every ride has its own power box beside it. Flip the Ferris wheel's: the riders are stuck up top and both officers run over to help." },
   { id: "sewer", label: "Dale's keys", at: { x: 22, z: 4 }, hint: "The manholes are locked. Officer Dale carries the keys: drop an ice cream where he walks, and when he slips his keyring flies off. Grab it and use it on any manhole (it opens the staff door too)." },
   { id: "snatch", label: "Drive-by snack", at: OWL.supports[0], hint: "Climb a Night Owl support (the tall green posts by the plaza) up to the rail. Stand on the rail and Grab as a car swings by underneath: the rider's snack is yours." },
-  { id: "skydrop", label: "Bombs away", at: BINS, hint: "The Night Owl's rail passes right over the food-court bins. Carry a snack up there, face off the edge and Drop it onto the bins. (Food on the bins is what the rats want…)" },
+  { id: "skydrop", label: "Bombs away", at: BINS, hint: "The Night Owl's rail passes right by the food-court bins. Carry a snack up there, face the bins and Drop it over the edge. (Food on the bins is what the rats want…)" },
   { id: "joyride", label: "Night Owl joyride", at: OWL.station, hint: "Climb the Night Owl's station tower (north of the fountain). When the train stops, step into a car and ride a whole lap." },
   { id: "monkeys", label: "Monkey business", at: { x: ZOO.monkeys.x, z: ZOO.monkeys.frontZ + 2 }, hint: "In the zoo (west of the lake), stand in front of the monkey house and Chitter. The monkeys go bananas and pelt the path with banana peels: officers slip on them. You can pick a peel up and put it somewhere better." },
   { id: "penguins", label: "Penguin parade", at: ZOO.poolGate, hint: "At penguin feeding time (10:30 and 3:30, watch the clock) a keeper leaves a fish bucket by the penguin pool. Open the pool gate, pick up the bucket and walk: the penguins follow you in a line. Lead them to the fountain." },
@@ -184,7 +185,7 @@ SIDE.unshift(
   { id: "dunk", label: "Dunk Dale", at: FEST.target, hint: "From noon to 2:30 Officer Dale sits on the charity dunk tank on Festival Green (he sees nothing up there, he's waving at the crowd). If a brawl calls him away, he comes back after. Grab a softball from the bucket by the target (or bring anything), stand a few steps in front of the red target and face it: the button says Throw. SPLASH, and his keyring flies out." },
   { id: "cotton", label: "Sticky situation", at: FEST.cart, hint: "Turn the crank on the cotton-candy cart (Festival Green). With the power on, a sticky pink cloud billows out for a while: an officer who walks into it is stuck fast. Lead one through it." },
   { id: "fireworks", label: "Fireworks", at: FEST.fuse, hint: "The fireworks rack by Festival Green's east fence goes off at 9 pm, and every officer stops to stare up. Or light the fuse (Grab) whenever you like… but there's only one show's worth of rockets." },
-  { id: "rats", label: "Rat panic", at: BINS, hint: "Pile three snacks by the food-court bins (beside the snack stand). Once the sewer is open, rats come up for them, the guests flee and the food court is roped off. Then raid the unattended till." },
+  { id: "rats", label: "Rat panic", at: BINS, hint: "Pile three snacks by the food-court bins (beside the snack stand; if the bins are tipped over, one will do). Once the sewer is open, rats come up for them, the guests flee and the food court is roped off. Then raid the unattended till." },
 );
 const BACKLOT_HINT = "Getting into the backlot: the staff door opens for Mr. Pembrook (the coat plus his hat), or come up the sewer (Grab at a manhole), or launch off the seesaw.";
 // The notepad sits folded up as a small pill with just the current goal. Tap it to open the full list;
@@ -229,7 +230,7 @@ const PLACE_HINTS: { id: string; when: (r: Me) => boolean; text: string }[] = [
   { id: "ridebox", when: (r) => Object.values(RIDE_BOXES).some((b) => near2(r, b.x, b.z, 1.6)), text: "This ride's own power box. Grab to switch it off (or on again)." },
   { id: "zap", when: (r) => r.stun > 0 && r.y > 1.5, text: "ZAP! The wires are armed. The junction box on the alley pole switches the zapper off…" },
   { id: "keys", when: (r) => r.holding === "keys", text: "Officer Dale's keys! Use them on a manhole (Grab) to open the sewer. They fit the staff door, too." },
-  { id: "bins", when: (r) => near2(r, BINS.x, BINS.z, 2.5), text: "The food-court bins. Food left here attracts… things from the drains." },
+  { id: "bins", when: (r) => near2(r, BINS.x, BINS.z, 2.5), text: "The food-court bins. Wobbly. One good tug and Pat will be here all afternoon." },
   { id: "zoo", when: (r) => near2(r, ZOO.entrance.x, ZOO.entrance.z, 3), text: "Wildside Zoo! Monkeys, penguins, and Bruno the bear. The keepers' yard is locked… from the outside." },
   { id: "monkeyhouse", when: (r) => r.y < 1 && Math.abs(r.x - ZOO.monkeys.x) < ZOO.monkeys.w / 2 + 1 && r.z > ZOO.monkeys.frontZ && r.z < ZOO.monkeys.frontZ + 4, text: "The monkeys are watching you. Chitter at them and see what happens…" },
   { id: "poolgate", when: (r) => near2(r, ZOO.poolGate.x, ZOO.poolGate.z, 2.2), text: "The penguin pool. At feeding time (10:30 and 3:30) a keeper leaves a bucket of fish here. Penguins follow fish anywhere…" },
@@ -391,6 +392,7 @@ function toast(text: string, ms = 2600) {
 // Sounds and messages come from diffing counters in state, never from the sim itself.
 const seen = state.raccoons.map((r) => ({ jumps: r.jumps, climbs: r.climbs, chitters: r.chitters, caught: r.caught }));
 const seenEv = { ...state.w.ev };
+let binsSeen = 3, nextStroke = 0;
 let noteSeen = 0;
 const celebrated = new Set<string>(Object.entries(state.w.pranks).filter(([, v]) => v >= 0).map(([k]) => k));
 let celTimer = 0;
@@ -436,6 +438,13 @@ function sounds() {
   if (ev.manholes > seenEv.manholes) blip(220, 120);
   if (ev.alarms > seenEv.alarms) whistle();
   if (ev.doorOpens > seenEv.doorOpens) { hmm(); toast("\"Evening, Mr. Pembrook! Go right in.\"", 2600); }
+  if ((ev.tips ?? 0) > (seenEv.tips ?? 0)) binCrash();
+  { // Pat's broom, if you're near enough to hear it, and each bin being stood back up.
+    const up = binsUp(state.w, state.t), c = state.w.crew[0], me = state.raccoons[active], d = Math.hypot(c.x - me.x, c.z - me.z), now = performance.now();
+    if (up > binsSeen) binUp();
+    binsSeen = up;
+    if (c.mode === "work" && d < 14 && now > nextStroke && state.phase === "playing") { broomSound(1 - d / 15); nextStroke = now + 600; } // (as fast as the strokes in people-view)
+  }
   if (ev.splashes > seenEv.splashes) { yelp(); toast("Splash! Raccoons don't swim in this park. Use the bridge.", 2200); }
   if (ev.bursts > seenEv.bursts) bump();
   if (ev.breakers > seenEv.breakers) { bump(); whoosh(); }

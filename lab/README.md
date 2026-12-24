@@ -47,6 +47,8 @@ So with 8 rounds only drastic changes show, and the beginner's times are too sca
 
 Everyone but team, probeteam and fuzz holds one raccoon at a time and has to swap. Buttons are pressed at least 0.25 s after the thing they react to, and the stick is corrected about 4 to 10 times a second with some wobble. The bots never touch the state. They are better than a thumb in two ways: letting go of the stick is exact, on the very tick they arrive, and turning on the spot (`face()`) uses a 12% push, smaller than the touch stick can give (it starts at about 15%).
 
+**The living park.** Chaos and team tip the food-court bins now and then when they're near; the beginner does it by accident when right beside them; careful and the speedrunner never do. The report has how long messes lasted (median, longest, share that hit mess_max_time; messes still there at the end of a round are counted but not timed), how much of the time the crew had nothing to do, and how long officers spent wading. A baseline made before these existed still compares on everything else.
+
 ## What the bots know that a player doesn't
 
 - The map: every bot plans with a full collision grid (the beginner too, once it sets off).

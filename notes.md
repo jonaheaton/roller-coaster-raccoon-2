@@ -504,3 +504,13 @@ Regression tests for all of these are in tests/fixes.test.ts (each one fails on 
 
 ## 2026-12-24 — "Before" numbers for the living park
 - lab/baseline.json is now 24 rounds of each bot (seeds 1 to 24, 20 minutes) on build d81bae2, before any of the living park. 144 rounds, no crashes. Compare with `npm run lab -- --rounds 24 --compare lab/baseline.json`.
+
+## 2026-12-24 — Living park, step 1: Pat the janitor and litter
+- **The bin corner.** The bins were drawn inside the stock crate, with a Night Owl post in front of the food pile. Now three solid bins stand in a row west of the crate with the pile in front (BINS -14.9, 12.3, radius 2.0). The roped-off circle moved 1 m west to take them in (the brawl stays where it was). A tree and a bush moved west: they stood between the camera and the bins. A snack dropped from about 3 m of the Night Owl's rail lands on the pile. The snack stand, till, crate, rats, brawl and Bruno's raid still pass their tests.
+- **New:** src/sim/messes.ts (tipping, litter, limits) and src/sim/crew.ts (Pat), each driven by a table, so other messes and workers are added there. Officers wade; wading doesn't count as being stuck. Tipped bins are two of the rats' three snacks. SPEC.md has the rules and numbers.
+- **Look and sound:** src/render/mess-view.ts (bins and litter, instanced), Pat in people.ts, crash, broom and bin-up sounds. Not heard by anyone yet: the sounds were only checked to run.
+- **Cost:** Pat 12 draw calls close up, 6 at the normal zoom; bins and litter 4 or 5. Two-player: 27.7 to 28.3 KB/s in the plaza, 0.3 to 0.9 more elsewhere.
+- **Lab:** chaos, team and beginner tip bins; mess lifetimes, crew idle share and wading are in the report. 4 rounds each of chaos, team, beginner and fuzz: messes lasted 93 to 97 s (median), 157 s at most, none hit the 4-minute limit, crew idle 73 to 96%, officers waded 0 to 1.6 s a round. Nothing impossible seen. lab/baseline.json not touched.
+- PLAYTEST.md: two new questions; money went into "Whole round", stolen things into "Stacking and the coat".
+- Tested: npm test (new tests/messes.test.ts), build, playtest, test:multiplayer, screenshots at 390 px.
+- Open: officers hardly ever wade (one comes, looks and leaves), so litter as a place to run to is unproven. Near the food court Pat is on the job about 6 s after the crash.

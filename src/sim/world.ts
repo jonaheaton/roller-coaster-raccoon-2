@@ -11,6 +11,8 @@ import type { Tunables } from "./tunables";
 import { type Crowd, type CrowdDay, createCrowd, routinePos } from "./crowd";
 import { type MoodState, createMoods, stepMoods } from "./moods";
 import { parkHours } from "./schedule";
+import { type MessState, createMesses, stepMesses, wadeShare } from "./messes";
+import { type Worker, createCrew, crewHears, slipWorker, stepCrew } from "./crew";
 import WEEK from "./crowd-week.json";
 import { blocksWalker, clamp, inPoly, itemReach, lineOfSight, overlapsXZ, standingOn, supportAt, walkerClear, walkerClearExact } from "./geom";
 import { type Box, BACKLOT, LAYOUT, boxes, inPlay, insidePark, smoothCurve } from "./level";
@@ -169,6 +171,8 @@ export type World = {
   crowd?: Crowd; crowdDay?: number; crowdHour?: number;
   dark?: boolean; // night with the park lights off: officers see much less
   moods?: MoodState; // hungry and angry guests, brawls (moods.ts)
+  messes: MessState; // litter and the like, until somebody fixes it (messes.ts)
+  crew: Worker[]; // the cleanup crew (crew.ts; only the host runs them)
   items: Item[];
   coins: number;
   pranks: Record<PrankId, number>; // tick each prank was done, -1 if not yet
@@ -194,7 +198,7 @@ export type World = {
     stacks: number; unstacks: number; topples: number; blown: number; hats: number; hatBack: number; lured: number; refused: number; buys: number; boards: number;
     slips: number; barbSnacks: number; sales: number;
     change: number; jackpots: number; bells: number; launches: number; doorOpens: number; alarms: number; bumps: number; bonks: number;
-    whacks: number; squeaks: number; monitors: number; levers: number; manholes: number; throws: number; ringers: number; splashes: number; bursts: number; coinPicks: number; breakers: number; zaps: number; knocks: number; events: number; snatches: number; skydrops: number; peels: number; herds: number; bearOut: number; bearSnacks: number; unlocks: number; ratPanics: number; ratsMore: number; dunks: number; cotton: number; fireworks: number;
+    whacks: number; squeaks: number; monitors: number; levers: number; manholes: number; throws: number; ringers: number; splashes: number; bursts: number; coinPicks: number; breakers: number; zaps: number; knocks: number; events: number; snatches: number; skydrops: number; peels: number; herds: number; bearOut: number; bearSnacks: number; unlocks: number; ratPanics: number; ratsMore: number; dunks: number; cotton: number; fireworks: number; tips: number;
   };
 };
 export type PrankId = "snack" | "wish" | "hat" | "lost" | "ticket" | "ride"
@@ -226,7 +230,7 @@ export function createWorld(seed: number, t: Tunables): World {
   const w: World = {
     rng: (seed * 2654435761) >>> 0, nextId: 1, guests: [], items: [], coins: 0,
     pranks: Object.fromEntries(PRANK_IDS.map((id) => [id, -1])) as Record<PrankId, number>, payBy: -1, lastPrank: "",
-    note: { text: "", until: 0 }, att: createAtt(), moods: createMoods(), movers: createMovers(), clock: { shift: 0 }, owl: createOwl(), zoo: createZoo(), fest: createFest(),
+    note: { text: "", until: 0 }, att: createAtt(), moods: createMoods(), messes: createMesses(), crew: createCrew(), movers: createMovers(), clock: { shift: 0 }, owl: createOwl(), zoo: createZoo(), fest: createFest(),
     stack: null, ticket: false, finale: -1,
     say: { owner: { text: "", until: 0 }, operator: { text: "", until: 0 }, clerk: { text: "", until: 0 }, staff: { text: "", until: 0 } },
     owner: {
@@ -238,7 +242,7 @@ export function createWorld(seed: number, t: Tunables): World {
       stacks: 0, unstacks: 0, topples: 0, blown: 0, hats: 0, hatBack: 0, lured: 0, refused: 0, buys: 0, boards: 0,
       slips: 0, barbSnacks: 0, sales: 0,
       change: 0, jackpots: 0, bells: 0, launches: 0, doorOpens: 0, alarms: 0, bumps: 0, bonks: 0,
-      whacks: 0, squeaks: 0, monitors: 0, levers: 0, manholes: 0, throws: 0, ringers: 0, splashes: 0, bursts: 0, coinPicks: 0, breakers: 0, zaps: 0, knocks: 0, events: 0, snatches: 0, skydrops: 0, peels: 0, herds: 0, bearOut: 0, bearSnacks: 0, unlocks: 0, ratPanics: 0, ratsMore: 0, dunks: 0, cotton: 0, fireworks: 0,
+      whacks: 0, squeaks: 0, monitors: 0, levers: 0, manholes: 0, throws: 0, ringers: 0, splashes: 0, bursts: 0, coinPicks: 0, breakers: 0, zaps: 0, knocks: 0, events: 0, snatches: 0, skydrops: 0, peels: 0, herds: 0, bearOut: 0, bearSnacks: 0, unlocks: 0, ratPanics: 0, ratsMore: 0, dunks: 0, cotton: 0, fireworks: 0, tips: 0,
     },
     guards: BEATS.map((beat, id) => ({ beat, id, from: id === 0 ? t.barb_start_stop : 0 })).map(({ beat, id, from }): Guard => ({
       id, x: WAYPOINTS[beat[from]].x, z: WAYPOINTS[beat[from]].z, facing: 0, look: 0, mode: "patrol", wp: (from + 1) % beat.length, timer: 0, tx: 0, tz: 0,
@@ -271,7 +275,7 @@ export function createWorld(seed: number, t: Tunables): World {
 
 export const dist = (ax: number, az: number, bx: number, bz: number) => fsqrt((ax - bx) * (ax - bx) + (az - bz) * (az - bz));
 export const angDiff = (a: number, b: number) => { let d = a - b; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; };
-const turnToward = (from: number, to: number, maxStep: number) => from + clamp(angDiff(to, from), -maxStep, maxStep);
+export const turnToward = (from: number, to: number, maxStep: number) => from + clamp(angDiff(to, from), -maxStep, maxStep);
 
 /** Walk a person toward (tx, tz), sliding along walls. Returns true on arrival. */
 function walk(p: { x: number; z: number; facing: number }, tx: number, tz: number, speed: number, tps: number, slide = true): boolean {
@@ -374,7 +378,7 @@ export function misbehave(w: World, raccoons: Carrier[], t: Tunables): boolean {
 
 /** Tell the guard something happened at (x, z). She goes to look unless she's busy. */
 /** Tell the officers something happened at (x, z). The nearest free one in earshot goes to look. */
-function alertGuard(w: World, x: number, z: number, t: Tunables) {
+export function alertGuard(w: World, x: number, z: number, t: Tunables) {
   let best: Guard | null = null;
   for (const g of w.guards) {
     if (g.mode === "chase" || g.mode === "bag" || g.mode === "slip" || g.mode === "dunk" || g.mode === "brawl" || dist(g.x, g.z, x, z) > t.guard_hear_radius) continue;
@@ -404,6 +408,7 @@ export function alertGuardAnywhere(w: World, x: number, z: number): string {
 /** A raccoon chittered: startle nearby guests (food goes flying) and let the guard hear it. */
 export function chitterAt(w: World, r: Carrier, t: Tunables, tick = 0, all: Carrier[] = []) {
   zooChitter(w, r, tick, t); // the monkeys answer back
+  crewHears(w, r.x, r.z, tick, t);
   // Rescue: chitter right at an officer holding your partner in the sack, and she drops it.
   for (const g of w.guards) if (g.mode === "bag" && g.target !== r.id && dist(g.x, g.z, r.x, r.z) <= t.rescue_radius && all.length) freeFromSack(w, g, all, t);
   // Mr. Pembrook marches over to see who's making that racket (the Hat trick's lure).
@@ -565,6 +570,7 @@ export function stepWorld(w: World, raccoons: Carrier[], tick: number, t: Tunabl
   stepAttractions(w, raccoons, tick, t, remote);
   stepItems(w, remote ? [] : raccoons, tick, t);
   stepGuards(w, raccoons, tick, t);
+  if (!remote) { stepMesses(w, t); stepCrew(w, raccoons, tick, t); }
   if (!remote) { stepOwner(w, raccoons, tick, t); stepOperator(w, raccoons, tick, t); }
 }
 
@@ -805,6 +811,12 @@ function slipCheck(w: World, raccoons: Carrier[], it: Item, tick: number, t: Tun
     w.ev.slips++;
     return true;
   }
+  for (const c of w.crew) {
+    if (!near(c) || c.mode === "slip") continue;
+    slipWorker(c, tick, t);
+    w.ev.slips++;
+    return true;
+  }
   for (const gu of w.guests) {
     if (!near(gu) || gu.startled > 0) continue;
     startle(w, gu, it.x + fsin(gu.facing), it.z + fcos(gu.facing), t);
@@ -976,7 +988,8 @@ function stepGuards(w: World, raccoons: Carrier[], tick: number, t: Tunables) {
 }
 
 function stepGuard(w: World, g: Guard, raccoons: Carrier[], tick: number, t: Tunables) {
-  const tps = t.ticksPerSecond, beat = BEATS[g.id];
+  const tps = t.ticksPerSecond, beat = BEATS[g.id], wade = wadeShare(w, g.x, g.z, t); // (slower through litter)
+  const go = (x: number, z: number, speed: number) => navTo(g, x, z, speed * wade, tps);
   // The finale: everyone stops and stares at the coaster, baffled.
   if (w.finale >= 0) {
     if (g.mode === "bag") freeFromSack(w, g, raccoons, t);
@@ -991,7 +1004,7 @@ function stepGuard(w: World, g: Guard, raccoons: Carrier[], tick: number, t: Tun
     const b = w.moods?.brawl;
     if (!b) { g.mode = "return"; g.wp = nearestBeat(g); g.path = []; g.navTick = 0; return; }
     const sx = b.x + (g.id ? 0.9 : -0.9), sz = b.z + 0.4;
-    if (dist(g.x, g.z, sx, sz) > 0.4) navTo(g, sx, sz, t.guard_walk_speed * t.brawl_rush, tps);
+    if (dist(g.x, g.z, sx, sz) > 0.4) go(sx, sz, t.guard_walk_speed * t.brawl_rush);
     else { g.facing = turnToward(g.facing, fatan2(b.x - g.x, b.z - g.z), 0.2); g.look = fsin(tick / 9 + g.id) * 0.5; }
     return;
   }
@@ -1024,7 +1037,7 @@ function stepGuard(w: World, g: Guard, raccoons: Carrier[], tick: number, t: Tun
       return;
     }
     if (!dog || dog.flying) { g.mode = "return"; g.wp = nearestBeat(g); g.path = []; g.navTick = 0; g.snackId = -1; return; }
-    if (navTo(g, dog.x, dog.z, t.guard_walk_speed * 1.3, tps) || dist(g.x, g.z, dog.x, dog.z) < 0.6 || (stuckCheck(g, tps) && g.stuck > 2 * tps)) {
+    if (go(dog.x, dog.z, t.guard_walk_speed * 1.3) || dist(g.x, g.z, dog.x, dog.z) < 0.6 || (stuckCheck(g, tps, wade) && g.stuck > 2 * tps)) {
       w.items.splice(w.items.indexOf(dog), 1);
       g.timer = Math.round(t.barb_snack_time * tps); g.stuck = 0;
       g.facing = fatan2(dog.x - g.x, dog.z - g.z);
@@ -1075,8 +1088,8 @@ function stepGuard(w: World, g: Guard, raccoons: Carrier[], tick: number, t: Tun
     case "patrol": {
       g.look *= 0.9; // eyes front while walking
       const p = WAYPOINTS[beat[g.wp]];
-      const there = navTo(g, p.x, p.z, t.guard_walk_speed, tps);
-      if (there || (stuckCheck(g, tps) && g.stuck > 3 * tps)) {
+      const there = go(p.x, p.z, t.guard_walk_speed);
+      if (there || (stuckCheck(g, tps, wade) && g.stuck > 3 * tps)) {
         g.wp = (g.wp + 1) % beat.length; g.stuck = 0; g.path = []; g.navTick = 0;
         if (there && (p.spot || rand(w) < 0.3)) { g.mode = "pause"; g.timer = Math.round(t.guard_pause_time * tps); }
       }
@@ -1087,7 +1100,7 @@ function stepGuard(w: World, g: Guard, raccoons: Carrier[], tick: number, t: Tun
       if (--g.timer <= 0) { g.mode = "patrol"; g.look = 0; }
       break;
     case "investigate":
-      if (navTo(g, g.tx, g.tz, t.guard_walk_speed * 1.4, tps) || (stuckCheck(g, tps) && g.stuck > 2 * tps)) { g.mode = "search"; g.timer = Math.round(t.guard_search_time * tps); g.stuck = 0; }
+      if (go(g.tx, g.tz, t.guard_walk_speed * 1.4) || (stuckCheck(g, tps, wade) && g.stuck > 2 * tps)) { g.mode = "search"; g.timer = Math.round(t.guard_search_time * tps); g.stuck = 0; }
       break;
     case "search":
       g.look = fsin(g.timer / 18) * 1.1;
@@ -1095,7 +1108,7 @@ function stepGuard(w: World, g: Guard, raccoons: Carrier[], tick: number, t: Tun
       break;
     case "return": {
       const p = WAYPOINTS[beat[g.wp]];
-      if (navTo(g, p.x, p.z, t.guard_walk_speed, tps) || (stuckCheck(g, tps) && g.stuck > 3 * tps)) { g.mode = "patrol"; g.stuck = 0; g.wp = (g.wp + 1) % beat.length; }
+      if (go(p.x, p.z, t.guard_walk_speed) || (stuckCheck(g, tps, wade) && g.stuck > 3 * tps)) { g.mode = "patrol"; g.stuck = 0; g.wp = (g.wp + 1) % beat.length; }
       break;
     }
     case "chase": {
@@ -1119,7 +1132,7 @@ function stepGuard(w: World, g: Guard, raccoons: Carrier[], tick: number, t: Tun
         w.ev.caught++;
         return;
       }
-      if (d > 0.6) { navTo(g, g.tx, g.tz, t.guard_chase_speed, tps); stuckCheck(g, tps); }
+      if (d > 0.6) { go(g.tx, g.tz, t.guard_chase_speed); stuckCheck(g, tps, wade); }
       else { g.facing = turnToward(g.facing, fatan2(r.x - g.x, r.z - g.z), 0.2); g.stuck = 0; } // waits below a raccoon she can't reach
       // Blocked (say, by the carousel)? Re-plan the route, and it counts as losing the raccoon.
       if (g.stuck > tps / 2) { g.lost++; g.direct = false; g.navTick = 0; }
@@ -1134,9 +1147,9 @@ function stepGuard(w: World, g: Guard, raccoons: Carrier[], tick: number, t: Tun
   }
 }
 
-/** Counts ticks without progress; returns true once she's been stuck for a second. */
-function stuckCheck(g: Guard, tps: number): boolean {
-  if (dist(g.x, g.z, g.px, g.pz) < 0.02) g.stuck++; else g.stuck = 0;
+/** Counts ticks without progress; returns true once she's been stuck for a second. share: of her usual speed (wading isn't being stuck). */
+function stuckCheck(g: Guard, tps: number, share = 1): boolean {
+  if (dist(g.x, g.z, g.px, g.pz) < 0.02 * share) g.stuck++; else g.stuck = 0;
   g.px = g.x; g.pz = g.z;
   return g.stuck > tps;
 }

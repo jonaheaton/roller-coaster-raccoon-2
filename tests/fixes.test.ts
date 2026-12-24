@@ -182,7 +182,7 @@ const near = (p: { x: number; z: number }, q: { x: number; z: number }) => Math.
   }
   check("a snack dropped anywhere on the Night Owl's rail, facing any way, never stays up there", up === 0 && n > 500, `${up} of ${n} stayed`);
   for (let k = 0; k < OWL.len; k += 0.25) {
-    const p = OWL.along(k); if (Math.hypot(p.x - BINS.x, p.z - BINS.z) > 2.2) continue;
+    const p = OWL.along(k); if (Math.hypot(p.x - BINS.x, p.z - BINS.z) > 2.8) continue;
     const s = fresh(); put(s, 1, -37, 20); put(s, 0, p.x, p.z, { y: OWL.railY, holding: "corndog", facing: Math.atan2(BINS.x - p.x, BINS.z - p.z) });
     step(s, [{ type: "grab", who: 0, drop: true }]); run(s, 90);
     bins++; if (s.w.pranks.skydrop >= 0) hit++;

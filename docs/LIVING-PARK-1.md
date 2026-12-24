@@ -1,6 +1,6 @@
 # Living park, slice 1: the cleanup crew
 
-**Approved by Jonah on 2026-12-23, with the recommended option for all five decisions. Nothing here is built yet.** SPEC.md points here. "Built" was checked in the code. **(new)** marks anything that isn't there yet.
+**Approved by Jonah on 2026-12-23, with the recommended option for all five decisions. Built so far: step 1, Pat and litter (2026-12-24; SPEC.md says exactly what). The rest isn't.** SPEC.md points here. "Built" was checked in the code. **(new)** marks anything that isn't there yet.
 
 ## 1. What changes for you
 
