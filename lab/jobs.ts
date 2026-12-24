@@ -140,6 +140,7 @@ function* hat(c: Crew, a: Who): Gen {
     }
   }
   if (!got()) yield* c.pickUp(a, "hat");
+  { const d = dist(r, CAROUSEL) || 1; if (d > 3) yield* c.go(a, { x: CAROUSEL.x + ((r.x - CAROUSEL.x) / d) * 2.6, z: CAROUSEL.z + ((r.z - CAROUSEL.z) / d) * 2.6 }, { near: 0.7, run: true }); }
   yield* c.pushTo(a, CAROUSEL, () => Math.abs(r.y - CAROUSEL.y) < 0.02 && dist(r, CAROUSEL) < 2.9, 4, true, true);
   if (dist(r, CAROUSEL) > 3) yield* c.go(a, { x: CAROUSEL.x + 2.4, z: CAROUSEL.z }, { near: 0.6, run: true });
   yield* c.face(a, CAROUSEL);
@@ -427,7 +428,7 @@ function* door(c: Crew, a: Who, b: Who): Gen {
   // Straight in through the cage (a 1 m doorway: too tight for the route grid).
   yield* c.pushTo(b, { x: CASH.x - 0.4, z: CASH.z }, () => dist(c.r(b), CASH) < 0.6, 4, false, true);
   need(yield* c.grabLabel(b, "Take cash"), "no cash box");
-  yield* c.pushTo(b, { x: 30.6, z: CASH.z }, () => !inOffice(c.r(b)), 4, false, true); // out again, while the button's still held
+  yield* c.pushTo(b, { x: 30.6, z: CASH.z }, () => c.r(b).x < 30.8, 4, false, true); // out again, while the button's still held
 }
 /** Someone's shut in Pembrook's office: their partner has to get back to the button. */
 export function* officeRescue(c: Crew): Gen {

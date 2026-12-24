@@ -30,7 +30,7 @@ function* attempt(x: Ctx, id: PrankId, a: Who): Gen<boolean> {
   }
   const ok = c.w.pranks[id] >= 0;
   x.attempts.push({ id, who: a, start, end: c.s.tick, ok, reason: ok ? "" : reason, x: +c.r(a).x.toFixed(1), z: +c.r(a).z.toFixed(1) });
-  if (reason) { yield* safely(c, c.recover(a)); if (c.s.tick - start < 90) yield* safely(c, c.wait(a, 2)); } // (think again before trying the same thing)
+  if (reason) { yield* safely(c, c.recover(a)); const again = x.attempts.slice(-12).filter((q) => q.id === id && !q.ok && q.reason === reason).length; if (c.s.tick - start < 90 || again > 2) yield* safely(c, c.wait(a, 2 * again)); } // (think again before trying the same thing)
   return ok;
 }
 function* safely(c: Crew, g: Gen): Gen { try { yield* g; } catch (e) { if (!(e instanceof Fail)) throw e; } void c; }

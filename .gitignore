@@ -3,4 +3,4 @@ dist/
 playtest/out/
 .DS_Store
 scratch/
-lab/out/
+lab/out*/

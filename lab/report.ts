@@ -61,6 +61,7 @@ export function report(all: Round[], sm: Summary, perf: { bot: string; seed: num
   if (bots.length) {
     L.push("## Rounds", "", "| bot | what it does | rounds | finished | time to the ride, median (range) | caught / round | officers | noticed / round | stuck s / round | longest quiet spell, median (max) | coins earned, median |", "|---|---|---|---|---|---|---|---|---|---|---|");
     for (const [k, b] of bots) L.push(`| ${k} | ${BOTS[k]?.about ?? ""} | ${b.rounds} | ${pct(b.finishRate)} | ${b.finishSecs ? `${b.finishSecs.median} s (${b.finishSecs.min} to ${b.finishSecs.max})` : "-"} | ${b.catchesPerRound} | ${list(b.byOfficer)} | ${b.noticesPerRound} | ${b.stuckSecsPerRound} | ${b.longestGapMedian} s (${b.longestGapMax} s) | ${b.coinsEarnedMedian} |`);
+    L.push("", "Chaos and team save the finale for the last quarter of the round, so their time to the ride mostly shows that rule, not how long the game takes.");
     const players = bots.filter(([k]) => k !== "fuzz"), ids = [...new Set(players.flatMap(([, b]) => Object.keys(b.jobs)))].sort();
     L.push("", "## Jobs: share of rounds done (attempts, share that worked, median time done)", "", `| job | ${players.map(([k]) => k).join(" | ")} |`, `|---|${players.map(() => "---").join("|")}|`);
     for (const id of ids) L.push(`| ${id} | ${players.map(([, b]) => { const j = b.jobs[id]; return j ? `${pct(j.doneRate)} (${j.attempts}, ${pct(j.okRate)}${j.medianSecs !== null ? `, ${j.medianSecs} s` : ""})` : "-"; }).join(" | ")} |`);
