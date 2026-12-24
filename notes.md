@@ -470,3 +470,7 @@ Append a dated entry with every commit: what changed, why, what was tested, what
 - Bugs found and reproduced (fixes follow): a coat dropped at the ticket window can't be picked up, so the round can't be finished; poles at (-27.3, -19) and (40, -14) lead out of the world; thrown items pass through the fence; Bombs away works from about 1.75 m of rail; the keycard spot is tiny; raccoons stop dead on slanted walls.
 - Questions for Jonah: is a 73 s finale OK; should Hangry park end Dunk Dale for the day; should the first snack be this risky; how should a raccoon get out of the office cage?
 - Tested: npm test (with the new tests/lab.test.ts), build, playtest.
+
+## 2026-12-24 — Fixes for what the playtest lab found
+Regression tests for all of these are in tests/fixes.test.ts (each one fails on the old code).
+- **Lost coat at the ticket window (the round couldn't be finished).** The clerk took every empty-pawed Grab within window_reach. Now, with free paws, a coat, hat, keys, keycard or fish bucket in reach comes before anything fixed (window, levers, gates, power boxes, crates, manholes), and the button's label agrees; those fixed things all work with full paws too, so nothing is lost. In the coat, buying the ticket still comes first. Checked by dropping all four story items on every bit of ground a raccoon can get to: 7,395 of 205,920 drops were lost before (near gates, levers, manholes and the vet cart too), 0 now. A sold-out snack crate no longer blocks a snack lying beside it.

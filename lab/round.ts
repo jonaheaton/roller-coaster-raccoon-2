@@ -1,7 +1,7 @@
 // Plays one round headless and measures it. The measuring reads state only and knows nothing about
 // what the bot meant to do, so a bot's own bugs show up here as well as the game's.
 import { type Command, type GameState, createState, hashState, step } from "../src/sim/state";
-import { type PrankId, PRANK_IDS, TICKET_WINDOW } from "../src/sim/world";
+import { type PrankId, PRANK_IDS } from "../src/sim/world";
 import { boxes, insidePark } from "../src/sim/level";
 import { overlapsXZ } from "../src/sim/geom";
 import { nearPlace } from "../src/sim/attractions";
@@ -114,8 +114,6 @@ export function playRound(o: { bot: string; seed: number; minutes: number; job?:
     for (const k of ["coat", "keys", "hat", "keycard"] as const) {
       const it = w.items.find((q) => q.kind === k && !q.flying);
       if (it && !inWorld(it.x, it.z) && !flagged.has(it.id)) { flagged.add(it.id); bad("item outside the world", -1, `${k} at ${f1(it.x)},${f1(it.z)}`); }
-      // Grab within window_reach of the ticket window always talks to the clerk, so a coat this close can't be picked up from anywhere.
-      if (it && k === "coat" && dist(it, TICKET_WINDOW) < s.t.window_reach - s.t.grab_reach && !flagged.has(it.id)) { flagged.add(it.id); bad("coat out of reach at the ticket window", -1, `coat at ${f1(it.x)},${f1(it.z)}`); }
     }
     { // One in the office with the cage shut, the other not in the backlot to stand on the button.
       const i = s.raccoons.findIndex((r) => inOffice(r) && !r.caught && !r.sewer), in2 = i >= 0 && w.att.cage === 0 && !inBacklot(s.raccoons[1 - i]);

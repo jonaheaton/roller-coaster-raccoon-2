@@ -254,17 +254,13 @@ export class Crew {
     for (let k = 0; k < 4; k++) {
       const r = this.r(who), it = this.w.items.filter((i) => i.kind === kind && !i.flying && dist(i, r) < within).sort((a, b) => dist(a, r) - dist(b, r))[0];
       if (!it) throw new Fail(`no ${kind} to pick up`);
-      const wd = dist(it, TICKET_WINDOW);
-      // By the ticket window Grab always talks to the clerk, so reach for it from the far side.
-      if (wd < 2.4 && wd > 0.05) yield* this.go(who, { x: it.x + ((it.x - TICKET_WINDOW.x) / wd) * 0.75, z: it.z + ((it.z - TICKET_WINDOW.z) / wd) * 0.75 }, { near: 0.12 });
-      else yield* this.go(who, it, { near: 0.6 });
+      yield* this.go(who, it, { near: 0.6 });
       yield* this.until(who, () => dist(it, r) < 0.85 && it.y - r.y < 1.2, 1);
       if (this.w.items.includes(it)) yield* this.press(who, "grab");
       if (this.r(who).holding === kind) return;
       yield* this.drop(who);
     }
-    const left = this.w.items.find((i) => i.kind === kind);
-    throw new Fail(left && dist(left, TICKET_WINDOW) < 1.5 ? `${kind} out of reach by the ticket window` : `couldn't pick up ${kind}`);
+    throw new Fail(`couldn't pick up ${kind}`);
   }
 
   // ---------- trouble ----------

@@ -445,6 +445,27 @@ function startle(w: World, gu: Guest, sx: number, sz: number, t: Tunables) {
   alertGuard(w, sx, sz, t);
 }
 
+/** Things a round can't do without: in reach, they come before anything fixed that Grab could work (a lever, a gate, the
+ *  snack crate), so nothing can swallow them. What's fixed works just as well with your paws full. */
+const PRECIOUS = new Set<Thing>(["coat", "hat", "keys", "keycard", "fish"]);
+/** The loose thing Grab would pick up from here (index into w.items), or -1. */
+function itemInReach(w: World, r: Carrier, t: Tunables, only?: Set<Thing>): number {
+  const reachUp = 1.0 + (stackRole(w, r.id) === "top" ? t.stack_reach_bonus : 0);
+  let best = -1, bestD = t.grab_reach;
+  w.items.forEach((it, i) => {
+    if (only && !only.has(it.kind)) return;
+    const d = dist(it.x, it.z, r.x, r.z), dy = it.y - (r.y + 0.3);
+    if (d <= bestD && dy < reachUp && dy > -1.0) { best = i; bestD = d; }
+  });
+  return best;
+}
+/** Free paws and a story item in reach: Grab picks that up, whatever else is here. */
+export const preciousInReach = (w: World, r: Carrier, t: Tunables) => !r.holding && itemInReach(w, r, t, PRECIOUS) >= 0;
+/** A guest whose snack this raccoon could snatch from here. */
+const snackHolder = (w: World, r: Carrier, t: Tunables) => (r.y > 1.2 ? undefined : w.guests.find((gu) => gu.food && dist(gu.x, gu.z, r.x, r.z) <= t.grab_reach + 0.3));
+/** Free paws and something loose (or a guest's snack) to take here. */
+export const looseInReach = (w: World, r: Carrier, t: Tunables) => !r.holding && (itemInReach(w, r, t) >= 0 || !!snackHolder(w, r, t));
+
 /** Grab: drop what you're holding, or pick up nearby food, or snatch it out of a guest's hand.
  *  The top of a stack reaches higher: the fountain's coins, the ticket window. */
 export function grab(w: World, r: Carrier, tick: number, t: Tunables, all: Carrier[] = []) {
@@ -453,7 +474,7 @@ export function grab(w: World, r: Carrier, tick: number, t: Tunables, all: Carri
   const top = stackRole(w, r.id) === "top";
   // Buying a ticket at the window, in the coat, is the one grab that isn't misbehaving.
   const atWindow = dist(r.x, r.z, TICKET_WINDOW.x, TICKET_WINDOW.z) <= t.window_reach;
-  if (atWindow && (!r.holding || (disguised(w, r.id) && top))) {
+  if (atWindow && ((disguised(w, r.id) && top) || (!r.holding && itemInReach(w, r, t) < 0))) {
     if (disguised(w, r.id) && top) {
       const gent = w.stack?.coat && r.holding === "hat", price = gent ? t.ticket_price_gentleman : t.ticket_price;
       if (w.ticket) say(w, "clerk", "You've got your ticket, sir.", tick, 2, t);
@@ -465,7 +486,7 @@ export function grab(w: World, r: Carrier, tick: number, t: Tunables, all: Carri
       }
       return;
     }
-    // A raccoon at the ticket window: the clerk shrieks and Barb hears it.
+    // A raccoon at the ticket window (with nothing lying there to pick up): the clerk shrieks and Barb hears it.
     say(w, "clerk", "RACCOON!", tick, 2, t);
     w.ev.refused++;
     alertGuard(w, r.x, r.z, t);
@@ -496,13 +517,7 @@ export function grab(w: World, r: Carrier, tick: number, t: Tunables, all: Carri
     r.holding = null;
     return;
   }
-  const reachUp = 1.0 + (top ? t.stack_reach_bonus : 0);
-  let best = -1, bestD = t.grab_reach;
-  w.items.forEach((it, i) => {
-    const d = dist(it.x, it.z, r.x, r.z);
-    const dy = it.y - (r.y + 0.3);
-    if (d <= bestD && dy < reachUp && dy > -1.0) { best = i; bestD = d; }
-  });
+  const best = preciousInReach(w, r, t) ? itemInReach(w, r, t, PRECIOUS) : itemInReach(w, r, t);
   if (best >= 0) {
     const kind = w.items[best].kind;
     r.holding = kind;
@@ -513,13 +528,13 @@ export function grab(w: World, r: Carrier, tick: number, t: Tunables, all: Carri
     return;
   }
   // Snatch from a guest's hand (they'll shriek and point).
-  for (const gu of w.guests) {
-    if (!gu.food || r.y > 1.2 || dist(gu.x, gu.z, r.x, r.z) > t.grab_reach + 0.3) continue;
+  const gu = snackHolder(w, r, t);
+  if (gu) {
     r.holding = gu.food;
     gu.food = null;
     w.ev.snags++;
     startle(w, gu, r.x, r.z, t);
-    awardSnack(w, tick, t, r.id, r.holding);
+    awardSnack(w, tick, t, r.id, r.holding!);
     return;
   }
   manholeGrab(w, r, t, tick); // nothing else to grab here: down the manhole, if there is one
