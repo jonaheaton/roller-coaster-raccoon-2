@@ -12,8 +12,8 @@ import { type Crowd, type CrowdDay, createCrowd, routinePos } from "./crowd";
 import { type MoodState, createMoods, stepMoods } from "./moods";
 import { parkHours } from "./schedule";
 import WEEK from "./crowd-week.json";
-import { blocksWalker, clamp, inPoly, lineOfSight, overlapsXZ, standingOn, supportAt, walkerClear, walkerClearExact } from "./geom";
-import { BACKLOT, LAYOUT, boxes, insidePark, smoothCurve } from "./level";
+import { blocksWalker, clamp, inPoly, itemReach, lineOfSight, overlapsXZ, standingOn, supportAt, walkerClear, walkerClearExact } from "./geom";
+import { type Box, BACKLOT, LAYOUT, boxes, inPlay, insidePark, smoothCurve } from "./level";
 import { type Att, type Extra, BINS, attractionGrab, createAtt, dropKeys, hiddenFrom, inFoodCourt, isDark, manholeGrab, ringCatch, stepAttractions } from "./attractions";
 
 /** Where things are in the park for the pranks (from the layout). */
@@ -350,7 +350,7 @@ export function unstack(w: World, raccoons: Carrier[], t: Tunables, how: "hop" |
   top.x = b.x + spot[0]; top.z = b.z + spot[1]; top.y = b.y + t.stack_height;
   top.vx = top.vz = 0; top.vy = how === "topple" ? 1 : 2.5; top.grounded = false;
   // The coat falls in a heap on the floor (not flying, so neither raccoon can catch it on the way down).
-  if (st.coat) { const cx = b.x - spot[0] * 0.6, cz = b.z - spot[1] * 0.6; dropFood(w, "coat", cx, supportAt(cx, cz, b.y + 0.1, t), cz, 0, 0, 0, false); }
+  if (st.coat) { const { x: cx, z: cz } = itemReach(b.x, b.z, b.x - spot[0] * 0.6, b.z - spot[1] * 0.6, b.y + 0.1, t); dropFood(w, "coat", cx, supportAt(cx, cz, b.y + 0.1, t), cz, 0, 0, 0, false); }
   if (how === "topple") w.ev.topples++; else w.ev.unstacks++;
 }
 
@@ -509,7 +509,7 @@ export function grab(w: World, r: Carrier, tick: number, t: Tunables, all: Carri
     if (manholeGrab(w, r, t, tick)) return; // at a manhole: down you go, snack and all
     // Set it down in front (on the floor, so it isn't instantly "caught" again).
     const reach = r.y > 1.5 ? 0.65 : 0.45; // up high, hold it out over the edge
-    const dx = r.x + fsin(r.facing) * reach, dz = r.z + fcos(r.facing) * reach, floor = supportAt(dx, dz, r.y + 0.1, t, true); // (not a ride car: it would drive off and leave the snack hanging in the air)
+    const { x: dx, z: dz } = itemReach(r.x, r.z, r.x + fsin(r.facing) * reach, r.z + fcos(r.facing) * reach, r.y + 0.1, t), floor = supportAt(dx, dz, r.y + 0.1, t, true); // (not a ride car: it would drive off and leave the snack hanging in the air)
     if (r.y - floor > 1) { // up high (a rail, a wire, a roof edge): let go and it falls
       dropFood(w, r.holding, dx, r.y + 0.2, dz, 0, 0, 0, true);
       Object.assign(w.items[w.items.length - 1], { age: -Math.round(0.4 * t.ticksPerSecond), by: r.id, peak: r.y + 0.2 });
@@ -665,7 +665,10 @@ function stepItems(w: World, raccoons: Carrier[], tick: number, t: Tunables) {
     it.age++;
     if (it.flying) {
       it.vy -= t.item_gravity / tps;
-      it.x += it.vx / tps; it.z += it.vz / tps;
+      if (it.vx !== 0 || it.vz !== 0) { // a tall wall stops it, and it drops at the foot on this side
+        const p = itemReach(it.x, it.z, it.x + it.vx / tps, it.z + it.vz / tps, it.y, t);
+        it.x = p.x; it.z = p.z; if (p.hit) it.vx = it.vz = 0;
+      }
       const ny = it.y + it.vy / tps;
       if (it.kind === "ring" && ringCatch(w, it, tick, t)) continue;
       festHit(w, it, tick, t);
@@ -687,7 +690,8 @@ function stepItems(w: World, raccoons: Carrier[], tick: number, t: Tunables) {
           continue;
         }
         // Landed inside something (things don't bounce off walls)? Pop it out to the nearest open floor.
-        if (boxes.some((bx) => bx.y1 > it.y + 0.05 && bx.y0 < it.y + 0.3 && overlapsXZ(it.x, it.z, 0.1, bx))) { const sp = standSpot(it.x, it.z); it.x = sp.x; it.z = sp.z; it.y = supportAt(sp.x, sp.z, 0.1, t); }
+        if (boxes.some((bx) => bx.y1 > it.y + 0.05 && bx.y0 < it.y + 0.3 && overlapsXZ(it.x, it.z, 0.1, bx))) { const sp = popOut(it.x, it.z, t); it.x = sp.x; it.z = sp.z; it.y = supportAt(sp.x, sp.z, 0.1, t); }
+        if (PRECIOUS.has(it.kind) && !gettable(it, t)) bringItemBack(it);
       } else it.y = ny;
       // Catch it in the air: any raccoon with free paws close enough snaps it up.
       for (const r of raccoons) {
@@ -722,8 +726,37 @@ function stepItems(w: World, raccoons: Carrier[], tick: number, t: Tunables) {
       // Hat trick: Mr. Pembrook's hat going round on the carousel.
       if (it.kind === "hat") pay(w, "hat", tick, t.hat_coins, w.payBy >= 0 ? w.payBy : 0);
     }
+    if (PRECIOUS.has(it.kind) && it.age % tps === 0 && !gettable(it, t)) bringItemBack(it);
     if (isFood(it.kind) && it.age > t.ground_food_time * tps) w.items.splice(i, 1);
   }
+}
+
+/** The nearest open floor to a thing that landed inside something, on this side of any tall wall. */
+function popOut(x: number, z: number, t: Tunables): { x: number; z: number } {
+  for (let rad = 0.4; rad <= 6; rad += 0.3) for (let i = 0; i < 16; i++) {
+    const a = (i * Math.PI) / 8, cx = x + fsin(a) * rad, cz = z + fcos(a) * rad;
+    if (walkerClear(cx, cz, 0.3) && !itemReach(x, z, cx, cz, 0.1, t).hit) return { x: cx, z: cz };
+  }
+  return standSpot(x, z);
+}
+/** High places a raccoon gets up to without climbing them from the ground. */
+const HIGHWAYS = new Set<Box["kind"]>(["owlrail", "wire", "backwall", "loft", "canopy"]);
+/** Is there anywhere a raccoon could stand and pick this up? */
+function gettable(it: Item, t: Tunables): boolean {
+  if (![it.x, it.y, it.z].every(Number.isFinite)) return false;
+  for (const rad of [0, 0.35, 0.6, 0.85]) for (let i = 0; i < (rad ? 12 : 1); i++) {
+    const a = (i * Math.PI) / 6, x = it.x + fsin(a) * rad, z = it.z + fcos(a) * rad;
+    if (!inPlay(x, z)) continue;
+    const from = (y: number) => { const dy = it.y - (y + 0.3); return dy < 1 && dy > -1 && roomFor(x, z, y, t); };
+    if (from(0)) return true;
+    for (const bx of boxes) if (!bx.noStand && (bx.climbable || HIGHWAYS.has(bx.kind)) && Math.abs(bx.y1 - it.y) < 1.4 && overlapsXZ(x, z, t.raccoon_radius * 0.5, bx) && from(bx.y1)) return true;
+  }
+  return false;
+}
+/** Last resort: a coat, hat, key or card that ended up where no raccoon can get to it turns up on the nearest open ground. */
+function bringItemBack(it: Item) {
+  const p = Number.isFinite(it.x + it.z) ? safeSpot(it.x, it.z) : { x: WAYPOINTS[0].x, z: WAYPOINTS[0].z };
+  it.x = p.x; it.z = p.z; it.y = 0; it.vx = it.vy = it.vz = 0; it.flying = false;
 }
 
 /** Dropped popcorn: guests nearby (with a clear path to it) wander over and crowd round. */

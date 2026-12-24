@@ -1,10 +1,11 @@
 // Regression tests for the bugs the robot playtest lab found (2026-12-24). Run: npx tsx tests/fixes.test.ts
 import { createState, step, type Command, type GameState } from "../src/sim/state";
 import { CLASSIC } from "./classic";
-import { FLOOR, roomAt } from "./floor";
+import { FLOOR, floorNear, roomAt } from "./floor";
+import { overlapsXZ } from "../src/sim/geom";
 import { TICKET_WINDOW, grab, type Thing } from "../src/sim/world";
 import { BREAKER, BUTTON, CASH, CRANK, DESK, JUNCTION, LEVERS, MANHOLES, RIDE_BOXES, RING_PEG, STOCK, TILL, grabLabel } from "../src/sim/attractions";
-import { DUCKS, boxes, inPlay, insidePark } from "../src/sim/level";
+import { BACKLOT, DUCKS, FENCE_PTS, boxes, inPlay, insidePark } from "../src/sim/level";
 import { ZOO, inYard } from "../src/sim/zoo";
 import { FEST } from "../src/sim/festival";
 
@@ -113,6 +114,52 @@ const near = (p: { x: number; z: number }, q: { x: number; z: number }) => Math.
   const s = fresh(); put(s, 0, 0, 41.5); run(s, 1);
   for (let i = 0; i < 300; i++) step(s, [{ type: "move", who: 0, dx: 0, dz: 1, sprint: true }]);
   check("...but the front gate still lets you out into the street", !insidePark(s.raccoons[0].x, s.raccoons[0].z) && s.raccoons[0].z > 45, `z ${s.raccoons[0].z.toFixed(1)}`);
+}
+
+// ---- 3. Thrown and dropped things stop at tall walls ----
+{
+  const s = fresh(), r = s.raccoons[0], w = s.w;
+  /** Throw (or set down) the keys from here; where do they end up? */
+  const toss = (x: number, z: number, facing: number, y = 0, type: "throw" | "grab" = "throw") => {
+    w.items = []; s.raccoons[1].holding = "fish"; put(s, 1, 0, 9); put(s, 0, x, z, { y, facing, holding: "keys", sewer: null });
+    step(s, [{ type, who: 0 }]);
+    for (let i = 0; i < 150 && (w.items[0]?.flying ?? false); i++) { put(s, 0, 0, 12, { holding: "fish" }); step(s); }
+    return w.items.find((i) => i.kind === "keys");
+  };
+  let n = 0, over = 0;
+  FENCE_PTS.forEach((p, i) => {
+    const q = FENCE_PTS[(i + 1) % FENCE_PTS.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]), mx = (p[0] + q[0]) / 2, mz = (p[1] + q[1]) / 2;
+    let nx = -(q[1] - p[1]) / l, nz = (q[0] - p[0]) / l; if (insidePark(mx + nx, mz + nz)) { nx = -nx; nz = -nz; }
+    const x = mx - nx * 1.2, z = mz - nz * 1.2;
+    if (!insidePark(x, z) || !roomAt(x, z) || Math.hypot(mx, mz - 42.8) < 3) return; // (not through the open front gate)
+    n++; const it = toss(x, z, Math.atan2(nx, nz));
+    if (!it || (it.x - x) * nx + (it.z - z) * nz > 1.4) over++;
+  });
+  check("keys thrown at the fence stay inside", n > 100 && over === 0, `${over} of ${n} went through`);
+  const o = BACKLOT.office, out = toss(o.at[0], o.at[1], 0)!;
+  check("keys thrown at the office wall stay in the office", Math.abs(out.x - o.at[0]) < o.w / 2 && Math.abs(out.z - o.at[1]) < o.d / 2, `${out.x.toFixed(1)},${out.z.toFixed(1)}`);
+  // From all over the ground: whatever's thrown or set down can be got at again.
+  const bad: string[] = []; let k = 0, m = 0;
+  for (const p of FLOOR) for (const type of ["throw", "grab"] as const) {
+    if (k++ % 9) continue;
+    const it = toss(p.x, p.z, k * 2.4, 0, type);
+    if (!it) continue;
+    m++; if (it.y < 0.3 && !floorNear(it.x, it.z, 0.9)) bad.push(`${type} from ${p.x.toFixed(1)},${p.z.toFixed(1)} to ${it.x.toFixed(1)},${it.y.toFixed(1)},${it.z.toFixed(1)}`);
+  }
+  check("wherever keys are thrown or set down, a raccoon can get to them", bad.length === 0 && m > 2000, `${m} tosses, ${bad.length} lost ${bad.slice(0, 12).join("; ")}`);
+  // Off the poles and roofs by the empty side.
+  let lost = 0, h = 0;
+  for (const b of boxes) if ((b.kind === "utility" || b.kind === "house" || b.kind === "tree") && inPlay(b.x, b.z)) for (let a = 0; a < 8; a++) {
+    const it = toss(b.x, b.z, (a * Math.PI) / 4, b.y1); if (!it) continue;
+    h++; if (!inPlay(it.x, it.z) || (it.y < 0.3 && !floorNear(it.x, it.z, 0.9)) || (it.y > 3.9 && it.y < 4.1 && !boxes.some((q) => (q.kind === "wire" || q.kind === "utility") && overlapsXZ(it.x, it.z, 1.05, q)))) { // (on top of the fence, with no wire to reach it from)
+      lost++; if (process.env.V) console.log(b.id, a, it); }
+  }
+  check("...nor from up a pole, a tree or a roof", lost === 0 && h > 200, `${lost} of ${h}`);
+  // The last resort.
+  w.items = [["coat", 0, 0, -36], ["hat", 55, 0, 0], ["keys", -28, 4, -20], ["keycard", 20, 15, -3]].map(([kind, x, y, z], i) => ({ id: 800 + i, kind, x, y, z, vx: 0, vy: 0, vz: 0, flying: false, age: 0 })) as typeof w.items;
+  put(s, 0, 0, 9); run(s, 70);
+  const back = w.items.filter((i) => ["coat", "hat", "keys", "keycard"].includes(i.kind) && i.y === 0 && floorNear(i.x, i.z, 0.6));
+  check("story items out of anyone's reach turn up on the nearest open ground", back.length === 4, w.items.map((i) => `${i.kind} ${i.x.toFixed(0)},${i.z.toFixed(0)}`).join("; "));
 }
 void CLASSIC;
 

@@ -6,8 +6,8 @@ import "../src/sim/state"; // (the zoo, the festival and the rides add their box
 
 const solid = boxes.filter((b) => !b.dyn && b.y1 > 0.3 && b.y0 < 0.6);
 export const roomAt = (x: number, z: number, r = 0.35) => !solid.some((b) => overlapsXZ(x, z, r, b));
-export const FLOOR_STEP = 0.35;
-const X0 = -62, Z0 = -42, NX = 310, NZ = 300;
+export const FLOOR_STEP = 0.3;
+const X0 = -62, Z0 = -42, NX = 370, NZ = 350;
 const cell = (x: number, z: number) => Math.round((z - Z0) / FLOOR_STEP) * NX + Math.round((x - X0) / FLOOR_STEP);
 const seen = new Uint8Array(NX * NZ);
 export const FLOOR: { x: number; z: number }[] = [];

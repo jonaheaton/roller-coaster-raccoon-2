@@ -1,7 +1,7 @@
 // Shared geometry for the sim: collision against the park's boxes and line-of-sight.
 // Pure: no DOM, no randomness.
 import type { Tunables } from "./tunables";
-import { type Box, boxes } from "./level";
+import { type Box, boxes, inPlay } from "./level";
 
 export const clamp = (v: number, lo: number, hi: number) => (v < lo ? lo : v > hi ? hi : v);
 
@@ -125,4 +125,27 @@ export function lineOfSight(ax: number, az: number, bx: number, bz: number, hide
 export function standingOn(x: number, z: number, y: number, t: Tunables): Box | undefined {
   const footR = t.raccoon_radius * 0.5;
   return boxes.find((bx) => Math.abs(bx.y1 - y) < 1e-6 && overlapsXZ(x, z, footR, bx));
+}
+
+// ---------- loose things against tall walls ----------
+/** What a dropped or thrown thing can't fly through. Everything else (counters, crates, trees, lamps, ride cars) it passes, as ever. */
+const TALL = new Set<Box["kind"]>(["fence", "bound", "gatepost", "turnstile", "ivy", "backwall", "staffdoor", "zoofence", "zoogate", "office", "cage", "booth", "stand", "shed", "monkeyhouse", "giftshop", "house", "owlstation", "tunnel"]);
+const ITEM_R = 0.1;
+let tall: Box[] | null = null;
+/** Would a thing at (x, z), at height y, be inside a tall wall (or over the edge of the world)? */
+export function itemBlocked(x: number, z: number, y: number, t: Tunables): boolean {
+  if (!inPlay(x, z)) return true;
+  for (const bx of (tall ??= boxes.filter((b) => TALL.has(b.kind)))) if (bx.y1 > y + t.step_height && bx.y0 < y + ITEM_R && overlapsXZ(x, z, ITEM_R, bx)) return true;
+  return false;
+}
+/** How far a thing gets from a toward b before a tall wall stops it (all the way, if nothing's there). */
+export function itemReach(ax: number, az: number, bx: number, bz: number, y: number, t: Tunables): { x: number; z: number; hit: boolean } {
+  const dx = bx - ax, dz = bz - az, n = Math.max(1, Math.ceil(Math.sqrt(dx * dx + dz * dz) / 0.08));
+  let x = ax, z = az;
+  for (let i = 1; i <= n; i++) {
+    const nx = i === n ? bx : ax + (dx * i) / n, nz = i === n ? bz : az + (dz * i) / n;
+    if (itemBlocked(nx, nz, y, t)) return { x, z, hit: true };
+    x = nx; z = nz;
+  }
+  return { x, z, hit: false };
 }
