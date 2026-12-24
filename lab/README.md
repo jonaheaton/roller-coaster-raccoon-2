@@ -6,12 +6,30 @@ Bots play whole rounds without a screen, through the same Commands a player's th
 npm run lab                                        # the five personalities and fuzz, 4 rounds each
 npm run lab -- --bot chaos,team --rounds 20 --seed 1 --minutes 20
 npm run lab -- --bot probe --job bear,rats --rounds 10   # one job at a time
-npm run lab -- --rounds 8 --compare lab/baseline.json    # what changed since the baseline?
-npm run lab -- --rounds 8 --save lab/baseline.json       # make a new baseline
+npm run lab -- --rounds 24 --compare lab/baseline.json   # what changed since the baseline?
+npm run lab -- --rounds 24 --save lab/baseline.json      # make a new baseline
+npm run lab -- --set guard_sight_range=14 --rounds 24 --compare lab/baseline.json   # what does this number do?
 npm run lab -- --help
 ```
 
-Results go to `lab/out/` (not in git): `report.md` to read, `summary.json` to compare, `rounds.json` with everything. `lab/baseline.json` says in its `batch` part which settings made it; compare with the same ones. The same seed gives the same round (only the speed numbers differ). Each process plays one game at a time because some of the sim's collision boxes are shared; `--workers` starts at most two processes. A 20-minute round takes roughly 15 to 25 s of computer time.
+Results go to `lab/out/` (not in git): `report.md` to read, `summary.json` to compare, `rounds.json` with everything. `lab/baseline.json` says in its `batch` part which settings made it; use the same length of round; the seeds may differ. A round that crashes is listed at the top of `report.md` and in `summary.json` (`crashes`), is left out of the numbers, and stops `--save`. The same seed gives the same round (only the speed numbers differ). Each process plays one game at a time because some of the sim's collision boxes are shared; `--workers` starts at most two processes. A 20-minute round takes roughly 15 to 25 s of computer time.
+
+## Comparing
+
+Rounds with different seeds differ a lot, so `--compare` marks a row **look** only when both are true: the difference is big enough to care about (15% of the time to the ride, 30 points of a job's done rate, and so on; see `compareRows` in `report.ts`), and shuffling the rounds between the two batches gives a gap like it less than 1% of the time. The baseline keeps every round's values for this. A baseline in the old format is refused.
+
+- **False alarms:** 40 random splits of the same 24 seeds into 8 against 8 gave 0.15 flags a comparison on average, 2 at most, and none in 36 of 40. The size of the difference alone would have flagged 9 to 16 rows in the four splits checked.
+- **Rounds needed: 24 a side** (24 rounds of all six bots take roughly half an hour on an idle machine). Chance of flagging a real change, from resampling real rounds:
+
+| change | 8 a side | 12 | 16 | 24 |
+|---|---|---|---|---|
+| a job goes from done in 50% of rounds to 100%, or back | 11 to 15% | 39 to 46% | 76 to 81% | 96 to 99% |
+| a job goes from 100% to 70% | 0% | 5% | 13% | 53% |
+| chaos gets caught twice as often | 74% | 94% | 98% | 100% |
+| careful takes 25% longer to the ride | 72% | 94% | 99% | 100% |
+| the beginner takes 25% longer | 4% | 5% | 10% | 11% |
+
+So with 8 rounds only drastic changes show, and the beginner's times are too scattered to compare at all. No flag never proves that nothing changed.
 
 ## The bots
 
@@ -25,7 +43,7 @@ Results go to `lab/out/` (not in git): `report.md` to read, `summary.json` to co
 | probe, probeteam | one job (`--job`), up to six tries |
 | fuzz | random input in interesting places, for the "should never happen" checks |
 
-Everyone but team, probeteam and fuzz holds one raccoon at a time and has to swap. Players react after at least 0.25 s, correct the stick about 4 to 10 times a second with some wobble, and never touch the state.
+Everyone but team, probeteam and fuzz holds one raccoon at a time and has to swap. Buttons are pressed at least 0.25 s after the thing they react to, and the stick is corrected about 4 to 10 times a second with some wobble. The bots never touch the state. They are better than a thumb in two ways: letting go of the stick is exact, on the very tick they arrive, and turning on the spot (`face()`) uses a 12% push, smaller than the touch stick can give (it starts at about 15%).
 
 ## What the bots know that a player doesn't
 

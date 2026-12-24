@@ -2,15 +2,20 @@
 import type { Perf, Round } from "./round";
 import { placeName } from "./round";
 import { BOTS } from "./bots";
+import { createRng } from "../src/sim/rng";
 
-export type Batch = { rounds: number; seed: number; minutes: number; bots: string[]; jobs: string[] };
+export type Batch = { rounds: number; seed: number; minutes: number; bots: string[]; jobs: string[]; tunables?: Record<string, number> };
+export type Crash = { bot: string; job?: string; seed: number; minutes: number; error: string };
+/** One value per round (null: it never happened), so a later batch can be compared with the spread between rounds. */
+export type Values = Record<string, (number | null)[]>;
 type JobSum = { rounds: number; doneRate: number; medianSecs: number | null; attempts: number; okRate: number; whyNot: Record<string, number> };
 export type BotSum = {
   rounds: number; finishRate: number; finishSecs: { median: number; min: number; max: number } | null;
   catchesPerRound: number; byOfficer: Record<string, number>; noticesPerRound: number; stuckSecsPerRound: number; longestGapMedian: number; longestGapMax: number;
-  coinsEarnedMedian: number; coinsEndMedian: number; coinCurve: number[]; coinSources: Record<string, number>; anomalies: Record<string, number>; jobs: Record<string, JobSum>;
+  coinsEarnedMedian: number; coinsEndMedian: number; coinCurve: number[]; coinSources: Record<string, number>; anomalies: Record<string, number>; jobs: Record<string, JobSum>; perRound: Values;
 };
-export type Summary = { batch: Batch; bots: Record<string, BotSum>; probes?: Record<string, JobSum> };
+export const FORMAT = 2; // of summary.json and the baseline. 2: has every round's values
+export type Summary = { format: number; batch: Batch; crashes: Crash[]; bots: Record<string, BotSum>; probes?: Record<string, JobSum & { perRound: Values }> };
 
 const f1 = (v: number) => +v.toFixed(1), pct = (v: number) => `${Math.round(v * 100)}%`;
 export const median = (a: number[]) => { if (!a.length) return 0; const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
@@ -24,8 +29,8 @@ function jobSums(rs: Round[], only?: string): Record<string, JobSum> {
     return [id, { rounds: rs.length, doneRate: +(done.length / rs.length).toFixed(3), medianSecs: done.length ? f1(median(done) / 60) : null, attempts: at.length, okRate: at.length ? +(at.filter((a) => a.ok).length / at.length).toFixed(3) : 0, whyNot: count(at.filter((a) => !a.ok).map((a) => a.reason)) }];
   }));
 }
-export function summarise(all: Round[], batch: Batch): Summary {
-  const bots: Record<string, BotSum> = {}, probes: Record<string, JobSum> = {};
+export function summarise(all: Round[], batch: Batch, crashes: Crash[] = []): Summary {
+  const bots: Record<string, BotSum> = {}, probes: Summary["probes"] & object = {};
   for (const bot of [...new Set(all.map((r) => r.bot))].filter((b) => !b.startsWith("probe"))) {
     const rs = all.filter((r) => r.bot === bot), fin = rs.filter((r) => r.finished).map((r) => (r.done.ride as number) / 60), src: Record<string, number> = {};
     for (const r of rs) for (const [k, v] of Object.entries(r.coins.bySource)) src[k] = (src[k] ?? 0) + v;
@@ -38,10 +43,19 @@ export function summarise(all: Round[], batch: Batch): Summary {
       coinCurve: Array.from({ length: len }, (_, i) => median(rs.filter((r) => r.coins.curve.length > i).map((r) => r.coins.curve[i]))),
       coinSources: Object.fromEntries(Object.entries(src).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, +(v / rs.length).toFixed(2)])),
       anomalies: count(rs.flatMap((r) => r.anomalies.map((a) => a.kind))), jobs: bot === "fuzz" ? {} : jobSums(rs),
+      perRound: {
+        finished: rs.map((r) => (r.finished ? 1 : 0)), rideSecs: rs.map((r) => (r.finished ? f1((r.done.ride as number) / 60) : null)), caught: rs.map((r) => r.catches.length),
+        stuckSecs: rs.map((r) => f1(sum(r.stuck.map((q) => q.secs)))), quietSecs: rs.map((r) => r.gap.secs), coinsEarned: rs.map((r) => r.coins.earned),
+        ...Object.fromEntries((bot === "fuzz" ? [] : [...new Set(rs.flatMap((r) => Object.keys(r.done)))].sort()).map((id) => [`done ${id}`, rs.map((r) => (id in r.done ? 1 : 0))])),
+        ...Object.fromEntries([...new Set(rs.flatMap((r) => r.anomalies.map((a) => a.kind)))].sort().map((k) => [`anomaly ${k}`, rs.map((r) => r.anomalies.filter((a) => a.kind === k).length)])),
+      },
     };
   }
-  for (const bot of ["probe", "probeteam"]) for (const job of [...new Set(all.filter((r) => r.bot === bot).map((r) => r.job!))].sort()) probes[bot === "probe" ? job : `${job} (two players)`] = jobSums(all.filter((r) => r.bot === bot && r.job === job), job)[job];
-  return { batch, bots, ...(Object.keys(probes).length ? { probes } : {}) };
+  for (const bot of ["probe", "probeteam"]) for (const job of [...new Set(all.filter((r) => r.bot === bot).map((r) => r.job!))].sort()) {
+    const rs = all.filter((r) => r.bot === bot && r.job === job), at = rs.map((r) => (r.done as Record<string, number>)[job]);
+    probes[bot === "probe" ? job : `${job} (two players)`] = { ...jobSums(rs, job)[job], perRound: { done: at.map((v) => (v === undefined ? 0 : 1)), secs: at.map((v) => (v === undefined ? null : f1(v / 60))) } };
+  }
+  return { format: FORMAT, batch, crashes, bots, ...(Object.keys(probes).length ? { probes } : {}) };
 }
 
 /** Group points into 4 m squares, busiest first. */
@@ -56,6 +70,12 @@ export function report(all: Round[], sm: Summary, perf: { bot: string; seed: num
   const L: string[] = [], { batch } = sm;
   L.push("# Robot playtest report", "", `${all.length} rounds: bots ${batch.bots.join(", ")}; ${batch.rounds} seed(s) each from ${batch.seed}; up to ${batch.minutes} minutes of play a round.`,
     "", "These are robots. The numbers show what can be done, what goes wrong and how long things take for these scripts. They say nothing about whether the game is fun, and a job a bot fails is a bot that can't, until somebody checks the game.", "");
+  if (batch.tunables) L.push(`Played with changed tunables: ${Object.entries(batch.tunables).map(([k, v]) => `${k} ${v}`).join(", ")}.`, "");
+  if (sm.crashes.length) {
+    L.push(`## Crashed rounds (${sm.crashes.length})`, "", "These rounds stopped with an error and are in none of the numbers below.", "");
+    for (const c of sm.crashes) L.push(`- ${c.bot}${c.job ? `/${c.job}` : ""} seed ${c.seed}: \`${c.error.split("\n").slice(0, 2).map((q) => q.trim()).join(" ")}\``);
+    L.push("");
+  }
   if (cmp) L.push(cmp, "");
   const bots = Object.entries(sm.bots);
   if (bots.length) {
@@ -90,25 +110,74 @@ export function report(all: Round[], sm: Summary, perf: { bot: string; seed: num
   return L.join("\n") + "\n";
 }
 
+/** JSON to keep in git: indented, but a list of numbers on one line. */
+export const toText = (sm: Summary) => JSON.stringify(sm, null, 1).replace(/\[[\s\d.,eE+-]*(?:null[\s\d.,eE+-]*)*\]/g, (q) => q.replace(/\s+/g, "").replace(/,/g, ", ")) + "\n";
+
+/** Why this file can't be compared with, or "". */
+export function baselineProblem(old: Summary): string {
+  if (old?.format === FORMAT) return "";
+  return `it's in ${old?.format === undefined ? "the old format, without each round's values" : `format ${old.format}`}, and this lab needs format ${FORMAT}. Make a new one (lab/README.md, "Comparing").`;
+}
+
+/** How likely two sets of rounds are to differ this much by luck: shuffle the rounds between them many times and
+ *  count how often the ranks come out at least as lopsided. (Ranks, so that one wild round can't decide it.) */
+export function luck(a: number[], b: number[], shuffles = 20000): number {
+  const all = [...a, ...b], order = all.map((_, i) => i).sort((i, j) => all[i] - all[j]), rank = new Array<number>(all.length);
+  for (let i = 0; i < order.length;) { let j = i; while (j < order.length && all[order[j]] === all[order[i]]) j++; for (let k = i; k < j; k++) rank[order[k]] = (i + j - 1) / 2; i = j; }
+  const mid = (a.length * (all.length - 1)) / 2, off = (r: number[]) => { let t = 0; for (let i = 0; i < a.length; i++) t += r[i]; return Math.abs(t - mid); };
+  const seen = off(rank), rng = createRng(1); let hits = 0;
+  for (let n = 0; n < shuffles; n++) {
+    for (let i = 0; i < a.length; i++) { const j = i + Math.floor(rng.next() * (all.length - i)), t = rank[i]; rank[i] = rank[j]; rank[j] = t; }
+    if (off(rank) >= seen - 1e-9) hits++;
+  }
+  return (hits + 1) / (shuffles + 1);
+}
+
+export const LUCK = 0.01; // flag a row only if luck alone would do it less often than this
+export type Row = { bot: string; name: string; before: string; now: string; flag: boolean; p: number | null };
+/** Every number that differs from the baseline. Flagged: the difference is big enough to care about, and bigger
+ *  than rounds with different seeds differ among themselves. */
+export function compareRows(now: Summary, old: Summary): Row[] {
+  const why = baselineProblem(old); if (why) throw new Error(`Can't compare: ${why}`);
+  const rows: Row[] = [], nums = (v: (number | null)[] = []) => v.filter((x): x is number => x !== null);
+  /** big: the smallest difference worth a look, given the old value */
+  const row = (bot: string, name: string, A: (number | null)[], B: (number | null)[], mid: (v: number[]) => number, big: (a: number) => number, show: (v: number) => string) => {
+    const a = nums(A), b = nums(B); if (!a.length && !b.length) return;
+    const x = a.length ? mid(a) : null, y = b.length ? mid(b) : null; if (x === y) return;
+    const p = x !== null && y !== null && Math.abs(y - x) >= big(x) - 1e-9 ? luck(a, b) : null;
+    rows.push({ bot, name, before: x === null ? "-" : show(x), now: y === null ? "-" : show(y), flag: p !== null && p < LUCK, p });
+  };
+  const zeros = (n: number) => new Array<number>(n).fill(0), num = (v: number) => String(+v.toFixed(2));
+  for (const [k, a] of Object.entries(old.bots)) {
+    const b = now.bots[k]; if (!b) continue;
+    const A = a.perRound, B = b.perRound;
+    row(k, "finished", A.finished, B.finished, mean, () => 0.15, pct);
+    row(k, "time to the ride, s", A.rideSecs, B.rideSecs, median, (v) => 0.15 * v, num);
+    row(k, "caught / round", A.caught, B.caught, mean, (v) => Math.max(0.5, v * 0.3), num);
+    row(k, "stuck s / round", A.stuckSecs, B.stuckSecs, mean, (v) => Math.max(2, v * 0.5), num);
+    row(k, "longest quiet spell, s", A.quietSecs, B.quietSecs, median, (v) => Math.max(10, v * 0.25), num);
+    row(k, "coins earned", A.coinsEarned, B.coinsEarned, median, (v) => Math.max(5, v * 0.2), num);
+    // (a job or anomaly that isn't listed never happened in that batch)
+    for (const id of [...new Set([...Object.keys(A), ...Object.keys(B)])].sort()) {
+      if (id.startsWith("done ")) row(k, `${id.slice(5)} done`, A[id] ?? zeros(a.rounds), B[id] ?? zeros(b.rounds), mean, () => 0.3, pct);
+      if (id.startsWith("anomaly ")) row(k, `anomaly: ${id.slice(8)}, a round`, A[id] ?? zeros(a.rounds), B[id] ?? zeros(b.rounds), mean, () => 0, num);
+    }
+  }
+  for (const [id, a] of Object.entries(old.probes ?? {})) { const b = now.probes?.[id]; if (!b) continue; row("one job", `${id} done`, a.perRound.done, b.perRound.done, mean, () => 0.2, pct); row("one job", `${id} time, s`, a.perRound.secs, b.perRound.secs, median, (v) => 0.25 * v, num); }
+  return rows;
+}
 /** What changed since a saved summary. */
 export function compare(now: Summary, old: Summary): string {
-  const L = ["## Compared with the saved baseline", ""], same = JSON.stringify([now.batch.seed, now.batch.minutes, now.batch.rounds]) === JSON.stringify([old.batch.seed, old.batch.minutes, old.batch.rounds]);
-  if (!same) L.push(`Careful: different settings (baseline: ${old.batch.rounds} rounds from seed ${old.batch.seed}, ${old.batch.minutes} min), so some change is just that.`, "");
-  L.push("| bot | number | before | now | |", "|---|---|---|---|---|");
-  let n = 0;
-  const row = (bot: string, name: string, a: number | null | undefined, b: number | null | undefined, big: number, show = (v: number) => String(v)) => {
-    if (a === b || (a ?? null) === (b ?? null)) return; n++;
-    const d = (b ?? 0) - (a ?? 0); L.push(`| ${bot} | ${name} | ${a == null ? "-" : show(a)} | ${b == null ? "-" : show(b)} | ${a == null || b == null || Math.abs(d) >= big ? "**look**" : ""} |`);
-  };
-  for (const [k, b] of Object.entries(now.bots)) {
-    const a = old.bots[k]; if (!a) { L.push(`| ${k} | not in the baseline | | | |`); continue; }
-    row(k, "finished", a.finishRate, b.finishRate, 0.15, pct); row(k, "median time to the ride", a.finishSecs?.median, b.finishSecs?.median, 0.15 * (a.finishSecs?.median ?? 1));
-    row(k, "caught / round", a.catchesPerRound, b.catchesPerRound, Math.max(0.5, a.catchesPerRound * 0.3)); row(k, "stuck s / round", a.stuckSecsPerRound, b.stuckSecsPerRound, Math.max(2, a.stuckSecsPerRound * 0.5));
-    row(k, "longest quiet spell", a.longestGapMedian, b.longestGapMedian, Math.max(10, a.longestGapMedian * 0.25)); row(k, "coins earned", a.coinsEarnedMedian, b.coinsEarnedMedian, Math.max(5, a.coinsEarnedMedian * 0.2));
-    for (const id of new Set([...Object.keys(a.jobs), ...Object.keys(b.jobs)])) row(k, `${id} done`, a.jobs[id]?.doneRate ?? 0, b.jobs[id]?.doneRate ?? 0, 0.3, pct);
-    for (const id of new Set([...Object.keys(a.anomalies), ...Object.keys(b.anomalies)])) row(k, `anomaly: ${id}`, a.anomalies[id] ?? 0, b.anomalies[id] ?? 0, 1);
-  }
-  for (const id of Object.keys(now.probes ?? {})) if (old.probes?.[id]) { row("one job", `${id} done`, old.probes[id].doneRate, now.probes![id].doneRate, 0.2, pct); row("one job", `${id} median time`, old.probes[id].medianSecs, now.probes![id].medianSecs, 0.25 * (old.probes[id].medianSecs ?? 1)); }
-  if (!n) L.push("| all | no change | | | |");
+  const rows = compareRows(now, old), L = ["## Compared with the saved baseline", ""], set = (b: Batch) => JSON.stringify([b.seed, b.minutes, b.rounds]);
+  if (set(now.batch) !== set(old.batch)) L.push(`The settings differ (baseline: ${old.batch.rounds} rounds from seed ${old.batch.seed}, ${old.batch.minutes} min; now: ${now.batch.rounds} from seed ${now.batch.seed}, ${now.batch.minutes} min).${now.batch.minutes !== old.batch.minutes ? " **Rounds of different length can't be compared fairly.**" : ""}`, "");
+  if (now.crashes.length) L.push(`**look**: ${now.crashes.length} rounds crashed (the baseline had ${old.crashes.length}).`, "");
+  const lone = [...Object.keys(now.bots).filter((k) => !old.bots[k]).map((k) => `${k} (not in the baseline)`), ...now.batch.bots.filter((k) => old.bots[k] && !now.bots[k]).map((k) => `${k} (every round crashed)`)];
+  if (lone.length) L.push(`Not compared: ${lone.join(", ")}.`, "");
+  const few = Math.min(...Object.keys(now.bots).filter((k) => old.bots[k]).flatMap((k) => [now.bots[k].rounds, old.bots[k].rounds]));
+  if (few < 8) L.push(`**Too few rounds** (${few} for some bot): below 8 a side hardly any real change can be told from luck.`, "");
+  else if (few < 24) L.push(`With ${few} rounds a side only large changes get flagged: no flag doesn't mean no change (lab/README.md, "Comparing").`, "");
+  if (!rows.length) return [...L, "No change."].join("\n");
+  L.push(`${rows.filter((r) => r.flag).length} of ${rows.length} differences are flagged. **look** means big enough to care about and unlikely to be luck: shuffling the rounds between the two batches gives a gap like it less than ${LUCK * 100}% of the time.`, "", "| bot | number | before | now | luck | |", "|---|---|---|---|---|---|");
+  for (const r of rows.sort((a, b) => +b.flag - +a.flag)) L.push(`| ${r.bot} | ${r.name} | ${r.before} | ${r.now} | ${r.p === null ? "small" : r.p < 0.001 ? "<0.1%" : `${(r.p * 100).toFixed(1)}%`} | ${r.flag ? "**look**" : ""} |`);
   return L.join("\n");
 }

@@ -5,6 +5,7 @@ import { type PrankId, PRANK_IDS, TICKET_WINDOW } from "../src/sim/world";
 import { boxes, insidePark } from "../src/sim/level";
 import { overlapsXZ } from "../src/sim/geom";
 import { nearPlace } from "../src/sim/attractions";
+import type { Tunables } from "../src/sim/tunables";
 import { placeMovers } from "../src/sim/movers";
 import { Over, dist } from "./crew";
 import { inBacklot, inOffice } from "./nav";
@@ -33,8 +34,8 @@ export function inWorld(x: number, z: number) {
   return insidePark(x, z) || (x > -41.6 && z > 7) || (x > 30 && z > -15.6);
 }
 
-export function playRound(o: { bot: string; seed: number; minutes: number; job?: PrankId; onTick?: (s: GameState, cmds: Command[]) => void }): { round: Round; perf: Perf; s: GameState } {
-  const s = createState(o.seed);
+export function playRound(o: { bot: string; seed: number; minutes: number; job?: PrankId; tunables?: Partial<Record<keyof Tunables, number>>; onTick?: (s: GameState, cmds: Command[]) => void }): { round: Round; perf: Perf; s: GameState } {
+  const s = createState(o.seed, o.tunables);
   placeMovers(s.w.movers); // (car boxes are shared by every game in a process: put them back at the start)
   const { c, attempts, gen } = makeBot(s, o.bot, o.seed, o.minutes, o.job);
   step(s, [{ type: "start" }]);
@@ -129,6 +130,7 @@ export function playRound(o: { bot: string; seed: number; minutes: number; job?:
   }
   { const n = (s.tick - lastEvent) / 60; if (n > round.gap.secs && s.phase !== "done") round.gap = { secs: f1(n), from: lastEvent }; }
   // A stuck spell still going when the round ends counts too.
+  box.forEach((m, i) => { const n = (s.tick - m.since) / 60; if (m.moving && n > 2) round.stuck.push({ who: i, tick: m.since, secs: f1(n), x: f1(m.x), y: f1(s.raccoons[i].y), z: f1(m.z) }); });
   round.finished = s.w.pranks.ride >= 0; round.ticks = s.tick; round.hash = hashState(s);
   round.coins.end = s.w.coins; round.swaps = c.swaps;
   const sorted = ms.slice().sort((a, b) => a - b);
