@@ -188,7 +188,7 @@ type R = Carrier;
 const near = (r: R, p: { x: number; z: number }, d = 1.0) => dist(r.x, r.z, p.x, p.z) <= d && r.y < 0.8;
 
 /** What Grab would do here, for the button label (null: nothing zoo-ish). */
-export function zooLabel(w: World, r: R): string | null {
+export function zooLabel(w: World, r: R, t: Tunables): string | null {
   const z = w.zoo;
   if (!z || r.caught || r.sewer) return null;
   if (near(r, ZOO.lever, 0.9)) return z.leverBy === r.id ? "Let go" : "Hold lever";
@@ -196,7 +196,7 @@ export function zooLabel(w: World, r: R): string | null {
   if (near(r, ZOO.yardGate)) return inYard(r.x, r.z) ? (z.gates.yardgate ? "Shut gate" : "Open gate") : z.gates.yardgate ? "Shut gate" : r.holding === "keycard" ? "Unlock" : "Locked";
   if (near(r, ZOO.penDoor)) return z.gates.pendoor ? "Shut door" : "Lift latch";
   if (near(r, ZOO.poolGate)) return z.gates.poolgate ? "Shut gate" : "Open gate";
-  if (!z.cardTaken && near(r, ZOO.clipboard, 0.6) && !r.holding) return "Keycard";
+  if (!z.cardTaken && near(r, ZOO.clipboard, t.clipboard_reach) && !r.holding) return "Keycard";
   if (near(r, ZOO.vetCart, 1.2) && !r.holding) return "Ear tag";
   return null;
 }
@@ -229,7 +229,7 @@ export function zooGrab(w: World, r: R, tick: number, t: Tunables): boolean {
     return true;
   }
   if (near(r, ZOO.poolGate)) { z.gates.poolgate = !z.gates.poolgate; return true; }
-  if (!z.cardTaken && near(r, ZOO.clipboard, 0.6) && !r.holding) {
+  if (!z.cardTaken && near(r, ZOO.clipboard, t.clipboard_reach) && !r.holding) {
     r.holding = "keycard"; z.cardTaken = true;
     note(w, "The keeper's keycard, clipped to the vet's clipboard. It opens the keepers' yard.", tick, 3.5, t);
     return true;

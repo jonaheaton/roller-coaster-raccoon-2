@@ -635,7 +635,7 @@ export function grabLabel(w: World, r: R, t: Tunables): string | null {
   if (!stackRole(w, r.id) && r.y < 1.2) { const k = rideBoxAt(r.x, r.z); if (k) return a.ridePower[k] ? "Power off" : "Power on"; }
   { const fl = festLabel(w, r, t); if (fl) return fl; }
   if (stackRole(w, r.id)) return null;
-  { const zl = zooLabel(w, r); if (zl) return zl; }
+  { const zl = zooLabel(w, r, t); if (zl) return zl; }
   if (snatchable(w, r, t) >= 0) return "Snatch snack";
   if (a.closed > 0 && dist(r.x, r.z, TILL.x, TILL.z) < 1.3 && r.y < 1.3 && (!a.till || !r.holding)) return a.till ? "Free snack" : "Raid till";
   if (dist(r.x, r.z, DUCKS.x, DUCKS.z) < DUCKS.r + 0.8 && r.y < 1) return "Pick duck";
