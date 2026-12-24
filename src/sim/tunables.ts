@@ -21,6 +21,7 @@ export const defaultTunables = {
   raccoon_radius: 0.35,
   raccoon_height: 0.6,
   stack_reach_bonus: 1.0,
+  barb_start_stop: 4, // which stop on her beat Officer Barb starts a round at (4: by the Ferris wheel, about 40 s from the first snack; 0 is right beside it)
   guard_walk_speed: 1.6,
   guard_chase_speed: 4.2,
   guard_sight_range: 8,

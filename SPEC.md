@@ -171,6 +171,7 @@ Online, host-authoritative. Player 1 taps "Play with a friend" and gets a link a
 | climb_hold_time | 0.25 | s | Pushing into a climbable wall this long climbs it | |
 | climb_over_time | 0.14 | s | Smooth scoot onto the top after climbing | |
 | move_accel_time | 0.07 | s | Time to reach full speed or stop | |
+| barb_start_stop | 4 | stop | Which stop on her beat Barb starts a round at: 4 is by the Ferris wheel, about 40 s from the first snack | |
 | guard_walk_speed | 1.6 | m/s | Patrol pace | |
 | guard_chase_speed | 4.2 | m/s | Chase tension | below sprint speed |
 | guard_sight_range | 8 | m | Detection | 6 to 10 |
@@ -327,6 +328,7 @@ Online, host-authoritative. Player 1 taps "Play with a friend" and gets a link a
 3. **Pranks feel samey or confusing again.** Check: run the prank review table (verbs used, the locked thing you can see, the reaction) before building each prank, and get Jonah's "fun or not" verdict on each one from his phone before starting the next.
 
 ## Changelog
+- 2026-12-24: Decided (Jonah): the first snack should usually come off. Barb starts the round at the fourth stop on her beat, by the Ferris wheel, instead of right beside the first guest, and reaches the plaza about 40 s in (new tunable barb_start_stop). Her beat, speed, sight and catching are unchanged.
 - 2026-12-24: Decided (Jonah): a raccoon shut in Mr. Pembrook's office can let itself out: the cage has a latch on the inside ("Lift latch"), no partner or item needed. Getting in still takes a partner on the button. New tunables office_latch_reach, office_latch_time.
 - 2026-12-24: Decided (Jonah): a brawl only interrupts Officer Dale's dunk-tank shift. When it's over he goes back, as often as it takes, until 2:30. (Before, the first brawl ended it for the day.) The hint now says noon to 2:30.
 - 2026-12-24: Bug fixes from the robot playtest lab (no change to the design). With free paws, a story item in reach (coat, hat, keys, keycard, fish bucket) comes before anything fixed that Grab could work; in the coat, buying the ticket still comes first. Raccoons can't leave the park and its streets. Tall walls stop thrown things. Raccoons slide along slanted walls that can't be climbed. New tunables: rail_drop_reach (a drop from the Night Owl's rail always clears it), clipboard_reach (more room for the keycard at the vet cart).

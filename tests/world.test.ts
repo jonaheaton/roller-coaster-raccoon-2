@@ -223,5 +223,16 @@ const calmGuests = (s: GameState) => s.w.guests.forEach((g) => Object.assign(g, 
   check("guests wander the park", moved >= 10, `${moved}/15 moved`);
 }
 
+// ---- Officer Barb starts well away from the first snack, then comes round on her beat ----
+{
+  const s = createState(1, CLASSIC); step(s, [{ type: "start" }]);
+  const [sx, sz] = LAYOUT.first_guest, barb = s.w.guards[0], away = () => Math.hypot(barb.x - sx, barb.z - sz), tps = s.t.ticksPerSecond;
+  for (const r of s.raccoons) Object.assign(r, { x: -37, z: 20 });
+  let nearest = away(), near = -1; const start = nearest;
+  for (let i = 1; i <= 75 * tps; i++) { step(s, []); if (i <= 30 * tps) nearest = Math.min(nearest, away()); if (near < 0 && away() < s.t.guard_sight_range) near = i / tps; }
+  check("Barb starts far from the first snack and isn't in sight of it for the first half minute", start > 25 && nearest > s.t.guard_sight_range + 5, `${start.toFixed(0)} m at the start, nearest ${nearest.toFixed(0)} m`);
+  check("...but her beat brings her past it soon after", near > 30 && near < 60, `${near.toFixed(0)} s`);
+}
+
 console.log(fails ? `\n${fails} FAILED` : "\nALL PASSED");
 if (fails) process.exit(1);
