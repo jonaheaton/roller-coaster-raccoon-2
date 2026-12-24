@@ -3,7 +3,7 @@ import { createState, step, type Command, type GameState } from "../src/sim/stat
 import { CLASSIC } from "./classic";
 import { FLOOR, floorNear, roomAt } from "./floor";
 import { overlapsXZ } from "../src/sim/geom";
-import { TICKET_WINDOW, grab, type Thing } from "../src/sim/world";
+import { TICKET_WINDOW, chitterAt, grab, type Thing } from "../src/sim/world";
 import { BINS, BREAKER, BUTTON, CASH, CRANK, DESK, JUNCTION, LEVERS, MANHOLES, RIDE_BOXES, RING_PEG, STOCK, TILL, grabLabel } from "../src/sim/attractions";
 import { BACKLOT, DUCKS, FENCE_PTS, boxes, inPlay, insidePark } from "../src/sim/level";
 import { ZOO, inYard } from "../src/sim/zoo";
@@ -265,6 +265,57 @@ const near = (p: { x: number; z: number }, q: { x: number; z: number }) => Math.
     drift = Math.max(drift, Math.hypot(r.x - x, r.z - z));
   }
   check("pushing at something climbable climbs it after climb_hold_time", climbed === m && m > 40, `${climbed} of ${m}; moved at most ${drift.toFixed(2)} m along it first`);
+}
+
+// ---- 7. Small things ----
+{
+  // A snack beside the sold-out crate can be picked up.
+  const s = fresh(); s.w.att.stock = 0; s.w.att.restock = 5000;
+  put(s, 0, STOCK.x + 0.2, STOCK.z - 0.8);
+  check("the empty crate says it's sold out", grabLabel(s.w, s.raccoons[0], s.t) === "Sold out");
+  s.w.items = [{ id: 900, kind: "corndog", x: STOCK.x + 0.3, y: 0, z: STOCK.z - 0.9, vx: 0, vy: 0, vz: 0, flying: false, age: 0 }];
+  check("...unless there's a snack lying beside it", grabLabel(s.w, s.raccoons[0], s.t) === null);
+  run(s, 1, [{ type: "grab", who: 0 }]);
+  check("...which Grab picks up", s.raccoons[0].holding === "corndog");
+
+  // Rescued from the sack: on open ground on the officer's side of any wall, wherever she stands.
+  let n = 0, stuck = 0, through = 0; const u = again(), r = u.raccoons[0];
+  const spots = [...FLOOR.filter((p) => insidePark(p.x, p.z) && !roomAt(p.x, p.z, 1.1))].filter((_, i) => i % 7 === 0);
+  for (const p of spots) for (let a = 0; a < 4; a++) {
+    again(); put(u, 0, p.x, p.z, { caught: true }); put(u, 1, p.x, p.z + 1.2, { lastChitterTick: -1e9 });
+    const g = u.w.guards[0]; Object.assign(g, { x: p.x, z: p.z, facing: (a * Math.PI) / 2 + 0.4, mode: "bag", target: 0, timer: 100 });
+    chitterAt(u.w, u.raccoons[1], u.t, u.tick, u.raccoons);
+    if (r.caught) continue;
+    n++; if (!roomAt(r.x, r.z, 0.33) && Math.hypot(r.x - p.x, r.z - p.z) > 0.01) stuck++;
+    if (boxes.some((b) => !b.dyn && b.y1 > 1.5 && b.y0 < 0.6 && overlapsXZ((r.x + p.x) / 2, (r.z + p.z) / 2, 0.05, b))) through++;
+  }
+  check("a raccoon freed from the sack never lands inside or behind something", n > 1000 && stuck === 0 && through === 0, `${n} rescues, ${stuck} inside something, ${through} through a wall`);
+
+  // Climb everything there is: you never end up inside a wall. (The easternmost house used to put you in the boundary.)
+  let m = 0; const bad = new Set<string>();
+  for (const b of boxes) {
+    if (!b.climbable || b.dyn || b.seg || b.y0 > 0.6 || b.y1 > 4.7 || !inPlay(b.x, b.z)) continue;
+    for (let a = 0; a < 16; a++) {
+      const y = b.y1 > u.t.climb_reach ? b.y1 - 1.5 : 0;
+      const dx = Math.sin((a * Math.PI) / 8), dz = Math.cos((a * Math.PI) / 8); let d = 0;
+      while (d < 8 && overlapsXZ(b.x - dx * d, b.z - dz * d, 0.36, b)) d += 0.05;
+      if (!inPlay(b.x - dx * d, b.z - dz * d) || boxes.some((q) => !q.dyn && q.y1 > y + 0.3 && q.y0 < y + 0.6 && overlapsXZ(b.x - dx * d, b.z - dz * d, 0.35, q))) continue;
+      again(); u.w.att.wiresLive = false; put(u, 1, 0, 9); put(u, 0, b.x - dx * d, b.z - dz * d, { y, climb: null });
+      for (let i = 0; i < 110 && !(r.climbs && !r.climb); i++) step(u, [{ type: "move", who: 0, dx, dz }, ...(i % 30 === 3 || y ? [{ type: "jump", who: 0 } as Command] : [])]);
+      if (!r.climbs || r.climb) continue;
+      m++;
+      const w = boxes.find((q) => !q.climbable && !q.dyn && q.y1 > r.y + 0.3 && q.y0 < r.y + 0.6 && overlapsXZ(r.x, r.z, 0.3, q));
+      if (w) bad.add(`${b.id} in ${w.id}`);
+    }
+  }
+  // The houses too, up the front and the back by each end, pushing outward.
+  for (const b of boxes.filter((q) => q.kind === "house")) for (const e of [-1, 1]) for (const f of [-1, 1]) {
+    again(); put(u, 1, 0, 9); put(u, 0, b.x + e * (b.w / 2 - 0.7), b.z - f * (b.d / 2 + 0.36), { y: b.y1 - 1.5 });
+    for (let i = 0; i < 90 && !(r.climbs && !r.climb); i++) step(u, [{ type: "move", who: 0, dx: e * 0.7, dz: f * 0.7 }, ...(i === 1 ? [{ type: "jump", who: 0 } as Command] : [])]);
+    if (!r.climbs || r.climb) continue;
+    m++; const w = boxes.find((q) => q.kind === "bound" && overlapsXZ(r.x, r.z, 0.3, q)); if (w) bad.add(`${b.id} in ${w.id}`);
+  }
+  check("climbing something never leaves you inside a wall", m > 500 && bad.size === 0, `${m} climbs ${[...bad].join(", ")}`);
 }
 void CLASSIC;
 

@@ -945,7 +945,12 @@ function freeFromSack(w: World, g: Guard, raccoons: Carrier[], t: Tunables) {
   if (!r) return;
   const tps = t.ticksPerSecond;
   r.caught = false; r.y = 0; r.grounded = true; r.vx = r.vy = r.vz = 0; r.stun = Math.round(0.4 * tps);
-  r.x = g.x + fsin(g.facing) * 0.7; r.z = g.z + fcos(g.facing) * 0.7;
+  // In front of her if there's room there, else the nearest way round that has some (never inside or behind a wall).
+  r.x = g.x; r.z = g.z;
+  for (const turn of [0, 1, -1, 2, -2, 3, -3, 4]) {
+    const a = g.facing + (turn * Math.PI) / 4, x = g.x + fsin(a) * 0.7, z = g.z + fcos(a) * 0.7;
+    if (roomFor(x, z, 0, t) && !itemReach(g.x, g.z, x, z, 0.1, t).hit) { r.x = x; r.z = z; break; }
+  }
   g.grace[r.id] = Math.round(3 * tps);
   g.target = -1; g.mode = "search"; g.timer = Math.round(t.guard_search_time * tps); g.sus = [0, 0]; g.path = []; g.navTick = 0;
   w.ev.released++;
