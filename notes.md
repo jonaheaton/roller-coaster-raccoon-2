@@ -501,3 +501,6 @@ Regression tests for all of these are in tests/fixes.test.ts (each one fails on 
 - The office (roof and walls) and the tall shelf beside it now fade when they hide your raccoon: before, you couldn't see yourself or the latch in there on a phone. Looked at on a 390 px screenshot.
 - **Lab after the four changes** (now lab/baseline.json; the one after the bug fixes is lab/baseline-after-fixes.json). Caught a round: careful 0.9 to 0.1, speedrunner 1 to 0, beginner 3.6 to 3.9, chaos 4 to 3.8, team 4.4 to 4. Speedrunner 73 to 65 s, only because it's no longer caught on the way. Beginner finishes 7 of 8 (75% to 88%); the eighth never wandered past the coaster (the bot's rule, not the game). Nothing impossible seen in 48 rounds. The team bot is still caught within 30 s in all eight rounds, as before.
 - Tested: npm test, build, playtest (screenshots looked at), the latch and its hint on a 390 px screenshot.
+
+## 2026-12-24 — "Before" numbers for the living park
+- lab/baseline.json is now 24 rounds of each bot (seeds 1 to 24, 20 minutes) on build d81bae2, before any of the living park. 144 rounds, no crashes. Compare with `npm run lab -- --rounds 24 --compare lab/baseline.json`.
