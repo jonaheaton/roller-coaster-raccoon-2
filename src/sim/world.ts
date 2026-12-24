@@ -3,7 +3,7 @@
 // kept inside the world itself, so the host can send the whole world to the guest phone.
 import { type MoverState, createMovers } from "./movers";
 import { type OwlState, createOwl } from "./nightowl";
-import { type ZooState, ZOO, createZoo } from "./zoo";
+import { type ZooState, ZOO, createZoo, inBearPit, inPool, inYard } from "./zoo";
 import { tagCatch, tagRelease, zooChitter } from "./zoo-life";
 import { type FestState, FEST, createFest, festHit, ballHome } from "./festival";
 import { fatan2, fcos, fsin, fsqrt } from "./fmath";
@@ -12,8 +12,8 @@ import { type Crowd, type CrowdDay, createCrowd, routinePos } from "./crowd";
 import { type MoodState, createMoods, stepMoods } from "./moods";
 import { parkHours } from "./schedule";
 import WEEK from "./crowd-week.json";
-import { blocksWalker, clamp, lineOfSight, overlapsXZ, standingOn, supportAt, walkerClear } from "./geom";
-import { LAYOUT, boxes, insidePark, smoothCurve } from "./level";
+import { blocksWalker, clamp, inPoly, lineOfSight, overlapsXZ, standingOn, supportAt, walkerClear, walkerClearExact } from "./geom";
+import { BACKLOT, LAYOUT, boxes, insidePark, smoothCurve } from "./level";
 import { type Att, type Extra, BINS, attractionGrab, createAtt, dropKeys, hiddenFrom, inFoodCourt, isDark, manholeGrab, ringCatch, stepAttractions } from "./attractions";
 
 /** Where things are in the park for the pranks (from the layout). */
@@ -1104,6 +1104,18 @@ export function standSpot(x: number, z: number): { x: number; z: number } {
     }
   }
   return { x, z };
+}
+
+/** The nearest open ground inside the park to (x, z), wherever that is: not in the backlot, the keepers' yard, the bear pit or the pool. */
+export function safeSpot(x: number, z: number): { x: number; z: number } {
+  let best = { x: WAYPOINTS[0].x, z: WAYPOINTS[0].z }, bd = Infinity;
+  const ok = (px: number, pz: number) => insidePark(px, pz) && walkerClearExact(px, pz, 0.4) && !inPoly(px, pz, BACKLOT.poly) && !inYard(px, pz) && !inBearPit(px, pz) && !inPool(px, pz);
+  for (const p of WAYPOINTS) { const d = dist(x, z, p.x, p.z); if (d < bd && ok(p.x, p.z)) { bd = d; best = { x: p.x, z: p.z }; } }
+  for (let rad = 0.5; rad < bd; rad += 0.5) for (let i = 0; i < 32; i++) {
+    const a = (i * Math.PI) / 16, px = x + fsin(a) * rad, pz = z + fcos(a) * rad;
+    if (ok(px, pz)) return { x: px, z: pz };
+  }
+  return best;
 }
 
 function ownerStuck(o: Owner, tps: number) {

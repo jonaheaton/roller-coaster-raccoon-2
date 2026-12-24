@@ -4,9 +4,9 @@
 import { createRng, type Rng } from "./rng";
 import { fatan2, fcos, fsin, fsqrt } from "./fmath";
 import { type Tunables, withOverrides } from "./tunables";
-import { type Box, WIRE_Y, boxes, spawns } from "./level";
+import { type Box, WIRE_Y, boxes, inPlay, spawns } from "./level";
 import { clamp, overlapsXZ, segDist, standingOn, supportAt } from "./geom";
-import { honestDeal, type Thing, type World, angDiff, chitterAt, createWorld, grab, misbehave, pay, stackRole, stepWorld, unstack } from "./world";
+import { honestDeal, type Thing, type World, angDiff, chitterAt, createWorld, grab, misbehave, pay, safeSpot, stackRole, stepWorld, unstack } from "./world";
 import { type Extra, carAngle, carPos, setDynamic, splashOut, stepSewer, throwThing } from "./attractions";
 import { createMovers, stepMovers } from "./movers";
 import { OWL, OWL_MOVER, createOwl } from "./nightowl";
@@ -157,6 +157,7 @@ export function step(s: GameState, commands: Command[] = []): void {
     if (stunned) { r.stun--; r.dx = r.dz = 0; }
     stepRaccoon(s, r, !!st && st.bottom === r.id);
     if (stunned) { r.dx = dx; r.dz = dz; } // keep the stick input for when the daze ends
+    if (!s.remoteWorld && !r.climb && !r.ride && !inPlay(r.x, r.z)) bringBack(s, r);
     if (!s.remoteWorld && splashOut(r, s.t)) { w.ev.splashes++; if (st && (st.bottom === r.id || st.top === r.id)) unstack(w, s.raccoons, s.t, "topple"); }
   }
   if (st) stepStack(s, st);
@@ -173,6 +174,14 @@ export function step(s: GameState, commands: Command[] = []): void {
     Object.assign(w, JSON.parse(keep));
     s.raccoons.forEach((r, i) => { [r.caught, r.holding, r.stun, r.launched] = caught[i]; });
   }
+}
+
+/** Last resort: a raccoon that got out of the park and its streets somehow is put back at the nearest safe spot in the park, dazed. */
+function bringBack(s: GameState, r: Raccoon) {
+  if (stackRole(s.w, r.id)) unstack(s.w, s.raccoons, s.t, "topple");
+  const p = safeSpot(r.x, r.z);
+  r.x = p.x; r.z = p.z; r.y = 0; r.vx = r.vy = r.vz = 0; r.grounded = true; r.climb = null; r.launched = false;
+  r.stun = Math.round(s.t.release_stun_time * s.t.ticksPerSecond);
 }
 
 /** Climb onto your partner's shoulders, if it's right there on the same level. A held coat goes on. */
@@ -273,7 +282,9 @@ function stepRaccoon(s: GameState, r: Raccoon, carrying = false) {
   const edgePauseTicks = t.edge_pause_time * tps;
   // Already overlapping a wall (landed on the end of an ivy patch beside the fence, say)? Moving away from it is always allowed.
   const embedded = boxes.filter((bx) => isWall(bx, r.y, t) && overlapsXZ(r.x, r.z, t.raccoon_radius, bx));
+  const kept = inPlay(r.x, r.z); // nobody leaves the park and its streets, however high they jump
   const tryMove = (nx: number, nz: number): boolean => {
+    if (kept && !inPlay(nx, nz)) return false;
     for (const bx of boxes) {
       if (!isWall(bx, r.y, t) || !overlapsXZ(nx, nz, t.raccoon_radius, bx)) continue;
       if (embedded.includes(bx) && clearance(nx, nz, bx) > clearance(r.x, r.z, bx) + 1e-6) continue;

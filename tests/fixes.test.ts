@@ -4,8 +4,8 @@ import { CLASSIC } from "./classic";
 import { FLOOR, roomAt } from "./floor";
 import { TICKET_WINDOW, grab, type Thing } from "../src/sim/world";
 import { BREAKER, BUTTON, CASH, CRANK, DESK, JUNCTION, LEVERS, MANHOLES, RIDE_BOXES, RING_PEG, STOCK, TILL, grabLabel } from "../src/sim/attractions";
-import { DUCKS } from "../src/sim/level";
-import { ZOO } from "../src/sim/zoo";
+import { DUCKS, boxes, inPlay, insidePark } from "../src/sim/level";
+import { ZOO, inYard } from "../src/sim/zoo";
 import { FEST } from "../src/sim/festival";
 
 let fails = 0;
@@ -77,6 +77,42 @@ const near = (p: { x: number; z: number }, q: { x: number; z: number }) => Math.
     }
   }
   check("coat, hat, keys and keycard can be picked up wherever they're dropped", lost.length === 0, `${n} spots (${close} near something fixed), ${lost.length} lost ${lost.filter((_, i) => i % Math.ceil(lost.length / 6) === 0).join("; ")}`);
+}
+
+// ---- 2. Nobody gets out of the world, whatever they jump off ----
+{
+  // Everything high enough to matter that stands within 9 m of the empty side: poles, wires, trees, roofs, walls.
+  const tops: { x: number; z: number; y: number; id: string }[] = [];
+  for (const b of boxes) {
+    if (b.noStand || b.dyn || b.y1 < 1.8 || b.kind === "bound" || b.kind === "turnstile") continue;
+    const pts = b.seg ? [0.1, 0.9].map((k) => ({ x: b.seg![0] + (b.seg![2] - b.seg![0]) * k, z: b.seg![1] + (b.seg![3] - b.seg![1]) * k })) : [{ x: b.x, z: b.z }];
+    for (const p of pts) if (inPlay(p.x, p.z) && Array.from({ length: 16 }, (_, i) => i).some((i) => !inPlay(p.x + Math.sin((i * Math.PI) / 8) * 9, p.z + Math.cos((i * Math.PI) / 8) * 9))) tops.push({ ...p, y: b.y1, id: b.id });
+  }
+  let n = 0; const out = new Set<string>();
+  for (const live of [true, false]) for (const p of tops) for (let a = 0; a < 12; a++) for (const how of ["run", "jump"]) {
+    if ((!live && !/wire|pole/.test(p.id)) || inPlay(p.x + Math.sin((a * Math.PI) / 6) * 9, p.z + Math.cos((a * Math.PI) / 6) * 9)) continue; // (only the leaps toward the empty side)
+    const s = fresh(); s.w.att.wiresLive = live; s.w.items = []; put(s, 1, 0, 9);
+    put(s, 0, p.x, p.z, { y: p.y });
+    const r = s.raccoons[0], dx = Math.sin((a * Math.PI) / 6), dz = Math.cos((a * Math.PI) / 6);
+    n++;
+    for (let i = 0, px = r.x, pz = r.z; i < 90; i++, px = r.x, pz = r.z) {
+      step(s, [{ type: "move", who: 0, dx, dz, sprint: true }, ...(how === "jump" && i % 40 === 5 ? [{ type: "jump", who: 0 } as Command] : [])]);
+      if (!inPlay(r.x, r.z) || (s.w.ev.splashes === 0 && Math.hypot(r.x - px, r.z - pz) > 1)) { out.add(p.id); break; }
+    }
+  }
+  check("jumping off anything high near the empty side never leaves the park and its streets", out.size === 0 && n > 500, `${n} leaps from ${tops.length} spots; out from ${[...out].slice(0, 8).join(", ") || "none"}`);
+  // The last resort, for anything that still gets out.
+  let back = 0; const far = [[0, -36], [48, -27], [-20, -27], [-62, -20], [60, 70], [-27.2, -21.5], [36.2, -17]];
+  for (const [x, z] of far) {
+    const s = fresh(); put(s, 0, x, z); step(s);
+    const r = s.raccoons[0];
+    if (insidePark(r.x, r.z) && roomAt(r.x, r.z) && r.stun > 0 && !inYard(r.x, r.z)) back++;
+  }
+  check("a raccoon that got out anyway is put back in the park, dazed", back === far.length, `${back} of ${far.length}`);
+  // Out on purpose is fine: the alley, the street and the houses.
+  const s = fresh(); put(s, 0, 0, 41.5); run(s, 1);
+  for (let i = 0; i < 300; i++) step(s, [{ type: "move", who: 0, dx: 0, dz: 1, sprint: true }]);
+  check("...but the front gate still lets you out into the street", !insidePark(s.raccoons[0].x, s.raccoons[0].z) && s.raccoons[0].z > 45, `z ${s.raccoons[0].z.toFixed(1)}`);
 }
 void CLASSIC;
 
