@@ -1,6 +1,6 @@
 # Living park, slice 1: the cleanup crew
 
-**Draft for Jonah to approve, 2026-12-23. Nothing here is built.** SPEC.md changes only after you say yes. "Built" was checked in the code. **(new)** marks anything that isn't there yet.
+**Approved by Jonah on 2026-12-23, with the recommended option for all five decisions. Nothing here is built yet.** SPEC.md points here. "Built" was checked in the code. **(new)** marks anything that isn't there yet.
 
 ## 1. What changes for you
 
@@ -184,7 +184,7 @@ Bots can't tell us whether it's funny or clear. PLAYTEST.md is at its limit of 1
 
 Cut in this order: balloons (most new parts, smallest effect outside its chain), foam, ride power boxes, then the popcorn cart. Litter, ketchup, the fountain, Pat, Mo and Gus still make a complete slice.
 
-## 9. Decisions for Jonah
+## 9. Decisions (Jonah, 2026-12-23: the recommended option for all five)
 
 1. **How do workers treat raccoons?** *Recommended: they grumble and never call an officer.* Tradeoff: relaxed and easy to read, but stealing from them is low risk.
 2. **Do raccoons slip in the wet too?** *Recommended: no, you're light-footed.* Tradeoff: messes are always your friend and the coat walk stays safe, but you lose some slapstick.

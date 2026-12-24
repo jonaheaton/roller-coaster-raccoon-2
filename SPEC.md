@@ -140,6 +140,15 @@ As built (stages 2 to 4):
 - **Keys:** Dale's keys open the manholes and the staff door. The keepers' yard opens with the keeper's keycard, clipped to the vet cart's clipboard (one per round).
 - **Moods (first slice):** at mealtimes with no food anywhere (the snack stand's stock crate emptied, SOLD OUT until snack_restock_time, or the food court roped off for rats) the park goes hungry; after hangry_time, angry_share of guests turn angry and a brawl breaks out at the food court. Both officers rush over and see nothing there until it ends (brawl_time); another follows after brawl_gap while the park stays angry. Not yet: the other moods.
 
+## Living park, slice 1: the cleanup crew (approved 2026-12-23, not built yet)
+Full design: docs/LIVING-PARK-1.md. Two janitors (Pat, Mo) and two mechanics (Gus, Ines) walk to messes and fix them. Five messes: litter, ketchup, fountain overflow, balloons, popcorn. Decided (Jonah):
+- Workers grumble at raccoons. They never catch them and never call an officer.
+- Raccoons don't slip or slow down in messes.
+- A mess left alone lasts roughly 1.5 to 2.5 minutes, and always clears itself in the end.
+- Mechanics switch a ride's power box back on about a minute after it's cut. They leave the park lights and the wire zapper alone.
+- Ketchup is the fifth mess. The food fight waits for the moods slice.
+- No chaos meter, no overall pressure.
+
 ## Surprise and delight
 - **The twist:** the oldest joke there is, "two kids in a trench coat", played straight as the core co-op mechanic. One player is the legs and the other is the hands and mouth, and the disguise breaks if you disagree about where to walk.
 - Per-session moments: a kid waving at the "weird man", Mr. Pembrook chasing his hat as it rides around on the carousel, the guard doing a double-take when the coat walks past.
@@ -315,6 +324,7 @@ Online, host-authoritative. Player 1 taps "Play with a friend" and gets a link a
 3. **Pranks feel samey or confusing again.** Check: run the prank review table (verbs used, the locked thing you can see, the reaction) before building each prank, and get Jonah's "fun or not" verdict on each one from his phone before starting the next.
 
 ## Changelog
+- 2026-12-23: Living park, slice 1 approved (Jonah took the recommended option on all five decisions; see the section above and docs/LIVING-PARK-1.md). Its numbers join the tunables table as each step is built.
 - 2026-12-18: Guest moods, first slice (from the planner): hungry and angry. At mealtimes, with no food to be had (the snack stand SOLD OUT, or the food court roped off for rats), the park goes hungry; after hangry_time a share of guests turn angry (fists up, "GRRR!"), and angry guests brawl at the food court: both officers rush over (it ends Dale's dunk shift early) and, in the thick of it, see nothing until it's over (brawl_time), then the next one after brawl_gap. New: the snack stand's stock crate (round its west side): Grab takes a snack, the last one makes it SOLD OUT until the delivery (snack_restock_time). New side job "Hangry park" (the planner's puzzle, built). A guest's mood isn't stored: it follows from the park's state and the guest's id. Not yet: the other moods (delighted, excited, sad, tired, scared beyond startles, grossed out) and their behaviours.
 - 2026-12-18: The zoo yard has its own key: the keeper's keycard, on the vet cart's clipboard (one per round). Dale's keys now open only the sewer and the staff door.
 - 2026-12-18: Power split (Jonah approved). Power is now three separate things: (1) the **park lights breaker** (backlot east wall, top of a stack) only runs the lamps, the cameras and the cotton-candy machine; off, the officers go to check it, and from dark_from to dark_until the park is dark: officers only see guard_dark_sight_range; (2) **each ride has its own power box** beside it (Ferris wheel, drop tower, bumper cars, Night Owl), one raccoon can flip it; cutting the Ferris wheel strands its riders and sends both officers there (new side job "Stuck at the top", stuck_coins); the backlot's Ferris brake and drop lever need that ride's power; (3) the **phone wires' zapper** has its own junction box high on the alley pole (top of a stack): off, the wires are safe and nothing else changes. Not yet: locks on the boxes (the planner's motor house and its ways in).
