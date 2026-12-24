@@ -11,7 +11,7 @@ npm run lab -- --rounds 8 --save lab/baseline.json       # make a new baseline
 npm run lab -- --help
 ```
 
-Results go to `lab/out/` (not in git): `report.md` to read, `summary.json` to compare, `rounds.json` with everything. `lab/baseline.json` says in its `batch` part which settings made it; compare with the same ones. The same seed gives the same round (only the speed numbers differ). Each process plays one game at a time because some of the sim's collision boxes are shared; `--workers` starts at most two processes. A 20-minute round takes roughly 15 to 25 s of computer time.
+Results go to `lab/out/` (not in git): `report.md` to read, `summary.json` to compare, `rounds.json` with everything. `lab/baseline.json` says in its `batch` part which settings made it; compare with the same ones. Older ones are kept: `baseline-before-fixes.json` (before the bug fixes of 2026-12-24) and `baseline-after-fixes.json` (after them, before that day's four design changes). The same seed gives the same round (only the speed numbers differ). Each process plays one game at a time because some of the sim's collision boxes are shared; `--workers` starts at most two processes. A 20-minute round takes roughly 15 to 25 s of computer time.
 
 ## The bots
 
