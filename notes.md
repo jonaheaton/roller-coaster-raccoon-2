@@ -449,3 +449,9 @@ Append a dated entry with every commit: what changed, why, what was tested, what
 ## 2026-12-22 — Relay config
 - Committed the `relay/fly.toml` that Fly generated on 2026-12-13: adds `primary_region` and an empty `[build]`; port, HTTPS, auto stop/start and VM size are unchanged.
 - Not tested or redeployed; config and notes only.
+
+## 2026-12-23 — Living park, slice 1: design draft (docs only)
+- New docs/LIVING-PARK-1.md for Jonah to approve: the cleanup crew (Pat, Mo, Gus, Ines), five messes (litter, ketchup, fountain overflow, balloons, popcorn), what they touch, three side jobs, starting numbers, build steps, five decisions. No game code; SPEC.md unchanged until he agrees.
+- Checked against the code with throwaway scripts (walking distances, beats, the Night Owl rail over the bins, snapshot size). npm test and playtest not run: nothing in the game changed.
+- Found: the popcorn cart is only a position in park-layout.json (nothing drawn or solid); the food-court bins are placed on top of the stock crate (from coordinates, not a screenshot); the planner has two states with the id mess_popcorn; raccoons don't slip on ice cream though SPEC says whoever steps on it does.
+- Open: Jonah's five decisions.
