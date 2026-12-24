@@ -10,7 +10,7 @@ import * as THREE from "three";
 import { leafBlob, leafMaterials, seeded } from "../assets/foliage";
 import type { GameState } from "../sim/state";
 import { BACKLOT, BUMPER, DROP, DUCKS, FERRIS, LAYOUT, MOLES, SEESAW, STRIKER, TOSS, WIRE_Y, boxes, smoothCurve } from "../sim/level";
-import { BINS, BOTTLES, BREAKER, BUTTON, JUNCTION, RIDE_BOXES, STOCK, type RideId, CAMERAS, CASH, CRANK, DESK, FOOD_COURT, JACKPOT, JAR, LEVERS, MANHOLES, MOLE_HOLES, PURSE, RING_PEG, carPos, duckSpots } from "../sim/attractions";
+import { BOTTLES, BREAKER, BUTTON, JUNCTION, RIDE_BOXES, STOCK, type RideId, CAMERAS, CASH, CRANK, DESK, FOOD_COURT, JACKPOT, JAR, LEVERS, MANHOLES, MOLE_HOLES, PURSE, RING_PEG, carPos, duckSpots } from "../sim/attractions";
 import { groundAt, terrainAt } from "./terrain";
 import type { ColorName, Style } from "./styles";
 import { mergeFlatten, mergeStatic } from "./merge";
@@ -393,8 +393,6 @@ export function createPark2View(scene: THREE.Scene, style: Style, outline: Out) 
   const sparks = Array.from({ length: 18 }, () => { const sp = new THREE.Mesh(new THREE.IcosahedronGeometry(0.07, 0), sparkMat); scene.add(sp); return sp; });
   // Padlocks on the manhole covers until the sewer is unlocked.
   const locks = MANHOLES.map((h) => { const g = new THREE.Group(); box(0.22, 0.18, 0.08, "gold", 0, 0, 0, g); const sh2 = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.018, 4, 10, Math.PI), m("metal")); sh2.position.y = 0.18; g.add(sh2); g.position.set(h.x, gy(h.x, h.z) + 0.05, h.z); outline(g); scene.add(g); return g; });
-  // The food-court bins (where piled food draws the rats).
-  for (let k = 0; k < 3; k++) { const x = BINS.x - 0.55 + k * 0.55, z = BINS.z - 0.9; cyl(0.24, 0.2, 0.7, k === 1 ? "blue" : "green", x, gy(x, z), z, statics, 10); cyl(0.27, 0.27, 0.06, "dark", x, gy(x, z) + 0.7, z, statics, 10); }
   // Rats: little grey bodies with pink tails.
   const ratMeshes = Array.from({ length: 16 }, () => {
     const g = new THREE.Group();

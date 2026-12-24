@@ -86,6 +86,27 @@ export function hmm() { sweep(330, 300, 200, "triangle", 0.07); sweep(300, 380, 
 /** A short, bright fanfare for a finished prank. */
 export function fanfare() { [523, 659, 784, 1047].forEach((f, i) => sweep(f, f, 120, "square", 0.045, i * 90)); [523, 659, 784].forEach((f) => sweep(f * 2, f * 2, 420, "triangle", 0.04, 380)); }
 
+/** A burst of hiss through a filter: bristles, clatter, rustling. */
+function hiss(freq: number, ms: number, vol: number, delay = 0, q = 0.8) {
+  if (!ctx || muted) return;
+  const t0 = ctx.currentTime + delay / 1000, n = Math.ceil((ctx.sampleRate * ms) / 1000), buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+  src.buffer = buf; f.type = "bandpass"; f.frequency.value = freq; f.Q.value = q;
+  g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + Math.min(0.03, ms / 4000)); g.gain.exponentialRampToValueAtTime(0.0001, t0 + ms / 1000);
+  src.connect(f).connect(g).connect(ctx.destination); src.start(t0);
+}
+/** The food-court bins going over: three clangs, a rolling rattle and a shower of wrappers. */
+export function binCrash() {
+  [0, 110, 230].forEach((d, i) => { sweep(340 - i * 50, 95, 260, "square", 0.08, d); sweep(1250 + i * 190, 760, 160, "triangle", 0.06, d); hiss(1800, 140, 0.25, d); });
+  for (let i = 0; i < 5; i++) sweep(420 - i * 30, 260, 60, "square", 0.03, 420 + i * 85);
+  hiss(5200, 700, 0.07, 260);
+}
+/** One stroke of Pat's broom. near: 0 (far off) to 1 (right here). */
+export function broomSound(near = 1) { hiss(2600, 260, 0.11 * near, 0, 0.6); }
+/** A bin set back on its feet. */
+export function binUp() { sweep(180, 120, 110, "square", 0.07); hiss(1500, 90, 0.1); }
+
 /** Bruno: a low, rumbling growl. */
 export function growl() { sweep(110, 70, 700, "sawtooth", 0.1); sweep(90, 60, 500, "square", 0.05, 250); }
 /** A penguin honk (they honk as they waddle after the fish). */

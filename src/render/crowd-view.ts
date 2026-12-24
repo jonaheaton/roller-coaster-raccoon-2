@@ -71,7 +71,7 @@ export function createCrowdView(scene: THREE.Scene, style: Style, outline: (o: T
 // ---------- baking a guest look into instanced pieces ----------
 const inkInstanced = new Map<string, THREE.ShaderMaterial>();
 /** The cel ink shell (as in assets/cel.ts), for instanced meshes. */
-function inkMatInstanced(color: number, w: number) {
+export function inkMatInstanced(color: number, w: number) {
   const key = `${color}|${w}`; let m = inkInstanced.get(key);
   if (!m) {
     m = new THREE.ShaderMaterial({

@@ -208,6 +208,40 @@ export function makeGuard2(style: Style): Person {
   });
 }
 
+/** Pat, the food court's janitor: orange dungarees and cap, yellow gloves, and a push broom held in both hands. The arms and the
+ *  broom are one piece (group.userData.broom, turning at the shoulders), which keeps Pat to a dozen draws. */
+export function makePat(style: Style): Person {
+  const ORANGE = 0xf47a20, H = 1.64;
+  const p = buildPerson(style, {
+    name: "Pat", height: H, wide: 1.2, skin: SKIN[1], top: 0xfff3dc, bottom: ORANGE, shoes: "dark", hair: 0xb9b4ae, hairStyle: "bun", hat: "cap", hatColor: ORANGE,
+    extras: (k, b) => {
+      // Dungarees: a bib, a waist and two straps over a pale shirt.
+      const hip = H * 0.3, r = 0.2 * 1.2;
+      k.mesh(new THREE.CylinderGeometry(r * 0.97, r * 1.04, 0.24, 10), ORANGE, 0, hip + 0.11, 0, b.root);
+      k.mesh(new THREE.BoxGeometry(0.27, 0.24, 0.08), ORANGE, 0, hip + 0.33, r * 0.76, b.root);
+      for (const s of [-1, 1]) k.mesh(new THREE.TorusGeometry(0.2, 0.028, 4, 12, Math.PI), ORANGE, s * 0.11, b.shoulderY - 0.03, 0, b.root).rotation.y = Math.PI / 2;
+      for (const a of [b.armL, b.armR]) a.clear();
+      const rig = new THREE.Group(); rig.position.set(0, b.shoulderY - 0.04, 0); b.root.add(rig); b.root.userData.broom = rig;
+      // Everything in the rig hangs off the broom's handle, which runs from up by the right shoulder down to the ground in front.
+      const top = new THREE.Vector3(0.12, 0.3, 0.2), foot = new THREE.Vector3(-0.06, 0.12 - rig.position.y, 0.98), at = (q: number) => top.clone().lerp(foot, q);
+      const rod = (p0: THREE.Vector3, p1: THREE.Vector3, r0: number, r1: number, c: number | ColorName) => {
+        const d = p1.clone().sub(p0), me = k.mesh(new THREE.CylinderGeometry(r1, r0, d.length(), 8), c, 0, 0, 0, rig);
+        me.position.copy(p0).addScaledVector(d, 0.5); me.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+      };
+      rod(top, foot, 0.034, 0.034, 0xc98a4a);
+      for (const [s, q] of [[1, 0.24], [-1, 0.5]] as const) { const h = at(q); rod(new THREE.Vector3(s * 0.25, 0, 0), h, 0.062, 0.05, 0xfff3dc); k.mesh(new THREE.SphereGeometry(0.08, 8, 6), 0xffd93b, h.x, h.y, h.z, rig); }
+      const y = foot.y; // the head: a wide block of bright bristles
+      k.mesh(new THREE.BoxGeometry(0.88, 0.09, 0.17), 0xc98a4a, foot.x, y + 0.09, foot.z, rig);
+      k.mesh(new THREE.BoxGeometry(0.94, 0.17, 0.22), 0x2f9bff, foot.x, y - 0.03, foot.z, rig);
+    },
+  });
+  // Fewer draws: the cap never flies off, and there's no blush or button nose.
+  const { head, hat } = p.parts;
+  if (hat) { for (const c of [...hat.children]) head.add(c); hat.removeFromParent(); p.parts.hat = undefined; }
+  if (style.id === "cel") for (const c of [...head.children]) if (c.userData.noOutline && !((c as THREE.Mesh).material as THREE.MeshBasicMaterial).map) c.removeFromParent();
+  return p;
+}
+
 export function makeOwner(style: Style): Person {
   return buildPerson(style, {
     name: "Mr. Pembrook", height: 1.95, wide: 0.95, skin: SKIN[0], top: 0x6b3fa0, bottom: 0x2b2440, shoes: "dark",

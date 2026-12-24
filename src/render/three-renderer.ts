@@ -23,10 +23,11 @@ import type { Thing } from "../sim/world";
 import { lightAt } from "./timeofday";
 import { cast } from "../assets/people";
 import { createPark2View } from "./park2-view";
+import { createMessView } from "./mess-view";
 import { createCuller } from "./cull";
 import { createMoversView } from "./movers-view";
 import { FERRIS } from "../sim/level";
-import { MANHOLES, inBush, pipesFrom } from "../sim/attractions";
+import { BINS, MANHOLES, inBush, pipesFrom } from "../sim/attractions";
 import { carouselAngle, hourOf } from "../sim/state";
 
 export type Renderer = { /** for test overlays (the crowd test) */ scene: THREE.Scene; style: Style; outline: (o: THREE.Object3D) => void; setCrowdMode(m: "batched" | "separate"): void; render(s: GameState, active: Who): void; resize(): void; info(): { calls: number; triangles: number; units?: number; culled?: number }; setQuality(level: number): void; breakdown(): [string, number][] };
@@ -87,6 +88,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
   let boxMeshes: THREE.Object3D[];
   let park2: ReturnType<typeof createPark2View> | null = null;
   let moversView: ReturnType<typeof createMoversView> | null = null;
+  let messView: ReturnType<typeof createMessView> | null = null;
   let coasterFront: THREE.Group | null = null; // the front car, for the finale ride
   if (style.id === "greybox") {
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), mat(palette.grass));
@@ -119,7 +121,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     const lowStatic = new THREE.Group();
     lowStatic.name = "box:low";
     boxMeshes = [];
-    for (const bx of boxes.filter((b) => !b.seg && !b.poly)) {
+    for (const bx of boxes.filter((b) => !b.seg && !b.poly && b.kind !== "bin")) { // (the bins fall over: mess-view.ts)
       const d = dressBox(bx, style);
       if (d.animate) animators.push(d.animate);
       if (d.lights) glowSpots.push(...d.lights);
@@ -187,6 +189,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     park2 = createPark2View(scene, style, style.outline === null ? () => {} : (o) => outlineFn(o, style.outline!, 0.03));
     boxMeshes.push(...park2.fadeables);
     moversView = createMoversView(scene, style, style.outline === null ? () => {} : (o) => outlineFn(o, style.outline!, 0.03));
+    messView = createMessView(scene, style);
     // Every bulb (unlit material in the bulb colour) dims and brightens with the lamps.
     scene.traverse((o) => {
       const me = o as THREE.Mesh;
@@ -350,7 +353,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     }
   };
   const CONFETTI = [0xff5a6e, 0xffd84a, 0x5ab0ff, 0x7ee06a, 0xff9de0, 0xffffff];
-  const fxSeen = { pranks: -1, zaps: 0, splashes: 0, lands: [0, 0] };
+  const fxSeen = { tips: 0, pranks: -1, zaps: 0, splashes: 0, lands: [0, 0] };
   function stepParticles(s: GameState, dt: number) {
     // What happened since last frame (render only: diffing counters in state).
     const done = Object.values(s.w.pranks).filter((v) => v >= 0).length;
@@ -363,6 +366,8 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     fxSeen.zaps = s.w.ev.zaps;
     if (s.w.ev.splashes > fxSeen.splashes) for (const r of s.raccoons) if (r.stun > 0) burst(r.x, groundAt(r.x, r.z) + 0.2, r.z, 30, [0x9fd3f0, 0xffffff, 0x5ab0ff], 1.6, 4.5, 12, 0.8);
     fxSeen.splashes = s.w.ev.splashes;
+    if (s.w.ev.tips > fxSeen.tips) burst(BINS.x, groundAt(BINS.x, BINS.z) + 0.7, BINS.z - 0.9, 60, [0xffffff, 0xe5303a, 0xffd84a, 0xd9c9a8], 3.4, 4.5, 8, 1.2); // wrappers fly
+    fxSeen.tips = s.w.ev.tips;
     s.raccoons.forEach((r, i) => {
       if (r.lands > fxSeen.lands[i] && !r.sewer) burst(r.x, groundAt(r.x, r.z) + r.y + 0.05, r.z, 10, [0xd9c9a8, 0xc8b894, 0xe8dcc4], 1.4, 0.9, 3, 0.45);
       fxSeen.lands[i] = r.lands;
@@ -450,7 +455,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     applyTime(hourOverride() ?? hourOf(s), new THREE.Vector3(s.raccoons[active].x, 0, s.raccoons[active].z));
     // Animate the park first, so the raccoons ride the coaster car where it is this frame.
     const sim: SimClock | undefined = s.phase !== "title" ? { carousel: carouselAngle(s), ride: s.w.finale >= 0 ? (s.tick - s.w.finale) / tps : undefined } : undefined;
-    { const t = clock.getElapsedTime(); for (const a of animators) a(t, sim); park2?.update(s, t); moversView?.update(s); stepParticles(s, Math.min(0.1, frameDt)); }
+    { const t = clock.getElapsedTime(); for (const a of animators) a(t, sim); park2?.update(s, t); moversView?.update(s); messView?.update(s, Math.min(0.1, frameDt)); stepParticles(s, Math.min(0.1, frameDt)); }
     const st = s.w.stack;
     const riding = s.w.finale >= 0 && !!coasterFront && (s.phase === "playing" || s.phase === "done");
     const wobble = st ? Math.min(1, st.wobble / (s.t.stack_wobble_time * tps)) : 0;
