@@ -4,9 +4,10 @@ import { CLASSIC } from "./classic";
 import { FLOOR, floorNear, roomAt } from "./floor";
 import { overlapsXZ } from "../src/sim/geom";
 import { TICKET_WINDOW, grab, type Thing } from "../src/sim/world";
-import { BREAKER, BUTTON, CASH, CRANK, DESK, JUNCTION, LEVERS, MANHOLES, RIDE_BOXES, RING_PEG, STOCK, TILL, grabLabel } from "../src/sim/attractions";
+import { BINS, BREAKER, BUTTON, CASH, CRANK, DESK, JUNCTION, LEVERS, MANHOLES, RIDE_BOXES, RING_PEG, STOCK, TILL, grabLabel } from "../src/sim/attractions";
 import { BACKLOT, DUCKS, FENCE_PTS, boxes, inPlay, insidePark } from "../src/sim/level";
 import { ZOO, inYard } from "../src/sim/zoo";
+import { OWL } from "../src/sim/nightowl";
 import { FEST } from "../src/sim/festival";
 
 let fails = 0;
@@ -160,6 +161,43 @@ const near = (p: { x: number; z: number }, q: { x: number; z: number }) => Math.
   put(s, 0, 0, 9); run(s, 70);
   const back = w.items.filter((i) => ["coat", "hat", "keys", "keycard"].includes(i.kind) && i.y === 0 && floorNear(i.x, i.z, 0.6));
   check("story items out of anyone's reach turn up on the nearest open ground", back.length === 4, w.items.map((i) => `${i.kind} ${i.x.toFixed(0)},${i.z.toFixed(0)}`).join("; "));
+}
+
+// ---- 4. A drop from the Night Owl's rail falls, whichever way you face ----
+{
+  let n = 0, up = 0, bins = 0, hit = 0;
+  for (let k = 0; k < OWL.len; k += 0.75) for (let a = 0; a < 16; a++) for (const off of [-0.4, 0, 0.4]) {
+    const p = OWL.along(k), s = fresh(), x = p.x + p.nx * off, z = p.z + p.nz * off;
+    put(s, 1, -37, 20); put(s, 0, x, z, { y: OWL.railY, holding: "corndog", facing: (a * Math.PI) / 8 });
+    step(s, [{ type: "grab", who: 0, drop: true }]);
+    n++; const it = s.w.items.find((i) => i.kind === "corndog")!;
+    for (let i = 0; i < 40 && it.flying; i++) step(s);
+    if (!it.flying && it.y > OWL.railY - 1) up++;
+  }
+  check("a snack dropped anywhere on the Night Owl's rail, facing any way, never stays up there", up === 0 && n > 2000, `${up} of ${n} stayed`);
+  for (let k = 0; k < OWL.len; k += 0.25) {
+    const p = OWL.along(k); if (Math.hypot(p.x - BINS.x, p.z - BINS.z) > 2.2) continue;
+    const s = fresh(); put(s, 1, -37, 20); put(s, 0, p.x, p.z, { y: OWL.railY, holding: "corndog", facing: Math.atan2(BINS.x - p.x, BINS.z - p.z) });
+    step(s, [{ type: "grab", who: 0, drop: true }]); run(s, 90);
+    bins++; if (s.w.pranks.skydrop >= 0) hit++;
+  }
+  check("bombs away works from all of the rail over the bins", hit === bins && bins > 8, `${hit} of ${bins}`);
+}
+
+// ---- 5. The keycard has its fair share of the space round the vet cart ----
+{
+  const s = fresh(), r = s.raccoons[0]; const n: Record<string, number> = {}; let wrong = 0;
+  for (let x = ZOO.vetCart.x - 2.5; x < ZOO.vetCart.x + 2.5; x += 0.05) for (let z = ZOO.vetCart.z - 2; z < ZOO.vetCart.z + 2; z += 0.05) {
+    if (!roomAt(x, z)) continue;
+    put(s, 0, x, z, { holding: null }); s.w.zoo.cardTaken = false; s.w.items = [];
+    const l = grabLabel(s.w, r, s.t); if (!l) continue;
+    n[l] = (n[l] ?? 0) + 1;
+    grab(s.w, r, s.tick, s.t, s.raccoons);
+    if (r.holding !== (l === "Keycard" ? "keycard" : "tag")) wrong++;
+  }
+  const share = n.Keycard / (n.Keycard + n["Ear tag"]);
+  check("the keycard gets a fair share of the vet cart, the ear tags the rest", share > 0.35 && share < 0.6, `${(share * 100).toFixed(0)}%`);
+  check("...and Grab does what the button says there", wrong === 0, `${wrong}`);
 }
 void CLASSIC;
 

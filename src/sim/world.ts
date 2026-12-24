@@ -466,6 +466,20 @@ const snackHolder = (w: World, r: Carrier, t: Tunables) => (r.y > 1.2 ? undefine
 /** Free paws and something loose (or a guest's snack) to take here. */
 export const looseInReach = (w: World, r: Carrier, t: Tunables) => !r.holding && (itemInReach(w, r, t) >= 0 || !!snackHolder(w, r, t));
 
+/** On the Night Owl's rail, a drop always goes over the side: straight ahead if there's an edge within reach, otherwise off
+ *  whichever side is nearest to the way you face (so it can't come to rest on the rail or a support's arm). */
+function overRail(r: Carrier, t: Tunables): { x: number; z: number } | null {
+  if (standingOn(r.x, r.z, r.y, t)?.kind !== "owlrail") return null;
+  for (let k = 0; k <= 12; k++) for (const side of k && k < 12 ? [1, -1] : [1]) { // ahead first, then turning away to both sides
+    const a = r.facing + (side * k * Math.PI) / 12, sx = fsin(a), cz = fcos(a);
+    for (let reach = 0.65; reach <= t.rail_drop_reach + 1e-9; reach += 0.05) {
+      const x = r.x + sx * reach, z = r.z + cz * reach;
+      if (r.y - supportAt(x, z, r.y + 0.1, t, true) > 1) return { x, z };
+    }
+  }
+  return null;
+}
+
 /** Grab: drop what you're holding, or pick up nearby food, or snatch it out of a guest's hand.
  *  The top of a stack reaches higher: the fountain's coins, the ticket window. */
 export function grab(w: World, r: Carrier, tick: number, t: Tunables, all: Carrier[] = []) {
@@ -509,7 +523,7 @@ export function grab(w: World, r: Carrier, tick: number, t: Tunables, all: Carri
     if (manholeGrab(w, r, t, tick)) return; // at a manhole: down you go, snack and all
     // Set it down in front (on the floor, so it isn't instantly "caught" again).
     const reach = r.y > 1.5 ? 0.65 : 0.45; // up high, hold it out over the edge
-    const { x: dx, z: dz } = itemReach(r.x, r.z, r.x + fsin(r.facing) * reach, r.z + fcos(r.facing) * reach, r.y + 0.1, t), floor = supportAt(dx, dz, r.y + 0.1, t, true); // (not a ride car: it would drive off and leave the snack hanging in the air)
+    const { x: dx, z: dz } = overRail(r, t) ?? itemReach(r.x, r.z, r.x + fsin(r.facing) * reach, r.z + fcos(r.facing) * reach, r.y + 0.1, t), floor = supportAt(dx, dz, r.y + 0.1, t, true); // (not a ride car: it would drive off and leave the snack hanging in the air)
     if (r.y - floor > 1) { // up high (a rail, a wire, a roof edge): let go and it falls
       dropFood(w, r.holding, dx, r.y + 0.2, dz, 0, 0, 0, true);
       Object.assign(w.items[w.items.length - 1], { age: -Math.round(0.4 * t.ticksPerSecond), by: r.id, peak: r.y + 0.2 });

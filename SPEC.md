@@ -278,6 +278,8 @@ Online, host-authoritative. Player 1 taps "Play with a friend" and gets a link a
 | fireworks_hour / fireworks_time / fireworks_coins | 21 / 15 / 5 | park hour / s / coins | Fireworks | |
 | owl_speed / owl_station_time / owl_snatch_reach | 6 / 6 / 1.3 | m/s / s / m | Night Owl train speed, wait at its station, how close a car must pass to snatch | |
 | snatch_coins / skydrop_coins / joyride_coins / skydrop_height | 3 / 3 / 2 / 3 | coins / m | Night Owl side jobs; how high a drop counts as bombs away | |
+| rail_drop_reach | 1.3 | m | How far over the side a raccoon on the Night Owl's rail holds what it drops, so it always falls | |
+| clipboard_reach | 0.9 | m | Round the vet cart's clipboard: Grab takes the keycard here, an ear tag elsewhere at the cart | |
 | mover_knock_speed / mover_knock_up / mover_knock_stun | 2.5 / 3.5 / 0.8 | m/s / m/s / s | A ride car this fast knocks a raccoon in its way flying, this high, dazed this long | |
 
 ## Balance goals
@@ -324,6 +326,7 @@ Online, host-authoritative. Player 1 taps "Play with a friend" and gets a link a
 3. **Pranks feel samey or confusing again.** Check: run the prank review table (verbs used, the locked thing you can see, the reaction) before building each prank, and get Jonah's "fun or not" verdict on each one from his phone before starting the next.
 
 ## Changelog
+- 2026-12-24: Bug fixes from the robot playtest lab (no change to the design). With free paws, a story item in reach (coat, hat, keys, keycard, fish bucket) comes before anything fixed that Grab could work; in the coat, buying the ticket still comes first. Raccoons can't leave the park and its streets. Tall walls stop thrown things. Raccoons slide along slanted walls that can't be climbed. New tunables: rail_drop_reach (a drop from the Night Owl's rail always clears it), clipboard_reach (more room for the keycard at the vet cart).
 - 2026-12-23: Living park, slice 1 approved (Jonah took the recommended option on all five decisions; see the section above and docs/LIVING-PARK-1.md). Its numbers join the tunables table as each step is built.
 - 2026-12-18: Guest moods, first slice (from the planner): hungry and angry. At mealtimes, with no food to be had (the snack stand SOLD OUT, or the food court roped off for rats), the park goes hungry; after hangry_time a share of guests turn angry (fists up, "GRRR!"), and angry guests brawl at the food court: both officers rush over (it ends Dale's dunk shift early) and, in the thick of it, see nothing until it's over (brawl_time), then the next one after brawl_gap. New: the snack stand's stock crate (round its west side): Grab takes a snack, the last one makes it SOLD OUT until the delivery (snack_restock_time). New side job "Hangry park" (the planner's puzzle, built). A guest's mood isn't stored: it follows from the park's state and the guest's id. Not yet: the other moods (delighted, excited, sad, tired, scared beyond startles, grossed out) and their behaviours.
 - 2026-12-18: The zoo yard has its own key: the keeper's keycard, on the vet cart's clipboard (one per round). Dale's keys now open only the sewer and the staff door.

@@ -100,6 +100,7 @@ export const defaultTunables = {
   bear_free_time: 100, // seconds loose before he wanders home
   bear_raid_time: 30, // seconds he spends raiding the food court (it stays shut a bit longer)
   bear_panic_radius: 8, bear_coins: 6,
+  clipboard_reach: 0.9, // m from the vet cart's clipboard (its east end) where Grab takes the keycard rather than an ear tag
   tagged_coins: 3, // caught on purpose with an ear tag
   // Festival Green (Park 3.0, slice 3)
   pinata_whacks: 3, // whacks from the top of a stack before the piñata bursts
@@ -126,6 +127,7 @@ export const defaultTunables = {
   snatch_coins: 3, skydrop_coins: 3, joyride_coins: 2,
   joyride_share: 0.75, // share of a Night Owl lap that counts as a joyride (boarding ~3 s late still counts)
   skydrop_height: 3, // a snack dropped from this high (m) onto the food-court bins counts as "bombs away"
+  rail_drop_reach: 1.3, // how far over the side a raccoon on the Night Owl's rail can hold what it drops (the rail is 0.9 wide)
   mover_knock_speed: 2.5, // a ride car going at least this fast (m/s) knocks a raccoon in its way flying
   mover_knock_up: 3.5, // ...this fast upward (m/s)
   mover_knock_stun: 0.8, // ...dazed this long (s)
