@@ -8,7 +8,7 @@ import { FEST } from "../src/sim/festival";
 import { ZOO, inYard } from "../src/sim/zoo";
 import { OWL, OWL_MOVER, owlCar } from "../src/sim/nightowl";
 import { hourOf } from "../src/sim/state";
-import { type P, inBacklot } from "./nav";
+import { type P, inBacklot, inOffice } from "./nav";
 import { Crew, Fail, type Gen, dist } from "./crew";
 
 export type Job = {
@@ -215,7 +215,7 @@ function* stuckTop(c: Crew, a: Who): Gen {
   yield* c.grabLabel(a, "Power on"); // leave it running for the other jobs
 }
 /** Dale's keyring: an ice cream on his beat, a few seconds ahead of him. */
-function* sewer(c: Crew, a: Who): Gen {
+function* getKeys(c: Crew, a: Who): Gen {
   const r = c.r(a), att = c.w.att;
   for (let k = 0; k < 4 && !att.keysDropped; k++) {
     yield* getSnack(c, a, "icecream");
@@ -239,6 +239,10 @@ function* sewer(c: Crew, a: Who): Gen {
   need(att.keysDropped, "Dale never slipped");
   for (let i = 0; i < 60; i++) yield* c.tick(a);
   yield* c.pickUp(a, "keys");
+}
+function* sewer(c: Crew, a: Who): Gen {
+  const r = c.r(a);
+  yield* getKeys(c, a);
   const m = MANHOLES.filter((_, i) => i !== 0 && i !== 6).sort((p, q) => dist(p, r) - dist(q, r))[0];
   yield* c.go(a, m, { near: 0.5 });
   need(yield* c.grabLabel(a, "Unlock"), "couldn't unlock");
@@ -423,6 +427,18 @@ function* door(c: Crew, a: Who, b: Who): Gen {
   // Straight in through the cage (a 1 m doorway: too tight for the route grid).
   yield* c.pushTo(b, { x: CASH.x - 0.4, z: CASH.z }, () => dist(c.r(b), CASH) < 0.6, 4, false, true);
   need(yield* c.grabLabel(b, "Take cash"), "no cash box");
+  yield* c.pushTo(b, { x: 30.6, z: CASH.z }, () => !inOffice(c.r(b)), 4, false, true); // out again, while the button's still held
+}
+/** Someone's shut in Pembrook's office: their partner has to get back to the button. */
+export function* officeRescue(c: Crew): Gen {
+  const b = ([0, 1] as Who[]).find((w) => inOffice(c.r(w)) && !c.r(w).caught); if (b === undefined) return;
+  const a = c.other(b);
+  if (c.w.att.cage === 0) {
+    if (!inBacklot(c.r(a))) { yield* getKeys(c, a); yield* c.go(a, { x: 32.1, z: -6 }, { near: 0.8 }); }
+    yield* c.go(a, BUTTON, { near: 0.2 });
+    need(yield* c.until(a, () => c.w.att.cage > 0, 3), "cage stayed shut");
+  }
+  yield* c.pushTo(b, { x: 30.6, z: CASH.z }, () => !inOffice(c.r(b)), 5, false, true);
 }
 function* seesaw(c: Crew, a: Who, b: Who): Gen {
   for (const i of [a, b]) if (inBacklot(c.r(i))) yield* c.go(i, { x: 29.8, z: 0.5 }, { near: 1 });

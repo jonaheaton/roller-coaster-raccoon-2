@@ -40,6 +40,8 @@ const idx = (x: number, z: number) => {
 };
 export const inBacklot = (p: P) => inPoly(p.x, p.z, BACKLOT.poly);
 
+/** In Mr. Pembrook's office, behind the cage (it only opens while someone stands on the button). */
+export const inOffice = (p: P) => { const o = BACKLOT.office; return Math.abs(p.x - o.at[0]) < o.w / 2 && Math.abs(p.z - o.at[1]) < o.d / 2; };
 export type NavOpts = { climb: boolean; from?: P; holding?: string | null; danger?: (x: number, z: number) => number };
 /** Cells shut right now by doors and gates. Doors that open by themselves for this raccoon don't count. */
 function shut(s: GameState, o: NavOpts): Set<number> {

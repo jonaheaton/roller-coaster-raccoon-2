@@ -2,10 +2,10 @@
 import type { GameState, Who } from "../src/sim/state";
 import { WAYPOINTS, type PrankId } from "../src/sim/world";
 import { Crew, Fail, type Gen, type Traits, dist } from "./crew";
-import { JOBS, SIDE_IDS, STORY } from "./jobs";
+import { JOBS, SIDE_IDS, STORY, officeRescue } from "./jobs";
 import { MANHOLES } from "../src/sim/attractions";
 import { LAYOUT } from "../src/sim/level";
-import type { P } from "./nav";
+import { type P, inOffice } from "./nav";
 
 export type Attempt = { id: PrankId; who: Who; start: number; end: number; ok: boolean; reason: string; x: number; z: number };
 export type Ctx = { c: Crew; minutes: number; attempts: Attempt[]; job?: PrankId };
@@ -18,6 +18,7 @@ function* attempt(x: Ctx, id: PrankId, a: Who): Gen<boolean> {
   const g = job.run(c, a, b);
   try {
     if (c.w.stack && id !== "ticket" && id !== "ride") yield* c.unstack();
+    if (inOffice(c.r(0)) || inOffice(c.r(1))) yield* officeRescue(c);
     for (;;) { if (g.next().done) break; if (c.s.tick > end) throw new Fail("timeout"); yield; }
     // (coins and catches land a moment after the button)
     for (let i = 0; i < 6 && c.w.pranks[id] < 0; i++) yield* c.idle(a);
@@ -29,7 +30,7 @@ function* attempt(x: Ctx, id: PrankId, a: Who): Gen<boolean> {
   }
   const ok = c.w.pranks[id] >= 0;
   x.attempts.push({ id, who: a, start, end: c.s.tick, ok, reason: ok ? "" : reason, x: +c.r(a).x.toFixed(1), z: +c.r(a).z.toFixed(1) });
-  if (reason) yield* safely(c, c.recover(a));
+  if (reason) { yield* safely(c, c.recover(a)); if (c.s.tick - start < 90) yield* safely(c, c.wait(a, 2)); } // (think again before trying the same thing)
   return ok;
 }
 function* safely(c: Crew, g: Gen): Gen { try { yield* g; } catch (e) { if (!(e instanceof Fail)) throw e; } void c; }

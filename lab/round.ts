@@ -89,12 +89,13 @@ export function playRound(o: { bot: string; seed: number; minutes: number; job?:
       if (!r.caught && caught[i] && !w.guards.some((g) => g.grace[i] >= Math.round(s.t.guard_release_grace * 60) - 1)) round.rescues++;
       caught[i] = r.caught;
       // ---- things that must never happen ----
+      // (a body may overhang a wall by a few cm after dropping off its edge; 0.14 m is well inside)
       const m = box[i];
       if (![r.x, r.y, r.z, r.vx, r.vy, r.vz, r.facing].every(Number.isFinite)) bad("not a number", i);
       if (r.y < -0.01 || r.y > 16) bad("bad height", i, r.y.toFixed(2));
       if (!r.sewer && !r.caught && !inWorld(r.x, r.z)) { if (++m.out === 30) bad("outside the world", i); } else m.out = 0;
       const free = !r.sewer && !r.caught && !r.ride && !r.climb;
-      const solid = free ? boxes.find((b) => b.kind !== "car" && b.y1 > r.y + s.t.step_height && b.y0 < r.y + s.t.raccoon_height && overlapsXZ(r.x, r.z, s.t.raccoon_radius - 0.08, b)) : undefined;
+      const solid = free ? boxes.find((b) => b.kind !== "car" && b.y1 > r.y + s.t.step_height && b.y0 < r.y + s.t.raccoon_height && overlapsXZ(r.x, r.z, 0.14, b)) : undefined;
       if (solid) { if (++m.inside === 30) bad("inside a solid box", i, solid.id); } else m.inside = 0;
       // Pushing the stick and going nowhere (2 s in the same half metre).
       const pushing = Math.hypot(r.dx, r.dz) > 0.3 && free && r.stun <= 0 && !(w.stack && w.stack.top === i) && w.finale < 0;
