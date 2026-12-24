@@ -188,6 +188,6 @@ Cut in this order: balloons (most new parts, smallest effect outside its chain),
 
 1. **How do workers treat raccoons?** *Recommended: they grumble and never call an officer.* Tradeoff: relaxed and easy to read, but stealing from them is low risk.
 2. **Do raccoons slip in the wet too?** *Recommended: no, you're light-footed.* Tradeoff: messes are always your friend and the coat walk stays safe, but you lose some slapstick.
-3. **How long should a mess last if you leave it alone?** *Recommended: about 1.5 to 2 minutes, walk included.* Tradeoff: longer gives more time to chain, but keeps the Night Owl and the plaza out of action.
+3. **How long should a mess last if you leave it alone?** *Recommended: roughly 1.5 to 2.5 minutes, counting the time before anyone notices and the walk.* Tradeoff: longer gives more time to chain, but keeps the Night Owl and the plaza out of action.
 4. **Should mechanics switch rides back on after you cut the power?** *Recommended: yes, after about a minute.* Tradeoff: the park feels alive, but a stopped ride no longer stays stopped.
 5. **Ketchup or food fight as the fifth mess?** *Recommended: ketchup now, food fight with moods in slice 2.* Tradeoff: ketchup is a new trick with aiming, but a food fight is the bigger laugh.
