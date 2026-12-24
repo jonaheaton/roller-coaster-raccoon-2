@@ -1,0 +1,156 @@
+// The personalities. Each is a generator that plays a whole round through a Crew.
+import type { GameState, Who } from "../src/sim/state";
+import { WAYPOINTS, type PrankId } from "../src/sim/world";
+import { Crew, Fail, type Gen, type Traits, dist } from "./crew";
+import { JOBS, SIDE_IDS, STORY, officeRescue } from "./jobs";
+import { MANHOLES } from "../src/sim/attractions";
+import { LAYOUT } from "../src/sim/level";
+import { type P, inOffice } from "./nav";
+
+export type Attempt = { id: PrankId; who: Who; start: number; end: number; ok: boolean; reason: string; x: number; z: number };
+export type Ctx = { c: Crew; minutes: number; attempts: Attempt[]; job?: PrankId };
+const secs = (n: number) => n * 60;
+
+/** One go at a job. Logs it, recovers from whatever went wrong, and says whether it's done now. */
+function* attempt(x: Ctx, id: PrankId, a: Who): Gen<boolean> {
+  const { c } = x, job = JOBS[id], b = c.other(a), start = c.s.tick, end = start + secs(job.secs ?? 150);
+  let reason = "";
+  const g = job.run(c, a, b);
+  try {
+    if (c.w.stack && id !== "ticket" && id !== "ride") yield* c.unstack();
+    if (inOffice(c.r(0)) || inOffice(c.r(1))) yield* officeRescue(c);
+    for (;;) { if (g.next().done) break; if (c.s.tick > end) throw new Fail("timeout"); yield; }
+    // (coins and catches land a moment after the button)
+    for (let i = 0; i < 6 && c.w.pranks[id] < 0; i++) yield* c.idle(a);
+    if (c.w.pranks[id] < 0) reason = "did the steps, nothing happened";
+  } catch (e) {
+    if (c.w.pranks[id] >= start && !(e instanceof Fail)) { x.attempts.push({ id, who: a, start, end: c.s.tick, ok: true, reason: "", x: c.r(a).x, z: c.r(a).z }); throw e; }
+    if (!(e instanceof Fail)) throw e;
+    reason = e.reason;
+  }
+  const ok = c.w.pranks[id] >= 0;
+  x.attempts.push({ id, who: a, start, end: c.s.tick, ok, reason: ok ? "" : reason, x: +c.r(a).x.toFixed(1), z: +c.r(a).z.toFixed(1) });
+  if (reason) { yield* safely(c, c.recover(a)); const again = x.attempts.slice(-12).filter((q) => q.id === id && !q.ok && q.reason === reason).length; if (c.s.tick - start < 90 || again > 2) yield* safely(c, c.wait(a, 2 * again)); } // (think again before trying the same thing)
+  return ok;
+}
+function* safely(c: Crew, g: Gen): Gen { try { yield* g; } catch (e) { if (!(e instanceof Fail)) throw e; } void c; }
+const todo = (c: Crew, ids: PrankId[]) => ids.filter((id) => c.w.pranks[id] < 0);
+const ready = (c: Crew, id: PrankId) => JOBS[id].ready?.(c) ?? true;
+function* loiter(c: Crew, who: Who, s: number): Gen { yield* safely(c, c.wait(who, s)); if (c.r(who).caught || c.hunter(who)) yield* safely(c, c.recover(who)); }
+function* wander(c: Crew, who: Who): Gen {
+  const w = WAYPOINTS.filter((p) => !p.staff && dist(p, c.r(who)) < 28);
+  yield* safely(c, c.go(who, c.pick(w.length ? w : WAYPOINTS), { near: 1.5, secs: 25 }));
+  if (c.r(who).caught || c.hunter(who)) yield* safely(c, c.recover(who));
+}
+/** The ending: whatever it takes to get the ticket and ride, until the round's time runs out. */
+function* finale(x: Ctx, ids: PrankId[]): Gen {
+  const { c } = x;
+  for (;;) { const id = todo(c, ids)[0]; if (!id) { yield* wander(c, c.active); continue; } yield* attempt(x, id, c.t.solo ? c.active : 0); yield* c.idle(0); }
+}
+
+/** Notepad order, avoiding officers. */
+function* careful(x: Ctx): Gen {
+  for (const id of STORY.slice(0, 4)) for (let k = 0; k < 5 && x.c.w.pranks[id] < 0; k++) yield* attempt(x, id, x.c.active);
+  yield* finale(x, ["lost", "ticket", "ride"]);
+}
+/** The shortest line to the finale the rules allow: 15 coins, the coat, the window, the ride. */
+function* speedrunner(x: Ctx): Gen { yield* finale(x, ["snack", "wish", "lost", "ticket", "ride"]); }
+/** Every bit of mischief in a random order; heads for the finale with a quarter of the round left. */
+function* chaos(x: Ctx): Gen {
+  const { c } = x, tries: Partial<Record<PrankId, number>> = {}, all = [...SIDE_IDS, "snack", "wish", "hat"] as PrankId[];
+  const order = all.map((id) => ({ id, k: c.rand() })).sort((p, q) => p.k - q.k).map((o) => o.id);
+  while (c.s.tick < secs(60) * x.minutes * 0.75) {
+    const id = todo(c, order).filter((i) => (tries[i] ?? 0) < 3 && ready(c, i)).sort((p, q) => (tries[p] ?? 0) - (tries[q] ?? 0))[0];
+    if (!id && !todo(c, order).some((i) => (tries[i] ?? 0) < 3 && i !== "rats")) break; // nothing left worth waiting for
+    if (!id) { yield* wander(c, c.active); yield* c.idle(0); continue; }
+    tries[id] = (tries[id] ?? 0) + 1;
+    yield* attempt(x, id, c.active);
+    yield* c.idle(0);
+  }
+  yield* finale(x, ["lost", "ticket", "ride"]);
+}
+/** Two players on two phones: single jobs at the same time, two-raccoon jobs together. */
+function* team(x: Ctx): Gen {
+  const { c } = x, tries: Partial<Record<PrankId, number>> = {}, taken = new Set<PrankId>(), all = [...SIDE_IDS, "snack", "hat", "wish"] as PrankId[];
+  const next = (duo: boolean, who: Who) => todo(c, all)
+    .filter((i) => !!JOBS[i].duo === duo && (tries[i] ?? 0) < 4 && ready(c, i) && !taken.has(i))
+    .sort((p, q) => cost(p, who) - cost(q, who))[0];
+  // Nearest first; a job whose time window is open now (the clock chip says so) jumps the queue.
+  const cost = (i: PrankId, who: Who) => (tries[i] ?? 0) * 40 + dist(JOBS[i].at(), c.r(who)) - (["penguins", "hangry", "dunk"].includes(i) ? 60 : 0);
+  const budget = secs(60) * x.minutes * 0.75;
+  function* solo(who: Who, until: number): Gen {
+    while (c.s.tick < until) {
+      const id = next(false, who); if (!id) return;
+      taken.add(id); tries[id] = (tries[id] ?? 0) + 1;
+      try { yield* attempt(x, id, who); } finally { taken.delete(id); }
+      yield* c.idle(who);
+    }
+  }
+  while (c.s.tick < budget && todo(c, all).some((i) => (tries[i] ?? 0) < 4 && i !== "rats")) {
+    const t0 = c.s.tick;
+    yield* c.both(solo(0, c.s.tick + secs(90)), solo(1, c.s.tick + secs(90)));
+    for (let k = 0; k < 2 && c.s.tick < budget; k++) { const d = next(true, 0); if (d) { tries[d] = (tries[d] ?? 0) + 1; yield* attempt(x, d, k ? 1 : 0); for (const w of [0, 1] as Who[]) yield* safely(c, c.recover(w)); } }
+    if (c.s.tick - t0 < 60) yield* c.both(wander(c, 0), wander(c, 1));
+    yield* c.idle(0);
+  }
+  yield* finale(x, ["lost", "ticket", "ride"]);
+}
+/** Only does what the notepad's bold line says, and only once it has come across the place by wandering.
+ *  Tries the side job it's nearest to now and then. Slow, wobbly, fumbles. */
+function* beginner(x: Ctx): Gen {
+  const { c } = x, seen = new Set<string>(), tries: Partial<Record<PrankId, number>> = {};
+  const look = () => { for (const id of [...STORY, ...SIDE_IDS]) if (dist(JOBS[id].at(), c.r(c.active)) < 13) seen.add(id); };
+  seen.add("snack"); // (the first guest stands in view of the gate)
+  for (;;) {
+    look();
+    yield* loiter(c, c.active, c.rand(0.5, 3)); // reading, looking about
+    const id = todo(c, STORY)[0];
+    if (!id) { yield* wander(c, c.active); continue; }
+    const near = todo(c, SIDE_IDS).filter((i) => (tries[i] ?? 0) < 2 && dist(JOBS[i].at(), c.r(c.active)) < 16).sort((p, q) => dist(JOBS[p].at(), c.r(c.active)) - dist(JOBS[q].at(), c.r(c.active)))[0];
+    if (near && c.chance(0.35)) { tries[near] = (tries[near] ?? 0) + 1; yield* attempt(x, near, c.active); continue; }
+    if (!seen.has(id)) { yield* wander(c, c.active); continue; }
+    if (c.chance(0.1)) yield* c.use(c.other(c.active)); // swaps by accident
+    yield* attempt(x, id, c.active);
+  }
+}
+/** One job, again and again until it's done: for measuring what the bots can do. */
+function* probe(x: Ctx): Gen {
+  const { c } = x, id = x.job!;
+  const before: Partial<Record<PrankId, PrankId[]>> = { rats: ["sewer"], ride: ["snack", "wish", "lost", "ticket"], ticket: ["snack", "wish", "lost"] };
+  for (const p of before[id] ?? []) for (let k = 0; k < 6 && c.w.pranks[p] < 0; k++) { while (!ready(c, p)) yield* loiter(c, c.active, 1); yield* attempt(x, p, c.active); }
+  for (let k = 0; k < 6 && c.w.pranks[id] < 0; k++) { while (!ready(c, id)) yield* loiter(c, c.active, 1); yield* attempt(x, id, c.active); yield* c.idle(0); }
+}
+/** Mashes buttons in interesting places. Not a player: no human limits, both raccoons at once. */
+function* fuzz(x: Ctx): Gen {
+  const { c } = x, spots: P[] = [...Object.values(JOBS).map((j) => j.at()), ...MANHOLES, ...LAYOUT.climb.poles.map(([a, b]) => ({ x: a, z: b })), ...LAYOUT.climb.ivy_walls.flatMap((v) => [v.a, v.b]).map(([a, b]) => ({ x: a, z: b }))];
+  function* one(who: Who): Gen {
+    for (;;) {
+      if (c.chance(0.5)) { try { yield* c.go(who, c.pick(spots), { near: 1.2, secs: 25, brave: true, run: c.chance(0.6) }); } catch (e) { if (!(e instanceof Fail)) throw e; while (c.r(who).caught) yield* c.idle(who); } }
+      const end = c.s.tick + secs(c.rand(4, 25));
+      while (c.s.tick < end) {
+        const a = c.rand(0, 6.283), m = c.chance(0.15) ? 0 : c.rand(0.2, 1); c.out.push({ type: "move", who, dx: Math.sin(a) * m, dz: Math.cos(a) * m, sprint: c.chance(0.5) });
+        const n = Math.round(c.rand(3, 90));
+        for (let i = 0; i < n; i++) { if (c.chance(0.05)) c.out.push({ type: c.pick(["jump", "jump", "grab", "grab", "chitter", "stack", "throw"] as const), who }); yield* c.idle(who); }
+      }
+    }
+  }
+  yield* c.both(one(0), one(1));
+}
+
+const T = (o: Partial<Traits>): Traits => ({ react: 17, aim: 7, wobble: 0.06, care: 0, run: true, fumble: 0.02, solo: true, sight: 16, ...o });
+export const BOTS: Record<string, { traits: Traits; play: (x: Ctx) => Gen; about: string }> = {
+  careful: { traits: T({ react: 20, aim: 8, care: 1, run: false }), play: careful, about: "notepad order, steers round officers" },
+  chaos: { traits: T({ react: 17, care: 0.2, fumble: 0.04 }), play: chaos, about: "side jobs in a random order, then the finale" },
+  speedrunner: { traits: T({ react: 15, aim: 6, wobble: 0.03, care: 0.3, fumble: 0.01 }), play: speedrunner, about: "15 coins, coat, ticket, ride" },
+  beginner: { traits: T({ react: 40, aim: 14, wobble: 0.3, fumble: 0.15, run: false, sight: 0 }), play: beginner, about: "must find each place first; slow and clumsy" },
+  team: { traits: T({ solo: false, care: 0.6 }), play: team, about: "both raccoons at once, like two phones" },
+  probe: { traits: T({ care: 0.5 }), play: probe, about: "one job only (--job)" },
+  probeteam: { traits: T({ solo: false, care: 0.5 }), play: probe, about: "one job only (--job), two players" },
+  fuzz: { traits: T({ solo: false, react: 15, wobble: 0 }), play: fuzz, about: "random input, for the invariants" },
+};
+export const PERSONALITIES = ["careful", "chaos", "speedrunner", "beginner", "team"];
+export function makeBot(s: GameState, name: string, seed: number, minutes: number, job?: PrankId) {
+  const b = BOTS[name]; if (!b) throw new Error(`no bot called ${name}`);
+  const c = new Crew(s, { ...b.traits }, seed), attempts: Attempt[] = [];
+  return { c, attempts, gen: b.play({ c, minutes, attempts, job }) };
+}

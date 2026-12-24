@@ -463,3 +463,10 @@ Append a dated entry with every commit: what changed, why, what was tested, what
 - Fixed: a third person opening the room link disconnected the real guest (the relay sends "full" to everyone; it now names a seat).
 - Tests: new tests/net.test.ts. The "guest chitter reaches host" flake was the test waiting 0.5 s while software graphics ran at 2 frames a second; it and the position checks now wait for the news.
 - Open: not tried on real phones; no automatic reconnect after a dropped connection.
+
+## 2026-12-24 — Robot playtest lab
+- New `lab/` (not in the game bundle): bots that play whole rounds through Commands (careful, chaos, speedrunner, beginner, team, single-job probe, random fuzz), with metrics, a report and `--compare lab/baseline.json`. Run `npm run lab`; see lab/README.md. All 32 pranks and jobs are scripted.
+- Batch: 150 rounds plus 128 single-job rounds, no crashes. Every job can be done. Speedrun 73 s. The bots can't judge fun, and they know the whole map.
+- Bugs found and reproduced (fixes follow): a coat dropped at the ticket window can't be picked up, so the round can't be finished; poles at (-27.3, -19) and (40, -14) lead out of the world; thrown items pass through the fence; Bombs away works from about 1.75 m of rail; the keycard spot is tiny; raccoons stop dead on slanted walls.
+- Questions for Jonah: is a 73 s finale OK; should Hangry park end Dunk Dale for the day; should the first snack be this risky; how should a raccoon get out of the office cage?
+- Tested: npm test (with the new tests/lab.test.ts), build, playtest.
