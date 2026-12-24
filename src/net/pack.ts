@@ -6,6 +6,8 @@
 // Everything else in the world is sent, whatever it is: a new field in World needs nothing here.
 import { type GameState, type Raccoon, createState } from "../sim/state";
 import type { World } from "../sim/world";
+import WEEK from "../sim/crowd-week.json";
+import LAYOUT from "../sim/park-layout.json";
 import { type Json, type Patch, clean, copy, diff, guess, patch } from "./delta";
 
 const FULL_EVERY = 100; // messages between whole snapshots (5 s at 20 a second): a safety net, recovery doesn't wait for it
@@ -69,14 +71,17 @@ export function createReceiver() {
   };
 }
 
-/** Phones can only play together if they speak the same format and their worlds have the same fields. The second
- *  part is worked out from a new world, so adding a field changes it by itself. */
+/** Phones can only play together if they speak the same format, their worlds have the same fields, and they have the
+ *  same tunables, map and planner guests (each phone works out the sleeping crowd by itself). All of that is worked
+ *  out here, so changing it changes the version by itself, and a change to the docs or the look doesn't. A change to
+ *  the sim's code alone doesn't either: raise FORMAT if older phones would really go wrong with it. */
 const FORMAT = 2;
-export function netVersion(s: GameState = createState(1)): string {
+const DATA = [WEEK, LAYOUT];
+const hashed = (h: number, text: string) => { for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193); return h; };
+export function netVersion(s: GameState = createState(1), data: unknown[] = DATA): string {
   const paths = new Set<string>();
   const walk = (v: Json, at: string) => { paths.add(at); if (typeof v === "object" && v) for (const [k, x] of Object.entries(v)) walk(x, `${at}.${Array.isArray(v) ? "*" : k}`); };
   walk(packState(s), "");
-  let h = 0x811c9dc5;
-  for (const c of [...paths].sort().join()) { h ^= c.charCodeAt(0); h = Math.imul(h, 0x01000193); }
+  const h = hashed(hashed(0x811c9dc5, [...paths].sort().join()), JSON.stringify([s.t, ...data]));
   return `${FORMAT}.${(h >>> 0).toString(16)}`;
 }

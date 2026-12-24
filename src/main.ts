@@ -77,7 +77,7 @@ const session = createSession({
     $("net").classList.toggle("hidden", !netLabel[st] || state.phase !== "playing");
     if (session.role === "host") $("host-status").textContent = st === "connected" ? "Your friend is here! Tap Start." : netLabel[st];
     if (session.role === "guest") $("guest-status").textContent = st === "connected" ? "Joined! Waiting for your friend to start…" : netLabel[st];
-    if (st === "friend-left" && session.role === "host") $("btn-swap").classList.remove("hidden");
+    if ((st === "friend-left" || st === "disconnected") && session.role === "host") $("btn-swap").classList.remove("hidden");
     if (st === "connected" && session.role === "host") { active = 0; $("btn-swap").classList.add("hidden"); }
   },
 });

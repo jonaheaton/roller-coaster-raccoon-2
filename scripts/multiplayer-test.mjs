@@ -56,7 +56,7 @@ const still = async (pg, who) => { let a = null; for (let i = 0; i < 10; i++) { 
 await host.waitForTimeout(600); await still(guest, 1); await still(host, 1);
 const gHost = await host.evaluate(() => window.__game.getState().raccoons[1]);
 const gLocal = await guest.evaluate(() => window.__game.getState().raccoons[1]);
-check("host sees guest's raccoon move", gHost.x - g0 > 1.5, `moved ${(gHost.x - g0).toFixed(2)} m on host`);
+check("host sees guest's raccoon move", gHost.x - g0 > 1, /* (slow frames shorten the walk: 0.75 m a frame at 2 a second) */ `moved ${(gHost.x - g0).toFixed(2)} m on host`);
 check("guest and host agree on guest raccoon", Math.abs(gHost.x - gLocal.x) < 0.6, `host ${gHost.x.toFixed(2)} vs guest ${gLocal.x.toFixed(2)}`);
 
 // Host walks up (-z) and the guest sees it.
@@ -117,6 +117,24 @@ check("guest sees the results card", await guest.isVisible("#results"));
 
 await host.screenshot({ path: `${out}/mp-host-playing.png` });
 await guest.screenshot({ path: `${out}/mp-guest-playing.png` });
+
+// Other phones in the room, played by bare connections (a third game would make everything crawl here).
+const bare = (hello) => new Promise((ok) => { // joins, says hello, and gives back the host's answer
+  const ws = new WebSocket(`${relay}/${room}`); let seat = 0; setTimeout(() => ok({ ws, answer: null }), 15000);
+  ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.type === "welcome") { seat = m.seat; ws.send(JSON.stringify({ t: "hello", ...hello })); } else if (m.from === 1 && m.data.seat === seat) ok({ ws, answer: m.data }); };
+});
+const asker = await bare({ v: "?", id: "stranger" }), v = asker.answer?.v; asker.ws.close();
+const stranger = await bare({ v, id: "stranger" }); stranger.ws.close();
+check("a stranger opening the link is told the room is full", !!v && stranger.answer?.t === "full" && (await host.evaluate(() => window.__game.net().status)) === "connected", JSON.stringify(stranger.answer));
+// The friend's connection hangs (a bare one with the same tab id, which the relay keeps) and they reload the page: back in at once.
+const id = await guest.evaluate(() => sessionStorage.getItem("rcr-tab"));
+const hung = await bare({ v, id });
+check("...but the friend's own tab may take over", !!id && hung.answer?.t === "assign");
+await guest.reload(); await guest.waitForFunction(() => window.__game?.ready); await guest.click("#join");
+await guest.waitForFunction(() => window.__game.net().status === "connected" && window.__game.getState().phase === "done", null, { timeout: 15000 }).catch(() => {});
+check("a friend who reloads gets their seat back, with the host's world", (await guest.evaluate(() => [window.__game.net().status, window.__game.getState().phase].join())) === "connected,done", await guest.evaluate(() => window.__game.net().status));
+hung.ws.close(); await host.waitForTimeout(1500);
+check("...and the old connection's goodbye changes nothing", (await host.evaluate(() => window.__game.net().status)) === "connected");
 
 // Guest leaves; host is told and gets Swap back.
 await guest.close();
