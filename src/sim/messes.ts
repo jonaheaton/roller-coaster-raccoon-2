@@ -256,11 +256,12 @@ export function stepFoam(w: World, raccoons: Carrier[], tick: number, t: Tunable
   const m = messOf(w, "overflow"); if (!m || m.foam === undefined) return;
   m.foam++;
   if (w.pranks.foam >= 0) return;
+  const dare = (m.dare ??= [0, 0]);
   for (const r of raccoons) {
     const near = (d: number) => w.guards.some((g) => g.mode !== "slip" && g.mode !== "dunk" && g.mode !== "gaze" && dist(g.x, g.z, r.x, r.z) <= d);
     const daring = !r.caught && !r.sewer && !r.ride && r.holding !== "coat" && !stackRole(w, r.id) && inFoam(w, r, t) && near(t.foam_dare_range) && !near(t.bush_spot_distance) && !anyGuardSees(w, r, t);
-    m.dare![r.id] = daring ? m.dare![r.id] + 1 : 0;
-    if (m.dare![r.id] >= t.foam_dare_time * t.ticksPerSecond) { pay(w, "foam", tick, t.foam_job_coins, r.id); return; }
+    dare[r.id] = daring ? dare[r.id] + 1 : 0;
+    if (dare[r.id] >= t.foam_dare_time * t.ticksPerSecond) { pay(w, "foam", tick, t.foam_job_coins, r.id); return; }
   }
 }
 
