@@ -84,6 +84,21 @@ export function makeThing(style: Style, kind: Thing): THREE.Group {
     add(new THREE.SphereGeometry(0.035, 6, 4), m(0x8a6a2a), 0, 0.03, 0);
     return g;
   }
+  if (kind === "duck") { // a rubber duck off the pond
+    add(new THREE.SphereGeometry(0.13, 10, 8), m(0xffd84a), 0, 0.09, 0).scale.set(1, 0.8, 1.3);
+    add(new THREE.SphereGeometry(0.085, 10, 8), m(0xffd84a), 0, 0.22, 0.1);
+    add(new THREE.ConeGeometry(0.04, 0.09, 6), m("red"), 0, 0.21, 0.21).rotation.x = Math.PI / 2;
+    return g;
+  }
+  if (kind === "toolbox") { // the mechanic's: red, a pale lid, a big handle and a spanner sticking out
+    add(new THREE.BoxGeometry(0.36, 0.16, 0.2), m("red"), 0, 0.09, 0);
+    add(new THREE.BoxGeometry(0.38, 0.05, 0.22), m("cream"), 0, 0.19, 0);
+    add(new THREE.BoxGeometry(0.08, 0.06, 0.02), m("gold"), 0, 0.15, 0.11);
+    for (const sx of [-1, 1]) add(new THREE.CylinderGeometry(0.014, 0.014, 0.11, 6), m("dark"), sx * 0.11, 0.26, 0);
+    add(new THREE.CylinderGeometry(0.02, 0.02, 0.24, 6), m("dark"), 0, 0.31, 0).rotation.z = Math.PI / 2;
+    add(new THREE.BoxGeometry(0.22, 0.025, 0.05), m("metal"), 0.18, 0.23, -0.06).rotation.z = 0.5;
+    return g;
+  }
   if (kind !== "hat" && kind !== "coat") return makeFood(style, kind);
   if (kind === "hat") {
     add(new THREE.CylinderGeometry(0.17, 0.17, 0.02, 16), m(0x23202a), 0, 0, 0);

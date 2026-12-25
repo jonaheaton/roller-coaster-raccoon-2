@@ -1,16 +1,16 @@
 // The cleanup crew (docs/LIVING-PARK-1.md): people who walk to the messes (messes.ts) and fix them. Built so far: the
-// janitors, Pat (food court) and Mo (the rest of the park). Gus and Ines are an entry each in CREW when their messes are built.
+// janitors, Pat (food court) and Mo (the rest of the park), and Gus the mechanic. Ines is an entry in CREW when the balloons are built.
 // They aren't guards: they grumble at raccoons and never catch or report one. They never touch the raccoons' things.
 // Runs on the host only, and never uses the world's random numbers, so the rest of the round plays out the same.
-import { type Carrier, type Line, type Nav, type World, OPERATOR, clearWalk, disguised, dist, navTo, turnToward } from "./world";
-import { FOOD_COURT, hiddenFrom, inFoodCourt } from "./attractions";
+import { type Carrier, type Line, type Nav, type World, OPERATOR, clearWalk, disguised, dist, dropFood, navTo, turnToward } from "./world";
+import { FOOD_COURT, grabLabel, hiddenFrom, inFoodCourt } from "./attractions";
 import { insidePark } from "./level";
-import { type Mess, MESSES, finishing, slickAt } from "./messes";
+import { type Mess, MESSES, finishing, slickAt, sourceOf } from "./messes";
 import { walkerClear } from "./geom";
 import { fatan2, fcos, fsin } from "./fmath";
 import type { Tunables } from "./tunables";
 
-export type WorkerMode = "route" | "pause" | "go" | "work" | "wait" | "look" | "slip" | "gaze" | "fetch"; // fetch: going back for the cart; wait: at the edge of the roped-off food court; gaze: fireworks
+export type WorkerMode = "route" | "pause" | "go" | "work" | "wait" | "look" | "slip" | "gaze" | "fetch" | "after"; // fetch: going back for the cart or the toolbox; after: chasing whoever took the toolbox; wait: at the edge of the roped-off food court; gaze: fireworks
 export type Worker = Nav & {
   id: number; // index into CREW
   mode: WorkerMode;
@@ -20,17 +20,20 @@ export type Worker = Nav & {
   tx: number; tz: number; // look: at what; wait: where
   stuck: number; px: number; pz: number;
   cart: { x: number; z: number; facing: number } | null; // where they've left their cart (null: pushing it, or they haven't got one)
+  box: number; // a mechanic's toolbox: the item it is while it's on the ground, else -1 (in hand, or hasn't got one) or GONE
+  seek: number; // ticks left of looking for a stolen toolbox
   say: Line; hush: number; // what they're saying; ticks before they grumble at a raccoon again
 };
 type P = { x: number; z: number };
-type Lines = { spot: string; done: string; waiting: string; slip: string; gaze: string; look: string; grumble: string[]; busy: string[]; coat: string; call: string };
+type Lines = { spot: string; done: string; waiting: string; slip: string; gaze: string; look: string; grumble: string[]; busy: string[]; coat: string; call: string; robbed?: string; back?: string; spare?: string };
 export type WorkerSpec = {
   name: string;
   route: P[]; // with nothing to do they potter from one to the next, and round again
   cart?: boolean; // pushes a cart, and leaves it a few steps off while working
+  tools?: boolean; // puts a toolbox down to work, and can't work once it's gone
   lines: Lines; // call: seeing a mess that's a colleague's job, and the colleague's free
 };
-/** In this order (messes.ts says whose job each mess is: PAT, MO). */
+/** In this order (messes.ts says whose job each mess is: PAT, MO, GUS). */
 export const CREW: WorkerSpec[] = [
   { name: "Pat",
     // The entry plaza, the food court's tables, round the west side of the snack stand, the path by the lake, and back.
@@ -46,17 +49,41 @@ export const CREW: WorkerSpec[] = [
       spot: "Aw, man. Again?", done: "Good as new. Ish.", waiting: "Nope. I'll wait.", slip: "Not agaaain!", gaze: "Whoa. Sparkly.", look: "Hm? Who's there?",
       grumble: ["Hey, little fella. No.", "Easy on the paintwork."], busy: ["Dude. I'm mopping.", "Go play somewhere dry.", "You did this, huh."], coat: "Mind the wet, sir.", call: "Paaat! Bins!",
     } },
+  { name: "Gus", tools: true,
+    // Up and down by the bumper cars (the workshop isn't built).
+    route: [{ x: 16.5, z: -11.6 }, { x: 20, z: -12 }, { x: 16.5, z: -11.6 }, { x: 9.6, z: -11.9 }],
+    lines: {
+      spot: "Well, there's yer problem.", done: "Purrs like a kitten.", waiting: "Not my department.", slip: "Me back!", gaze: "Seen better wiring.", look: "Who's rattlin'?",
+      grumble: ["Don't touch nothin'.", "I know what you're thinkin'."], busy: ["Hands off me spanners!", "Who does this?!", "Don't. Even. Look at it."], coat: "Stand clear, guv.", call: "One for you!",
+      robbed: "OI! ME TOOLBOX!", back: "Gimme that!", spare: "Hmph. Good job I've a spare.",
+    } },
 ];
 
 export const createCrew = (): Worker[] => CREW.map(({ route: [p] }, id) => ({
-  id, x: p.x, z: p.z, facing: 0, mode: "pause", leg: 0, timer: 60, job: -1, tx: 0, tz: 0, stuck: 0, px: 0, pz: 0, cart: null, say: { text: "", until: 0 }, hush: 0,
+  id, x: p.x, z: p.z, facing: 0, mode: "pause", leg: 0, timer: 60, job: -1, tx: 0, tz: 0, stuck: 0, px: 0, pz: 0, cart: null, box: -1, seek: 0, say: { text: "", until: 0 }, hush: 0,
   ex: 0, ez: 0, esc: 0, path: [], goalX: 0, goalZ: 0, navTick: 0, direct: false,
 }));
 
 const speak = (c: Worker, text: string, tick: number, t: Tunables, secs = 2.2) => { c.say = { text, until: tick + Math.round(secs * t.ticksPerSecond) }; };
 function setMode(c: Worker, mode: WorkerMode, timer = 0) { c.mode = mode; c.timer = timer; c.stuck = 0; c.path = []; c.navTick = 0; c.esc = 0; c.direct = false; }
 /** Back to whatever they were doing. */
-const resume = (c: Worker) => setMode(c, c.job >= 0 ? "go" : "route");
+const resume = (c: Worker) => setMode(c, c.job < 0 ? "route" : c.seek > 0 ? "after" : "go");
+/** box: somebody has it. */
+export const GONE = -2;
+/** Put the toolbox down within a step or two, where a raccoon can get at it and Grab there would mean the toolbox and nothing else. */
+function putDownTools(w: World, c: Worker, t: Tunables) {
+  let at = { x: c.x, z: c.z };
+  search: for (const d of [1.3, 1.7, 2.1, 0.9]) for (let k = 0; k < 12; k++) {
+    const a = c.facing + 2.2 + (k * Math.PI) / 6, x = c.x + fsin(a) * d, z = c.z + fcos(a) * d;
+    if (!walkerClear(x, z, 0.35) || !clearWalk(c.x, c.z, x, z)) continue;
+    const paws = [0, 1, 2, 3, 4].every((q) => grabLabel(w, nobody(x + (q ? fsin(q * 1.57) * 0.6 : 0), z + (q ? fcos(q * 1.57) * 0.6 : 0)), t) === null);
+    if (paws) { at = { x, z }; break search; }
+  }
+  dropFood(w, "toolbox", at.x, 0, at.z, 0, 0, 0, false);
+  c.box = w.items[w.items.length - 1].id;
+}
+/** A raccoon that isn't there, to ask what Grab would do at a spot. */
+const nobody = (x: number, z: number) => ({ id: -1, x, y: 0, z, facing: 0, vx: 0, vy: 0, vz: 0, grounded: true, climb: null, holding: null, caught: false, stun: 0, lastChitterTick: 0, chitters: 0, dx: 0, dz: 0, airTicks: 0, ride: null, sewer: null, landV: 0, landTick: -1, launched: false });
 /** How far in front of them a janitor's cart rolls. */
 export const CART_AHEAD = 0.85;
 /** Let go of the cart: behind them, on open dry ground a few steps off, or else right where it is. */
@@ -94,8 +121,8 @@ export function stepCrew(w: World, raccoons: Carrier[], tick: number, t: Tunable
 function pickJob(w: World, c: Worker, tick: number, t: Tunables): Mess | undefined {
   const near = (m: Mess) => dist(c.x, c.z, m.x, m.z);
   return w.messes.list.filter((m) => {
-    const { who } = MESSES[m.kind]!, me = who.indexOf(c.id);
-    if (m.by >= 0 || me < 0 || !(m.known || near(m) <= t.crew_notice_radius)) return false;
+    const { who, told } = MESSES[m.kind]!, me = who.indexOf(c.id);
+    if (m.by >= 0 || me < 0 || !(m.known || (!told && near(m) <= t.crew_notice_radius))) return false;
     const free = who.slice(0, me).some((k) => w.crew[k] && w.crew[k].job < 0 && w.crew[k].mode !== "slip");
     if (free && !m.known) { m.known = true; speak(c, CREW[c.id].lines.call, tick, t); }
     return !free;
@@ -125,6 +152,7 @@ function stepWorker(w: World, c: Worker, raccoons: Carrier[], tick: number, t: T
   };
   if (w.finale >= 0) { face(OPERATOR.x, OPERATOR.z - 8, 0.05); setMode(c, "pause", tps); return; } // everyone stares at the coaster
   if (c.hush > 0) c.hush--;
+  if (c.seek > 0) c.seek--;
 
   if (c.mode === "slip") { if (--c.timer <= 0) resume(c); return; }
   // Fireworks: up goes the chin, and the broom stops.
@@ -135,6 +163,28 @@ function stepWorker(w: World, c: Worker, raccoons: Carrier[], tick: number, t: T
   let m = c.job >= 0 ? w.messes.list.find((q) => q.id === c.job) : undefined;
   if (c.job >= 0 && !m) { if (c.mode === "work") speak(c, lines.done, tick, t); c.job = -1; if (c.mode !== "look") setMode(c, "pause", 2 * tps); }
 
+  // The toolbox. Taken while they work: after it, for a while. (Out of hand after the job's done, or a second time: they get out a spare.)
+  if (c.box >= 0 && !w.items.some((i) => i.id === c.box)) {
+    w.ev.toolsTaken++;
+    if (m) { m.robbed = true; c.box = GONE; c.seek = Math.round(t.toolbox_chase_time * tps); setMode(c, "after"); speak(c, lines.robbed!, tick, t); c.hush = Math.round(4 * tps); }
+    else { c.box = -1; speak(c, lines.spare!, tick, t); }
+  }
+  if (c.box === GONE) {
+    const got = (line: string) => { c.box = -1; c.seek = 0; c.hush = Math.round(4 * tps); speak(c, line, tick, t); resume(c); };
+    if (!m) { c.box = -1; c.seek = 0; } // (nothing left to mend: never mind it)
+    else if (c.seek <= 0) got(lines.spare!);
+    else if (c.mode === "after") {
+      const near = (p: P) => dist(p.x, p.z, c.x, c.z), thief = raccoons.filter((q) => q.holding === "toolbox" && !q.sewer).sort((a, b) => near(a) - near(b))[0];
+      const box = thief ? undefined : w.items.filter((i) => i.kind === "toolbox" && !i.flying).sort((a, b) => near(a) - near(b))[0], to = thief ?? box;
+      if (to && near(to) <= t.toolbox_reach && to.y <= t.guard_reach_height && !thief?.climb && !thief?.caught) {
+        if (thief) thief.holding = null; else w.items.splice(w.items.indexOf(box!), 1);
+        w.ev.toolsBack++; got(lines.back!);
+      } else if (to && insidePark(to.x, to.z) && near(to) > 0.6) go(to.x, to.z, t.toolbox_chase_speed);
+      else if (to) face(to.x, to.z); else c.facing += 0.03; // (looking about for it)
+      return;
+    }
+  }
+
   // Raccoons get a piece of their mind, and that's all they get.
   if (c.hush === 0) {
     const r = raccoons.find((q) => !q.caught && q.y < 1.6 && dist(q.x, q.z, c.x, c.z) < t.crew_grumble_radius && !hiddenFrom(q, c.x, c.z, t));
@@ -144,14 +194,15 @@ function stepWorker(w: World, c: Worker, raccoons: Carrier[], tick: number, t: T
   if (c.mode === "look") { face(c.tx, c.tz, 0.15); if (--c.timer <= 0) resume(c); return; }
 
   // Something to do?
-  if (c.job < 0 && (m = pickJob(w, c, tick, t))) {
+  if (c.job < 0 && c.box < 0 && (m = pickJob(w, c, tick, t))) { // (tools first)
     c.job = m.id; m.by = c.id; m.known = true;
     setMode(c, "look", Math.round(t.crew_look_time * tps)); c.tx = m.x; c.tz = m.z; speak(c, lines.spot, tick, t);
     return;
   }
 
   // The food court is roped off: nobody goes in, and whoever's in there comes out.
-  const goal = m ? MESSES[m.kind]!.source : c.cart ?? route[c.leg];
+  const left = c.cart ?? w.items.find((i) => i.id === c.box); // what they've left lying about
+  const goal = m ? sourceOf(m) : left ?? route[c.leg];
   if (w.att.closed > 0 && (inFoodCourt(goal.x, goal.z) || inFoodCourt(c.x, c.z)) && dist(c.x, c.z, FOOD_COURT.x, FOOD_COURT.z) < FOOD_COURT.r + 3) {
     if (c.mode !== "wait") { setMode(c, "wait"); const e = edgeSpot(c); c.tx = e.x; c.tz = e.z; }
     if (go(c.tx, c.tz)) { face(FOOD_COURT.x, FOOD_COURT.z); c.stuck = 0; if (++c.timer % (8 * tps) === 1) speak(c, lines.waiting, tick, t, 3); }
@@ -162,7 +213,7 @@ function stepWorker(w: World, c: Worker, raccoons: Carrier[], tick: number, t: T
   if (m) {
     const { spot, finish } = MESSES[m.kind]!, p = finish && finishing(m, t) ? finish : spot(m, t);
     if (c.mode !== "work") {
-      if (go(p.x, p.z) || dist(c.x, c.z, p.x, p.z) < 1) { parkCart(w, c, t); setMode(c, "work"); }
+      if (go(p.x, p.z) || dist(c.x, c.z, p.x, p.z) < 1) { parkCart(w, c, t); if (CREW[c.id].tools && c.box === -1 && !m.robbed) putDownTools(w, c, t); setMode(c, "work"); }
       return;
     }
     // Working their way round it (or along it).
@@ -171,10 +222,13 @@ function stepWorker(w: World, c: Worker, raccoons: Carrier[], tick: number, t: T
     return;
   }
 
-  // Nothing (more) to do here: back for the cart.
-  if (c.cart && c.mode !== "pause") {
+  // Nothing (more) to do here: back for the cart, or the toolbox.
+  if (left && c.mode !== "pause") {
     if (c.mode !== "fetch") setMode(c, "fetch");
-    if (go(c.cart.x, c.cart.z) || dist(c.x, c.z, c.cart.x, c.cart.z) < 0.6 || c.stuck > 3 * tps) { c.facing = c.cart.facing; c.cart = null; setMode(c, "route"); }
+    if (go(left.x, left.z) || dist(c.x, c.z, left.x, left.z) < 0.6 || c.stuck > 3 * tps) {
+      if (c.cart) { c.facing = c.cart.facing; c.cart = null; } else { w.items.splice(w.items.findIndex((i) => i.id === c.box), 1); c.box = -1; }
+      setMode(c, "route");
+    }
     return;
   }
   if (c.mode === "pause") { if (--c.timer <= 0) { c.leg = (c.leg + 1) % route.length; setMode(c, "route"); } return; }

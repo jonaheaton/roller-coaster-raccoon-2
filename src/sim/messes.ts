@@ -1,14 +1,14 @@
 // The living park's messes (docs/LIVING-PARK-1.md): something goes wrong, it stays wrong, and somebody has to walk over
-// and fix it (crew.ts). Built so far: litter, from tipping the food-court bins, and ketchup, from stomping on the condiment
-// table. The other kinds get an entry in MESSES when they're built; everything that isn't about one kind works from that table.
+// and fix it (crew.ts). Built so far: litter, from tipping the food-court bins; ketchup, from stomping on the condiment
+// table; the fountain overflowing, from a duck stuffed in its drain; and rides whose power has been cut. The other kinds get an entry in MESSES when they're built; everything that isn't about one kind works from that table.
 // No random numbers from the world in here: what's scattered where follows from the mess's id, on both phones.
-import { type Carrier, type World, alertGuard, dist, looseInReach, stackRole, standSpot } from "./world";
-import { BIN, BIN_SPOTS, CONDIMENTS, boxes } from "./level";
+import { type Carrier, type World, FOUNTAIN, alertGuard, dist, dropFood, looseInReach, stackRole, standSpot } from "./world";
+import { BIN, BIN_SPOTS, CONDIMENTS, RIDE_BOXES, type RideId, boxes } from "./level";
 import { overlapsXZ, clamp, walkerClear } from "./geom";
 import { fcos, fsin, fsqrt } from "./fmath";
 import type { Tunables } from "./tunables";
 
-export type MessKind = "litter" | "ketchup" | "overflow" | "balloons" | "popcorn";
+export type MessKind = "litter" | "ketchup" | "overflow" | "balloons" | "popcorn" | "power"; // power: a ride switched off at its box. Not a mess, but a job like one
 export type Mess = {
   id: number; kind: MessKind;
   x: number; z: number; // its middle
@@ -18,6 +18,8 @@ export type Mess = {
   known: boolean; // a worker has seen it, or somebody has told them
   by: number; // the worker who has taken it on, -1 if nobody
   dir?: number; len?: number; // a lane: which way it runs from where it started (radians, like facing) and how far, m
+  box?: RideId; // power: which ride
+  robbed?: boolean; // somebody has made off with the toolbox during this repair (once is all they get)
   slipped?: string[]; // who has gone down in it already (slipKey): nobody does twice
 };
 /** rest: ticks before each kind can happen again. made: how many there have been (their ids). */
@@ -27,13 +29,16 @@ export const createMesses = (): MessState => ({ list: [], rest: {}, made: 0 });
 type Num = keyof Tunables;
 type P = { x: number; z: number };
 /** The crew, by their place in CREW (crew.ts). */
-export const PAT = 0, MO = 1;
+export const PAT = 0, MO = 1, GUS = 2;
 export type MessSpec = {
-  source: P; // where it comes from (nobody works on it while this is roped off)
+  source: P | ((m: Mess) => P); // where it comes from (nobody works on it while this is roped off)
   who: number[]; // whose job it is: the first of these who's free takes it
-  radius: Num; // how far it reaches at its worst (a lane: its length)
+  radius?: Num; // how far it reaches at its worst (a lane: its length)...
+  inner?: Num; // ...starting from this far out
   fix: Num; // seconds of work
   from?: Num; grow?: Num; // starts at this share, and is at its worst after this many seconds (left out: at its worst at once)
+  told?: Num; // told about it only after this long, however near they are (left out: seen within crew_notice_radius, told after mess_report_time)
+  stays?: boolean; // never clears itself, needs no rest, and brings no officer
   wade?: boolean; // officers can only wade through
   slick?: (m: Mess, x: number, z: number, t: Tunables) => boolean; // is it slippery here? People go down in it, once each
   spot: (m: Mess, t: Tunables) => P; // where a worker stands to work on it just now
@@ -52,8 +57,20 @@ export const MESSES: Partial<Record<MessKind, MessSpec>> = {
     // Mopped from the far end back to the table.
     spot: (m, t) => { for (let d = laneLeft(m, t); d > 0; d -= 0.25) for (const side of [0, 0.7, -0.7]) { const p = lanePoint(m, d, side); if (walkerClear(p.x, p.z, 0.3)) return p; } return standSpot(m.x, m.z); },
   },
+  overflow: {
+    source: () => ({ x: FOUNTAIN.x, z: FOUNTAIN.z }), who: [GUS], radius: "overflow_radius", inner: "overflow_rim", fix: "overflow_fix_time", from: "overflow_start_share", grow: "overflow_spread_time",
+    slick: (m, x, z, t) => { const d = dist(x, z, m.x, m.z); return d > t.overflow_rim && d < messReach(m, t); },
+    // Round the north-east side of the rim, a few steps at a time.
+    spot: (m, t) => { const a = 2.3 - 0.6 * [0, 1, 2, 1][Math.floor(m.work / (2 * t.crew_spot_time * t.ticksPerSecond)) % 4]; return { x: m.x + fsin(a) * (t.overflow_rim + 0.7), z: m.z + fcos(a) * (t.overflow_rim + 0.7) }; },
+  },
+  power: {
+    source: (m) => RIDE_BOXES[m.box!], who: [GUS], fix: "ride_box_fix_time", told: "ride_box_report_time", stays: true,
+    spot: (m) => ({ x: RIDE_BOXES[m.box!].x, z: RIDE_BOXES[m.box!].z - 0.2 }),
+  },
 };
 
+/** Where a mess comes from. */
+export const sourceOf = (m: Mess): P => { const { source } = MESSES[m.kind]!; return typeof source === "function" ? source(m) : source; };
 export const messOf = (w: World, kind: MessKind) => w.messes.list.find((m) => m.kind === kind);
 /** The share of the work that's done. */
 const doneShare = (m: Mess, t: Tunables) => m.work / ((t[MESSES[m.kind]!.fix] as number) * t.ticksPerSecond);
@@ -64,10 +81,10 @@ const CLEAR_SECS = 5; // a mess nobody got to fades away over its last few secon
 export function messAmount(m: Mess, t: Tunables): number {
   const sp = MESSES[m.kind]!, tps = t.ticksPerSecond, from = sp.from ? t[sp.from] : 1;
   const grown = sp.grow ? from + (1 - from) * Math.min(1, m.grew / (t[sp.grow] * tps)) : 1;
-  return grown * clamp(1 - doneShare(m, t) / (sp.finish ? t.mess_finish_share : 1), 0, 1) * clamp((t.mess_max_time * tps - m.age) / (CLEAR_SECS * tps), 0, 1);
+  return grown * clamp(1 - doneShare(m, t) / (sp.finish ? t.mess_finish_share : 1), 0, 1) * (sp.stays ? 1 : clamp((t.mess_max_time * tps - m.age) / (CLEAR_SECS * tps), 0, 1));
 }
 /** How far it reaches right now. (Its area goes with its amount.) */
-export const messReach = (m: Mess, t: Tunables) => t[MESSES[m.kind]!.radius] * fsqrt(messAmount(m, t));
+export const messReach = (m: Mess, t: Tunables) => { const { radius, inner } = MESSES[m.kind]!, r0 = inner ? t[inner] : 0; return radius ? r0 + (t[radius] - r0) * fsqrt(messAmount(m, t)) : 0; };
 
 /** What share of its usual speed an officer manages at (x, z). */
 export function wadeShare(w: World, x: number, z: number, t: Tunables): number {
@@ -79,7 +96,8 @@ export function wadeShare(w: World, x: number, z: number, t: Tunables): number {
  *  A lane says which way it runs and how far. */
 export function startMess(w: World, kind: MessKind, t: Tunables, lane?: { dir: number; len: number }): boolean {
   if (!canStart(w, kind)) return false;
-  const { source } = MESSES[kind]!, m: Mess = { id: ++w.messes.made, kind, ...source, age: 0, grew: 0, work: 0, known: false, by: -1, ...lane };
+  const m: Mess = { id: ++w.messes.made, kind, x: 0, z: 0, age: 0, grew: 0, work: 0, known: false, by: -1, ...lane };
+  Object.assign(m, { x: sourceOf(m).x, z: sourceOf(m).z });
   if (lane) { m.x += (fsin(lane.dir) * lane.len) / 2; m.z += (fcos(lane.dir) * lane.len) / 2; } // (its middle)
   if (MESSES[kind]!.slick) m.slipped = [];
   w.messes.list.push(m);
@@ -90,17 +108,26 @@ export function startMess(w: World, kind: MessKind, t: Tunables, lane?: { dir: n
 export const canStart = (w: World, kind: MessKind) => !!MESSES[kind] && !messOf(w, kind) && !((w.messes.rest[kind] ?? 0) > 0);
 
 /** Each tick, on the host (or alone): messes spread, get reported, get finished, and clear themselves in the end. */
-export function stepMesses(w: World, t: Tunables) {
-  const tps = t.ticksPerSecond, ms = w.messes;
+export function stepMesses(w: World, tick: number, t: Tunables) {
+  const tps = t.ticksPerSecond, ms = w.messes, power = w.att.ridePower;
   for (const k of Object.keys(ms.rest) as MessKind[]) if (ms.rest[k]! > 0) ms.rest[k]!--;
+  // A ride that's off is a job for a mechanic, until it's on again, whoever does it.
+  for (const box of Object.keys(RIDE_BOXES) as RideId[]) if (!power[box] && !ms.list.some((m) => m.box === box)) ms.list.push({ id: ++ms.made, kind: "power", box, x: RIDE_BOXES[box].x, z: RIDE_BOXES[box].z, age: 0, grew: 0, work: 0, known: false, by: -1 });
   for (const m of ms.list) {
     const sp = MESSES[m.kind]!;
     m.age++;
     if (m.work === 0 && sp.grow && m.grew < t[sp.grow] * tps) m.grew++;
-    if (m.age >= t.mess_report_time * tps) m.known = true;
+    if (m.age >= t[sp.told ?? "mess_report_time"] * tps) m.known = true;
   }
-  for (const m of ms.list) if (doneShare(m, t) >= 1 || m.age >= t.mess_max_time * tps) ms.rest[m.kind] = Math.round(t.mess_rest_time * tps);
-  ms.list = ms.list.filter((m) => doneShare(m, t) < 1 && m.age < t.mess_max_time * tps);
+  ms.list = ms.list.filter((m) => {
+    const { stays } = MESSES[m.kind]!, done = doneShare(m, t) >= 1;
+    if (m.box && power[m.box]) return false; // (a raccoon got there first)
+    if (!done && (stays || m.age < t.mess_max_time * tps)) return true;
+    if (m.box) { power[m.box] = true; w.ev.repowered++; if (w.note.until <= tick) w.note = { text: `Somebody's switched the ${RIDE_BOXES[m.box].name} back on.`, until: tick + Math.round(2.5 * tps) }; }
+    else ms.rest[m.kind] = Math.round(t.mess_rest_time * tps);
+    if (m.kind === "overflow") { w.ev.unplugs++; if (w.note.until <= tick) w.note = { text: "POP! Out comes the duck, and the water drains away.", until: tick + Math.round(2.5 * tps) }; }
+    return false;
+  });
 }
 
 // ---------- slipping ----------
@@ -125,11 +152,11 @@ export const paceShare = (w: World, g: { id: number; x: number; z: number }, t: 
 const LANE_START = 0.45; // m from the middle of the table to where the lane begins
 /** A point d metres along a lane, and that far to its side. */
 export const lanePoint = (m: Mess, d: number, side = 0): P => {
-  const { source } = MESSES[m.kind]!, s = fsin(m.dir ?? 0), c = fcos(m.dir ?? 0);
+  const source = sourceOf(m), s = fsin(m.dir ?? 0), c = fcos(m.dir ?? 0);
   return { x: source.x + s * (LANE_START + d) + c * side, z: source.z + c * (LANE_START + d) - s * side };
 };
 function alongLane(m: Mess, x: number, z: number) {
-  const { source } = MESSES[m.kind]!, dx = x - source.x, dz = z - source.z, s = fsin(m.dir ?? 0), c = fcos(m.dir ?? 0);
+  const source = sourceOf(m), dx = x - source.x, dz = z - source.z, s = fsin(m.dir ?? 0), c = fcos(m.dir ?? 0);
   return { along: dx * s + dz * c - LANE_START, side: dx * c - dz * s };
 }
 /** How much of a lane is left, m. */
@@ -158,6 +185,40 @@ export function stompBottles(w: World, r: { facing: number; landV: number }, tic
   if (!startMess(w, "ketchup", t, squirtWay(r.facing, t))) { note("Pffft. Empty. Somebody's gone for a refill.", 2.2); return; }
   w.ev.squirts++;
   note("SPLURT! Ketchup, all over the path.", 2.5);
+}
+
+// ---------- the fountain: a duck in the drain ----------
+const PLAIN = 6; // ducks on the pond, not counting the golden one
+/** How many ducks are away from the pond: in a mouth, lying about, or down the fountain's drain. */
+const ducksOut = (w: World, raccoons: { holding: unknown }[]) => w.items.filter((i) => i.kind === "duck").length + raccoons.filter((r) => r.holding === "duck").length + (messOf(w, "overflow") ? 1 : 0);
+/** Ducks that are no longer anywhere else are back on the pond. (away: which are missing, golden one never.) */
+export function stepDucks(w: World, raccoons: { holding: unknown }[]) {
+  const { away } = w.att; if (!away.length) return;
+  for (let n = away.length - ducksOut(w, raccoons); n > 0; n--) away.shift();
+}
+/** Take the nearest plain duck. False if they've all gone. */
+export function takeDuck(w: World, r: Carrier, i: number): boolean {
+  if (i < 1 || i > PLAIN || r.holding || w.att.away.includes(i)) return false;
+  w.att.away.push(i); r.holding = "duck"; w.ev.snags++;
+  return true;
+}
+/** Is this raccoon where it could stuff its duck in the fountain's drain, and would it do anything? */
+export const canPlug = (w: World, r: Carrier, t: Tunables) => r.holding === "duck" && !r.caught && !r.sewer && !stackRole(w, r.id) && r.y < 1 && dist(r.x, r.z, FOUNTAIN.x, FOUNTAIN.z) < t.overflow_rim + t.duck_reach && canStart(w, "overflow");
+export function plugFountain(w: World, r: Carrier, tick: number, t: Tunables): boolean {
+  if (!canPlug(w, r, t) || !startMess(w, "overflow", t)) return false;
+  r.holding = null; w.ev.plugs++;
+  let text = "Squeak… glug. The fountain's filling up, and up, and OVER.";
+  // A few of the wishing coins wash out, once a round. (The ones in the top basin stay where they are.)
+  if (!w.att.washed) {
+    w.att.washed = true; text = "Squeak… glug. The fountain's going over, and coins with it!";
+    for (let k = 0; k < t.fountain_wash_coins; k++) {
+      const a = 0.5 + (k / t.fountain_wash_coins) * 6.2832; let p = { x: FOUNTAIN.x, z: FOUNTAIN.z };
+      for (let turn = 0; turn < 12; turn++) { const d = t.overflow_rim + 1.1 + (k % 2) * 1.1; p = { x: FOUNTAIN.x + fsin(a + turn * 0.12) * d, z: FOUNTAIN.z + fcos(a + turn * 0.12) * d }; if (walkerClear(p.x, p.z, 0.3)) break; }
+      dropFood(w, "coin", p.x, 0, p.z, 0, 0, 0, false);
+    }
+  }
+  w.note = { text, until: tick + Math.round(3 * t.ticksPerSecond) };
+  return true;
 }
 
 // ---------- litter: the food-court bins ----------

@@ -208,6 +208,17 @@ export const defaultTunables = {
   ketchup_fix_time: 45, // seconds of a janitor's work
   slick_guest_share: 0.2, // share of guests who slip in a slick mess (officers and Mr. Pembrook always do); everyone at most once a mess
   tiptoe_speed_share: 0.7, // an officer who has slipped in it already tiptoes through: share of their usual speed
+  overflow_radius: 7, // m from the middle of the fountain that the water spreads to
+  overflow_rim: 3, // m: the fountain's own rim, where the water starts
+  overflow_start_share: 0.1, overflow_spread_time: 10, // how much is over the rim at once, and seconds until it has spread as far as it goes
+  overflow_fix_time: 90, // seconds of Gus's work
+  fountain_wash_coins: 4, // coins that wash out over the rim, once a round
+  duck_reach: 1.0, // m beyond the fountain's rim (or anywhere in it) that Grab stuffs a duck in the drain
+  duck_back_time: 45, // seconds a duck lies about before the pond's attendant takes it home
+  toolbox_chase_time: 20, toolbox_chase_speed: 2.0, // a mechanic goes after a stolen toolbox this long (s), this fast (m/s), then gets out a spare
+  toolbox_reach: 0.8, // m: this close, the mechanic takes it back
+  toolbox_time: 45, // seconds a stolen toolbox lies about before it's gone
+  ride_box_report_time: 45, ride_box_fix_time: 15, // seconds a ride's power is off before a mechanic is told; seconds at the box
   litter_fix_time: 90, // seconds of Pat's work
   litter_radius: 2.6, // m, once it has spread as far as it goes
   litter_start_share: 0.45, litter_grow_time: 45, // how much lands at the crash, and seconds until there's as much as there'll be

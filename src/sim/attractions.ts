@@ -3,14 +3,14 @@
 import { setZooDynamic } from "./zoo";
 import { stepZoo, zooGrab, zooLabel } from "./zoo-life";
 import { festAim, festGrab, festLabel, stepFest } from "./festival";
-import { binTop, canTip, litterFood, stompBottles, tipBins } from "./messes";
+import { binTop, canPlug, canTip, litterFood, plugFountain, stompBottles, takeDuck, tipBins } from "./messes";
 import { OWL, OWL_MOVER, owlCar, owlSnack } from "./nightowl";
 import { fatan2, fcos, fsin, fsqrt } from "./fmath";
 import { type Tunables, defaultTunables } from "./tunables";
 import { clamp, inPoly, lineOfSight, overlapsXZ, segDist } from "./geom";
 import { BACKLOT, BINS, BUMPER, CONDIMENTS, DROP, DUCKS, DYN, FERRIS, JUNCTION, LAYOUT, MOLES, RIDE_BOXES, SEESAW, STOCK, STRIKER, TOSS, boxes, insidePark, type RideId } from "./level";
 export { BINS, JUNCTION, RIDE_BOXES, STOCK, type RideId } from "./level";
-import { type Carrier, type PrankId, type World, alertGuardAnywhere, angDiff, disguised, dist, dropFood, gentleman, looseInReach, pay, preciousInReach, rand, say, stackRole, startleAt } from "./world";
+import { type Carrier, type PrankId, type World, alertGuardAnywhere, angDiff, disguised, dist, dropFood, gentleman, looseInReach, pay, preciousInReach, rand, say, stackRole, startleAt, toolboxInReach } from "./world";
 
 // ---------- places ----------
 export const MANHOLES = LAYOUT.sewer.manholes.map(([x, z]) => ({ x, z }));
@@ -67,6 +67,8 @@ export type Att = {
   bucket: number; crank: number; // bucket height; ticks the crank stays wound
   seesaw: number; // tick of the last launch
   change: [number, number]; // tick each raccoon last found pocket change on a ride
+  away: number[]; // ducks missing from the pond (never 0, the golden one)
+  washed: boolean; // the fountain has washed its coins out already this round
   duckWin: number; // tick of the last golden-duck prize
   cash: boolean; jar: boolean; purse: boolean;
   stock: number; restock: number; // snacks left in the stand's crate; ticks until a sold-out stand is restocked
@@ -86,7 +88,7 @@ export function createAtt(): Att {
     ferris: 0, ferrisStop: -1, brake: 0, drop: 0, dropY: 0.3, dropLever: 0, jackpotBack: -1,
     bumper: [[-2.5, -1.4, 1, 0.4], [2.5, 1.2, -0.7, 0.8], [0.5, -1.6, 0.6, -0.9], [-2, 1.5, -0.8, -0.5]].map(([x, z, vx, vz]) => ({ x: BUMPER.x + x, z: BUMPER.z + z, vx, vz })),
     bumperCoin: 120, moles: { hole: -1, until: 0, game: -1, hits: 0 }, bell: -999,
-    door: 0, cage: 0, cams: 0, camCool: CAMERAS.map(() => 0), bucket: 0.3, crank: 0, seesaw: -999, change: [-1e6, -1e6], duckWin: -1e6,
+    door: 0, cage: 0, cams: 0, camCool: CAMERAS.map(() => 0), bucket: 0.3, crank: 0, seesaw: -999, change: [-1e6, -1e6], duckWin: -1e6, away: [], washed: false,
     cash: false, jar: false, purse: false,
     stock: -1, restock: 0, lights: true, ridePower: { ferris: true, drop: true, bumper: true, owl: true }, wiresLive: true, sewerOpen: false, keysDropped: false, rats: [], ratFrom: -1, closed: 0, till: false,
   };
@@ -308,7 +310,8 @@ function stepBumpers(w: World, raccoons: R[], tick: number, t: Tunables, remote:
   // Change on the floor: dropped by riders, picked up by brave raccoons.
   if (--a.bumperCoin <= 0) {
     a.bumperCoin = Math.round(t.bumper_coin_time * tps);
-    if (w.items.filter((it) => it.kind === "coin").length < 3) dropFood(w, "coin", BUMPER.x + (rand(w) - 0.5) * (BUMPER.w - 2), 0, BUMPER.z + (rand(w) - 0.5) * (BUMPER.d - 1.6), 0, 0, 0, false);
+    if (w.items.filter((it) => it.kind === "coin" && Math.abs(it.x - BUMPER.x) < BUMPER.w / 2 + 1 && Math.abs(it.z - BUMPER.z) < BUMPER.d / 2 + 1).length < 3) // (on this floor: not the fountain's or the piñata's)
+      dropFood(w, "coin", BUMPER.x + (rand(w) - 0.5) * (BUMPER.w - 2), 0, BUMPER.z + (rand(w) - 0.5) * (BUMPER.d - 1.6), 0, 0, 0, false);
   }
 }
 
@@ -372,14 +375,18 @@ export function attractionGrab(w: World, r: R, tick: number, t: Tunables, raccoo
     const ducks = duckSpots(tick, t);
     let best = -1, bd = 1.0;
     ducks.forEach((d, i) => { const dd = dist(d.x, d.z, r.x, r.z); if (dd < bd) { bd = dd; best = i; } });
-    if (best < 0) { noteSay(w, "Wait for a duck to float by, then grab it.", tick, t, 2); return true; }
+    if (best !== 0 && r.holding === "duck") { r.holding = null; w.ev.squeaks++; return true; } // back in the water with it
+    if (best < 0 || a.away.includes(best)) { // (nothing there, or only the gap where one was)
+      noteSay(w, "Wait for a duck to float by, then grab it.", tick, t, 2); return true; }
     w.ev.squeaks++;
-    if (best !== 0) { noteSay(w, "Squeak! Not the golden one.", tick, t, 1.8); return true; }
+    if (best !== 0) { noteSay(w, takeDuck(w, r, best) ? "Squeak! Not the golden one. It'd fit nicely down a drain, though…" : "Squeak! Not the golden one.", tick, t, 2.4); return true; }
     if (w.pranks.duck < 0) goal(w, "duck", tick, t.duck_coins, r.id);
     else if (tick - a.duckWin > 20 * tps) coinsFound(w, r, 1, "The golden duck again!", tick, t);
     a.duckWin = tick;
     return true;
   }
+  // The fountain's drain: just the size of a duck.
+  if (plugFountain(w, r, tick, t)) return true;
   // The snack stand's stock crate: one snack per grab; the last one and it's SOLD OUT.
   if (!r.holding && r.y < 1.2 && dist(r.x, r.z, STOCK.x, STOCK.z) < 1.0 && !(a.stock === 0 && looseInReach(w, r, t))) { // (sold out: something else to take here comes first)
     if (a.stock < 0) a.stock = t.snack_stock;
@@ -648,7 +655,9 @@ export function grabLabel(w: World, r: R, t: Tunables): string | null {
   { const zl = zooLabel(w, r, t); if (zl) return zl; }
   if (snatchable(w, r, t) >= 0) return "Snatch snack";
   if (a.closed > 0 && dist(r.x, r.z, TILL.x, TILL.z) < 1.3 && r.y < 1.3 && (!a.till || !r.holding)) return a.till ? "Free snack" : "Raid till";
-  if (dist(r.x, r.z, DUCKS.x, DUCKS.z) < DUCKS.r + 0.8 && r.y < 1) return "Pick duck";
+  if (dist(r.x, r.z, DUCKS.x, DUCKS.z) < DUCKS.r + 0.8 && r.y < 1) return r.holding === "duck" ? "Put back" : "Pick duck";
+  if (canPlug(w, r, t)) return "Plug drain";
+  if (toolboxInReach(w, r, t)) return "Take tools";
   if (!r.holding && r.y < 1.2 && dist(r.x, r.z, STOCK.x, STOCK.z) < 1.0 && !(a.stock === 0 && looseInReach(w, r, t))) return a.stock === 0 ? "Sold out" : "Take snack";
   if (canTip(w, r, t)) return "Tip bins";
   if (r.holding !== "coat" && r.grounded && r.y < 0.15 && MANHOLES.some((m) => dist(m.x, m.z, r.x, r.z) < t.manhole_reach)) return !a.sewerOpen ? (r.holding === "keys" ? "Unlock" : r.holding ? null : "Locked") : "Go down";
