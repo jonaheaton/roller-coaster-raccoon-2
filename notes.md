@@ -578,3 +578,15 @@ Regression tests for all of these are in tests/fixes.test.ts (each one fails on 
 - `playtest.mjs --scenario progression` failed on hangry and dunk, and now and then on others. It was the helper (completeGoal in src/main.ts) and the script, not the game: hangry stopped waiting half a second before the brawl starts; dunk didn't cope with Dale being called off to that brawl, or tripping on the way; the officers were only told to look away for 10 s, so one caught the raccoon during the penguin parade; and the script asked for goals before the round had begun.
 - All 33 goals complete on 10 seeds. It takes about 20 s, so `npm run playtest` runs it now, and names any goal that fails.
 - Noticed, not changed: with a loose coin just out of pocketing range (0.6 to 1 m), Grab picks it up in the mouth like a snack.
+
+## 2026-12-25 — Living park step 5: the popcorn cart
+- Popcorn cart by the Midway, popcorn avalanche, side job for two. SPEC.md has the rules and what differs from the design.
+- **Where it stands:** 5 m east of its place on the map, 2.9 m from the nearest path and 3.2 m from the nearest beat. About 15 m of Dale's beat runs through the popcorn. Its nearest neighbour among the messes (the flood) ends 9 m away, so nobody is ever in two at once.
+- **How forgiving is it?** Simulated thumbs, 200 tries each: wobbly aim, a reaction delay, and the stick released up to 0.3 s after pressing Grab. As first built, 0.1 s late worked first time 52% (one player swapping) and 42% (two players, with stray brushes of the stick while holding); 0.3 s late, 14% and 12%. With the grip (popcorn_grip_time) it's 99.5 to 100% in every case. This is a simulation: no real thumb has tried it.
+- **Lab bots:** one job at a time, done 8 of 8 alone (37 to 66 s from the start) and 8 of 8 as two (20 to 24 s). 6 rounds each of chaos, team, careful, speedrunner: all finished, nothing impossible seen, Popcorn avalanche done in every chaos and team round; popcorn lasted 88 to 97 s (median). careful 105 s and speedrunner 64 s, as before.
+- In 12 staged avalanches through the day an officer was called in 9, and waded for about 26 s; none came while Dale sat at the dunk tank. 0 to 9 guests came for the good bits.
+- **Cost:** the cart is 3 draw calls and the popcorn 2; the worst staged view with everything from steps 1 to 5 is 32 (budget 60, target 40). Two-player 29.5 KB/s in the plaza, as before.
+- Caught by the tests: the crew ask what Grab would do at a spot as raccoon "-1", which the cart took for "nobody's holding me"; Mo and Gus then left the cart and the toolbox in worse places. Fixed.
+- completeGoal's snack now waits for a guest to come by.
+- Tested: npm test (new tests/popcorn.test.ts), build, playtest (with every goal), test:multiplayer, 390 px screenshots.
+- Open: nobody has heard the sounds or played it on a phone.
