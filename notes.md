@@ -599,3 +599,15 @@ Regression tests for all of these are in tests/fixes.test.ts (each one fails on 
 ## 2026-12-25 — Loose change goes in the purse
 - Grab on a coin just out of reach (0.6 to 1 m), or a coin caught in the air (the piñata's), used to end up in the raccoon's mouth. It's pocketed now, like any other coin. Nothing used a carried coin: the wish, the lost coat, the ring toss and the ticket count the purse or look for their own things.
 - Tested: three checks in tests/world.test.ts.
+
+## 2026-12-25 — Living park step 6: Ines, balloons, Everyone's busy. The slice is complete
+- Balloon cart's knot, balloons in the Night Owl's rail, Ines the second mechanic, side job Everyone's busy. SPEC.md has the rules and what differs from the design. The rat chain needed nothing new: only the riders' snacks landing on the bins.
+- **What the balloons cost the Night Owl's jobs** (lab bots, 6 of 6 every time). Balloons as the round starts: rail blocked about 93 s, snatch done at 120 s instead of 30, joyride 120 instead of 30, Bombs away 15 as always. Nobody ever fixing it: 234 s, and snatch and joyride at 261 s. The coaster and the story don't use the Night Owl.
+- **Cut rides with two mechanics:** 66 to 87 s when Gus is free (as before); 72 to 103 s with the fountain flooded (it was 131 to 166); 130 to 152 s with the fountain and the balloons both going.
+- **Everyone's busy:** duck at 0 s, balloons at 15, bins at 30, ketchup at 40 gives 54 s with all four busy. With three started together, the fourth can be up to 35 s late (fountain, balloons), 55 (bins) or 75 (ketchup). In any random order about 15 s apart it came off 49 times in 60; about 30 s apart, 19 in 60, so doing the mechanics' jobs first matters. No luck in it: the same timing gives the same result. Lab bots with only this job: 8 of 8 alone (61 to 64 s) and 8 of 8 as two (57 to 58 s).
+- **Lab** (6 rounds each of chaos, team, careful, speedrunner): all finished, nothing impossible seen, no mess hit the limit. Everyone's busy in 4 of 6 chaos rounds and 6 of 6 team rounds. The Night Owl stood still about 185 to 203 s a round for bots that let balloons go nearly twice a round.
+- **Everything at once** (five messes, foam, rides cut, dark night, sewer open): speedrunner rides at 65 to 71 s, careful at 113 to 172 s (105 s normally); ten minutes of it and no worker stuck.
+- **Cost:** worst of nine staged views 36 draw calls (budget 60, target 40). In the test browser, which draws on the processor, a frame with everything going took about 16% longer than a quiet one, down from about 29% after giving popcorn, foam and balloons fewer triangles. No phone has been measured. Two-player 30.0 KB/s in the plaza; whole snapshot 19 KB at most (limit 64).
+- Caught by the tests: the train's stopping place has to be exact to the millimetre, or it crept on the other phone.
+- Tested: npm test (new tests/ines.test.ts), build, playtest (every goal), test:multiplayer, 390 px screenshots.
+- Open: nobody has heard any of the living park's sounds or played it on a phone. PLAYTEST.md question 1 is now a ten-minute tour of it.

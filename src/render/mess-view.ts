@@ -64,13 +64,13 @@ export function createMessView(scene: THREE.Scene, style: Style) {
   // The balloon cart's balloons, each with its string: over the cart, adrift, or bunched up in the Night Owl's rail.
   const bn = defaultTunables.balloon_count, HUES = [0xf0322c, 0xffcf1a, 0xff5fae, 0x25b85a, 0x2f7ff0, 0xff8a1f, 0x9a4fe0];
   const bunch = copies([
-    part(new THREE.SphereGeometry(0.27, 12, 9), 0xffffff, (o) => o.scale.set(1, 1.2, 1)), part(new THREE.ConeGeometry(0.06, 0.09, 6), 0xffffff, (o) => o.position.set(0, -0.35, 0)), part(cyl(0.012, 0.012, 0.95), CREAM, (o) => o.position.set(0, -0.85, 0)),
+    part(new THREE.SphereGeometry(0.27, 10, 7), 0xffffff, (o) => o.scale.set(1, 1.2, 1)), part(new THREE.ConeGeometry(0.06, 0.09, 6), 0xffffff, (o) => o.position.set(0, -0.35, 0)), part(cyl(0.012, 0.012, 0.95), CREAM, (o) => o.position.set(0, -0.85, 0)),
   ], bn, 0.016, false, { middle: new THREE.Vector3(BALLOONS.x, groundAt(BALLOONS.x, BALLOONS.z) + 2.5, BALLOONS.z), r: 2.5, name: "balloons" });
   for (let i = 0; i < bn; i++) bunch.hue(i, HUES[i % HUES.length]);
   const ups = new Float32Array(bn).fill(1), home = groundAt(BALLOONS.x, BALLOONS.z), rail = groundAt(TANGLE.x, TANGLE.z) + OWL.railY;
 
   // Popcorn: fat pale clumps with butter on them, much bigger and yellower than the litter, and all over the place.
-  const CORN = 0xfffae0, BUTTER = 0xffbe2e, pn = defaultTunables.popcorn_max_pieces, lump = (x: number, y: number, z: number, r: number, c: number) => part(new THREE.IcosahedronGeometry(r, 1), c, (o) => { o.position.set(x, y, z); o.rotation.set(x * 9, z * 7, 0); });
+  const CORN = 0xfffae0, BUTTER = 0xffbe2e, pn = defaultTunables.popcorn_max_pieces, lump = (x: number, y: number, z: number, r: number, c: number) => part(new THREE.SphereGeometry(r, 7, 4), c, (o) => { o.position.set(x, y, z); o.rotation.set(x * 9, z * 7, 0); });
   /** One popped kernel: four pale lobes bursting out of a buttery middle. */
   const kernel = (x: number, y: number, z: number, r: number, turn: number) => [lump(x, y + r * 0.42, z, r * 0.62, BUTTER), ...[0, 1, 2, 3].map((k) => { const a = turn + k * 1.571, up = k % 2 ? 0.15 : 0.55; return lump(x + Math.sin(a) * r * 0.62, y + r * up, z + Math.cos(a) * r * 0.62, r * (k % 2 ? 0.6 : 0.68), CORN); })];
   const corn = copies([
@@ -178,7 +178,7 @@ export function createMessView(scene: THREE.Scene, style: Style) {
     const x = FOUNTAIN.x + Math.sin(a) * r, z = FOUNTAIN.z + Math.cos(a) * r; return { x, z, r: inside ? 3 : r, y: groundAt(x, z) + (inside ? 0.52 : 0.04), size: 0.42 + ((i * 7) % 11) * 0.022, up: 0, flat: 0.72 + ((i * 5) % 7) * 0.05 };
   });
   const froth = copies([
-    part(new THREE.SphereGeometry(1, 10, 7), 0xffffff), part(new THREE.SphereGeometry(0.62, 8, 6), 0xffffff, (o) => o.position.set(0.62, 0.3, 0.3)), part(new THREE.SphereGeometry(0.5, 8, 6), 0xdff3ff, (o) => o.position.set(-0.55, 0.42, -0.35)),
+    part(new THREE.SphereGeometry(1, 9, 5), 0xffffff), part(new THREE.SphereGeometry(0.62, 7, 4), 0xffffff, (o) => o.position.set(0.62, 0.3, 0.3)), part(new THREE.SphereGeometry(0.5, 7, 4), 0xdff3ff, (o) => o.position.set(-0.55, 0.42, -0.35)),
   ], BLOBS + 2, 0.016, false, { middle: new THREE.Vector3(FOUNTAIN.x, groundAt(FOUNTAIN.x, FOUNTAIN.z) + 0.4, FOUNTAIN.z), r: 8.5, name: "foam" });
   let frothy = false;
 
