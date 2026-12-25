@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { mergeGeometries, mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { GameState } from "../sim/state";
 import { BIN, BIN_SPOTS, BINS, CONDIMENTS } from "../sim/level";
-import { type Mess, messReach, binsUp, laneLeft, lanePoint, litterPieces, litterSpots, messOf } from "../sim/messes";
+import { type Mess, foamReach, inFoam, messReach, binsUp, laneLeft, lanePoint, litterPieces, litterSpots, messOf } from "../sim/messes";
 import { FOUNTAIN } from "../sim/world";
 import { defaultTunables } from "../sim/tunables";
 import { inkMatInstanced } from "./crowd-view";
@@ -29,7 +29,7 @@ export function createMessView(scene: THREE.Scene, style: Style) {
   const mat = (style.material(0xffffff) as THREE.Material).clone() as THREE.MeshToonMaterial; mat.vertexColors = true;
   const middle = new THREE.Vector3(BINS.x, groundAt(BINS.x, BINS.z) + 0.4, BINS.z);
   /** One mesh for all the copies, and its outline. Both stay in this corner of the park, so say so: then they're only drawn when it's in view. */
-  function copies(parts: THREE.BufferGeometry[], n: number, ink: number, shadow: boolean) {
+  function copies(parts: THREE.BufferGeometry[], n: number, ink: number, shadow: boolean, at = { middle, r: 4.5, name: "" }) {
     const geo = mergeGeometries(parts)!, out: THREE.InstancedMesh[] = [new THREE.InstancedMesh(geo, mat, n)];
     out[0].castShadow = shadow; out[0].receiveShadow = style.shadows;
     if (style.outline !== null) {
@@ -37,7 +37,7 @@ export function createMessView(scene: THREE.Scene, style: Style) {
       const h = mergeVertices(hull, 1e-3); h.computeVertexNormals();
       out.push(new THREE.InstancedMesh(h, inkMatInstanced(style.outline, ink), n)); out[1].userData.outline = true;
     }
-    for (const m of out) { m.boundingSphere = new THREE.Sphere(middle, 4.5); m.boundingBox = new THREE.Box3().setFromCenterAndSize(middle, new THREE.Vector3(6, 1.6, 6)); m.userData.noOutline = true; m.count = 0; root.add(m); }
+    for (const m of out) { m.boundingSphere = new THREE.Sphere(at.middle, at.r); m.boundingBox = new THREE.Box3().setFromCenterAndSize(at.middle, new THREE.Vector3(at.r * 1.4, 1.6, at.r * 1.4)); m.userData.noOutline = true; m.count = 0; if (at.name) { m.name = at.name; m.visible = false; m.userData.noCull = true; scene.add(m); } else root.add(m); }
     return { set(i: number, m4: THREE.Matrix4) { for (const m of out) m.setMatrixAt(i, m4); }, show(k: number) { for (const m of out) { m.count = k; m.visible = k > 0; m.instanceMatrix.needsUpdate = true; } } };
   }
   // A bin: a fat green tub with a pale band and a bag folded over the rim, dark inside.
@@ -131,6 +131,17 @@ export function createMessView(scene: THREE.Scene, style: Style) {
     pool.attributes.position.needsUpdate = true;
   }
 
+  // Foam on the overflow: a bank of fat round blobs, each up as soon as the foam reaches it. They sink a little round a raccoon, so its
+  // head and tail stick out: officers can't make it out, but its player always can.
+  const BLOBS = 190, RIM_BLOBS = 26, blobs = Array.from({ length: BLOBS }, (_, i) => {
+    const inside = i < RIM_BLOBS, k = inside ? (i + 0.5) / RIM_BLOBS : (i - RIM_BLOBS + 0.5) / (BLOBS - RIM_BLOBS), a = i * 2.39996, r = inside ? 1.5 + 1.3 * k : Math.sqrt(3.15 * 3.15 + k * (6.95 * 6.95 - 3.15 * 3.15));
+    const x = FOUNTAIN.x + Math.sin(a) * r, z = FOUNTAIN.z + Math.cos(a) * r; return { x, z, r: inside ? 3 : r, y: groundAt(x, z) + (inside ? 0.52 : 0.04), size: 0.42 + ((i * 7) % 11) * 0.022, up: 0, flat: 0.72 + ((i * 5) % 7) * 0.05 };
+  });
+  const froth = copies([
+    part(new THREE.SphereGeometry(1, 10, 7), 0xffffff), part(new THREE.SphereGeometry(0.62, 8, 6), 0xffffff, (o) => o.position.set(0.62, 0.3, 0.3)), part(new THREE.SphereGeometry(0.5, 8, 6), 0xdff3ff, (o) => o.position.set(-0.55, 0.42, -0.35)),
+  ], BLOBS + 2, 0.016, false, { middle: new THREE.Vector3(FOUNTAIN.x, groundAt(FOUNTAIN.x, FOUNTAIN.z) + 0.4, FOUNTAIN.z), r: 8.5, name: "foam" });
+  let frothy = false;
+
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), pos = new THREE.Vector3(), sc = new THREE.Vector3(1, 1, 1);
   const fall = BIN_SPOTS.map(() => ({ k: 0, v: 0, wait: 0 })); // how far over each bin is (0 standing, 1 lying), with a bit of bounce
   let wasUp = BIN_SPOTS.length, id = 0, spots: ReturnType<typeof litterSpots> = [], binsMoved = true;
@@ -174,6 +185,17 @@ export function createMessView(scene: THREE.Scene, style: Style) {
       lane.visible = !!k && laneShown > STEP;
       const o = messOf(s.w, "overflow"), to = o ? messReach(o, s.t) - s.t.overflow_rim : 0; clock += dt;
       wet += (to - wet) * Math.min(1, dt * (to > wet ? 3 : 2)); water.visible = wet > 0.06; if (water.visible) layPool(s.t.overflow_rim, s.t.overflow_rim + wet);
+      // Foam.
+      if ((o && o.foam !== undefined) || frothy) {
+        const far = o ? foamReach(o, s.t) : 0; let n2 = 0;
+        for (const [i, b] of blobs.entries()) {
+          const want = o && o.foam !== undefined && b.r < far + 0.1 ? 1 : 0; b.up += (want - b.up) * Math.min(1, dt * 5); if (b.up < 0.04) continue;
+          let low = 1; for (const r of s.raccoons) if (!r.caught && !r.sewer && r.y < 1) low = Math.min(low, 0.55 + 0.45 * Math.max(0, Math.min(1, (Math.hypot(r.x - b.x, r.z - b.z) - 0.4) / 0.5)));
+          const sz = b.size * b.up * (1 + 0.05 * Math.sin(clock * 2 + i)); froth.set(n2++, m4.compose(pos.set(b.x, b.y, b.z), q.setFromEuler(e.set(0, i * 1.7, 0, "YXZ")), sc.set(sz, sz * b.flat * low, sz)));
+        }
+        for (const r of s.raccoons) if (o && inFoam(s.w, r, s.t) && !r.caught && !r.sewer) { const a = r.facing; froth.set(n2++, m4.compose(pos.set(r.x - Math.sin(a) * 0.12, groundAt(r.x, r.z) + 0.86, r.z - Math.cos(a) * 0.12), q.setFromEuler(e.set(0, a, 0, "YXZ")), sc.setScalar(0.13))); } // a dollop on its head
+        froth.show(n2); frothy = n2 > 0; sc.setScalar(1);
+      }
       const flat = k || (s.w.messes.rest.ketchup ?? 0) > 0 ? 0.35 : 1;
       if (Math.abs(squash - flat) > 0.001) { squash += (flat - squash) * Math.min(1, dt * (flat < 1 ? 18 : 5)); bottles.scale.set(1 + (1 - squash) * 0.35, squash, 1 + (1 - squash) * 0.35); }
     },

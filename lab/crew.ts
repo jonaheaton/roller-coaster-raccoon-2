@@ -5,6 +5,7 @@ import type { Command, GameState, Who } from "../src/sim/state";
 import { createRng, type Rng } from "../src/sim/rng";
 import { type Guard, type Thing, stackRole, disguised, TICKET_WINDOW, WAYPOINTS } from "../src/sim/world";
 import { grabLabel, BUSHES } from "../src/sim/attractions";
+import { foamReach } from "../src/sim/messes";
 import { LAYOUT, insidePark } from "../src/sim/level";
 import { ZOO, inPen, inYard } from "../src/sim/zoo";
 import { type P, plan } from "./nav";
@@ -277,6 +278,15 @@ export class Crew {
         const t0 = trees[0];
         yield* this.pushTo(who, t0, () => r.y > 2.2, 3, true, true);
         for (let i = 0; i < 14 * 60 && this.w.guards.some((q) => dist(q, r) < 7 && q.mode !== "patrol"); i++) yield* this.tick(who, true);
+        continue;
+      }
+      // Into the fountain's foam, on the far side from the officer, and keep still till they've given up.
+      const suds = this.w.messes.list.find((m) => m.foam !== undefined), reach = suds ? foamReach(suds, this.s.t) : 0;
+      if (suds && reach > 4.5 && dist(suds, r) < 16 && this.chance(0.8)) {
+        const spots = Array.from({ length: 12 }, (_, i) => ({ x: suds.x + Math.sin(i * 0.5236) * (reach - 0.7), z: suds.z + Math.cos(i * 0.5236) * (reach - 0.7) })), to = spots.sort((a, b) => dist(a, r) - 0.8 * dist(a, g) - (dist(b, r) - 0.8 * dist(b, g)))[0];
+        yield* this.go(who, to, { near: 0.5, run: true, brave: true, secs: 9 }); this.stop(who);
+        for (let i = 0; i < 9 * 60 && this.hunter(who) && dist(g, r) > 2.3; i++) yield* this.tick(who, true);
+        if (!this.hunter(who)) break;
         continue;
       }
       const spots = [...BUSHES, ...WAYPOINTS.filter((p) => !p.staff)].filter((p) => dist(p, r) > 6 && dist(p, r) < 26 && insidePark(p.x, p.z));

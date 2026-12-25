@@ -121,6 +121,7 @@ export const defaultTunables = {
   cotton_radius: 3.2, // from the middle of the cart
   cotton_stick_time: 12, // seconds an officer is stuck in it
   cotton_coins: 3,
+  foam_job_coins: 4,
   fireworks_hour: 21,
   fireworks_time: 15, // seconds every officer stares up at the show
   fireworks_coins: 5, // for lighting the fuse yourself
@@ -217,6 +218,10 @@ export const defaultTunables = {
   duck_back_time: 45, // seconds a duck lies about before the pond's attendant takes it home
   toolbox_chase_time: 20, toolbox_chase_speed: 2.0, // a mechanic goes after a stolen toolbox this long (s), this fast (m/s), then gets out a spare
   toolbox_reach: 0.8, // m: this close, the mechanic takes it back
+  soap_reach: 0.9, // m from a parked cart to take its soap
+  soap_time: 60, // seconds a bar of soap lies about before it's gone (the cart gets a new one)
+  foam_rise_time: 5, // seconds for foam to spread as far as the water has
+  foam_dare_range: 6, foam_dare_time: 1, // Foam party: hidden in the foam this close to an officer (m), for this long (s)
   toolbox_time: 45, // seconds a stolen toolbox lies about before it's gone
   ride_box_report_time: 45, ride_box_fix_time: 15, // seconds a ride's power is off before a mechanic is told; seconds at the box
   litter_fix_time: 90, // seconds of Pat's work

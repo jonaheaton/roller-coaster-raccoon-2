@@ -5,7 +5,7 @@ import { BEATS, CAROUSEL, COAT_HOOK, FOUNTAIN, OPERATOR, type PrankId, TICKET_WI
 import { BINS, BOTTLES, BREAKER, BUTTON, CASH, CRANK, DESK, JACKPOT, JAR, LEVERS, MANHOLES, MOLE_HOLES, PIPES, RIDE_BOXES, RING_PEG, STOCK, TILL, carAngle, duckSpots } from "../src/sim/attractions";
 import { BACKLOT, BIN_SPOTS, CONDIMENTS, DUCKS, FERRIS, LAYOUT, MOLES, SEESAW, STRIKER, TOSS } from "../src/sim/level";
 import { FEST } from "../src/sim/festival";
-import { canStart } from "../src/sim/messes";
+import { canStart, foamReach, messOf } from "../src/sim/messes";
 import { ZOO, inYard } from "../src/sim/zoo";
 import { OWL, OWL_MOVER, owlCar } from "../src/sim/nightowl";
 import { hourOf } from "../src/sim/state";
@@ -421,6 +421,29 @@ export function* plug(c: Crew, a: Who): Gen {
   if (c.w.ev.plugs === had) yield* c.grabLabel(a, "Plug drain", 3);
   yield* c.go(a, { x: FOUNTAIN.x + 8, z: FOUNTAIN.z + 6 }, { near: 1.5, secs: 12 });
 }
+/** The whole thing alone: ketchup to keep Mo busy, the soap off the cart, a duck in the drain, and down in the foam till an officer comes by. */
+function* foam(c: Crew, a: Who): Gen {
+  const r = c.r(a), w = c.w, water = () => messOf(w, "overflow"), cart = () => w.crew.find((q) => q.cart && q.soap), F = FOUNTAIN, brew = { x: F.x - 1.6, z: F.z + 4.4 };
+  const lying = () => w.items.find((i) => i.kind === "soap");
+  if (water()?.foam === undefined) {
+    if ((r.holding as Thing | null) !== "soap" && !lying()) {
+      yield* c.drop(a);
+      if (!cart()) { if (canStart(w, "ketchup")) yield* squirt(c, a); need(yield* c.until(a, () => !!cart(), 70), "no cart left standing"); }
+      for (let k = 0; k < 3 && (r.holding as Thing | null) !== "soap"; k++) { const q = cart(); need(q, "the cart's gone again"); yield* c.go(a, q!.cart!, { near: 0.75, secs: 25 }); yield* c.grabLabel(a, "Take soap", 1); }
+      need((r.holding as Thing | null) === "soap", "couldn't get the soap");
+    }
+    if ((r.holding as Thing | null) === "soap") { yield* c.go(a, brew, { near: 0.5, secs: 25 }); yield* c.drop(a); } // (in the water if there is any, else ready for when there is)
+    if (!water()) { need(canStart(w, "overflow"), "the fountain's only just been fixed"); yield* plug(c, a); }
+    if (!(yield* c.until(a, () => water()?.foam !== undefined, 12)) && lying()) { yield* c.pickUp(a, "soap"); yield* c.go(a, { x: F.x + 2.6, z: F.z + 2.6 }, { near: 0.5, secs: 15 }); yield* c.drop(a); }
+    need(water()?.foam !== undefined, "no foam");
+  }
+  while (water()?.foam !== undefined && w.pranks.foam < 0) {
+    const g = nearestGuard(c, F), d = Math.max(0.1, dist(g, F)), far = Math.min(4.6, foamReach(water()!, c.s.t) - 0.4), spot = { x: F.x + ((g.x - F.x) / d) * far, z: F.z + ((g.z - F.z) / d) * far }; // (the side they're on)
+    if (d > 9 || dist(g, spot) > 3) yield* c.go(a, spot, { near: 0.6, secs: 12, brave: true });
+    if (dist(g, r) > 8 && dist(g, r) < 13) { yield* c.press(a, "chitter"); }
+    yield* c.until(a, () => w.pranks.foam >= 0 || water()?.foam === undefined, 5, true);
+  }
+}
 /** Is somebody's toolbox standing about within this many metres? */
 export const toolsNearby = (c: Crew, who: Who, within: number) => !c.w.stack && c.w.items.some((i) => i.kind === "toolbox" && dist(i, c.r(who)) < within) && c.w.crew.some((q) => q.box >= 0);
 /** Off with the toolbox, and round the houses until he's given up or got it back. */
@@ -570,6 +593,7 @@ export const JOBS = Object.fromEntries([
   J("dunk", xz(FEST.target), dunk, { ready: (c) => c.w.fest.duty === "seated" || c.w.fest.duty === "wet" || (c.w.fest.duty === "walk") }),
   J("cotton", xz(FEST.cart), cotton, { secs: 260, ready: (c) => c.w.att.lights }),
   J("fireworks", xz(FEST.fuse), fireworks, { ready: (c) => c.w.fest.rockets }),
+  J("foam", xz(FOUNTAIN), foam, { secs: 240, ready: (c) => (messOf(c.w, "overflow")?.foam !== undefined || messOf(c.w, "overflow") !== undefined || canStart(c.w, "overflow")) && (canStart(c.w, "ketchup") || c.w.crew.some((q) => q.cart && q.soap)) }),
   J("rats", xz(BINS), rats, { ready: (c) => c.w.att.sewerOpen && c.w.att.stock !== 0 }),
 ]) as Record<PrankId, Job>;
 export const STORY: PrankId[] = ["snack", "wish", "hat", "lost", "ticket", "ride"];

@@ -53,6 +53,7 @@ export function fuseFigure(root: THREE.Object3D, r = 3): void {
     const merged = mergeGeometries(all, false); if (!merged) continue;
     const mesh = new THREE.SkinnedMesh(merged, vertexColourMaterial(list[0].material as THREE.Material));
     mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), r);
+    mesh.castShadow = list.some((m) => m.castShadow); mesh.receiveShadow = list.some((m) => m.receiveShadow);
     if (inked.length) mesh.userData.inkGeo = mergeGeometries(inked, false); else mesh.userData.noOutline = true;
     for (const m of list) m.removeFromParent();
     root.add(mesh); mesh.updateMatrixWorld(true);

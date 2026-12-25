@@ -10,7 +10,7 @@ import type { Style } from "./styles";
 import { CART_AHEAD, CREW } from "../sim/crew";
 import { tiptoeing } from "../sim/messes";
 import { FEST } from "../sim/festival";
-import { makeGuard, makeGuard2, makePat, makeMo, makeGus, makeCart, makeGuestLook, makeOperator, makeOwner, type Person } from "../assets/people";
+import { soapBar, makeGuard, makeGuard2, makePat, makeMo, makeGus, makeCart, makeGuestLook, makeOperator, makeOwner, type Person } from "../assets/people";
 import { groundAt } from "./terrain";
 import { fuseFigure, mergeStatic } from "./merge";
 
@@ -88,6 +88,11 @@ export function makeThing(style: Style, kind: Thing): THREE.Group {
     add(new THREE.SphereGeometry(0.13, 10, 8), m(0xffd84a), 0, 0.09, 0).scale.set(1, 0.8, 1.3);
     add(new THREE.SphereGeometry(0.085, 10, 8), m(0xffd84a), 0, 0.22, 0.1);
     add(new THREE.ConeGeometry(0.04, 0.09, 6), m("red"), 0, 0.21, 0.21).rotation.x = Math.PI / 2;
+    return g;
+  }
+  if (kind === "soap") { // a fat pink bar with its name pressed in, and a bubble or two
+    const solid = (c: Parameters<Style["material"]>[0]) => style.material(c, { smooth: true });
+    soapBar((geo, c) => add(geo, solid(c), 0, 0, 0));
     return g;
   }
   if (kind === "toolbox") { // the mechanic's: red, a pale lid, a big handle and a spanner sticking out
@@ -326,7 +331,7 @@ export function createPeopleView(scene: THREE.Scene, style: Style, outline: Outl
   operator.x = OPERATOR.x; operator.z = OPERATOR.z;
   // The cleanup crew, one model each in the order of CREW (sim/crew.ts).
   const crew = [makePat(style), makeMo(style), makeGus(style)].map((p) => make(p, true));
-  const carts = CREW.map((c) => { if (!c.cart) return null; const g = makeCart(style); mergeStatic(g); outline(g); g.name = "cart"; scene.add(g); return g; });
+  const carts = CREW.map((c) => { if (!c.cart) return null; const g = makeCart(style); if (style.id === "cel") fuseFigure(g, 2); else mergeStatic(g); outline(g); g.name = "cart"; scene.add(g); return g; });
   // Speech bubbles: Pembrook, the operator, the ticket clerk, and kids remarking on the weird man.
   const bubble = () => { const b = sprite(sayTex("…", false).tex, 1, 0.3); b.visible = false; scene.add(b); return b; };
   const bubbles = { owner: bubble(), operator: bubble(), clerk: bubble(), staff: bubble() };
@@ -576,6 +581,7 @@ export function createPeopleView(scene: THREE.Scene, style: Style, outline: Outl
           else if (c.mode !== "after") p.setFace(c.say.until > s.tick && c.job >= 0 ? "yell" : c.mode === "wait" ? "squint" : (t + 2.9 + i) % 4.1 < 0.13 ? "blink" : "normal");
         }
         if (cart) {
+          (cart.userData.soap as THREE.Object3D).visible = c.soap;
           const x = c.cart ? c.cart.x : v.x + Math.sin(v.facing) * CART_AHEAD, z = c.cart ? c.cart.z : v.z + Math.cos(v.facing) * CART_AHEAD;
           cart.position.set(x, groundAt(x, z), z); cart.rotation.y = c.cart ? c.cart.facing : v.facing;
         }
@@ -643,7 +649,7 @@ export function createPeopleView(scene: THREE.Scene, style: Style, outline: Outl
         if (fresh || !s.remoteWorld) m.position.set(it.x, gy + it.y + (it.flying ? 0 : 0.06), it.z);
         else m.position.lerp(new THREE.Vector3(it.x, gy + it.y + (it.flying ? 0 : 0.06), it.z), Math.min(1, dt * 18));
         if (it.flying) { m.rotation.x += dt * 9; m.rotation.z += dt * 5; }
-        else if (it.kind === "toolbox" || it.kind === "duck") { m.rotation.set(0, (it.id * 1.3) % 6, 0); m.position.y = gy + it.y + 0.01; } // the right way up
+        else if (it.kind === "toolbox" || it.kind === "duck" || it.kind === "soap") { m.rotation.set(0, (it.id * 1.3) % 6, 0); m.position.y = gy + it.y + 0.01; } // the right way up
         else if (it.kind === "hat" || it.kind === "coat") { m.rotation.set(0, Math.atan2(it.x - CAROUSEL.x, it.z - CAROUSEL.z), 0); m.position.y = gy + it.y + 0.01; } // sits upright (the hat rides the carousel)
         else { m.rotation.set(Math.PI / 2, 0, (it.id * 1.3) % 6); m.position.y = gy + it.y + 0.07 + Math.abs(Math.sin(t * 3 + it.id)) * 0.04; } // lying down, with a little bob so it reads as a pickup
       }

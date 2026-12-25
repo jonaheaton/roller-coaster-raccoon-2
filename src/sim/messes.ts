@@ -2,7 +2,7 @@
 // and fix it (crew.ts). Built so far: litter, from tipping the food-court bins; ketchup, from stomping on the condiment
 // table; the fountain overflowing, from a duck stuffed in its drain; and rides whose power has been cut. The other kinds get an entry in MESSES when they're built; everything that isn't about one kind works from that table.
 // No random numbers from the world in here: what's scattered where follows from the mess's id, on both phones.
-import { type Carrier, type World, FOUNTAIN, alertGuard, dist, dropFood, looseInReach, stackRole, standSpot } from "./world";
+import { type Carrier, type World, FOUNTAIN, alertGuard, anyGuardSees, dist, dropFood, looseInReach, pay, stackRole, standSpot } from "./world";
 import { BIN, BIN_SPOTS, CONDIMENTS, RIDE_BOXES, type RideId, boxes } from "./level";
 import { overlapsXZ, clamp, walkerClear } from "./geom";
 import { fcos, fsin, fsqrt } from "./fmath";
@@ -20,6 +20,8 @@ export type Mess = {
   dir?: number; len?: number; // a lane: which way it runs from where it started (radians, like facing) and how far, m
   box?: RideId; // power: which ride
   robbed?: boolean; // somebody has made off with the toolbox during this repair (once is all they get)
+  foam?: number; // the overflow, with soap in it: ticks it has been foaming
+  dare?: number[]; // ...and how long each raccoon has been hiding in it with an officer close by, ticks
   slipped?: string[]; // who has gone down in it already (slipKey): nobody does twice
 };
 /** rest: ticks before each kind can happen again. made: how many there have been (their ids). */
@@ -219,6 +221,47 @@ export function plugFountain(w: World, r: Carrier, tick: number, t: Tunables): b
   }
   w.note = { text, until: tick + Math.round(3 * t.ticksPerSecond) };
   return true;
+}
+
+// ---------- soap and foam ----------
+/** Whose cart could this raccoon take the soap off from here? Only one that's standing on its own. */
+export const soapInReach = (w: World, r: Carrier, t: Tunables) => (r.holding || r.caught || r.sewer || r.y > 1 || stackRole(w, r.id) ? undefined : w.crew.find((c) => c.cart && c.soap && dist(c.cart.x, c.cart.z, r.x, r.z) < t.soap_reach));
+export function takeSoap(w: World, r: Carrier, tick: number, t: Tunables): boolean {
+  const c = soapInReach(w, r, t); if (!c) return false;
+  c.soap = false; r.holding = "soap"; w.ev.soaps++;
+  w.note = { text: "Got the soap! Slippery little thing.", until: tick + Math.round(2.5 * t.ticksPerSecond) };
+  return true;
+}
+/** Water to drop soap in at (x, z): the overflow, if it isn't foaming yet. */
+const suds = (w: World, x: number, y: number, z: number, t: Tunables) => { const m = messOf(w, "overflow"); return m && m.foam === undefined && y < 1 && dist(x, z, m.x, m.z) < messReach(m, t) ? m : undefined; };
+export const canLather = (w: World, r: Carrier, t: Tunables) => r.holding === "soap" && !r.caught && !r.sewer && !stackRole(w, r.id) && !!suds(w, r.x, r.y, r.z, t);
+/** Soap has gone in the water at (x, z), if there's water there: foam. */
+export function lather(w: World, x: number, y: number, z: number, tick: number, t: Tunables): boolean {
+  const m = suds(w, x, y, z, t); if (!m) return false;
+  m.foam = 0; m.dare = [0, 0]; w.ev.foams++;
+  w.note = { text: "Fssshhh! Foam. Foam EVERYWHERE. You could lose a raccoon in there.", until: tick + Math.round(3 * t.ticksPerSecond) };
+  return true;
+}
+/** How far out the foam reaches: it spreads over the water, and shrinks and goes with it. */
+export const foamReach = (m: Mess, t: Tunables) => t.overflow_rim + (m.foam === undefined ? 0 : (messReach(m, t) - t.overflow_rim) * Math.min(1, m.foam / (t.foam_rise_time * t.ticksPerSecond)));
+/** Down in the foam? (It hides a raccoon exactly as a bush does: attractions.ts hiddenFrom.) */
+export function inFoam(w: World, r: { x: number; y: number; z: number }, t: Tunables): boolean {
+  if (r.y >= 0.2) return false;
+  const m = messOf(w, "overflow"); if (!m || m.foam === undefined) return false;
+  const d = dist(r.x, r.z, m.x, m.z); return d > t.overflow_rim && d < foamReach(m, t);
+}
+/** Each tick, on the host: the foam spreads, the carts get their soap back, and Foam party is for whoever hides under an officer's nose. */
+export function stepFoam(w: World, raccoons: Carrier[], tick: number, t: Tunables) {
+  if (w.crew.some((c) => !c.soap && !c.cart) && !raccoons.some((r) => r.holding === "soap") && !w.items.some((i) => i.kind === "soap")) for (const c of w.crew) if (!c.cart) c.soap = true;
+  const m = messOf(w, "overflow"); if (!m || m.foam === undefined) return;
+  m.foam++;
+  if (w.pranks.foam >= 0) return;
+  for (const r of raccoons) {
+    const near = (d: number) => w.guards.some((g) => g.mode !== "slip" && g.mode !== "dunk" && g.mode !== "gaze" && dist(g.x, g.z, r.x, r.z) <= d);
+    const daring = !r.caught && !r.sewer && !r.ride && r.holding !== "coat" && !stackRole(w, r.id) && inFoam(w, r, t) && near(t.foam_dare_range) && !near(t.bush_spot_distance) && !anyGuardSees(w, r, t);
+    m.dare![r.id] = daring ? m.dare![r.id] + 1 : 0;
+    if (m.dare![r.id] >= t.foam_dare_time * t.ticksPerSecond) { pay(w, "foam", tick, t.foam_job_coins, r.id); return; }
+  }
 }
 
 // ---------- litter: the food-court bins ----------
