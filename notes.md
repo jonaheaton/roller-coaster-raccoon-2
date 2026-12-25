@@ -595,3 +595,7 @@ Regression tests for all of these are in tests/fixes.test.ts (each one fails on 
 - completeGoal's snack now waits for a guest to come by.
 - Tested: npm test (new tests/popcorn.test.ts), build, playtest (with every goal), test:multiplayer, 390 px screenshots.
 - Open: nobody has heard the sounds or played it on a phone.
+
+## 2026-12-25 — Popcorn against the "before" numbers
+- 24 rounds of each bot on 8b93c05 (steps 1 to 5) compared with lab/baseline.json: 7 of 74 differences flagged. Five are the new jobs themselves (Popcorn avalanche: chaos 92%, team 88%). The chaos bot's longest quiet spell went from 98 to 55 s. The team bot is caught more: 3.8 to 5.3 a round (SPEC aims for 3 to 8). No crashes, no mess at the 4-minute limit, nothing impossible seen.
+- To watch: Dunk Dale is done less than in the baseline by every bot that tries (chaos 25 to 17%, beginner 25 to 8%, team 38 to 25%). Not flagged, so it may be luck; for the reviewer.
