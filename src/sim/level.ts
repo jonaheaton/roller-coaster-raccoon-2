@@ -10,7 +10,7 @@ export type Kind =
   | "ivy" | "gatepost" | "water" | "bound"
   | "tree" | "canopy" | "utility" | "wire" | "rail" | "tunnel" | "tunnelroof"
   | "powerbox" | "turnstile" | "ferrisleg" | "ferrisdeck" | "droppillar" | "dropring" | "bumperrail" | "duckpond" | "tosscounter" | "tosstable"
-  | "bin" | "condiments" | "strikerpad" | "strikerpole" | "strikerrack" | "moletable"
+  | "bin" | "condiments" | "popcart" | "strikerpad" | "strikerpole" | "strikerrack" | "moletable"
   | "backwall" | "staffdoor" | "desk" | "panel" | "office" | "cage" | "loft" | "bucket" | "seesaw" | "button" | "car" | "owlrail" | "owlsupport" | "owlstation"
   | "zoofence" | "bearrail" | "poolwall" | "monkeyhouse" | "shed" | "vetcart" | "zoogate"
   | "stage" | "pavpost" | "partytable" | "dunktank" | "dunktarget" | "cottoncart" | "ballooncart" | "giftshop" | "fwrack" | "house" | "parkedcar";
@@ -247,6 +247,9 @@ export const BINS = { x: -14.9, z: 12.3, r: 2.0 };
 /** The condiment table, off the east end of the snack stand's counter: jump off the counter onto its pump bottles and ketchup goes
  *  everywhere (messes.ts). Lower than the counter, so that jump lands hard enough and a hop on the table itself doesn't. */
 export const CONDIMENTS = { x: -6.45, z: 14, w: 1.6, d: 1.1, h: 0.75 };
+/** The popcorn cart, on the open ground between the Midway lane and Dale's beat: a kettle with a lid at its west end, the heat dial at
+ *  the east end (messes.ts). Climbed by jumping only, so that pushing up against it doesn't take you off your spot. */
+export const POPCART = (() => { const c = L.buildings.find((x) => x.name === "Popcorn cart")!; return { x: c.at[0], z: c.at[1], w: c.w!, d: c.d!, h: 1.1 }; })();
 /** The telephone wires' anti-raccoon zapper: a junction box high on the alley pole (the top of a stack reaches it). */
 export const JUNCTION = { x: -36.6, y: 2.0, z: 10, nx: 1, nz: 0 };
 /** Each ride's own power: a switch box beside it (one raccoon can flip it). */
@@ -284,6 +287,7 @@ function attractionBoxes(): Box[] {
   out.push(b("ferrisdeck", "ferrisdeck", FERRIS.x, FERRIS.z, 2.4, 2.2, 0.3));
   out.push(b("stock-crate", "crate", STOCK.x - 0.35 - 0.2, STOCK.z, 0.8, 0.6, 0.55));
   out.push(b("condiments", "condiments", CONDIMENTS.x, CONDIMENTS.z, CONDIMENTS.w, CONDIMENTS.d, CONDIMENTS.h));
+  out.push({ ...b("popcart", "popcart", POPCART.x, POPCART.z, POPCART.w, POPCART.d, POPCART.h), jumpOnly: true });
   BIN_SPOTS.forEach((p, i) => out.push(rnd(b(`bin-${i + 1}`, "bin", p.x, p.z, BIN.w, BIN.w, BIN.h))));
   for (const [k, p] of Object.entries(RIDE_BOXES)) out.push(b(`powerbox-${k}`, "powerbox", p.x, p.z + 0.45, 0.6, 0.35, 1.0)); // each ride's power box (stand in front of it to flip it)
   // Drop tower: the tall pillar, and the seat ring that rides up it (moves: see the world).

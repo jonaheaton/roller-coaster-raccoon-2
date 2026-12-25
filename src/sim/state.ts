@@ -10,7 +10,7 @@ import { honestDeal, type Thing, type World, angDiff, chitterAt, createWorld, gr
 import { type Extra, carAngle, carPos, setDynamic, splashOut, stepSewer, throwThing } from "./attractions";
 import { createMovers, stepMovers } from "./movers";
 import { OWL, OWL_MOVER, createOwl } from "./nightowl";
-import { stompComing } from "./messes";
+import { clinging, stompComing } from "./messes";
 import { hourOfWorld, startedNow } from "./schedule";
 export { supportAt };
 
@@ -153,9 +153,9 @@ export function step(s: GameState, commands: Command[] = []): void {
     if (r.caught) continue; // Officer Barb is carrying it (the world moves it)
     if (r.sewer) { if (r.stun > 0) r.stun--; stepSewer(r, s.t); continue; } // underground
     if (st && st.top === r.id) continue; // riding on its partner's shoulders (placed below)
-    // Dazed after being put out at the gate: no control for a moment.
-    const dx = r.dx, dz = r.dz, stunned = r.stun > 0;
-    if (stunned) { r.stun--; r.dx = r.dz = 0; }
+    // Dazed after being put out at the gate: no control for a moment. Holding on at the popcorn cart: it takes a proper push to let go.
+    const dx = r.dx, dz = r.dz, dazed = r.stun > 0, stunned = dazed || clinging(w, r.id);
+    if (dazed) r.stun--; if (stunned) r.dx = r.dz = 0;
     stepRaccoon(s, r, !!st && st.bottom === r.id);
     if (stunned) { r.dx = dx; r.dz = dz; } // keep the stick input for when the daze ends
     if (!s.remoteWorld && !r.climb && !r.ride && !inPlay(r.x, r.z)) bringBack(s, r);
@@ -494,7 +494,7 @@ export function hashState(s: GameState): string {
     a: [q(s.w.att.ferris), s.w.att.drop, (s.w.movers ?? []).map((m) => [q(m.s), m.wait]), s.w.clock?.shift ?? 0, s.w.att.bumper.map((c) => [q(c.x), q(c.z)]), s.w.att.moles, s.w.coins],
     w: [s.w.rng, s.w.coins, s.w.guests.map((g) => [q(g.x), q(g.z), g.food]), s.w.guards.map((g) => [q(g.x), q(g.z), g.mode]), s.w.items.map((it) => [it.kind, q(it.x), q(it.z)]),
       q(s.w.owner.x), q(s.w.owner.z), s.w.owner.mode, s.w.owner.hat, s.w.stack, s.w.ticket, s.w.finale, s.w.pranks, s.w.att.away, s.w.att.washed, s.w.att.ridePower],
-    m: [s.w.messes, s.w.crew.map((c) => [q(c.x), q(c.z), c.mode, c.leg, c.timer, c.job, c.cart, c.box, c.seek, c.soap])] });
+    m: [s.w.messes, s.w.popper, s.w.crew.map((c) => [q(c.x), q(c.z), c.mode, c.leg, c.timer, c.job, c.cart, c.box, c.seek, c.soap])] });
   let h = 0x811c9dc5;
   for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); }
   return (h >>> 0).toString(16);

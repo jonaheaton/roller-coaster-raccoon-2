@@ -122,6 +122,7 @@ export const defaultTunables = {
   cotton_stick_time: 12, // seconds an officer is stuck in it
   cotton_coins: 3,
   foam_job_coins: 4,
+  popcorn_job_coins: 4,
   fireworks_hour: 21,
   fireworks_time: 15, // seconds every officer stares up at the show
   fireworks_coins: 5, // for lighting the fuse yourself
@@ -188,6 +189,12 @@ export const defaultTunables = {
   barb_snack_time: 10, // seconds she spends eating it, eyes on nothing else
   slip_time: 2.5, // seconds anyone who steps on dropped ice cream is down
   popcorn_lure_radius: 6, // guests this close (with a clear path) wander over to dropped popcorn
+  popcorn_hold_time: 4, // seconds the lid must be held down with the heat on MAX before the popcorn cart blows
+  popcorn_cart_reach: 1.15, // m from the lid (or 0.9 of that from the dial) to hold it; step further away and you've let go
+  popcorn_grip_time: 0.6, // seconds of pushing the stick before a raccoon lets go of the lid or the dial
+  popcorn_radius: 5, popcorn_start_share: 0.5, popcorn_spread_time: 8, // m the popcorn gets to; how much lands at once, and seconds until it's all there
+  popcorn_fix_time: 50, // seconds of a janitor's work
+  popcorn_portions: 4, popcorn_max_pieces: 30, // bags' worth good enough to pick up; clumps drawn
   popcorn_gather_time: 8, // seconds they crowd round it before it's gone
   // The cleanup crew and the messes (docs/LIVING-PARK-1.md)
   crew_walk_speed: 1.6,

@@ -116,6 +116,12 @@ export function popOutSound() { sweep(180, 1100, 90, "sine", 0.16); sweep(1200, 
 export function soapSqueak() { sweep(700, 1700, 120, "sine", 0.08); sweep(1500, 900, 90, "sine", 0.06, 130); }
 /** Foam going up. */
 export function fizz() { hiss(4200, 1800, 0.07, 0, 0.6); hiss(2200, 1400, 0.05, 250, 0.7); [0, 260, 470, 800, 1100].forEach((d, i) => sweep(500 + i * 130, 900 + i * 130, 60, "sine", 0.05, d)); }
+/** The popcorn cart going up: a bang, and then a hundred little ones. */
+export function kaboom() { hiss(300, 700, 0.2, 0, 0.5); sweep(160, 40, 600, "sawtooth", 0.14); for (let i = 0; i < 26; i++) popOne(120 + i * i * 2.6); }
+/** One kernel. */
+export function popOne(delay = 0) { sweep(420 + Math.random() * 500, 900 + Math.random() * 500, 35, "square", 0.04, delay); }
+/** A boot in popcorn. */
+export function crunch(near = 1) { hiss(2400, 70, 0.07 * near, 0, 1.2); hiss(1700, 60, 0.06 * near, 60, 1.4); }
 /** One heave on Gus's spanner. */
 export function clank(near = 1) { sweep(1500, 1100, 90, "triangle", 0.07 * near); sweep(620, 560, 160, "square", 0.025 * near); }
 /** A ride coming back to life. */

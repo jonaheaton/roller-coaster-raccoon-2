@@ -2,7 +2,7 @@
 import type { GameState, Who } from "../src/sim/state";
 import { WAYPOINTS, type PrankId } from "../src/sim/world";
 import { Crew, Fail, type Gen, type Traits, dist } from "./crew";
-import { JOBS, SIDE_IDS, STORY, binsNearby, bottlesNearby, ducksNearby, officeRescue, plug, squirt, stealTools, tipBins, toolsNearby } from "./jobs";
+import { JOBS, SIDE_IDS, STORY, binsNearby, bottlesNearby, ducksNearby, officeRescue, plug, popcorn, popcornNearby, squirt, stealTools, tipBins, toolsNearby } from "./jobs";
 import { MANHOLES } from "../src/sim/attractions";
 import { LAYOUT } from "../src/sim/level";
 import { type P, inOffice } from "./nav";
@@ -71,6 +71,12 @@ function* maybeGus(c: Crew, who: Who, within: number, p: number): Gen {
   if (c.r(who).caught || c.hunter(who)) yield* safely(c, c.recover(who));
 }
 
+/** In passing: another round of popcorn, with a partner. */
+function* maybePop(c: Crew, a: Who, p: number): Gen {
+  const b = c.other(a); if (c.r(a).caught || c.r(b).caught || c.w.stack || !popcornNearby(c, a, 25) || !c.chance(p)) return;
+  yield* safely(c, popcorn(c, a, b)); for (const i of [a, b]) if (c.r(i).caught || c.hunter(i)) yield* safely(c, c.recover(i));
+}
+
 /** Notepad order, avoiding officers. */
 function* careful(x: Ctx): Gen {
   for (const id of STORY.slice(0, 4)) for (let k = 0; k < 5 && x.c.w.pranks[id] < 0; k++) yield* attempt(x, id, x.c.active);
@@ -91,6 +97,7 @@ function* chaos(x: Ctx): Gen {
     yield* maybeTip(c, c.active, 25, 0.5);
     yield* maybeSquirt(c, c.active, 25, 0.5);
     yield* maybeGus(c, c.active, 30, 0.5);
+    yield* maybePop(c, c.active, 0.3);
     yield* c.idle(0);
   }
   yield* finale(x, ["lost", "ticket", "ride"]);

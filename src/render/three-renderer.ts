@@ -8,7 +8,7 @@ import { makeBox, makeCoaster, makeRaccoon, makeTree, mat, palette } from "../as
 import { type SimClock, dressBox, makeBalloons, makeBush, makeCoasterStyled, makeTrashCan, makeTreeStyled } from "../assets/park";
 import { makeFence, makeParkGround } from "../assets/ground";
 import { groundAt } from "./terrain";
-import { CONDIMENTS, LAYOUT } from "../sim/level";
+import { CONDIMENTS, LAYOUT, POPCART } from "../sim/level";
 import { FOUNTAIN, RELEASE, VAN_STOPS } from "../sim/world";
 import { addOutlines, type Style } from "./styles";
 import { createCrowdView, type CrowdView } from "./crowd-view";
@@ -122,7 +122,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     const lowStatic = new THREE.Group();
     lowStatic.name = "box:low";
     boxMeshes = [];
-    for (const bx of boxes.filter((b) => !b.seg && !b.poly && b.kind !== "bin" && b.kind !== "condiments")) { // (those two: mess-view.ts)
+    for (const bx of boxes.filter((b) => !b.seg && !b.poly && b.kind !== "bin" && b.kind !== "condiments" && b.kind !== "popcart")) { // (those: mess-view.ts)
       const d = dressBox(bx, style);
       if (d.animate) animators.push(d.animate);
       if (d.lights) glowSpots.push(...d.lights);
@@ -354,7 +354,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     }
   };
   const CONFETTI = [0xff5a6e, 0xffd84a, 0x5ab0ff, 0x7ee06a, 0xff9de0, 0xffffff];
-  const fxSeen = { foams: 0, plugs: 0, tips: 0, squirts: 0, pranks: -1, zaps: 0, splashes: 0, lands: [0, 0] };
+  const fxSeen = { avalanches: 0, foams: 0, plugs: 0, tips: 0, squirts: 0, pranks: -1, zaps: 0, splashes: 0, lands: [0, 0] };
   function stepParticles(s: GameState, dt: number) {
     // What happened since last frame (render only: diffing counters in state).
     const done = Object.values(s.w.pranks).filter((v) => v >= 0).length;
@@ -374,6 +374,8 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     if (s.w.ev.plugs + s.w.ev.unplugs > fxSeen.plugs) burst(FOUNTAIN.x + 1, groundAt(FOUNTAIN.x, FOUNTAIN.z) + 0.8, FOUNTAIN.z + 1.6, 60, [0x9fd3f0, 0xffffff, 0x5ab0ff], 3, 5, 11, 1);
     if (s.w.ev.foams > fxSeen.foams) burst(FOUNTAIN.x, groundAt(FOUNTAIN.x, FOUNTAIN.z) + 0.8, FOUNTAIN.z, 60, [0xffffff, 0xdff3ff, 0xffb3dc], 3.5, 4, 3, 1.6);
     fxSeen.foams = s.w.ev.foams;
+    if (s.w.ev.avalanches > fxSeen.avalanches) burst(POPCART.x - 0.35, groundAt(POPCART.x, POPCART.z) + 1.3, POPCART.z, 90, [0xfff3c4, 0xffffff, 0xffd84a], 4.2, 8.5, 10, 1.7);
+    fxSeen.avalanches = s.w.ev.avalanches;
     fxSeen.plugs = s.w.ev.plugs + s.w.ev.unplugs;
     s.raccoons.forEach((r, i) => {
       if (r.lands > fxSeen.lands[i] && !r.sewer) burst(r.x, groundAt(r.x, r.z) + r.y + 0.05, r.z, 10, [0xd9c9a8, 0xc8b894, 0xe8dcc4], 1.4, 0.9, 3, 0.45);

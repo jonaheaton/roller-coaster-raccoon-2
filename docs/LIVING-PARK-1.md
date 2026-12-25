@@ -1,6 +1,6 @@
 # Living park, slice 1: the cleanup crew
 
-**Approved by Jonah on 2026-12-23, with the recommended option for all five decisions. Built so far: step 1, Pat and litter, step 2, Mo and ketchup, and step 3, Gus, the fountain, the toolbox and the ride power boxes, and step 4, soap and foam (2026-12-25; SPEC.md says exactly what). The rest isn't.** SPEC.md points here. "Built" was checked in the code. **(new)** marks anything that isn't there yet.
+**Approved by Jonah on 2026-12-23, with the recommended option for all five decisions. Built so far: step 1, Pat and litter, step 2, Mo and ketchup, and step 3, Gus, the fountain, the toolbox and the ride power boxes, step 4, soap and foam, and step 5, the popcorn cart (2026-12-25; SPEC.md says exactly what). The rest isn't.** SPEC.md points here. "Built" was checked in the code. **(new)** marks anything that isn't there yet.
 
 ## 1. What changes for you
 
