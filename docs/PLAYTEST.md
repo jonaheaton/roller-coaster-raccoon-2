@@ -8,7 +8,7 @@ Live game: https://jonaheaton.github.io/roller-coaster-raccoon-2/
 
 ## Open (most important first)
 
-1. **The cleanup crew (new, both ends of the snack stand):** Grab tips the food-court bins and Pat sweeps up; jump off the east end of the counter onto the condiment table and ketchup shoots across the path for Mo to mop. Does it all read on the phone (who Pat and Mo are, what's slippery)? Can you land the jump and aim it? Is either worth doing: officers slipping or wading, the rats, or just to annoy them?
+1. **The repair crew (new):** tip the food-court bins (Pat sweeps); jump off the snack counter's east end onto the condiment table (Mo mops); carry a duck from the pond to the fountain's drain (Gus fixes it, and you can steal the toolbox). Does it all read on the phone: who's who, what's slippery? Which are worth doing, and which are fiddly? A ride you switch off comes back on after a minute or so: good, or annoying?
 2. **Sliding along walls (new since 24 December):** pushing at a fence or wall at an angle now slides you along it instead of stopping you dead. Does it feel right, especially when you're trying to climb something?
 3. **Upright phone (new):** play holding the phone upright. Does the stick in the lower-left feel right, do the buttons fit your thumb, and is the wider camera view OK or too fish-eye? Anything on screen in the way?
 4. **Festival Green (new, inside the front gate, which moved south):** stack under the piñata; at noon throw something at the dunk tank's target while Dale's on the plank; crank the cotton-candy cart and lead an officer into the cloud; light the fireworks fuse (or wait for 9 pm). Which were fun, which confusing? Does the longer walk from the gate matter?

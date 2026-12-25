@@ -1466,8 +1466,8 @@
    "name": "Ferris wheel stopped",
    "built": true,
    "fix": {
-    "by": "raccoon",
-    "secs": 0
+    "by": "mechanic",
+    "secs": 75
    },
    "desc": "The Ferris wheel's own power box is off: just the wheel stops, riders stuck at the top, and both officers run over. Flip it back to restart it (no mechanic yet).",
    "map": [
@@ -2202,23 +2202,24 @@
    "id": "mess_fountain",
    "name": "Fountain overflow",
    "mess": true,
-   "built": false,
-   "cause": "Block the fountain's drain with rubber ducks: it overflows across the plaza.",
+   "built": true,
+   "cause": "Carry a duck from the pond and stuff it in the fountain's drain: it overflows across the plaza.",
    "recipe": {
     "items": [
      "rubber_ducks"
     ]
    },
    "opens": [
-    "Coins wash out of the basins across the plaza",
-    "Slippery plaza: officers skid",
-    "Add soap and it's a foam party"
+    "Four coins wash out, once a round",
+    "Slippery plaza: officers and Mr. Pembrook go down once each",
+    "Gus is busy for 90 seconds with the toolbox on the ground: take it and the repair stops",
+    "Not built yet: soap for a foam party"
    ],
    "fix": {
     "by": "mechanic",
     "secs": 90
    },
-   "desc": "Block the fountain's drain with rubber ducks: it overflows across the plaza.",
+   "desc": "Carry a duck from the pond and stuff it in the fountain's drain: it overflows across the plaza.",
    "map": [
     {
      "t": "zone",
@@ -2231,7 +2232,7 @@
    "hits": [
     {
      "who": "guests",
-     "how": "Kids splash, grown-ups slip, coins everywhere"
+     "how": "One in five slips and drops a snack"
     },
     {
      "who": "trait:thrill-seeker",
@@ -2243,7 +2244,7 @@
     },
     {
      "who": "mechanics",
-     "how": "Unblocking the drain"
+     "how": "Gus unblocks the drain"
     }
    ]
   },
@@ -6552,7 +6553,8 @@
    "name": "Gus",
    "role": "mechanic",
    "home": "workshop",
-   "does": "Walks the rides with a toolbox. Fixes whatever's broken, nearest first; sets down his toolbox to work (grab from it then)."
+   "does": "In the game. Walks between the bumper cars and the drop tower with a toolbox. Clears the fountain's drain, and switches a ride's power back on about a minute after it's cut. Sets the toolbox down to work: take it and the repair stops while he chases it. Planned: whatever else breaks.",
+   "built": true
   },
   {
    "id": "mech2",
@@ -9780,5 +9782,5 @@
   "start": 7,
   "dayMinutes": 18
  },
- "built": "2026-12-24 19:13 UTC"
+ "built": "2026-12-25 04:36 UTC"
 }

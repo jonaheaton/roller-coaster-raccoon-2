@@ -63,6 +63,8 @@ check("comparing a batch with itself shows no change", compare(sm, sm).includes(
   const q = playRound({ bot: "careful", seed: 3, minutes: 6 }).round; check("careful never does", q.messes.length === 0 && q.crewIdle === 1);
   check("...and the report shows it", /## The living park[^]*\| chaos \| /.test(report([r], s, [])));
   const { round: k } = playRound({ bot: "chaos", seed: 5, minutes: 10 }), kr = report([k], summarise([k], { ...batch, bots: ["chaos"] }), []); check("chaos squirts ketchup too, and slips are counted by mess", k.messes.some((m) => m.kind === "ketchup") && /\| chaos \| ketchup \| /.test(kr), JSON.stringify(k.messes));
+  const { round: g } = playRound({ bot: "chaos", seed: 5, minutes: 10, onTick: (q) => { if (q.tick === 60) q.w.att.ridePower.bumper = false; } }), gr = report([g], summarise([g], { ...batch, bots: ["chaos"] }), []);
+  check("chaos floods the fountain and takes the toolbox; a cut ride is timed, and isn't a mess", g.messes.some((m) => m.kind === "overflow") && !g.messes.some((m) => m.kind === "power") && g.toolsTaken > 0 && g.power.some((p) => p.box === "bumper" && p.by === "mechanic" && p.secs > 45 && p.secs < 240) && /bumper: off 1, by the mechanic 1/.test(gr), JSON.stringify([g.messes, g.toolsTaken, g.power]));
   const old = JSON.parse(JSON.stringify(s)) as Summary; delete old.bots.chaos.park; for (const k of ["messes", "messSecs", "crewIdle", "wadeSecs", "officerSlips"]) delete old.bots.chaos.perRound[k]; old.bots.chaos.perRound.caught = [99];
   const rows = compareRows(s, old); check("a baseline from before the living park still compares, row for row", baselineProblem(old) === "" && rows.length === 1 && rows[0].name === "caught / round", rows.map((x) => x.name).join());
 }
