@@ -491,6 +491,9 @@ function overRail(r: Carrier, t: Tunables): { x: number; z: number } | null {
   return null;
 }
 
+/** One loose coin, picked up. */
+function pocket(w: World, r: Carrier) { w.coins += 1; w.payBy = r.id; w.ev.change++; w.ev.coinPicks++; }
+
 /** Grab: drop what you're holding, or pick up nearby food, or snatch it out of a guest's hand.
  *  The top of a stack reaches higher: the fountain's coins, the ticket window. */
 export function grab(w: World, r: Carrier, tick: number, t: Tunables, all: Carrier[] = []) {
@@ -545,8 +548,9 @@ export function grab(w: World, r: Carrier, tick: number, t: Tunables, all: Carri
   const best = preciousInReach(w, r, t) ? itemInReach(w, r, t, PRECIOUS) : itemInReach(w, r, t);
   if (best >= 0) {
     const kind = w.items[best].kind;
-    r.holding = kind;
     w.items.splice(best, 1);
+    if (kind === "coin") { pocket(w, r); return; } // (loose change goes in the purse, never in the mouth)
+    r.holding = kind;
     w.ev.snags++;
     awardSnack(w, tick, t, r.id, kind);
     if (kind === "coat") pay(w, "lost", tick, 0, r.id);
@@ -725,6 +729,7 @@ function stepItems(w: World, raccoons: Carrier[], tick: number, t: Tunables) {
         const dy = it.y - (r.y + 0.35);
         if (dist(it.x, it.z, r.x, r.z) < t.catch_reach && Math.abs(dy) < t.catch_reach) {
           w.items.splice(i, 1);
+          if (it.kind === "coin") { pocket(w, r); break; }
           w.ev.catches++;
           if (it.kind === "moneybag") { pay(w, "jackpot", tick, t.jackpot_coins, r.id); if (w.pranks.jackpot !== tick) { w.coins += 3; w.payBy = r.id; w.ev.change++; w.note = { text: "Caught the jackpot again! +3", until: tick + 2 * tps }; } break; }
           r.holding = it.kind;
@@ -741,7 +746,7 @@ function stepItems(w: World, raccoons: Carrier[], tick: number, t: Tunables) {
     // Loose change: any raccoon that runs over it pockets it (paws full or not).
     if (it.kind === "coin") {
       const r = raccoons.find((q) => !q.caught && !q.sewer && dist(q.x, q.z, it.x, it.z) < 0.6 && Math.abs(q.y - it.y) < 0.8);
-      if (r) { w.items.splice(i, 1); w.coins += 1; w.payBy = r.id; w.ev.change++; w.ev.coinPicks++; continue; }
+      if (r) { w.items.splice(i, 1); pocket(w, r); continue; }
     }
     if (it.kind === "popcorn" && it.age === 1) lureGuests(w, it, t);
     // Anything lying on the merry-go-round's platform rides round with it.

@@ -234,5 +234,13 @@ const calmGuests = (s: GameState) => s.w.guests.forEach((g) => Object.assign(g, 
   check("...but her beat brings her past it soon after", near > 30 && near < 60, `${near.toFixed(0)} s`);
 }
 
+{ // ---- loose change goes in the purse, never in the mouth ----
+  const s = createState(3, { crowd_size: 0, guest_count: 0 }); step(s, [{ type: "start" }]); const r = s.raccoons[0], coin = (x: number, y: number, flying: boolean) => s.w.items.push({ id: s.w.nextId++, kind: "coin", x, y, z: 19, vx: 0, vy: 0, vz: 0, flying, age: 0 });
+  Object.assign(r, { x: 0, y: 0, z: 19, vx: 0, vz: 0, vy: 0, grounded: true }); s.w.guards.forEach((g, i) => Object.assign(g, { x: 30 + i, z: -20, mode: "pause", timer: 1e6 }));
+  coin(0.8, 0, false); step(s); const lying = s.w.coins === 0; step(s, [{ type: "grab", who: 0 }]); check("a coin just out of pocketing range: Grab pockets it", lying && s.w.coins === 1 && r.holding === null && !s.w.items.some((i) => i.kind === "coin") && s.w.payBy === 0);
+  coin(0, 1.2, true); for (let i = 0; i < 60; i++) step(s); check("...and one caught in the air goes the same way", s.w.coins === 2 && r.holding === null && !s.w.items.some((i) => i.kind === "coin"));
+  r.holding = "corndog"; coin(0.8, 0, false); step(s, [{ type: "grab", who: 0 }]); check("with full paws Grab still puts down what's in them", r.holding === null && s.w.coins === 2);
+}
+
 console.log(fails ? `\n${fails} FAILED` : "\nALL PASSED");
 if (fails) process.exit(1);

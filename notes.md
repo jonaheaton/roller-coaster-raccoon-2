@@ -595,3 +595,7 @@ Regression tests for all of these are in tests/fixes.test.ts (each one fails on 
 - completeGoal's snack now waits for a guest to come by.
 - Tested: npm test (new tests/popcorn.test.ts), build, playtest (with every goal), test:multiplayer, 390 px screenshots.
 - Open: nobody has heard the sounds or played it on a phone.
+
+## 2026-12-25 — Loose change goes in the purse
+- Grab on a coin just out of reach (0.6 to 1 m), or a coin caught in the air (the piñata's), used to end up in the raccoon's mouth. It's pocketed now, like any other coin. Nothing used a carried coin: the wish, the lost coat, the ring toss and the ticket count the purse or look for their own things.
+- Tested: three checks in tests/world.test.ts.
