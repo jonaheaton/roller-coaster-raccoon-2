@@ -110,14 +110,23 @@ export function createMessView(scene: THREE.Scene, style: Style) {
     }
     pool.setAttribute("position", new THREE.BufferAttribute(pp, 3)); pool.setAttribute("color", new THREE.BufferAttribute(c, 3)); pool.setAttribute("normal", new THREE.BufferAttribute(nrm, 3)); pool.setIndex(idx);
     pool.boundingSphere = new THREE.Sphere(new THREE.Vector3(FOUNTAIN.x, groundAt(FOUNTAIN.x, FOUNTAIN.z), FOUNTAIN.z), 8.5);
-    Object.assign(poolMat, { vertexColors: true, transparent: true, opacity: 0.72, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 });
+    Object.assign(poolMat, { vertexColors: true, transparent: true, opacity: 0.72, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 });
   }
   const water = new THREE.Mesh(pool, poolMat); water.name = "overflow"; water.visible = false; water.renderOrder = 2; water.userData.noOutline = water.userData.noCull = true; scene.add(water);
   let wet = 0, clock = 0;
+  // The highest ground right around each place in the ring, looked up once: the ground is drawn in coarser steps than the water, and mustn't poke through.
+  const R0 = 2.8, RSTEP = 0.25, RN = 24, tops = new Float32Array((AROUND + 1) * RN);
+  for (let i = 0; i <= AROUND; i++) for (let n2 = 0; n2 < RN; n2++) {
+    const a = (i / AROUND) * Math.PI * 2, x = FOUNTAIN.x + Math.sin(a) * (R0 + n2 * RSTEP), z = FOUNTAIN.z + Math.cos(a) * (R0 + n2 * RSTEP); let y = groundAt(x, z);
+    for (let k = 0; k < 8; k++) y = Math.max(y, groundAt(x + Math.sin(k * 0.785) * 0.7, z + Math.cos(k * 0.785) * 0.7));
+    tops[i * RN + n2] = y;
+  }
+  /** Ground height for the pool, `i` steps round and `r` metres out. */
+  const topAt = (i: number, r: number) => { const f = Math.max(0, Math.min(RN - 1.001, (r - R0) / RSTEP)), n2 = Math.floor(f), k = i * RN + n2; return tops[k] + (tops[k + 1] - tops[k]) * (f - n2); };
   function layPool(rim: number, reach: number) {
     for (let j = 0; j < ROWS + 2; j++) for (let i = 0; i <= AROUND; i++) {
       const a = (i / AROUND) * Math.PI * 2, edge = rim + 0.12 + (reach - rim) * (1 + 0.07 * Math.sin(a * 5 + 1) + 0.05 * Math.sin(a * 11)), r = j === 0 ? rim + 0.02 : j === ROWS + 1 ? edge + 0.14 : rim + 0.12 + (edge - rim - 0.12) * ((j - 1) / (ROWS - 1));
-      const x = FOUNTAIN.x + Math.sin(a) * r, z = FOUNTAIN.z + Math.cos(a) * r; pp.set([x, groundAt(x, z) + (j === 0 ? 0.61 : 0.1 + 0.016 * Math.sin(clock * 5 - r * 3.2 + a)), z], (j * (AROUND + 1) + i) * 3);
+      const x = FOUNTAIN.x + Math.sin(a) * r, z = FOUNTAIN.z + Math.cos(a) * r; pp.set([x, topAt(i, r) + (j === 0 ? 0.59 : 0.07 + 0.016 * Math.sin(clock * 5 - r * 3.2 + a)), z], (j * (AROUND + 1) + i) * 3);
     }
     pool.attributes.position.needsUpdate = true;
   }

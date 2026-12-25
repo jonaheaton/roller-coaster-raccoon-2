@@ -552,3 +552,10 @@ Regression tests for all of these are in tests/fixes.test.ts (each one fails on 
 - Tested: npm test (new tests/gus.test.ts), build, playtest, test:multiplayer, 390 px screenshots.
 - Test scripts: wait for phase "playing" after `__game.start()`; on a busy machine, commands sent before it are ignored.
 - Open: nobody has heard the sounds or played it on a phone. Balloons, popcorn and Ines won't fit in the 6 draw calls left without savings.
+
+## 2026-12-25 — Living park: drawing costs less
+- Everything from steps 1 to 3 in one staged close view: 54 draw calls before, 23 after. The worst of four staged views is now 29 (the zoomed-out one; it was 43). Budget still 60.
+- How: each crew member is now one skinned mesh plus one ink shell, its parts following the same nodes as before, so the animation code didn't change (`fuseFigure` in src/render/merge.ts): Pat, Mo and Gus went from 12 to 14 draws each to 3 to 5. The toolbox's parts fuse into one (6 to 3) and the water is drawn once instead of front and back.
+- Officers, Mr. Pembrook and the operator could be fused the same way; not done.
+- Fixed on the way: a patch of path poked through the overflow when zoomed right in.
+- Tested: before and after screenshots at the same four spots, working, slipping and toolbox poses.
