@@ -552,3 +552,7 @@ Regression tests for all of these are in tests/fixes.test.ts (each one fails on 
 - Tested: npm test (new tests/gus.test.ts), build, playtest, test:multiplayer, 390 px screenshots.
 - Test scripts: wait for phase "playing" after `__game.start()`; on a busy machine, commands sent before it are ignored.
 - Open: nobody has heard the sounds or played it on a phone. Balloons, popcorn and Ines won't fit in the 6 draw calls left without savings.
+
+## 2026-12-25 — Gus against the "before" numbers
+- 24 rounds of each bot on 39242e1 (steps 1 to 3 and the louder crash) compared with lab/baseline.json: 1 of 64 differences flagged, the chaos bot's longest quiet spell, 98 to 61 s. No crashes, no mess at the 4-minute limit; the two "inside a solid box" reports are the known lake edge. Each flood puts about 1.7 officers and 5 to 6 guests down.
+- With the louder crash officers wade 8.1 s a round against the chaos bot (1.9 before) and 2.1 s against the team (0.9 before).
