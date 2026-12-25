@@ -559,3 +559,13 @@ Regression tests for all of these are in tests/fixes.test.ts (each one fails on 
 - Officers, Mr. Pembrook and the operator could be fused the same way; not done.
 - Fixed on the way: a patch of path poked through the overflow when zoomed right in.
 - Tested: before and after screenshots at the same four spots, working, slipping and toolbox poses.
+
+## 2026-12-25 — Living park step 4: soap and foam
+- Soap on Mo's cart; dropped in the overflowing fountain it makes foam, which hides a raccoon exactly as a bush does; side job Foam party. SPEC.md has the rules and what differs from the design.
+- **Which carts have soap:** all of them, and Mo's is the only one. Alone, the lab's bot did Foam party 6 times out of 6 with just that cart (51 to 141 s from the start of a round; 4 of the 6 were caught once on the way), so Pat didn't get a cart. The hint names Mo and the ketchup.
+- **Does hiding in it work?** 33 staged chases, the raccoon running round into the water and then keeping still: with foam 33 shaken off, without 33 caught. In the lab's rounds only 2 chases got that far (1 shaken off), too few to say anything.
+- **Lab** (6 rounds each of chaos, team, careful, speedrunner): all finished, nothing impossible seen. Foam party done in 3 of 6 chaos rounds and 6 of 6 team rounds. Foam up 75 s and 120 s a round. careful 105 s and speedrunner 64 s, as before.
+- **Cost:** foam is 2 draw calls; the worst staged view with everything from steps 1 to 4 is 31 (budget 60). Two-player 29.5 KB/s in the plaza (29.4 before).
+- Tested: npm test (new tests/soap.test.ts), build, playtest, test:multiplayer, 390 px screenshots.
+- Found, not fixed: `playtest.mjs --scenario progression` can't complete hangry and dunk through completeGoal. The same on step 3's build, and the lab's bots do both jobs, so it looks like the helper in main.ts and not the game.
+- Open: nobody has heard the sounds or played it on a phone.
