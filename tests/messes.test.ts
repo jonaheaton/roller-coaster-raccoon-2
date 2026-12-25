@@ -60,6 +60,12 @@ const put = (s: GameState, x: number, z: number) => Object.assign(pat(s), { x, z
   check("left alone it spreads, up to a limit", !shrank && max === s.t.litter_max_pieces && Math.abs(messReach(m, s.t) - s.t.litter_radius) < 0.01, max);
   run(s, 60); check("...and no more officers are called", s.w.ev.heard === heard);
 }
+{ // the crash carries further than a chitter
+  const comes = (d: number) => { const s = fresh(), g = s.w.guards[0]; away(s); g.x = BINS.x + d; g.z = BINS.z; s.w.guards[1].x = BINS.x + 60; startMess(s.w, "litter", s.t); return g.mode === "investigate"; };
+  const t = fresh().t;
+  check("an officer too far off for a chitter hears the crash", t.crash_hear_radius > t.guard_hear_radius && comes(t.guard_hear_radius + 5) && comes(t.crash_hear_radius - 3));
+  check("...but not from the other side of the park", !comes(t.crash_hear_radius + 5));
+}
 { // ---- what Grab does first ----
   const s = fresh(), r = s.raccoons[0]; away(s);
   park(s, 0, PILE_FRONT.x, PILE_FRONT.z); r.holding = "corndog"; r.facing = 0;

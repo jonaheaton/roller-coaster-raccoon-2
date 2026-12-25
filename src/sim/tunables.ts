@@ -199,6 +199,7 @@ export const defaultTunables = {
   mess_max_time: 240, // seconds a mess can last; then it clears itself
   mess_rest_time: 30, // seconds before the same kind of mess can happen again
   mess_finish_share: 0.85, // share of the work that's the cleaning; the rest is finishing touches (standing the bins up)
+  crash_hear_radius: 25, // m: an officer this close hears the bins go over (guard_hear_radius for other noises)
   wade_speed_share: 0.6, // officers wading through litter: share of their usual speed (raccoons are never slowed)
   bin_tip_reach: 1.0, // m from a bin where Grab tips the lot
   ketchup_stomp_speed: 9.5, // m/s: landing this fast on the condiment table squirts it (a jump off the counter does, a hop on the table doesn't)

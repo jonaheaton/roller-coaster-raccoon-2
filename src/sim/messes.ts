@@ -37,12 +37,13 @@ export type MessSpec = {
   wade?: boolean; // officers can only wade through
   slick?: (m: Mess, x: number, z: number, t: Tunables) => boolean; // is it slippery here? People go down in it, once each
   spot: (m: Mess, t: Tunables) => P; // where a worker stands to work on it just now
+  hear?: "crash_hear_radius"; // it starts with a crash that carries: from how far an officer hears it (else guard_hear_radius)
   finish?: P; // ...and for the finishing touches, if it has any
 };
 const SWEEP: P[] = [{ x: -15.6, z: 14.4 }, { x: -16.7, z: 13.4 }, { x: -14.6, z: 13.5 }, { x: -16.4, z: 12.2 }, { x: -15.2, z: 12.6 }];
 export const MESSES: Partial<Record<MessKind, MessSpec>> = {
   litter: {
-    source: { x: -15.3, z: 13.2 }, who: [PAT, MO], radius: "litter_radius", fix: "litter_fix_time", from: "litter_start_share", grow: "litter_grow_time", wade: true,
+    source: { x: -15.3, z: 13.2 }, who: [PAT, MO], radius: "litter_radius", fix: "litter_fix_time", from: "litter_start_share", grow: "litter_grow_time", wade: true, hear: "crash_hear_radius",
     spot: (m, t) => SWEEP[Math.floor(m.work / (t.crew_spot_time * t.ticksPerSecond)) % SWEEP.length], finish: { x: -14.95, z: 11.8 },
   },
   ketchup: {
@@ -82,7 +83,8 @@ export function startMess(w: World, kind: MessKind, t: Tunables, lane?: { dir: n
   if (lane) { m.x += (fsin(lane.dir) * lane.len) / 2; m.z += (fcos(lane.dir) * lane.len) / 2; } // (its middle)
   if (MESSES[kind]!.slick) m.slipped = [];
   w.messes.list.push(m);
-  alertGuard(w, m.x, m.z, t);
+  const { hear } = MESSES[kind]!;
+  alertGuard(w, m.x, m.z, t, hear && t[hear]);
   return true;
 }
 export const canStart = (w: World, kind: MessKind) => !!MESSES[kind] && !messOf(w, kind) && !((w.messes.rest[kind] ?? 0) > 0);

@@ -537,3 +537,8 @@ Regression tests for all of these are in tests/fixes.test.ts (each one fails on 
 ## 2026-12-24 — Mo and the ketchup against the "before" numbers
 - 24 rounds of each bot on 3890105 (step 2 merged with the walking fix) compared with lab/baseline.json: 0 of 55 differences flagged, no crashes, no mess reached the 4-minute limit. Ketchup puts about 0.8 officers down each time; Mr. Pembrook never slipped. Litter still slows officers for only 0 to 2 s a round. The two "inside a solid box" reports are the known lake edge.
 - Held back from the live game until Jonah has tried Pat.
+
+## 2026-12-24 — Mo and the ketchup live; a louder crash
+- Step 2 of the living park is live (96acce0).
+- The bins' crash now carries 25 m (crash_hear_radius). In 60 test crashes through the day: 13 m brought an officer 15 times, 20 m 33, 25 m 50, 30 m 58. She arrives after about 8 s (13 at most) and wades for about 7 s. Tests in tests/messes.test.ts.
+- Open: does it work as a lure in play? For Jonah.

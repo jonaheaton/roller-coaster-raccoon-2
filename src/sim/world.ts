@@ -377,12 +377,11 @@ export function misbehave(w: World, raccoons: Carrier[], t: Tunables): boolean {
   return true;
 }
 
-/** Tell the guard something happened at (x, z). She goes to look unless she's busy. */
 /** Tell the officers something happened at (x, z). The nearest free one in earshot goes to look. */
-export function alertGuard(w: World, x: number, z: number, t: Tunables) {
+export function alertGuard(w: World, x: number, z: number, t: Tunables, hear = t.guard_hear_radius) {
   let best: Guard | null = null;
   for (const g of w.guards) {
-    if (g.mode === "chase" || g.mode === "bag" || g.mode === "slip" || g.mode === "dunk" || g.mode === "brawl" || dist(g.x, g.z, x, z) > t.guard_hear_radius) continue;
+    if (g.mode === "chase" || g.mode === "bag" || g.mode === "slip" || g.mode === "dunk" || g.mode === "brawl" || dist(g.x, g.z, x, z) > hear) continue;
     if (!best || dist(g.x, g.z, x, z) < dist(best.x, best.z, x, z)) best = g;
   }
   if (!best) return;
