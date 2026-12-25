@@ -122,6 +122,12 @@ export function kaboom() { hiss(300, 700, 0.2, 0, 0.5); sweep(160, 40, 600, "saw
 export function popOne(delay = 0) { sweep(420 + Math.random() * 500, 900 + Math.random() * 500, 35, "square", 0.04, delay); }
 /** A boot in popcorn. */
 export function crunch(near = 1) { hiss(2400, 70, 0.07 * near, 0, 1.2); hiss(1700, 60, 0.06 * near, 60, 1.4); }
+/** A whole bunch of balloons getting away. */
+export function balloonsAway() { for (let i = 0; i < 6; i++) sweep(300 + i * 90, 620 + i * 110, 260, "sine", 0.05, i * 90); hiss(1800, 900, 0.04, 80, 0.4); }
+/** The Night Owl stopping dead. */
+export function screech() { sweep(2300, 900, 700, "sawtooth", 0.05); sweep(1500, 500, 800, "square", 0.03, 60); sweep(120, 60, 250, "sine", 0.18, 700); }
+/** A balloon, popped. */
+export function popBalloon(near = 1) { hiss(1500, 60, 0.16 * near, 0, 0.6); sweep(500, 120, 70, "square", 0.05 * near); }
 /** One heave on Gus's spanner. */
 export function clank(near = 1) { sweep(1500, 1100, 90, "triangle", 0.07 * near); sweep(620, 560, 160, "square", 0.025 * near); }
 /** A ride coming back to life. */

@@ -1,10 +1,11 @@
 // The living park's messes (docs/LIVING-PARK-1.md): something goes wrong, it stays wrong, and somebody has to walk over
 // and fix it (crew.ts). Built so far: litter, from tipping the food-court bins; ketchup, from stomping on the condiment
-// table; the fountain overflowing, from a duck stuffed in its drain; popcorn, from the cart by the Midway; and rides whose power has been cut. The other kinds get an entry in MESSES when they're built; everything that isn't about one kind works from that table.
+// table; the fountain overflowing, from a duck stuffed in its drain; popcorn, from the cart by the Midway; the balloon cart's balloons, in the Night Owl's rail; and rides whose power has been cut. Everything that isn't about one kind works from that table.
 // No random numbers from the world in here: what's scattered where follows from the mess's id, on both phones.
 import { type Carrier, type World, FOUNTAIN, alertGuard, anyGuardSees, dist, dropFood, looseInReach, pay, stackRole, standSpot } from "./world";
-import { BIN, BIN_SPOTS, CONDIMENTS, POPCART, RIDE_BOXES, type RideId, boxes } from "./level";
+import { BIN, BINS, BIN_SPOTS, BALLOONS, CONDIMENTS, POPCART, RIDE_BOXES, type RideId, boxes } from "./level";
 import { overlapsXZ, clamp, walkerClear } from "./geom";
+import { OWL_MOVER, TANGLE, owlCar, owlSnack } from "./nightowl";
 import { fcos, fsin, fsqrt } from "./fmath";
 import type { Tunables } from "./tunables";
 
@@ -19,6 +20,7 @@ export type Mess = {
   by: number; // the worker who has taken it on, -1 if nobody
   dir?: number; len?: number; // a lane: which way it runs from where it started (radians, like facing) and how far, m
   box?: RideId; // power: which ride
+  rained?: boolean; // balloons: the riders have dropped their snacks
   robbed?: boolean; // somebody has made off with the toolbox during this repair (once is all they get)
   foam?: number; // the overflow, with soap in it: ticks it has been foaming
   dare?: number[]; // ...and how long each raccoon has been hiding in it with an officer close by, ticks
@@ -31,7 +33,7 @@ export const createMesses = (): MessState => ({ list: [], rest: {}, made: 0 });
 type Num = keyof Tunables;
 type P = { x: number; z: number };
 /** The crew, by their place in CREW (crew.ts). */
-export const PAT = 0, MO = 1, GUS = 2;
+export const PAT = 0, MO = 1, GUS = 2, INES = 3;
 export type MessSpec = {
   source: P | ((m: Mess) => P); // where it comes from (nobody works on it while this is roped off)
   who: number[]; // whose job it is: the first of these who's free takes it
@@ -40,6 +42,9 @@ export type MessSpec = {
   fix: Num; // seconds of work
   from?: Num; grow?: Num; // starts at this share, and is at its worst after this many seconds (left out: at its worst at once)
   told?: Num; // told about it only after this long, however near they are (left out: seen within crew_notice_radius, told after mess_report_time)
+  nearest?: boolean; // anybody's job as much as anybody else's: the nearest of them who's free
+  starts?: Num; // nobody can do anything about it until this many seconds in
+  quiet?: boolean; // brings no officer
   stays?: boolean; // never clears itself, needs no rest, and brings no officer
   wade?: boolean; // officers can only wade through
   slick?: (m: Mess, x: number, z: number, t: Tunables) => boolean; // is it slippery here? People go down in it, once each
@@ -60,7 +65,7 @@ export const MESSES: Partial<Record<MessKind, MessSpec>> = {
     spot: (m, t) => { for (let d = laneLeft(m, t); d > 0; d -= 0.25) for (const side of [0, 0.7, -0.7]) { const p = lanePoint(m, d, side); if (walkerClear(p.x, p.z, 0.3)) return p; } return standSpot(m.x, m.z); },
   },
   overflow: {
-    source: () => ({ x: FOUNTAIN.x, z: FOUNTAIN.z }), who: [GUS], radius: "overflow_radius", inner: "overflow_rim", fix: "overflow_fix_time", from: "overflow_start_share", grow: "overflow_spread_time",
+    source: () => ({ x: FOUNTAIN.x, z: FOUNTAIN.z }), who: [GUS, INES], radius: "overflow_radius", inner: "overflow_rim", fix: "overflow_fix_time", from: "overflow_start_share", grow: "overflow_spread_time",
     slick: (m, x, z, t) => { const d = dist(x, z, m.x, m.z); return d > t.overflow_rim && d < messReach(m, t); },
     // Round the north-east side of the rim, a few steps at a time.
     spot: (m, t) => { const a = 2.3 - 0.6 * [0, 1, 2, 1][Math.floor(m.work / (2 * t.crew_spot_time * t.ticksPerSecond)) % 4]; return { x: m.x + fsin(a) * (t.overflow_rim + 0.7), z: m.z + fcos(a) * (t.overflow_rim + 0.7) }; },
@@ -70,8 +75,13 @@ export const MESSES: Partial<Record<MessKind, MessSpec>> = {
     // Round the cart, the far side last.
     spot: (m, t) => { const k = Math.floor(m.work / (t.crew_spot_time * t.ticksPerSecond)), a = 2.6 + k * 0.8; for (const d of [2.6 - 0.12 * k, 1.8, 3]) { const x = m.x + fsin(a) * d, z = m.z + fcos(a) * d; if (walkerClear(x, z, 0.3)) return { x, z }; } return standSpot(m.x, m.z); },
   },
+  balloons: {
+    source: () => ({ x: TANGLE.x, z: TANGLE.z }), who: [INES, GUS], fix: "balloon_fix_time", starts: "balloon_drift_time", quiet: true,
+    // On the ground under the rail, with a long pole: first one side of the tangle, then the other.
+    spot: (m, t) => { const k = Math.floor(m.work / (2 * t.crew_spot_time * t.ticksPerSecond)) % 2; for (const d of [1.6, 2, 2.4, 1.2, 2.8]) for (const turn of [0, 0.4, -0.4, 0.8, -0.8]) { const a = 2.7 + k * 0.7 + turn, x = TANGLE.x + fsin(a) * d, z = TANGLE.z + fcos(a) * d; if (walkerClear(x, z, 0.35)) return { x, z }; } return standSpot(TANGLE.x, TANGLE.z); },
+  },
   power: {
-    source: (m) => RIDE_BOXES[m.box!], who: [GUS], fix: "ride_box_fix_time", told: "ride_box_report_time", stays: true,
+    source: (m) => RIDE_BOXES[m.box!], who: [GUS, INES], nearest: true, fix: "ride_box_fix_time", told: "ride_box_report_time", stays: true,
     spot: (m) => ({ x: RIDE_BOXES[m.box!].x, z: RIDE_BOXES[m.box!].z - 0.2 }),
   },
 };
@@ -108,8 +118,8 @@ export function startMess(w: World, kind: MessKind, t: Tunables, lane?: { dir: n
   if (lane) { m.x += (fsin(lane.dir) * lane.len) / 2; m.z += (fcos(lane.dir) * lane.len) / 2; } // (its middle)
   if (MESSES[kind]!.slick) m.slipped = [];
   w.messes.list.push(m);
-  const { hear } = MESSES[kind]!;
-  alertGuard(w, m.x, m.z, t, hear && t[hear]);
+  const { hear, quiet } = MESSES[kind]!;
+  if (!quiet) alertGuard(w, m.x, m.z, t, hear && t[hear]);
   return true;
 }
 export const canStart = (w: World, kind: MessKind) => !!MESSES[kind] && !messOf(w, kind) && !((w.messes.rest[kind] ?? 0) > 0);
@@ -132,6 +142,7 @@ export function stepMesses(w: World, tick: number, t: Tunables) {
     if (!done && (stays || m.age < t.mess_max_time * tps)) return true;
     if (m.box) { power[m.box] = true; w.ev.repowered++; if (w.note.until <= tick) w.note = { text: `Somebody's switched the ${RIDE_BOXES[m.box].name} back on.`, until: tick + Math.round(2.5 * tps) }; }
     else ms.rest[m.kind] = Math.round(t.mess_rest_time * tps);
+    if (m.kind === "balloons" && w.note.until <= tick) w.note = { text: "The last balloon's out of the rail. The Night Owl can run again.", until: tick + Math.round(2.5 * tps) };
     if (m.kind === "overflow") { w.ev.unplugs++; if (w.note.until <= tick) w.note = { text: "POP! Out comes the duck, and the water drains away.", until: tick + Math.round(2.5 * tps) }; }
     return false;
   });
@@ -226,6 +237,48 @@ export function plugFountain(w: World, r: Carrier, tick: number, t: Tunables): b
   }
   w.note = { text, until: tick + Math.round(3 * t.ticksPerSecond) };
   return true;
+}
+
+// ---------- the balloon cart ----------
+/** The knot that holds the whole bunch, over the middle of the balloon cart. */
+export const KNOT = { x: BALLOONS.x, y: 2.0, z: BALLOONS.z };
+/** Could this raccoon get its paws on the knot from here? The top of a stack can, or one in mid-jump off the cart. */
+export const canUntie = (w: World, r: Carrier, t: Tunables) => { const role = stackRole(w, r.id); return role !== "bottom" && !r.caught && !r.sewer && !r.ride && dist(r.x, r.z, KNOT.x, KNOT.z) < t.balloon_reach && r.y + 0.6 + (role === "top" ? t.stack_reach_bonus : 0) >= KNOT.y && r.y < 4 && canStart(w, "balloons"); };
+export function untie(w: World, r: Carrier, tick: number, t: Tunables): boolean {
+  if (!canUntie(w, r, t) || !startMess(w, "balloons", t)) return false;
+  w.ev.balloons++;
+  w.note = { text: "Whoops. Up, up and away… straight for the Night Owl's rail.", until: tick + Math.round(3 * t.ticksPerSecond) };
+  return true;
+}
+/** Are there balloons in the Night Owl's rail? Then its train stops there. */
+export const tangled = (w: World, t: Tunables) => { const m = messOf(w, "balloons"); return !!m && m.age >= t.balloon_drift_time * t.ticksPerSecond; };
+/** ...and has it? */
+export const owlStuck = (w: World, t: Tunables) => tangled(w, t) && w.movers[OWL_MOVER].s === TANGLE.snag;
+/** Who "threw" what the riders drop: nobody whose job it could count for. */
+export const RIDERS = -1;
+/** Each tick, on the host: the train stops with a jerk, and the riders' snacks land on the food-court bins. */
+export function stepBalloons(w: World, tick: number, t: Tunables) {
+  const m = messOf(w, "balloons"); if (!m) return;
+  const note = (text: string, secs: number) => { w.note = { text, until: tick + Math.round(secs * t.ticksPerSecond) }; };
+  if (m.age === Math.round(t.balloon_drift_time * t.ticksPerSecond)) note("The balloons are all tangled up in the Night Owl's rail!", 2.5);
+  if (m.rained || !owlStuck(w, t)) return;
+  m.rained = true; let n = 0;
+  w.owl.snacks.forEach((has, k) => {
+    if (!has) return;
+    const c = owlCar(w.movers, k), y = c.y + 0.4, secs = fsqrt((2 * y) / t.item_gravity), to = { x: BINS.x + (k - 1) * 0.6, z: BINS.z + 0.3 * (k % 2) };
+    w.owl.snacks[k] = false; n++; dropFood(w, owlSnack(k), c.x, y, c.z, (to.x - c.x) / secs, 0, (to.z - c.z) / secs, true);
+    w.items[w.items.length - 1].by = RIDERS;
+  });
+  w.ev.snagged++;
+  note(n ? "The Night Owl stops dead over the food court, and the riders' snacks go flying!" : "The Night Owl stops dead over the food court.", 3);
+}
+
+// ---------- everyone's busy ----------
+/** Does this one have a job in hand: on the way to it, at it, or after whoever took the toolbox? */
+export const isBusy = (c: { job: number }) => c.job >= 0;
+/** Each tick, on the host: all of them at once, for the first time. */
+export function stepBusy(w: World, tick: number, t: Tunables) {
+  if (w.pranks.busy < 0 && w.crew.length > INES && w.crew.every(isBusy)) { pay(w, "busy", tick, t.busy_job_coins, Math.max(0, w.payBy)); w.note = { text: "Pat, Mo, Gus AND Ines, all run off their feet. That's the whole crew.", until: tick + Math.round(3.5 * t.ticksPerSecond) }; }
 }
 
 // ---------- the popcorn cart ----------

@@ -3,7 +3,7 @@
 import { setZooDynamic } from "./zoo";
 import { stepZoo, zooGrab, zooLabel } from "./zoo-life";
 import { festAim, festGrab, festLabel, stepFest } from "./festival";
-import { binTop, cartLabel, workCart, canLather, canPlug, canTip, inFoam, lather, litterFood, plugFountain, soapInReach, stompBottles, takeDuck, takeSoap, tipBins } from "./messes";
+import { binTop, canUntie, untie, cartLabel, workCart, canLather, canPlug, canTip, inFoam, lather, litterFood, plugFountain, soapInReach, stompBottles, takeDuck, takeSoap, tipBins } from "./messes";
 import { soapGone } from "./crew";
 import { OWL, OWL_MOVER, owlCar, owlSnack } from "./nightowl";
 import { fatan2, fcos, fsin, fsqrt } from "./fmath";
@@ -364,6 +364,8 @@ export function attractionGrab(w: World, r: R, tick: number, t: Tunables, raccoo
   if (dist(r.x, r.z, BREAKER.x, BREAKER.z) < 0.95 && r.y + 0.6 + (role === "top" ? t.stack_reach_bonus : 0) >= BREAKER.y) { flipLights(w, tick, t, r.id); return true; }
   // The wires' junction box on the alley pole: same reach as the breaker.
   if (dist(r.x, r.z, JUNCTION.x, JUNCTION.z) < 0.95 && r.y + 0.6 + (role === "top" ? t.stack_reach_bonus : 0) >= JUNCTION.y) { flipWires(w, tick, t); return true; }
+  // The balloon cart's knot: the top of a stack again, or a jump off the cart.
+  if (untie(w, r, tick, t)) return true;
   // A ride's power box.
   if (!role && r.y < 1.2) { const k = rideBoxAt(r.x, r.z); if (k) { flipRide(w, k, tick, t, r.id); return true; } }
   if (festGrab(w, r, tick, t)) return true; // (the piñata wants the top of a stack)
@@ -655,6 +657,7 @@ export function grabLabel(w: World, r: R, t: Tunables): string | null {
   if (preciousInReach(w, r, t)) return null; // (plain "Grab": it picks that up)
   if (dist(r.x, r.z, BREAKER.x, BREAKER.z) < 0.95 && r.y + 0.6 + (stackRole(w, r.id) === "top" ? t.stack_reach_bonus : 0) >= BREAKER.y) return a.lights ? "Lights off" : "Lights on";
   if (dist(r.x, r.z, JUNCTION.x, JUNCTION.z) < 0.95 && r.y + 0.6 + (stackRole(w, r.id) === "top" ? t.stack_reach_bonus : 0) >= JUNCTION.y) return a.wiresLive ? "Wires off" : "Wires on";
+  if (canUntie(w, r, t)) return "Untie";
   if (!stackRole(w, r.id) && r.y < 1.2) { const k = rideBoxAt(r.x, r.z); if (k) return a.ridePower[k] ? "Power off" : "Power on"; }
   { const fl = festLabel(w, r, t); if (fl) return fl; }
   if (stackRole(w, r.id)) return null;

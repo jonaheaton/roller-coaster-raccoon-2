@@ -9,8 +9,8 @@ import { awayFrom, clamp, overlapsXZ, segDist, standingOn, supportAt } from "./g
 import { honestDeal, type Thing, type World, angDiff, chitterAt, createWorld, grab, misbehave, pay, safeSpot, stackRole, stepWorld, unstack } from "./world";
 import { type Extra, carAngle, carPos, setDynamic, splashOut, stepSewer, throwThing } from "./attractions";
 import { createMovers, stepMovers } from "./movers";
-import { OWL, OWL_MOVER, createOwl } from "./nightowl";
-import { clinging, stompComing } from "./messes";
+import { OWL, OWL_MOVER, TANGLE, createOwl } from "./nightowl";
+import { clinging, tangled, stompComing } from "./messes";
 import { hourOfWorld, startedNow } from "./schedule";
 export { supportAt };
 
@@ -135,7 +135,7 @@ export function step(s: GameState, commands: Command[] = []): void {
   }
   setDynamic(w, s.raccoons, s.t); // the drop tower's ring, the bucket and the doors, with anyone standing on them
   { // ride cars and vehicles, with their riders
-    const mv = stepMovers(w.movers ??= createMovers(), s.raccoons, s.t, w.att.ridePower.owl);
+    const mv = stepMovers(w.movers ??= createMovers(), s.raccoons, s.t, w.att.ridePower.owl, tangled(w, s.t) ? { mover: OWL_MOVER, s: TANGLE.snag } : null);
     if (!s.remoteWorld) {
       w.ev.knocks += mv.knocks;
       // A whole lap of the Night Owl without getting off: a joyride.

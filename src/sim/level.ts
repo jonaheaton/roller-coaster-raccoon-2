@@ -247,6 +247,8 @@ export const BINS = { x: -14.9, z: 12.3, r: 2.0 };
 /** The condiment table, off the east end of the snack stand's counter: jump off the counter onto its pump bottles and ketchup goes
  *  everywhere (messes.ts). Lower than the counter, so that jump lands hard enough and a hop on the table itself doesn't. */
 export const CONDIMENTS = { x: -6.45, z: 14, w: 1.6, d: 1.1, h: 0.75 };
+/** The balloon cart on Festival Green. */
+export const BALLOONS = (() => { const [x, z] = (L as unknown as { festival: { balloons: Pt } }).festival.balloons; return { x, z }; })();
 /** The popcorn cart, on the open ground between the Midway lane and Dale's beat: a kettle with a lid at its west end, the heat dial at
  *  the east end (messes.ts). Climbed by jumping only, so that pushing up against it doesn't take you off your spot. */
 export const POPCART = (() => { const c = L.buildings.find((x) => x.name === "Popcorn cart")!; return { x: c.at[0], z: c.at[1], w: c.w!, d: c.d!, h: 1.1 }; })();

@@ -7,7 +7,7 @@ import { overlapsXZ } from "../src/sim/geom";
 import { nearPlace } from "../src/sim/attractions";
 import type { Tunables } from "../src/sim/tunables";
 import { placeMovers } from "../src/sim/movers";
-import { inFoam, messOf, wadeShare } from "../src/sim/messes";
+import { inFoam, owlStuck, messOf, wadeShare } from "../src/sim/messes";
 import { Over, dist } from "./crew";
 import { type Attempt, makeBot } from "./bots";
 
@@ -26,14 +26,14 @@ export type Round = {
   messes: { kind: string; secs: number; end: "fixed" | "limit" | "round over"; slips: Slips }[]; // how long each mess lasted, and what ended it
   power: { box: string; secs: number; by: "mechanic" | "raccoon" | "round over" }[]; toolsTaken: number; toolsBack: number; foamSecs: number; soaps: number; foamChases: number; foamSaved: number; // rides switched off, and who switched them on; the mechanic's toolbox
   crewIdle: number; // share of the time a worker had nothing to do
-  wadeSecs: number; popWadeSecs: number; // officer-seconds spent wading through litter
+  wadeSecs: number; popWadeSecs: number; owlStuckSecs: number; // officer-seconds spent wading through litter
 };
 export type Perf = { mean: number; p99: number; max: number; slow: { tick: number; ms: number }[] };
 
 /** Who went down in a mess. */
 export type Slips = { officers: number; guests: number; pembrook: number };
 const slipsOf = (list: string[] = []): Slips => ({ officers: list.filter((k) => k[0] === "o").length, guests: list.filter((k) => k[0] === "g").length, pembrook: list.filter((k) => k[0] === "p").length });
-const QUIET = new Set(["bumps", "knocks", "events", "heard", "herds", "repowered", "unplugs", "toolsBack"]); // counters that tick over by themselves
+const QUIET = new Set(["bumps", "knocks", "events", "heard", "herds", "repowered", "unplugs", "toolsBack", "snagged"]); // counters that tick over by themselves
 const f1 = (v: number) => +v.toFixed(1);
 /** Where a raccoon may be: in the park, or the alley and streets outside its front and east sides. */
 export function inWorld(x: number, z: number) {
@@ -49,7 +49,7 @@ export function playRound(o: { bot: string; seed: number; minutes: number; job?:
   const round: Round = {
     bot: o.bot, seed: o.seed, minutes: o.minutes, job: o.job, finished: false, ticks: 0, hash: "", done: {}, attempts,
     catches: [], rescues: 0, notices: 0, stuck: [], gap: { secs: 0, from: 0 },
-    coins: { end: 0, earned: 0, spent: 0, curve: [], bySource: {} }, anomalies: [], swaps: 0, messes: [], power: [], toolsTaken: 0, toolsBack: 0, foamSecs: 0, soaps: 0, foamChases: 0, foamSaved: 0, crewIdle: 0, wadeSecs: 0, popWadeSecs: 0,
+    coins: { end: 0, earned: 0, spent: 0, curve: [], bySource: {} }, anomalies: [], swaps: 0, messes: [], power: [], toolsTaken: 0, toolsBack: 0, foamSecs: 0, soaps: 0, foamChases: 0, foamSaved: 0, crewIdle: 0, wadeSecs: 0, popWadeSecs: 0, owlStuckSecs: 0,
   };
   const bad = (kind: string, who: number, info = "") => {
     if (round.anomalies.filter((a) => a.kind === kind).length >= 5) return;
@@ -59,7 +59,7 @@ export function playRound(o: { bot: string; seed: number; minutes: number; job?:
   const box = [0, 1].map(() => ({ inside: 0, out: 0, x: 0, z: 0, since: 0, moving: 0, cx: 0, cz: 0, cSince: 0 }));
   let foaming = 0; const inSuds = [-1e9, -1e9]; // when each raccoon was last down in the foam
   const flagged = new Set<number>(), off: Record<string, number> = {};
-  const live = new Map<number, { kind: string; age: number; slips: Slips }>(); let idle = 0, shifts = 0, wading = 0, popWading = 0;
+  const live = new Map<number, { kind: string; age: number; slips: Slips }>(); let idle = 0, shifts = 0, wading = 0, popWading = 0, stuckOwl = 0;
   let coins = 0, caught = [false, false], lastEvent = 0, over = false, pops = 0;
   let ev = { ...s.w.ev } as Record<string, number>;
   const donePrev: Record<string, number> = { ...s.w.pranks };
@@ -78,6 +78,7 @@ export function playRound(o: { bot: string; seed: number; minutes: number; job?:
     for (const [id, m] of live) if (!now.has(id)) { round.messes.push({ kind: m.kind, secs: f1((m.age + 1) / 60), end: m.age + 1 >= limit ? "limit" : "fixed", slips: m.slips }); live.delete(id); }
     for (const m of w.messes.list) if (m.kind !== "power") { if (m.age > limit) bad("a mess outlived its limit", -1, m.kind); live.set(m.id, { kind: m.kind, age: m.age, slips: slipsOf(m.slipped) }); }
     if (messOf(w, "overflow")?.foam !== undefined) foaming++;
+    if (owlStuck(w, s.t)) stuckOwl++;
     s.raccoons.forEach((r, i) => { if (inFoam(w, r, s.t)) inSuds[i] = tick; });
     // A chase that got into the foam: did it end with the raccoon shaken off, or in the sack?
     w.guards.forEach((g, i) => { const q = chases[i]; if (q < 0 || (g.mode === "chase" && g.target === q) || tick - inSuds[q] > (s.t.chase_give_up_time + 1) * 60) return; round.foamChases++; if (!s.raccoons[q].caught && g.mode === "search") round.foamSaved++; });
@@ -149,7 +150,7 @@ export function playRound(o: { bot: string; seed: number; minutes: number; job?:
   for (const m of live.values()) round.messes.push({ kind: m.kind, secs: f1(m.age / 60), end: "round over", slips: m.slips });
   for (const k in off) round.power.push({ box: k, secs: f1((s.tick - off[k]) / 60), by: "round over" });
   round.toolsTaken = s.w.ev.toolsTaken; round.toolsBack = s.w.ev.toolsBack; round.foamSecs = f1(foaming / 60); round.soaps = s.w.ev.soaps;
-  round.crewIdle = shifts ? +(idle / shifts).toFixed(3) : 0; round.wadeSecs = f1(wading / 60); round.popWadeSecs = f1(popWading / 60);
+  round.crewIdle = shifts ? +(idle / shifts).toFixed(3) : 0; round.wadeSecs = f1(wading / 60); round.popWadeSecs = f1(popWading / 60); round.owlStuckSecs = f1(stuckOwl / 60);
   round.finished = s.w.pranks.ride >= 0; round.ticks = s.tick; round.hash = hashState(s);
   round.coins.end = s.w.coins; round.swaps = c.swaps;
   const sorted = ms.slice().sort((a, b) => a - b);
