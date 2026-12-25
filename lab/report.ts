@@ -13,7 +13,7 @@ export type BotSum = {
   rounds: number; finishRate: number; finishSecs: { median: number; min: number; max: number } | null;
   catchesPerRound: number; byOfficer: Record<string, number>; noticesPerRound: number; stuckSecsPerRound: number; longestGapMedian: number; longestGapMax: number;
   /** The living park (not in baselines made before it). Lifetimes leave out messes still there when the round ended. */
-  park?: { messesPerRound: number; lifeMedian: number | null; lifeMax: number | null; hitLimit: number | null; crewIdle: number; wadeSecsPerRound: number; byKind?: Record<string, { perRound: number; lifeMedian: number | null; officers: number; guests: number; pembrook: number }> };
+  park?: { messesPerRound: number; lifeMedian: number | null; lifeMax: number | null; hitLimit: number | null; crewIdle: number; wadeSecsPerRound: number; byKind?: Record<string, { perRound: number; lifeMedian: number | null; officers: number; guests: number; pembrook: number }>; tools?: { taken: number; back: number }; power?: Record<string, { cuts: number; byMechanic: number; median: number | null; max: number | null }> };
   coinsEarnedMedian: number; coinsEndMedian: number; coinCurve: number[]; coinSources: Record<string, number>; anomalies: Record<string, number>; jobs: Record<string, JobSum>; perRound: Values;
 };
 export const FORMAT = 2; // of summary.json and the baseline. 2: has every round's values
@@ -45,7 +45,9 @@ export function summarise(all: Round[], batch: Batch, crashes: Crash[] = []): Su
       park: { messesPerRound: +mean(rs.map((r) => r.messes.length)).toFixed(2), lifeMedian: life.length ? f1(median(life)) : null, lifeMax: life.length ? Math.max(...life) : null, hitLimit: over.length ? +(over.filter((m) => m.end === "limit").length / over.length).toFixed(3) : null,
         crewIdle: +mean(rs.map((r) => r.crewIdle)).toFixed(3), wadeSecsPerRound: +mean(rs.map((r) => r.wadeSecs)).toFixed(2),
         byKind: Object.fromEntries([...new Set(rs.flatMap((r) => r.messes.map((m) => m.kind)))].sort().map((kind) => { const q = rs.flatMap((r) => r.messes.filter((m) => m.kind === kind)), l = q.filter((m) => m.end !== "round over").map((m) => m.secs), per = (f: (m: (typeof q)[number]) => number) => +(sum(q.map(f)) / q.length).toFixed(2);
-          return [kind, { perRound: +(q.length / rs.length).toFixed(2), lifeMedian: l.length ? f1(median(l)) : null, officers: per((m) => m.slips.officers), guests: per((m) => m.slips.guests), pembrook: per((m) => m.slips.pembrook) }]; })) },
+          return [kind, { perRound: +(q.length / rs.length).toFixed(2), lifeMedian: l.length ? f1(median(l)) : null, officers: per((m) => m.slips.officers), guests: per((m) => m.slips.guests), pembrook: per((m) => m.slips.pembrook) }]; })),
+        tools: { taken: sum(rs.map((r) => r.toolsTaken)), back: sum(rs.map((r) => r.toolsBack)) },
+        power: Object.fromEntries([...new Set(rs.flatMap((r) => r.power.map((q) => q.box)))].sort().map((box) => { const q = rs.flatMap((r) => r.power.filter((p) => p.box === box)), m = q.filter((p) => p.by === "mechanic").map((p) => p.secs); return [box, { cuts: q.length, byMechanic: m.length, median: m.length ? f1(median(m)) : null, max: m.length ? Math.max(...m) : null }]; })) },
       coinsEarnedMedian: median(rs.map((r) => r.coins.earned)), coinsEndMedian: median(rs.map((r) => r.coins.end)),
       coinCurve: Array.from({ length: len }, (_, i) => median(rs.filter((r) => r.coins.curve.length > i).map((r) => r.coins.curve[i]))),
       coinSources: Object.fromEntries(Object.entries(src).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, +(v / rs.length).toFixed(2)])),
@@ -95,6 +97,10 @@ export function report(all: Round[], sm: Summary, perf: { bot: string; seed: num
       for (const [k, { park: q }] of bots) if (q) L.push(`| ${k} | ${q.messesPerRound} | ${q.lifeMedian === null ? "-" : `${q.lifeMedian} s (${q.lifeMax} s)`} | ${q.hitLimit === null ? "-" : pct(q.hitLimit)} | ${pct(q.crewIdle)} | ${q.wadeSecsPerRound} |`);
       L.push("", "| bot | mess | a round | lasted, median | officers down in each | guests | Mr. Pembrook |", "|---|---|---|---|---|---|---|");
       for (const [k, { park: q }] of bots) for (const [kind, m] of Object.entries(q?.byKind ?? {})) L.push(`| ${k} | ${kind} | ${m.perRound} | ${m.lifeMedian ?? "-"} s | ${m.officers} | ${m.guests} | ${m.pembrook} |`);
+    }
+    if (bots.some(([, b]) => b.park?.tools)) {
+      L.push("", "| bot | repairs stopped by taking the toolbox | toolbox back in the mechanic's hands | rides switched off, and the mechanic's time to put each back on: median (longest) |", "|---|---|---|---|");
+      for (const [k, { park: q }] of bots) if (q?.tools) L.push(`| ${k} | ${q.tools.taken} | ${q.tools.back} | ${Object.entries(q.power ?? {}).map(([box, p]) => `${box}: off ${p.cuts}, by the mechanic ${p.byMechanic}${p.median === null ? "" : `, ${p.median} s (${p.max} s)`}`).join("; ") || "-"} |`);
     }
     const players = bots.filter(([k]) => k !== "fuzz"), ids = [...new Set(players.flatMap(([, b]) => Object.keys(b.jobs)))].sort();
     L.push("", "## Jobs: share of rounds done (attempts, share that worked, median time done)", "", `| job | ${players.map(([k]) => k).join(" | ")} |`, `|---|${players.map(() => "---").join("|")}|`);

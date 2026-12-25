@@ -6,6 +6,7 @@ import { createFestivalView } from "./festival-view";
 import { OWL, OWL_MOVER, owlSnack } from "../sim/nightowl";
 import { carPlace } from "../sim/movers";
 import { makeThing } from "./people-view";
+import { FOUNTAIN } from "../sim/world";
 import * as THREE from "three";
 import { leafBlob, leafMaterials, seeded } from "../assets/foliage";
 import type { GameState } from "../sim/state";
@@ -525,7 +526,10 @@ export function createPark2View(scene: THREE.Scene, style: Style, outline: Out) 
     xMark.visible = bag.visible || s.w.items.some((it) => it.kind === "moneybag");
     (xMark.material as THREE.MeshBasicMaterial).opacity = 0.55 + Math.sin(t * 5) * 0.3;
     bumpers.forEach((g, i) => { const c = a.bumper[i]; g.position.set(c.x, by0 + 0.05, c.z); g.rotation.y = Math.atan2(c.vx, c.vz); });
-    duckSpots(tick, s.t).forEach((d, i) => { ducks[i].position.set(d.x, gy(DUCKS.x, DUCKS.z) + 0.62 + Math.sin(t * 3 + i) * 0.02, d.z); ducks[i].rotation.y = Math.atan2(d.x - DUCKS.x, d.z - DUCKS.z) + Math.PI / 2; });
+    duckSpots(tick, s.t).forEach((d, i) => { ducks[i].visible = !a.away.includes(i); ducks[i].position.set(d.x, gy(DUCKS.x, DUCKS.z) + 0.62 + Math.sin(t * 3 + i) * 0.02, d.z); ducks[i].rotation.y = Math.atan2(d.x - DUCKS.x, d.z - DUCKS.z) + Math.PI / 2; });
+    if (s.w.messes.list.some((q) => q.kind === "overflow") && a.away.length) { // the one that's plugging the fountain bobs about in it
+      const d = ducks[a.away[0]], x = FOUNTAIN.x + 1.6, z = FOUNTAIN.z + 1.7; d.visible = true; d.position.set(x, gy(x, z) + 0.66 + Math.sin(t * 5) * 0.05, z); d.rotation.y = Math.sin(t * 1.7) * 0.8 + 0.8;
+    }
     const since = (tick - a.bell) / tps, k = since < 0.35 ? since / 0.35 : since < 1.2 ? 1 : Math.max(0, 1 - (since - 1.2) / 0.6);
     puck.position.set(STRIKER.x, sy0 + 0.3 + k * 3.95, STRIKER.z - 0.68);
     moles.forEach((mo, i) => { mo.visible = a.moles.hole === i; mo.position.set(MOLE_HOLES[i].x, my0 + 0.86 + Math.min(0.1, Math.max(0, (a.moles.until - tick) / tps) * 0.1), MOLE_HOLES[i].z); });

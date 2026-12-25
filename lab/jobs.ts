@@ -410,6 +410,27 @@ export function* squirt(c: Crew, a: Who): Gen {
   yield* c.go(a, { x: -11, z: 18.5 }, { near: 1, secs: 12 });
 }
 
+/** Could a duck be stuffed down the fountain's drain now, with the pond within this many metres? */
+export const ducksNearby = (c: Crew, who: Who, within: number) => canStart(c.w, "overflow") && c.w.att.closed === 0 && !c.w.stack && dist(c.r(who), DUCKS) < within;
+/** A duck from the pond (whichever swims past), and down the fountain's drain with it. */
+export function* plug(c: Crew, a: Who): Gen {
+  const r = c.r(a), had = c.w.ev.plugs;
+  for (let k = 0; k < 3 && r.holding !== "duck"; k++) { yield* c.drop(a); yield* c.go(a, { x: DUCKS.x, z: DUCKS.z + 1.68 }, { near: 0.12, secs: 40 }); yield* c.until(a, () => c.label(a) === "Pick duck", 3); yield* c.press(a, "grab"); yield* c.until(a, () => r.holding === "duck", 0.5); }
+  need(r.holding === "duck", "no duck");
+  yield* c.go(a, { x: FOUNTAIN.x + 2.1, z: FOUNTAIN.z + 2.9 }, { near: 0.5, secs: 40 });
+  if (c.w.ev.plugs === had) yield* c.grabLabel(a, "Plug drain", 3);
+  yield* c.go(a, { x: FOUNTAIN.x + 8, z: FOUNTAIN.z + 6 }, { near: 1.5, secs: 12 });
+}
+/** Is somebody's toolbox standing about within this many metres? */
+export const toolsNearby = (c: Crew, who: Who, within: number) => !c.w.stack && c.w.items.some((i) => i.kind === "toolbox" && dist(i, c.r(who)) < within) && c.w.crew.some((q) => q.box >= 0);
+/** Off with the toolbox, and round the houses until he's given up or got it back. */
+export function* stealTools(c: Crew, a: Who): Gen {
+  const r = c.r(a), it = c.w.items.find((i) => i.kind === "toolbox"); need(it, "no toolbox"); if (!it) return;
+  yield* c.drop(a); yield* c.go(a, it, { near: 0.5, secs: 25, brave: true }); need(yield* c.grabLabel(a, "Take tools", 1.5, true), "couldn't take it");
+  for (let k = 0; k < 4 && (r.holding as Thing | null) === "toolbox"; k++) { const far = WAYPOINTS.filter((p) => !p.staff && dist(p, r) > 10 && dist(p, r) < 30); yield* c.go(a, c.pick(far.length ? far : WAYPOINTS), { near: 2, secs: 12, run: true }); }
+  if ((r.holding as Thing | null) === "toolbox") yield* c.drop(a);
+}
+
 // ---------- side jobs for two ----------
 function* brake(c: Crew, a: Who, b: Who): Gen {
   yield* intoBacklot(c, b, a, false);

@@ -2,7 +2,7 @@
 import type { GameState, Who } from "../src/sim/state";
 import { WAYPOINTS, type PrankId } from "../src/sim/world";
 import { Crew, Fail, type Gen, type Traits, dist } from "./crew";
-import { JOBS, SIDE_IDS, STORY, binsNearby, bottlesNearby, officeRescue, squirt, tipBins } from "./jobs";
+import { JOBS, SIDE_IDS, STORY, binsNearby, bottlesNearby, ducksNearby, officeRescue, plug, squirt, stealTools, tipBins, toolsNearby } from "./jobs";
 import { MANHOLES } from "../src/sim/attractions";
 import { LAYOUT } from "../src/sim/level";
 import { type P, inOffice } from "./nav";
@@ -63,6 +63,14 @@ function* maybeSquirt(c: Crew, who: Who, within: number, p: number): Gen {
   if (c.r(who).caught || c.hunter(who)) yield* safely(c, c.recover(who));
 }
 
+/** In passing: a duck for the fountain's drain, or the mechanic's toolbox if it's standing there. */
+function* maybeGus(c: Crew, who: Who, within: number, p: number): Gen {
+  const tools = !c.r(who).caught && toolsNearby(c, who, within) && c.chance(p);
+  if (!tools && (c.r(who).caught || !ducksNearby(c, who, within) || !c.chance(p))) return;
+  yield* safely(c, tools ? stealTools(c, who) : plug(c, who));
+  if (c.r(who).caught || c.hunter(who)) yield* safely(c, c.recover(who));
+}
+
 /** Notepad order, avoiding officers. */
 function* careful(x: Ctx): Gen {
   for (const id of STORY.slice(0, 4)) for (let k = 0; k < 5 && x.c.w.pranks[id] < 0; k++) yield* attempt(x, id, x.c.active);
@@ -82,6 +90,7 @@ function* chaos(x: Ctx): Gen {
     yield* attempt(x, id, c.active);
     yield* maybeTip(c, c.active, 25, 0.5);
     yield* maybeSquirt(c, c.active, 25, 0.5);
+    yield* maybeGus(c, c.active, 30, 0.5);
     yield* c.idle(0);
   }
   yield* finale(x, ["lost", "ticket", "ride"]);
@@ -102,6 +111,7 @@ function* team(x: Ctx): Gen {
       try { yield* attempt(x, id, who); } finally { taken.delete(id); }
       yield* maybeTip(c, who, 22, 0.4);
       yield* maybeSquirt(c, who, 22, 0.4);
+      yield* maybeGus(c, who, 28, 0.4);
       yield* c.idle(who);
     }
   }

@@ -11,7 +11,7 @@ import { installDebug } from "./debug";
 import { createSession, DEFAULT_RELAY, type NetStatus } from "./net/session";
 import { joinUrl } from "./net/client";
 import qrcode from "qrcode-generator";
-import { binCrash, binUp, broomSound, mopSound, splurt, blip, bump, caughtSound, chitterSound, coinsSound, fanfare, growl, gulp, hmm, honk, shriek, splash, fireworksSound, thwack, isMuted, scrabble, toggleMute, unlockAudio, whistle, whoosh, yelp } from "./assets/audio";
+import { binCrash, binUp, broomSound, clank, glug, popOutSound, powerUp, mopSound, splurt, blip, bump, caughtSound, chitterSound, coinsSound, fanfare, growl, gulp, hmm, honk, shriek, splash, fireworksSound, thwack, isMuted, scrabble, toggleMute, unlockAudio, whistle, whoosh, yelp } from "./assets/audio";
 import { CAROUSEL, COAT_HOOK, FOUNTAIN, OPERATOR, TICKET_WINDOW, type PrankId, WAYPOINTS, disguised, route } from "./sim/world";
 import { setupFeedback } from "./feedback";
 import { BACKLOT, BUMPER, CONDIMENTS, DROP, DUCKS, FERRIS, LAYOUT, MOLES, SEESAW, STRIKER, TOSS } from "./sim/level";
@@ -19,7 +19,7 @@ import { OWL, OWL_MOVER, owlCar } from "./sim/nightowl";
 import { ZOO, inPen, inYard } from "./sim/zoo";
 import { FEST, festAim } from "./sim/festival";
 import { skipTo } from "./sim/schedule";
-import { MO, binsUp } from "./sim/messes";
+import { GUS, MO, binsUp } from "./sim/messes";
 import { BINS, BREAKER, BUSHES, JUNCTION, RIDE_BOXES, STOCK, BUTTON, CAMERAS, CASH, CRANK, DESK, JACKPOT, LEVERS, MANHOLES, MOLE_HOLES, RING_PEG, TILL, carAngle, duckSpots, grabLabel, inBush, inOffice } from "./sim/attractions";
 
 declare const __BUILD__: string;
@@ -172,7 +172,7 @@ const SIDE: { id: PrankId; label: string; at: { x: number; z: number }; hint: st
 SIDE.unshift(
   { id: "blackout", label: "Lights out", at: BREAKER, hint: "Two-raccoon job, staff only: the park lights breaker is on the backlot's east wall, too high for one raccoon. Get both of you inside, stack under it, and the top one pulls the handle. Lamps and cameras die, the officers come to check, and after dark they can hardly see. The rides keep running. Flip it back any time." },
   { id: "hangry", label: "Hangry park", at: STOCK, hint: "At a mealtime (lunch 11:30 to 2, dinner 5:30 to 7:30), leave the park with nothing to eat. Empty the snack stand's stock crate (round its side: Grab, carry the snack off, come back for more; quicker with two) until it's SOLD OUT, or bring the rats up into the food court. Hungry turns angry, a brawl breaks out at the food court, and both officers rush over to break it up. Their beats are empty, the backlot's wide open." },
-  { id: "stuck", label: "Stuck at the top", at: RIDE_BOXES.ferris, hint: "Every ride has its own power box beside it. Flip the Ferris wheel's: the riders are stuck up top and both officers run over to help." },
+  { id: "stuck", label: "Stuck at the top", at: RIDE_BOXES.ferris, hint: "Every ride has its own power box beside it. Flip the Ferris wheel's: the riders are stuck up top and both officers run over to help. (A mechanic gets it going again after a minute or so.)" },
   { id: "sewer", label: "Dale's keys", at: { x: 22, z: 4 }, hint: "The manholes are locked. Officer Dale carries the keys: drop an ice cream where he walks, and when he slips his keyring flies off. Grab it and use it on any manhole (it opens the staff door too)." },
   { id: "snatch", label: "Drive-by snack", at: OWL.supports[0], hint: "Climb a Night Owl support (the tall green posts by the plaza) up to the rail. Stand on the rail and Grab as a car swings by underneath: the rider's snack is yours." },
   { id: "skydrop", label: "Bombs away", at: BINS, hint: "The Night Owl's rail passes right by the food-court bins. Carry a snack up there, face the bins and Drop it over the edge. (Food on the bins is what the rats want…)" },
@@ -227,10 +227,12 @@ const PLACE_HINTS: { id: string; when: (r: Me) => boolean; text: string }[] = [
   { id: "breaker", when: (r) => near2(r, BREAKER.x, BREAKER.z, 2.5), text: "The park lights breaker, too high for one raccoon. Stack under it: the top raccoon can pull the handle." },
   { id: "stock", when: (r) => near2(r, STOCK.x, STOCK.z, 2), text: "The snack stand's stock crate. Take every snack and the stand is SOLD OUT until the delivery: at mealtime, that makes a hungry park…" },
   { id: "junction", when: (r) => near2(r, JUNCTION.x, JUNCTION.z, 2.5), text: "The phone wires' junction box, with an anti-raccoon zapper inside. Too high for one: stack under it and the top raccoon can switch it off." },
-  { id: "ridebox", when: (r) => Object.values(RIDE_BOXES).some((b) => near2(r, b.x, b.z, 1.6)), text: "This ride's own power box. Grab to switch it off (or on again)." },
+  { id: "ridebox", when: (r) => Object.values(RIDE_BOXES).some((b) => near2(r, b.x, b.z, 1.6)), text: "This ride's own power box. Grab to switch it off (or on again). It'll be a minute before a mechanic turns up." },
   { id: "zap", when: (r) => r.stun > 0 && r.y > 1.5, text: "ZAP! The wires are armed. The junction box on the alley pole switches the zapper off…" },
   { id: "keys", when: (r) => r.holding === "keys", text: "Officer Dale's keys! Use them on a manhole (Grab) to open the sewer. They fit the staff door, too." },
   { id: "bins", when: (r) => near2(r, BINS.x, BINS.z, 2.5), text: "The food-court bins. Wobbly. One good tug and Pat will be here all afternoon." },
+  { id: "duck", when: (r) => r.holding === "duck", text: "A rubber duck. About the size of a drain. The fountain's drain, say." },
+  { id: "toolbox", when: (r) => state.w.items.some((i) => i.kind === "toolbox" && !i.flying && near2(r, i.x, i.z, 2.2)), text: "The mechanic's toolbox, just sitting there. He can't mend a thing without it…" },
   { id: "condiments", when: (r) => near2(r, CONDIMENTS.x, CONDIMENTS.z, 2.2), text: "The condiment table, with big squishy pump bottles. Climb the counter, jump off the end and land on them. Mind which way you're facing…" },
   { id: "zoo", when: (r) => near2(r, ZOO.entrance.x, ZOO.entrance.z, 3), text: "Wildside Zoo! Monkeys, penguins, and Bruno the bear. The keepers' yard is locked… from the outside." },
   { id: "monkeyhouse", when: (r) => r.y < 1 && Math.abs(r.x - ZOO.monkeys.x) < ZOO.monkeys.w / 2 + 1 && r.z > ZOO.monkeys.frontZ && r.z < ZOO.monkeys.frontZ + 4, text: "The monkeys are watching you. Chitter at them and see what happens…" },
@@ -441,12 +443,16 @@ function sounds() {
   if (ev.doorOpens > seenEv.doorOpens) { hmm(); toast("\"Evening, Mr. Pembrook! Go right in.\"", 2600); }
   if ((ev.tips ?? 0) > (seenEv.tips ?? 0)) binCrash();
   if ((ev.squirts ?? 0) > (seenEv.squirts ?? 0)) splurt();
+  if ((ev.plugs ?? 0) > (seenEv.plugs ?? 0)) glug();
+  if ((ev.unplugs ?? 0) > (seenEv.unplugs ?? 0)) popOutSound();
+  if ((ev.repowered ?? 0) > (seenEv.repowered ?? 0)) powerUp();
+  if ((ev.toolsTaken ?? 0) > (seenEv.toolsTaken ?? 0)) { yelp(); if (state.raccoons.some((r) => r.holding === "toolbox")) toast("Got the mechanic's toolbox! No tools, no repairs. Keep moving.", 2800); }
   { // Whichever janitor is working nearest, if you're close enough to hear them, and each bin being stood back up.
     const up = binsUp(state.w, state.t), me = state.raccoons[active], now = performance.now(), d = (c: { x: number; z: number }) => Math.hypot(c.x - me.x, c.z - me.z);
     if (up > binsSeen) binUp();
     binsSeen = up;
     const c = state.w.crew.filter((q) => q.mode === "work").sort((a, b) => d(a) - d(b))[0];
-    if (c && d(c) < 14 && now > nextStroke && state.phase === "playing") { (c.id === MO ? mopSound : broomSound)(1 - d(c) / 15); nextStroke = now + 600; } // (as fast as the strokes in people-view)
+    if (c && d(c) < 14 && now > nextStroke && state.phase === "playing") { (c.id === MO ? mopSound : c.id === GUS ? clank : broomSound)(1 - d(c) / 15); nextStroke = now + 600; } // (as fast as the strokes in people-view)
   }
   if (ev.splashes > seenEv.splashes) { yelp(); toast("Splash! Raccoons don't swim in this park. Use the bridge.", 2200); }
   if (ev.bursts > seenEv.bursts) bump();

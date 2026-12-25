@@ -9,7 +9,7 @@ import { type SimClock, dressBox, makeBalloons, makeBush, makeCoasterStyled, mak
 import { makeFence, makeParkGround } from "../assets/ground";
 import { groundAt } from "./terrain";
 import { CONDIMENTS, LAYOUT } from "../sim/level";
-import { RELEASE, VAN_STOPS } from "../sim/world";
+import { FOUNTAIN, RELEASE, VAN_STOPS } from "../sim/world";
 import { addOutlines, type Style } from "./styles";
 import { createCrowdView, type CrowdView } from "./crowd-view";
 import { moodOf } from "../sim/moods";
@@ -353,7 +353,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     }
   };
   const CONFETTI = [0xff5a6e, 0xffd84a, 0x5ab0ff, 0x7ee06a, 0xff9de0, 0xffffff];
-  const fxSeen = { tips: 0, squirts: 0, pranks: -1, zaps: 0, splashes: 0, lands: [0, 0] };
+  const fxSeen = { plugs: 0, tips: 0, squirts: 0, pranks: -1, zaps: 0, splashes: 0, lands: [0, 0] };
   function stepParticles(s: GameState, dt: number) {
     // What happened since last frame (render only: diffing counters in state).
     const done = Object.values(s.w.pranks).filter((v) => v >= 0).length;
@@ -370,6 +370,8 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     fxSeen.tips = s.w.ev.tips;
     if (s.w.ev.squirts > fxSeen.squirts) burst(CONDIMENTS.x, groundAt(CONDIMENTS.x, CONDIMENTS.z) + 1, CONDIMENTS.z, 50, [0xd8202a, 0xe5303a, 0xb0141e, 0xffcf33], 3, 4.2, 9, 1); // ketchup flies
     fxSeen.squirts = s.w.ev.squirts;
+    if (s.w.ev.plugs + s.w.ev.unplugs > fxSeen.plugs) burst(FOUNTAIN.x + 1, groundAt(FOUNTAIN.x, FOUNTAIN.z) + 0.8, FOUNTAIN.z + 1.6, 60, [0x9fd3f0, 0xffffff, 0x5ab0ff], 3, 5, 11, 1);
+    fxSeen.plugs = s.w.ev.plugs + s.w.ev.unplugs;
     s.raccoons.forEach((r, i) => {
       if (r.lands > fxSeen.lands[i] && !r.sewer) burst(r.x, groundAt(r.x, r.z) + r.y + 0.05, r.z, 10, [0xd9c9a8, 0xc8b894, 0xe8dcc4], 1.4, 0.9, 3, 0.45);
       fxSeen.lands[i] = r.lands;

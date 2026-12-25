@@ -10,7 +10,7 @@ import type { Style } from "./styles";
 import { CART_AHEAD, CREW } from "../sim/crew";
 import { tiptoeing } from "../sim/messes";
 import { FEST } from "../sim/festival";
-import { makeGuard, makeGuard2, makePat, makeMo, makeCart, makeGuestLook, makeOperator, makeOwner, type Person } from "../assets/people";
+import { makeGuard, makeGuard2, makePat, makeMo, makeGus, makeCart, makeGuestLook, makeOperator, makeOwner, type Person } from "../assets/people";
 import { groundAt } from "./terrain";
 import { mergeStatic } from "./merge";
 
@@ -92,7 +92,7 @@ export function makeThing(style: Style, kind: Thing): THREE.Group {
   }
   if (kind === "toolbox") { // the mechanic's: red, a pale lid, a big handle and a spanner sticking out
     add(new THREE.BoxGeometry(0.36, 0.16, 0.2), m("red"), 0, 0.09, 0);
-    add(new THREE.BoxGeometry(0.38, 0.05, 0.22), m("cream"), 0, 0.19, 0);
+    add(new THREE.BoxGeometry(0.38, 0.05, 0.22), m("red"), 0, 0.19, 0); add(new THREE.BoxGeometry(0.385, 0.025, 0.225), m("cream"), 0, 0.155, 0);
     add(new THREE.BoxGeometry(0.08, 0.06, 0.02), m("gold"), 0, 0.15, 0.11);
     for (const sx of [-1, 1]) add(new THREE.CylinderGeometry(0.014, 0.014, 0.11, 6), m("dark"), sx * 0.11, 0.26, 0);
     add(new THREE.CylinderGeometry(0.02, 0.02, 0.24, 6), m("dark"), 0, 0.31, 0).rotation.z = Math.PI / 2;
@@ -324,7 +324,7 @@ export function createPeopleView(scene: THREE.Scene, style: Style, outline: Outl
   const operator = make(makeOperator(style));
   operator.x = OPERATOR.x; operator.z = OPERATOR.z;
   // The cleanup crew, one model each in the order of CREW (sim/crew.ts).
-  const crew = [makePat(style), makeMo(style)].map((p) => make(p));
+  const crew = [makePat(style), makeMo(style), makeGus(style)].map((p) => make(p));
   const carts = CREW.map((c) => { if (!c.cart) return null; const g = makeCart(style); mergeStatic(g); outline(g); g.name = "cart"; scene.add(g); return g; });
   // Speech bubbles: Pembrook, the operator, the ticket clerk, and kids remarking on the weird man.
   const bubble = () => { const b = sprite(sayTex("…", false).tex, 1, 0.3); b.visible = false; scene.add(b); return b; };
@@ -553,7 +553,7 @@ export function createPeopleView(scene: THREE.Scene, style: Style, outline: Outl
         const v = crew[i]; if (!v) return;
         place(v, c.x, c.z, c.facing, dt);
         const p = v.p, tool = p.group.userData.tool as THREE.Object3D, push = p.group.userData.push as THREE.Object3D | undefined, still = v.speed < 0.25, sweep = c.mode === "work" || (c.mode === "pause" && c.job < 0 && !push);
-        const cart = carts[i], pushing = !!push && !c.cart;
+        const cart = carts[i], smith = !!CREW[i].tools, pushing = !!push && (smith ? c.box === -1 && c.mode !== "work" : !c.cart);
         if (push) { push.visible = pushing; tool.visible = !pushing; }
         p.group.rotation.x = 0; p.parts.head.rotation.set(0, 0, 0); tool.rotation.set(0, 0, 0);
         if (c.mode === "slip") {
@@ -562,13 +562,17 @@ export function createPeopleView(scene: THREE.Scene, style: Style, outline: Outl
           p.setFace("shock");
         } else {
           walkCycle(v, dt, sweep ? 6 : 8.5, 0);
-          if (sweep) {
+          if (smith && c.mode === "work") {
+            // Bent over it, heaving on the spanner.
+            const k = Math.sin(t * 5.2); tool.rotation.x = 0.35 + k * 0.4; p.group.rotation.x = 0.16 + k * 0.05; p.parts.head.rotation.x = 0.2;
+          } else if (c.mode === "after") { tool.rotation.x = -1.7 + Math.sin(t * 11) * 0.25; p.setFace("yell"); // waving the spanner
+          } else if (sweep) {
             // Long strokes from side to side, the whole body going with them.
             const k = Math.sin(t * (c.mode === "work" ? 5.2 : 3) + i); tool.rotation.y = k * 0.75; p.group.rotation.y += k * 0.22; p.parts.head.rotation.x = 0.28;
           } else if (!still) tool.rotation.x = -0.12; // carried just off the ground
           if (c.mode === "gaze") { p.parts.head.rotation.x = -0.6; p.setFace("shock"); }
           else if (c.mode === "look") p.setFace(c.job >= 0 ? "yell" : "squint");
-          else p.setFace(c.say.until > s.tick && c.job >= 0 ? "yell" : c.mode === "wait" ? "squint" : (t + 2.9 + i) % 4.1 < 0.13 ? "blink" : "normal");
+          else if (c.mode !== "after") p.setFace(c.say.until > s.tick && c.job >= 0 ? "yell" : c.mode === "wait" ? "squint" : (t + 2.9 + i) % 4.1 < 0.13 ? "blink" : "normal");
         }
         if (cart) {
           const x = c.cart ? c.cart.x : v.x + Math.sin(v.facing) * CART_AHEAD, z = c.cart ? c.cart.z : v.z + Math.cos(v.facing) * CART_AHEAD;
@@ -638,6 +642,7 @@ export function createPeopleView(scene: THREE.Scene, style: Style, outline: Outl
         if (fresh || !s.remoteWorld) m.position.set(it.x, gy + it.y + (it.flying ? 0 : 0.06), it.z);
         else m.position.lerp(new THREE.Vector3(it.x, gy + it.y + (it.flying ? 0 : 0.06), it.z), Math.min(1, dt * 18));
         if (it.flying) { m.rotation.x += dt * 9; m.rotation.z += dt * 5; }
+        else if (it.kind === "toolbox" || it.kind === "duck") { m.rotation.set(0, (it.id * 1.3) % 6, 0); m.position.y = gy + it.y + 0.01; } // the right way up
         else if (it.kind === "hat" || it.kind === "coat") { m.rotation.set(0, Math.atan2(it.x - CAROUSEL.x, it.z - CAROUSEL.z), 0); m.position.y = gy + it.y + 0.01; } // sits upright (the hat rides the carousel)
         else { m.rotation.set(Math.PI / 2, 0, (it.id * 1.3) % 6); m.position.y = gy + it.y + 0.07 + Math.abs(Math.sin(t * 3 + it.id)) * 0.04; } // lying down, with a little bob so it reads as a pickup
       }

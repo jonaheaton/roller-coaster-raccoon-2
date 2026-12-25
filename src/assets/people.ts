@@ -285,6 +285,34 @@ export function makeMo(style: Style): Person {
   }));
 }
 
+/** Gus the mechanic: as wide as he's tall, a raspberry boiler suit, a white hard hat, a grey walrus moustache and a spanner as long as
+ *  his arm. Walks with his toolbox (userData.push) and swings the spanner in both hands when it's put down. */
+export function makeGus(style: Style): Person {
+  const PINK = 0xe0357f, CREAM = 0xfff6e2, STEEL = 0xc9d3dc, H = 1.72;
+  return plainHead(style, buildPerson(style, {
+    name: "Gus", height: H, wide: 1.6, skin: SKIN[4], top: PINK, bottom: PINK, shoes: "dark", hair: 0xa9a49c, hairStyle: "short",
+    extras: (k, b) => {
+      const r = H * 0.14, hip = H * 0.3;
+      // The belly, a pale zip and a belt under it.
+      const belly = k.mesh(new THREE.SphereGeometry(0.37, 14, 10), PINK, 0, hip + 0.2, 0.05, b.root); belly.scale.set(1.05, 0.95, 0.95);
+      k.mesh(new THREE.BoxGeometry(0.05, 0.5, 0.05), CREAM, 0, hip + 0.3, 0.37, b.root).rotation.x = -0.18;
+      k.mesh(new THREE.CylinderGeometry(0.36, 0.35, 0.08, 14), "dark", 0, hip - 0.02, 0.02, b.root);
+      // The hard hat: a dome, a ridge and a peak.
+      k.mesh(new THREE.SphereGeometry(r * 1.12, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.48), CREAM, 0, r * 0.2, 0, b.head);
+      k.mesh(new THREE.BoxGeometry(r * 0.3, r * 0.2, r * 1.7), CREAM, 0, r * 1.25, 0, b.head);
+      k.mesh(new THREE.CylinderGeometry(r * 1.3, r * 1.36, r * 0.12, 14), CREAM, 0, r * 0.26, r * 0.14, b.head);
+      for (const s of [-1, 1]) { const mo = k.mesh(new THREE.SphereGeometry(r * 0.36, 8, 6), 0xa9a49c, s * r * 0.32, -r * 0.42, r * 0.9, b.head); mo.scale.set(1.35, 0.75, 0.6); mo.rotation.z = s * -0.45; }
+      for (const a of [b.armL, b.armR]) a.clear();
+      const work = rigFor(k, b), grip = v3(0.05, -0.16, 0.5), tip = v3(-0.05, -0.36, 1.12);
+      work.rod(grip, tip, 0.045, 0.055, STEEL); work.arm(1, grip, PINK, CREAM, 0.36); work.arm(-1, grip.clone().lerp(tip, 0.3), PINK, CREAM, 0.36);
+      for (const s of [-1, 1]) { const jaw = k.mesh(new THREE.BoxGeometry(0.07, 0.07, 0.22), STEEL, tip.x + s * 0.085, tip.y - 0.03, tip.z + 0.1, work.g); jaw.rotation.y = s * 0.2; }
+      const walk = rigFor(k, b), y = -0.5; walk.arm(1, v3(0.52, y, 0.05), PINK, CREAM, 0.36); walk.arm(-1, v3(-0.5, y + 0.04, 0.08), PINK, CREAM, 0.36);
+      k.mesh(new THREE.BoxGeometry(0.24, 0.22, 0.52), 0xe5303a, 0.54, y - 0.24, 0.05, walk.g); k.mesh(new THREE.BoxGeometry(0.26, 0.07, 0.54), 0xe5303a, 0.54, y - 0.1, 0.05, walk.g); k.mesh(new THREE.BoxGeometry(0.265, 0.035, 0.545), CREAM, 0.54, y - 0.15, 0.05, walk.g);
+      b.root.userData.tool = work.g; b.root.userData.push = walk.g; work.g.visible = false;
+    },
+  }));
+}
+
 /** The janitor's cart: a yellow trolley with a red bucket and a rubbish sack, about 0.8 m long, its handle at the back. */
 export function makeCart(style: Style): THREE.Group {
   const k = kit(style), g = new THREE.Group(), box = (w: number, h: number, d: number, c: number | ColorName, x: number, y: number, z: number) => k.mesh(new THREE.BoxGeometry(w, h, d), c, x, y, z, g);

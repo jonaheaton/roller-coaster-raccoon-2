@@ -6,7 +6,8 @@ import * as THREE from "three";
 import { mergeGeometries, mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { GameState } from "../sim/state";
 import { BIN, BIN_SPOTS, BINS, CONDIMENTS } from "../sim/level";
-import { type Mess, binsUp, laneLeft, lanePoint, litterPieces, litterSpots, messOf } from "../sim/messes";
+import { type Mess, messReach, binsUp, laneLeft, lanePoint, litterPieces, litterSpots, messOf } from "../sim/messes";
+import { FOUNTAIN } from "../sim/world";
 import { defaultTunables } from "../sim/tunables";
 import { inkMatInstanced } from "./crowd-view";
 import { groundAt } from "./terrain";
@@ -98,6 +99,29 @@ export function createMessView(scene: THREE.Scene, style: Style) {
     lane.geometry.setAttribute("normal", new THREE.Float32BufferAttribute(P.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); lane.geometry.computeBoundingSphere();
   }
 
+  // The fountain's overflow: a sheet spilling down the rim and a pool round it, foam at its edge, one see-through shape whose points
+  // move out as it spreads.
+  const AROUND = 80, ROWS = 12, pool = new THREE.BufferGeometry(), pp = new Float32Array((AROUND + 1) * (ROWS + 2) * 3), poolMat = (style.material(0xffffff) as THREE.Material).clone() as THREE.MeshToonMaterial;
+  {
+    const c = new Float32Array(pp.length), nrm = new Float32Array(pp.length), idx: number[] = [], deep = new THREE.Color(0x2f9be8), pale = new THREE.Color(0x7fd0ff), foam = new THREE.Color(0xffffff);
+    for (let j = 0; j < ROWS + 2; j++) for (let i = 0; i <= AROUND; i++) {
+      const k = j * (AROUND + 1) + i, col = j === ROWS + 1 ? foam : j < 2 ? pale : j % 2 ? deep : pale; c.set([col.r, col.g, col.b], k * 3); nrm[k * 3 + 1] = 1;
+      if (j < ROWS + 1 && i < AROUND) idx.push(k, k + AROUND + 1, k + 1, k + 1, k + AROUND + 1, k + AROUND + 2);
+    }
+    pool.setAttribute("position", new THREE.BufferAttribute(pp, 3)); pool.setAttribute("color", new THREE.BufferAttribute(c, 3)); pool.setAttribute("normal", new THREE.BufferAttribute(nrm, 3)); pool.setIndex(idx);
+    pool.boundingSphere = new THREE.Sphere(new THREE.Vector3(FOUNTAIN.x, groundAt(FOUNTAIN.x, FOUNTAIN.z), FOUNTAIN.z), 8.5);
+    Object.assign(poolMat, { vertexColors: true, transparent: true, opacity: 0.72, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 });
+  }
+  const water = new THREE.Mesh(pool, poolMat); water.name = "overflow"; water.visible = false; water.renderOrder = 2; water.userData.noOutline = water.userData.noCull = true; scene.add(water);
+  let wet = 0, clock = 0;
+  function layPool(rim: number, reach: number) {
+    for (let j = 0; j < ROWS + 2; j++) for (let i = 0; i <= AROUND; i++) {
+      const a = (i / AROUND) * Math.PI * 2, edge = rim + 0.12 + (reach - rim) * (1 + 0.07 * Math.sin(a * 5 + 1) + 0.05 * Math.sin(a * 11)), r = j === 0 ? rim + 0.02 : j === ROWS + 1 ? edge + 0.14 : rim + 0.12 + (edge - rim - 0.12) * ((j - 1) / (ROWS - 1));
+      const x = FOUNTAIN.x + Math.sin(a) * r, z = FOUNTAIN.z + Math.cos(a) * r; pp.set([x, groundAt(x, z) + (j === 0 ? 0.61 : 0.1 + 0.016 * Math.sin(clock * 5 - r * 3.2 + a)), z], (j * (AROUND + 1) + i) * 3);
+    }
+    pool.attributes.position.needsUpdate = true;
+  }
+
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), pos = new THREE.Vector3(), sc = new THREE.Vector3(1, 1, 1);
   const fall = BIN_SPOTS.map(() => ({ k: 0, v: 0, wait: 0 })); // how far over each bin is (0 standing, 1 lying), with a bit of bounce
   let wasUp = BIN_SPOTS.length, id = 0, spots: ReturnType<typeof litterSpots> = [], binsMoved = true;
@@ -139,6 +163,8 @@ export function createMessView(scene: THREE.Scene, style: Style) {
       if (k && k.id !== laneId) { laneId = k.id; laneShown = 0; layLane(k, s.t.ketchup_width); }
       if (k) { const left = laneLeft(k, s.t); laneShown = Math.min(left, laneShown + dt * 16); lane.geometry.setDrawRange(0, ends[Math.min(ends.length - 1, Math.round(laneShown / STEP))]); }
       lane.visible = !!k && laneShown > STEP;
+      const o = messOf(s.w, "overflow"), to = o ? messReach(o, s.t) - s.t.overflow_rim : 0; clock += dt;
+      wet += (to - wet) * Math.min(1, dt * (to > wet ? 3 : 2)); water.visible = wet > 0.06; if (water.visible) layPool(s.t.overflow_rim, s.t.overflow_rim + wet);
       const flat = k || (s.w.messes.rest.ketchup ?? 0) > 0 ? 0.35 : 1;
       if (Math.abs(squash - flat) > 0.001) { squash += (flat - squash) * Math.min(1, dt * (flat < 1 ? 18 : 5)); bottles.scale.set(1 + (1 - squash) * 0.35, squash, 1 + (1 - squash) * 0.35); }
     },

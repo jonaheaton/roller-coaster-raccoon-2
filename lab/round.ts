@@ -24,6 +24,7 @@ export type Round = {
   coins: { end: number; earned: number; spent: number; curve: number[]; bySource: Record<string, number> };
   anomalies: Anomaly[]; swaps: number;
   messes: { kind: string; secs: number; end: "fixed" | "limit" | "round over"; slips: Slips }[]; // how long each mess lasted, and what ended it
+  power: { box: string; secs: number; by: "mechanic" | "raccoon" | "round over" }[]; toolsTaken: number; toolsBack: number; // rides switched off, and who switched them on; the mechanic's toolbox
   crewIdle: number; // share of the time a worker had nothing to do
   wadeSecs: number; // officer-seconds spent wading through litter
 };
@@ -32,7 +33,7 @@ export type Perf = { mean: number; p99: number; max: number; slow: { tick: numbe
 /** Who went down in a mess. */
 export type Slips = { officers: number; guests: number; pembrook: number };
 const slipsOf = (list: string[] = []): Slips => ({ officers: list.filter((k) => k[0] === "o").length, guests: list.filter((k) => k[0] === "g").length, pembrook: list.filter((k) => k[0] === "p").length });
-const QUIET = new Set(["bumps", "knocks", "events", "heard", "herds"]); // counters that tick over by themselves
+const QUIET = new Set(["bumps", "knocks", "events", "heard", "herds", "repowered", "unplugs", "toolsBack"]); // counters that tick over by themselves
 const f1 = (v: number) => +v.toFixed(1);
 /** Where a raccoon may be: in the park, or the alley and streets outside its front and east sides. */
 export function inWorld(x: number, z: number) {
@@ -48,7 +49,7 @@ export function playRound(o: { bot: string; seed: number; minutes: number; job?:
   const round: Round = {
     bot: o.bot, seed: o.seed, minutes: o.minutes, job: o.job, finished: false, ticks: 0, hash: "", done: {}, attempts,
     catches: [], rescues: 0, notices: 0, stuck: [], gap: { secs: 0, from: 0 },
-    coins: { end: 0, earned: 0, spent: 0, curve: [], bySource: {} }, anomalies: [], swaps: 0, messes: [], crewIdle: 0, wadeSecs: 0,
+    coins: { end: 0, earned: 0, spent: 0, curve: [], bySource: {} }, anomalies: [], swaps: 0, messes: [], power: [], toolsTaken: 0, toolsBack: 0, crewIdle: 0, wadeSecs: 0,
   };
   const bad = (kind: string, who: number, info = "") => {
     if (round.anomalies.filter((a) => a.kind === kind).length >= 5) return;
@@ -56,7 +57,7 @@ export function playRound(o: { bot: string; seed: number; minutes: number; job?:
   };
   const ms: number[] = [];
   const box = [0, 1].map(() => ({ inside: 0, out: 0, x: 0, z: 0, since: 0, moving: 0, cx: 0, cz: 0, cSince: 0 }));
-  const flagged = new Set<number>();
+  const flagged = new Set<number>(), off: Record<string, number> = {};
   const live = new Map<number, { kind: string; age: number; slips: Slips }>(); let idle = 0, shifts = 0, wading = 0;
   let coins = 0, caught = [false, false], lastEvent = 0, over = false, pops = 0;
   let ev = { ...s.w.ev } as Record<string, number>;
@@ -73,7 +74,8 @@ export function playRound(o: { bot: string; seed: number; minutes: number; job?:
     // ---- the living park ----
     const now = new Set(w.messes.list.map((m) => m.id)), limit = s.t.mess_max_time * 60;
     for (const [id, m] of live) if (!now.has(id)) { round.messes.push({ kind: m.kind, secs: f1((m.age + 1) / 60), end: m.age + 1 >= limit ? "limit" : "fixed", slips: m.slips }); live.delete(id); }
-    for (const m of w.messes.list) { if (m.age > limit) bad("a mess outlived its limit", -1, m.kind); live.set(m.id, { kind: m.kind, age: m.age, slips: slipsOf(m.slipped) }); }
+    for (const m of w.messes.list) if (m.kind !== "power") { if (m.age > limit) bad("a mess outlived its limit", -1, m.kind); live.set(m.id, { kind: m.kind, age: m.age, slips: slipsOf(m.slipped) }); }
+    for (const [k, on] of Object.entries(w.att.ridePower)) if (!on) off[k] ??= tick; else if (k in off) { round.power.push({ box: k, secs: f1((tick - off[k]) / 60), by: w.ev.repowered > ev.repowered ? "mechanic" : "raccoon" }); delete off[k]; }
     if (w.finale < 0) { for (const q of w.crew) { shifts++; if (q.job < 0) idle++; } if (messOf(w, "litter")) for (const g of w.guards) if (wadeShare(w, g.x, g.z, s.t) < 1) wading++; }
     for (const q of w.crew) if (![q.x, q.z, q.facing].every(Number.isFinite) || !insidePark(q.x, q.z)) bad("crew lost", -1, `${q.x},${q.z}`);
     // ---- what happened ----
@@ -139,6 +141,8 @@ export function playRound(o: { bot: string; seed: number; minutes: number; job?:
   // A stuck spell still going when the round ends counts too.
   box.forEach((m, i) => { const n = (s.tick - m.since) / 60; if (m.moving && n > 2) round.stuck.push({ who: i, tick: m.since, secs: f1(n), x: f1(m.x), y: f1(s.raccoons[i].y), z: f1(m.z) }); });
   for (const m of live.values()) round.messes.push({ kind: m.kind, secs: f1(m.age / 60), end: "round over", slips: m.slips });
+  for (const k in off) round.power.push({ box: k, secs: f1((s.tick - off[k]) / 60), by: "round over" });
+  round.toolsTaken = s.w.ev.toolsTaken; round.toolsBack = s.w.ev.toolsBack;
   round.crewIdle = shifts ? +(idle / shifts).toFixed(3) : 0; round.wadeSecs = f1(wading / 60);
   round.finished = s.w.pranks.ride >= 0; round.ticks = s.tick; round.hash = hashState(s);
   round.coins.end = s.w.coins; round.swaps = c.swaps;

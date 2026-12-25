@@ -108,6 +108,14 @@ export function broomSound(near = 1) { hiss(2600, 260, 0.11 * near, 0, 0.6); }
 export function splurt() { sweep(520, 70, 340, "sawtooth", 0.08); sweep(300, 900, 90, "square", 0.04); hiss(900, 420, 0.22, 20, 1.4); for (let i = 0; i < 5; i++) hiss(2400 - i * 250, 70, 0.08, 330 + i * 70, 2); }
 /** One wet stroke of Mo's mop. */
 export function mopSound(near = 1) { hiss(850, 330, 0.12 * near, 0, 1.1); sweep(240, 170, 160, "sine", 0.03 * near, 120); }
+/** A duck going down a drain, and the water coming over. */
+export function glug() { sweep(900, 1500, 90, "square", 0.05); [0, 150, 280, 390, 480].forEach((d, i) => sweep(300 - i * 25, 120, 110, "sine", 0.12, 160 + d)); hiss(1300, 1100, 0.09, 420, 0.5); }
+/** ...and out it comes again. */
+export function popOutSound() { sweep(180, 1100, 90, "sine", 0.16); sweep(1200, 1600, 120, "square", 0.04, 130); hiss(700, 700, 0.07, 120, 0.7); }
+/** One heave on Gus's spanner. */
+export function clank(near = 1) { sweep(1500, 1100, 90, "triangle", 0.07 * near); sweep(620, 560, 160, "square", 0.025 * near); }
+/** A ride coming back to life. */
+export function powerUp() { sweep(90, 420, 700, "sawtooth", 0.05); sweep(700, 700, 90, "square", 0.04, 620); }
 /** A bin set back on its feet. */
 export function binUp() { sweep(180, 120, 110, "square", 0.07); hiss(1500, 90, 0.1); }
 
