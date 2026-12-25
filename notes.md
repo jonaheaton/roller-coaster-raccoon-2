@@ -573,3 +573,8 @@ Regression tests for all of these are in tests/fixes.test.ts (each one fails on 
 - Tested: npm test (new tests/soap.test.ts), build, playtest, test:multiplayer, 390 px screenshots.
 - Found, not fixed: `playtest.mjs --scenario progression` can't complete hangry and dunk through completeGoal. The same on step 3's build, and the lab's bots do both jobs, so it looks like the helper in main.ts and not the game.
 - Open: nobody has heard the sounds or played it on a phone.
+
+## 2026-12-25 — Foam against the "before" numbers
+- 24 rounds of each bot on be9caa2 (steps 1 to 4) compared with lab/baseline.json: 4 of 71 differences flagged. Three are the new job itself (Foam party done by chaos 75%, team 100%, beginner 38%); the fourth is the chaos bot's longest quiet spell, 98 to 61 s. No crashes, no mess at the 4-minute limit.
+- One "may be trapped": team seed 22, raccoon 0 at (-36.4, 8.5), in the alley. Traced: it can walk off north or west. The bot leant on a wall for over a minute, then left by itself.
+- Few chases reach the foam (8 in 144 rounds, 3 shaken off): too few to say whether it's a good place to hide.
