@@ -542,3 +542,13 @@ Regression tests for all of these are in tests/fixes.test.ts (each one fails on 
 - Step 2 of the living park is live (96acce0).
 - The bins' crash now carries 25 m (crash_hear_radius). In 60 test crashes through the day: 13 m brought an officer 15 times, 20 m 33, 25 m 50, 30 m 58. She arrives after about 8 s (13 at most) and wades for about 7 s. Tests in tests/messes.test.ts.
 - Open: does it work as a lure in play? For Jonah.
+
+## 2026-12-25 — Living park step 3: Gus, the fountain, the toolbox, ride power
+- Ducks can be carried from the pond and stuffed in the fountain's drain; Gus the mechanic clears it and switches cut rides back on; his toolbox can be taken once per repair. SPEC.md has the rules and what differs from the design.
+- **Does switching rides back on break a job?** No box is exempt. No job needs a box to stay off. Lab bots, one job at a time, 6 rounds each, gave the same times with the mechanic on and off: brake 100 s, jackpot 87, stuck 14, snatch 30, skydrop 15, joyride 30, blackout 72, cameras 66, bear 81, cotton 54 (all 6 of 6). With the ride's box already cut at the start, brake, jackpot, stuck, snatch and joyride were 0 of 6 without the mechanic (these bots don't switch it back on themselves) and 6 of 6 with; skydrop doesn't care.
+- **Time until a cut ride runs again:** Ferris wheel 81 to 85 s, the others 67 to 74 s; 131 to 166 s if the fountain is flooded first, 149 to 184 s if his toolbox is taken as well.
+- **Lab** (6 rounds each of chaos, team, careful, speedrunner): all finished, nothing impossible seen, no mess hit the limit. A flood lasts 137 s (median) and puts 1.7 to 1.8 officers and 4 to 7 guests down. Toolbox taken 9 times by chaos and 4 by team, back in his hands 6 and 3 times. careful 105 s and speedrunner 64 s to the ride.
+- **Cost:** everything from steps 1 to 3 in one close view: 54 draw calls at most (budget 60), 49 at the default distance. Gus is about 12, the toolbox up to 6. Two-player: 29.4 KB/s in the plaza (28.8 after step 2), 15 to 21 elsewhere.
+- Tested: npm test (new tests/gus.test.ts), build, playtest, test:multiplayer, 390 px screenshots.
+- Test scripts: wait for phase "playing" after `__game.start()`; on a busy machine, commands sent before it are ignored.
+- Open: nobody has heard the sounds or played it on a phone. Balloons, popcorn and Ines won't fit in the 6 draw calls left without savings.
