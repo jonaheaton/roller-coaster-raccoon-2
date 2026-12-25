@@ -11,7 +11,7 @@ import { installDebug } from "./debug";
 import { createSession, DEFAULT_RELAY, type NetStatus } from "./net/session";
 import { joinUrl } from "./net/client";
 import qrcode from "qrcode-generator";
-import { binCrash, binUp, broomSound, clank, glug, popOutSound, powerUp, mopSound, splurt, blip, bump, caughtSound, chitterSound, coinsSound, fanfare, growl, gulp, hmm, honk, shriek, splash, fireworksSound, thwack, isMuted, scrabble, toggleMute, unlockAudio, whistle, whoosh, yelp } from "./assets/audio";
+import { binCrash, binUp, broomSound, clank, fizz, glug, soapSqueak, popOutSound, powerUp, mopSound, splurt, blip, bump, caughtSound, chitterSound, coinsSound, fanfare, growl, gulp, hmm, honk, shriek, splash, fireworksSound, thwack, isMuted, scrabble, toggleMute, unlockAudio, whistle, whoosh, yelp } from "./assets/audio";
 import { CAROUSEL, COAT_HOOK, FOUNTAIN, OPERATOR, TICKET_WINDOW, type PrankId, WAYPOINTS, disguised, route } from "./sim/world";
 import { setupFeedback } from "./feedback";
 import { BACKLOT, BUMPER, CONDIMENTS, DROP, DUCKS, FERRIS, LAYOUT, MOLES, SEESAW, STRIKER, TOSS } from "./sim/level";
@@ -19,7 +19,7 @@ import { OWL, OWL_MOVER, owlCar } from "./sim/nightowl";
 import { ZOO, inPen, inYard } from "./sim/zoo";
 import { FEST, festAim } from "./sim/festival";
 import { skipTo } from "./sim/schedule";
-import { GUS, MO, binsUp } from "./sim/messes";
+import { GUS, MO, binsUp, inFoam } from "./sim/messes";
 import { BINS, BREAKER, BUSHES, JUNCTION, RIDE_BOXES, STOCK, BUTTON, CAMERAS, CASH, CRANK, DESK, JACKPOT, LEVERS, MANHOLES, MOLE_HOLES, RING_PEG, TILL, carAngle, duckSpots, grabLabel, inBush, inOffice } from "./sim/attractions";
 
 declare const __BUILD__: string;
@@ -185,6 +185,7 @@ SIDE.unshift(
   { id: "dunk", label: "Dunk Dale", at: FEST.target, hint: "From noon to 2:30 Officer Dale sits on the charity dunk tank on Festival Green (he sees nothing up there, he's waving at the crowd). If a brawl calls him away, he comes back after. Grab a softball from the bucket by the target (or bring anything), stand a few steps in front of the red target and face it: the button says Throw. SPLASH, and his keyring flies out." },
   { id: "cotton", label: "Sticky situation", at: FEST.cart, hint: "Turn the crank on the cotton-candy cart (Festival Green). With the power on, a sticky pink cloud billows out for a while: an officer who walks into it is stuck fast. Lead one through it." },
   { id: "fireworks", label: "Fireworks", at: FEST.fuse, hint: "The fireworks rack by Festival Green's east fence goes off at 9 pm, and every officer stops to stare up. Or light the fuse (Grab) whenever you like… but there's only one show's worth of rockets." },
+  { id: "foam", label: "Foam party", at: FOUNTAIN, hint: "Stuff a rubber duck from the duck pond into the fountain's drain. While Mo's busy mopping (ketchup will do it: jump off the snack counter onto the condiment table), borrow the soap off the cart and drop it in the water. Then hide in the foam, right under an officer's nose." },
   { id: "rats", label: "Rat panic", at: BINS, hint: "Pile three snacks by the food-court bins (beside the snack stand; if the bins are tipped over, one will do). Once the sewer is open, rats come up for them, the guests flee and the food court is roped off. Then raid the unattended till." },
 );
 const BACKLOT_HINT = "Getting into the backlot: the staff door opens for Mr. Pembrook (the coat plus his hat), or come up the sewer (Grab at a manhole), or launch off the seesaw.";
@@ -232,6 +233,9 @@ const PLACE_HINTS: { id: string; when: (r: Me) => boolean; text: string }[] = [
   { id: "keys", when: (r) => r.holding === "keys", text: "Officer Dale's keys! Use them on a manhole (Grab) to open the sewer. They fit the staff door, too." },
   { id: "bins", when: (r) => near2(r, BINS.x, BINS.z, 2.5), text: "The food-court bins. Wobbly. One good tug and Pat will be here all afternoon." },
   { id: "duck", when: (r) => r.holding === "duck", text: "A rubber duck. About the size of a drain. The fountain's drain, say." },
+  { id: "soap", when: (r) => r.holding === "soap", text: "Soap. A little goes a long way in a sink. What about a whole fountain, running over?" },
+  { id: "cart", when: (r) => state.w.crew.some((c) => c.cart && c.soap && near2(r, c.cart.x, c.cart.z, 2)), text: "Mo's cart, left all on its own, with a bar of soap on top. Finders keepers." },
+  { id: "foam", when: (r) => inFoam(state.w, r, state.t), text: "Down in the foam: as good as a bush. Officers walk right past unless they come close." },
   { id: "toolbox", when: (r) => state.w.items.some((i) => i.kind === "toolbox" && !i.flying && near2(r, i.x, i.z, 2.2)), text: "The mechanic's toolbox, just sitting there. He can't mend a thing without it…" },
   { id: "condiments", when: (r) => near2(r, CONDIMENTS.x, CONDIMENTS.z, 2.2), text: "The condiment table, with big squishy pump bottles. Climb the counter, jump off the end and land on them. Mind which way you're facing…" },
   { id: "zoo", when: (r) => near2(r, ZOO.entrance.x, ZOO.entrance.z, 3), text: "Wildside Zoo! Monkeys, penguins, and Bruno the bear. The keepers' yard is locked… from the outside." },
@@ -415,7 +419,7 @@ function sounds() {
   const label = (id: string) => PRANKS.find((p) => p.id === id)?.label ?? id;
   const T = state.t;
   const paid: Record<string, number> = { snack: T.snack_coins, wish: T.wish_coins, hat: T.hat_coins, duck: T.duck_coins, rings: T.rings_coins, striker: T.striker_coins, moles: T.moles_coins,
-    brake: T.brake_coins, jackpot: T.jackpot_coins, cameras: T.cameras_coins, door: T.cash_coins, seesaw: T.seesaw_coins, bucket: T.jar_coins, blackout: T.blackout_coins, stuck: T.stuck_coins, hangry: T.hangry_coins, sewer: T.sewer_coins, snatch: T.snatch_coins, skydrop: T.skydrop_coins, joyride: T.joyride_coins, monkeys: T.monkey_coins, penguins: T.penguin_coins, bear: T.bear_coins, tagged: T.tagged_coins, pinata: T.pinata_coins, dunk: T.dunk_coins, cotton: T.cotton_coins, fireworks: T.fireworks_coins };
+    brake: T.brake_coins, jackpot: T.jackpot_coins, cameras: T.cameras_coins, door: T.cash_coins, seesaw: T.seesaw_coins, bucket: T.jar_coins, blackout: T.blackout_coins, stuck: T.stuck_coins, hangry: T.hangry_coins, sewer: T.sewer_coins, snatch: T.snatch_coins, skydrop: T.skydrop_coins, joyride: T.joyride_coins, monkeys: T.monkey_coins, penguins: T.penguin_coins, bear: T.bear_coins, tagged: T.tagged_coins, pinata: T.pinata_coins, dunk: T.dunk_coins, cotton: T.cotton_coins, fireworks: T.fireworks_coins, foam: T.foam_job_coins };
   const label2 = (id: string) => SIDE.find((p) => p.id === id)?.label ?? label(id);
   // A finished prank or side job: a stamp across the screen, a fanfare (and confetti from the renderer).
   const fresh = (Object.keys(state.w.pranks) as PrankId[]).filter((id) => state.w.pranks[id] >= 0 && !celebrated.has(id));
@@ -444,6 +448,8 @@ function sounds() {
   if ((ev.tips ?? 0) > (seenEv.tips ?? 0)) binCrash();
   if ((ev.squirts ?? 0) > (seenEv.squirts ?? 0)) splurt();
   if ((ev.plugs ?? 0) > (seenEv.plugs ?? 0)) glug();
+  if ((ev.soaps ?? 0) > (seenEv.soaps ?? 0)) soapSqueak();
+  if ((ev.foams ?? 0) > (seenEv.foams ?? 0)) fizz();
   if ((ev.unplugs ?? 0) > (seenEv.unplugs ?? 0)) popOutSound();
   if ((ev.repowered ?? 0) > (seenEv.repowered ?? 0)) powerUp();
   if ((ev.toolsTaken ?? 0) > (seenEv.toolsTaken ?? 0)) { yelp(); if (state.raccoons.some((r) => r.holding === "toolbox")) toast("Got the mechanic's toolbox! No tools, no repairs. Keep moving.", 2800); }
@@ -665,6 +671,17 @@ installDebug(() => state, {
           put(A, ZOO.lever.x, ZOO.lever.z); put(B, ZOO.bearGateOut.x, ZOO.bearGateOut.z);
           go([{ type: "grab", who: A }]); go([{ type: "grab", who: B }]);
           for (let i = 0; i < 120 * tps && !prankDone("bear"); i++) go([]);
+        } else if (id === "foam") {
+          const at = (secs: number, ok: () => boolean) => { for (let i = 0; i < secs * tps && !ok(); i++) go([]); return ok(); }, mo = state.w.crew[MO], kind = (k: string) => state.w.messes.list.find((m) => m.kind === k);
+          for (const g of state.w.guards) Object.assign(g, { x: 30 + g.id, z: 20, mode: "pause", timer: 60 * tps });
+          put(B, -37, 20); put(A, -8.3, 14, 1.35); at(40, () => !(state.w.messes.rest.ketchup! > 0) && !(state.w.messes.rest.overflow! > 0));
+          if (!mo.cart) { fallOnto(A, CONDIMENTS.x, CONDIMENTS.z, 3); put(A, -37, 21); at(60, () => !!mo.cart); }
+          if (!mo.cart) return false;
+          put(A, mo.cart.x, mo.cart.z); go([{ type: "grab", who: A }]); if (state.raccoons[A].holding !== "soap") return false;
+          put(A, FOUNTAIN.x + 5, FOUNTAIN.z); go([{ type: "grab", who: A, drop: true } as Command], 30);
+          if (!kind("overflow")) { state.w.att.away.push(3); state.raccoons[A].holding = "duck"; put(A, FOUNTAIN.x, FOUNTAIN.z + 3.6); go([{ type: "grab", who: A }]); }
+          if (!at(15, () => (kind("overflow")?.foam ?? 0) > 5 * tps)) return false;
+          put(A, FOUNTAIN.x + 5, FOUNTAIN.z); Object.assign(state.w.guards[0], { x: FOUNTAIN.x + 10, z: FOUNTAIN.z, mode: "pause", timer: 5 * tps, path: [] }); go([], 5 * tps);
         } else if (id === "duck") {
           const d = duckSpots(state.tick + 1, t)[0], ang = Math.atan2(d.x - DUCKS.x, d.z - DUCKS.z);
           put(A, DUCKS.x + Math.sin(ang) * 1.72, DUCKS.z + Math.cos(ang) * 1.72); go([{ type: "grab", who: A }]);

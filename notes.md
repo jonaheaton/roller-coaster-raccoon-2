@@ -556,3 +556,20 @@ Regression tests for all of these are in tests/fixes.test.ts (each one fails on 
 ## 2026-12-25 — Gus against the "before" numbers
 - 24 rounds of each bot on 39242e1 (steps 1 to 3 and the louder crash) compared with lab/baseline.json: 1 of 64 differences flagged, the chaos bot's longest quiet spell, 98 to 61 s. No crashes, no mess at the 4-minute limit; the two "inside a solid box" reports are the known lake edge. Each flood puts about 1.7 officers and 5 to 6 guests down.
 - With the louder crash officers wade 8.1 s a round against the chaos bot (1.9 before) and 2.1 s against the team (0.9 before).
+
+## 2026-12-25 — Living park: drawing costs less
+- Everything from steps 1 to 3 in one staged close view: 54 draw calls before, 23 after. The worst of four staged views is now 29 (the zoomed-out one; it was 43). Budget still 60.
+- How: each crew member is now one skinned mesh plus one ink shell, its parts following the same nodes as before, so the animation code didn't change (`fuseFigure` in src/render/merge.ts): Pat, Mo and Gus went from 12 to 14 draws each to 3 to 5. The toolbox's parts fuse into one (6 to 3) and the water is drawn once instead of front and back.
+- Officers, Mr. Pembrook and the operator could be fused the same way; not done.
+- Fixed on the way: a patch of path poked through the overflow when zoomed right in.
+- Tested: before and after screenshots at the same four spots, working, slipping and toolbox poses.
+
+## 2026-12-25 — Living park step 4: soap and foam
+- Soap on Mo's cart; dropped in the overflowing fountain it makes foam, which hides a raccoon exactly as a bush does; side job Foam party. SPEC.md has the rules and what differs from the design.
+- **Which carts have soap:** all of them, and Mo's is the only one. Alone, the lab's bot did Foam party 6 times out of 6 with just that cart (51 to 141 s from the start of a round; 4 of the 6 were caught once on the way), so Pat didn't get a cart. The hint names Mo and the ketchup.
+- **Does hiding in it work?** 33 staged chases, the raccoon running round into the water and then keeping still: with foam 33 shaken off, without 33 caught. In the lab's rounds only 2 chases got that far (1 shaken off), too few to say anything.
+- **Lab** (6 rounds each of chaos, team, careful, speedrunner): all finished, nothing impossible seen. Foam party done in 3 of 6 chaos rounds and 6 of 6 team rounds. Foam up 75 s and 120 s a round. careful 105 s and speedrunner 64 s, as before.
+- **Cost:** foam is 2 draw calls; the worst staged view with everything from steps 1 to 4 is 31 (budget 60). Two-player 29.5 KB/s in the plaza (29.4 before).
+- Tested: npm test (new tests/soap.test.ts), build, playtest, test:multiplayer, 390 px screenshots.
+- Found, not fixed: `playtest.mjs --scenario progression` can't complete hangry and dunk through completeGoal. The same on step 3's build, and the lab's bots do both jobs, so it looks like the helper in main.ts and not the game.
+- Open: nobody has heard the sounds or played it on a phone.

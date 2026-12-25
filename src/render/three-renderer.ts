@@ -27,6 +27,7 @@ import { createMessView } from "./mess-view";
 import { createCuller } from "./cull";
 import { createMoversView } from "./movers-view";
 import { FERRIS } from "../sim/level";
+import { inFoam } from "../sim/messes";
 import { BINS, MANHOLES, inBush, pipesFrom } from "../sim/attractions";
 import { carouselAngle, hourOf } from "../sim/state";
 
@@ -307,7 +308,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
   });
 
   // Marker over the raccoon you are controlling.
-  const marker = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.3, 4), mat(0xffffff, { emissive: 0xffffff, emissiveIntensity: 0.5 }));
+  const marker = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.3, 4), mat(0xffffff, { emissive: 0xffffff, emissiveIntensity: 0.5 }).clone());
   marker.rotation.x = Math.PI;
   scene.add(marker);
 
@@ -353,7 +354,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     }
   };
   const CONFETTI = [0xff5a6e, 0xffd84a, 0x5ab0ff, 0x7ee06a, 0xff9de0, 0xffffff];
-  const fxSeen = { plugs: 0, tips: 0, squirts: 0, pranks: -1, zaps: 0, splashes: 0, lands: [0, 0] };
+  const fxSeen = { foams: 0, plugs: 0, tips: 0, squirts: 0, pranks: -1, zaps: 0, splashes: 0, lands: [0, 0] };
   function stepParticles(s: GameState, dt: number) {
     // What happened since last frame (render only: diffing counters in state).
     const done = Object.values(s.w.pranks).filter((v) => v >= 0).length;
@@ -371,6 +372,8 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     if (s.w.ev.squirts > fxSeen.squirts) burst(CONDIMENTS.x, groundAt(CONDIMENTS.x, CONDIMENTS.z) + 1, CONDIMENTS.z, 50, [0xd8202a, 0xe5303a, 0xb0141e, 0xffcf33], 3, 4.2, 9, 1); // ketchup flies
     fxSeen.squirts = s.w.ev.squirts;
     if (s.w.ev.plugs + s.w.ev.unplugs > fxSeen.plugs) burst(FOUNTAIN.x + 1, groundAt(FOUNTAIN.x, FOUNTAIN.z) + 0.8, FOUNTAIN.z + 1.6, 60, [0x9fd3f0, 0xffffff, 0x5ab0ff], 3, 5, 11, 1);
+    if (s.w.ev.foams > fxSeen.foams) burst(FOUNTAIN.x, groundAt(FOUNTAIN.x, FOUNTAIN.z) + 0.8, FOUNTAIN.z, 60, [0xffffff, 0xdff3ff, 0xffb3dc], 3.5, 4, 3, 1.6);
+    fxSeen.foams = s.w.ev.foams;
     fxSeen.plugs = s.w.ev.plugs + s.w.ev.unplugs;
     s.raccoons.forEach((r, i) => {
       if (r.lands > fxSeen.lands[i] && !r.sewer) burst(r.x, groundAt(r.x, r.z) + r.y + 0.05, r.z, 10, [0xd9c9a8, 0xc8b894, 0xe8dcc4], 1.4, 0.9, 3, 0.45);
@@ -562,6 +565,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     const me = s.raccoons[active];
     const gme = me.ride ? groundAt(FERRIS.x, FERRIS.z) : groundAt(me.x, me.z);
     marker.visible = !me.caught;
+    { const foamy = !me.sewer && inFoam(s.w, me, s.t); const c = foamy ? 0xff5a1f : 0xffffff; marker.material.color.set(c); marker.material.emissive.set(c); marker.scale.setScalar(foamy ? 1.5 : 1); } // (white on white foam wouldn't show)
     marker.position.set(me.x, gme + me.y + (st && st.bottom === active ? 1.95 : 1.25) + Math.sin(s.tick / 12) * 0.08, me.z);
     marker.rotation.y = s.tick / 40;
     marker.visible = !riding;

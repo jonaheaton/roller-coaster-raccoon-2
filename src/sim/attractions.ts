@@ -3,7 +3,8 @@
 import { setZooDynamic } from "./zoo";
 import { stepZoo, zooGrab, zooLabel } from "./zoo-life";
 import { festAim, festGrab, festLabel, stepFest } from "./festival";
-import { binTop, canPlug, canTip, litterFood, plugFountain, stompBottles, takeDuck, tipBins } from "./messes";
+import { binTop, canLather, canPlug, canTip, inFoam, lather, litterFood, plugFountain, soapInReach, stompBottles, takeDuck, takeSoap, tipBins } from "./messes";
+import { soapGone } from "./crew";
 import { OWL, OWL_MOVER, owlCar, owlSnack } from "./nightowl";
 import { fatan2, fcos, fsin, fsqrt } from "./fmath";
 import { type Tunables, defaultTunables } from "./tunables";
@@ -113,10 +114,10 @@ export function carPos(w: World, k: number) {
 /** Which car is nearest the top of the wheel. */
 const topCar = (w: World) => { let best = 0, bd = 9; for (let k = 0; k < FERRIS.cars; k++) { const d = Math.abs(angDiff(carAngle(w, k), Math.PI)); if (d < bd) { bd = d; best = k; } } return { car: best, off: bd }; };
 export const inBush = (r: { x: number; z: number; y: number }) => r.y < 0.2 && BUSHES.some((b) => dist(b.x, b.z, r.x, r.z) < BUSH_R);
-/** Is this raccoon hidden from an officer or camera at (x, z)? (In a bush, unless they're right next to it; underground.) */
-export function hiddenFrom(r: R, x: number, z: number, t: Tunables): boolean {
+/** Is this raccoon hidden from an officer or camera at (x, z)? (In a bush, or down in the fountain's foam, unless they're right next to it; underground.) */
+export function hiddenFrom(w: World, r: R, x: number, z: number, t: Tunables): boolean {
   if (r.sewer) return true;
-  return inBush(r) && r.holding !== "coat" && dist(x, z, r.x, r.z) > t.bush_spot_distance;
+  return (inBush(r) || inFoam(w, r, t)) && r.holding !== "coat" && dist(x, z, r.x, r.z) > t.bush_spot_distance;
 }
 const onTop = (r: R, y: number) => Math.abs(r.y - y) < 0.05;
 const near = (r: R, p: { x: number; z: number }, d: number) => dist(r.x, r.z, p.x, p.z) <= d;
@@ -248,7 +249,7 @@ export function stepAttractions(w: World, raccoons: R[], tick: number, t: Tunabl
   for (const r of raccoons) if (r.holding === "keys" && !stackRole(w, r.id) && dist(r.x, r.z, BACKLOT.door[0], BACKLOT.door[1]) < 1.8) { if (a.door === 0) noteSay(w, "Dale's key fits the staff door.", tick, t, 2); a.door = Math.round(2 * tps); }
   if (a.cams === 0 && a.lights) CAMERAS.forEach((c, i) => {
     if (a.camCool[i] > 0) return;
-    const r = raccoons.find((q) => !q.caught && !disguised(w, q.id) && inCone(c, q, t) && !hiddenFrom(q, c.x, c.z, t));
+    const r = raccoons.find((q) => !q.caught && !disguised(w, q.id) && inCone(c, q, t) && !hiddenFrom(w, q, c.x, c.z, t));
     if (!r) return;
     a.camCool[i] = Math.round(8 * tps);
     w.ev.alarms++;
@@ -387,6 +388,9 @@ export function attractionGrab(w: World, r: R, tick: number, t: Tunables, raccoo
   }
   // The fountain's drain: just the size of a duck.
   if (plugFountain(w, r, tick, t)) return true;
+  // Soap: off a janitor's cart, and into the fountain's overflow.
+  { const c = soapInReach(w, r, t); if (c && takeSoap(w, r, tick, t)) { soapGone(c, r, tick, t); return true; } }
+  if (canLather(w, r, t) && lather(w, r.x, r.y, r.z, tick, t)) { r.holding = null; return true; }
   // The snack stand's stock crate: one snack per grab; the last one and it's SOLD OUT.
   if (!r.holding && r.y < 1.2 && dist(r.x, r.z, STOCK.x, STOCK.z) < 1.0 && !(a.stock === 0 && looseInReach(w, r, t))) { // (sold out: something else to take here comes first)
     if (a.stock < 0) a.stock = t.snack_stock;
@@ -657,6 +661,8 @@ export function grabLabel(w: World, r: R, t: Tunables): string | null {
   if (a.closed > 0 && dist(r.x, r.z, TILL.x, TILL.z) < 1.3 && r.y < 1.3 && (!a.till || !r.holding)) return a.till ? "Free snack" : "Raid till";
   if (dist(r.x, r.z, DUCKS.x, DUCKS.z) < DUCKS.r + 0.8 && r.y < 1) return r.holding === "duck" ? "Put back" : "Pick duck";
   if (canPlug(w, r, t)) return "Plug drain";
+  if (soapInReach(w, r, t)) return "Take soap";
+  if (canLather(w, r, t)) return "Drop soap";
   if (toolboxInReach(w, r, t)) return "Take tools";
   if (!r.holding && r.y < 1.2 && dist(r.x, r.z, STOCK.x, STOCK.z) < 1.0 && !(a.stock === 0 && looseInReach(w, r, t))) return a.stock === 0 ? "Sold out" : "Take snack";
   if (canTip(w, r, t)) return "Tip bins";

@@ -1606,17 +1606,17 @@
   {
    "id": "foam_fountain",
    "name": "Foam in the fountain",
-   "built": false,
+   "built": true,
    "fix": {
-    "by": "janitor",
+    "by": "mechanic",
     "secs": 90
    },
-   "desc": "A mountain of foam: raccoons hide in it, guests play in it.",
+   "desc": "A mountain of foam: raccoons hide in it, as in a bush. It ends when the fountain is fixed.",
    "map": [
     {
      "t": "zone",
      "at": "fountain",
-     "r": 6,
+     "r": 7,
      "color": "calm",
      "text": "Foam"
     },
@@ -2213,7 +2213,7 @@
     "Four coins wash out, once a round",
     "Slippery plaza: officers and Mr. Pembrook go down once each",
     "Gus is busy for 90 seconds with the toolbox on the ground: take it and the repair stops",
-    "Not built yet: soap for a foam party"
+    "Soap off Mo's cart turns it into a foam party"
    ],
    "fix": {
     "by": "mechanic",
@@ -4638,8 +4638,8 @@
   {
    "id": "foam",
    "name": "Foam party",
-   "kind": "idea",
-   "built": false,
+   "kind": "side",
+   "built": true,
    "raccoons": 1,
    "steps": [
     {
@@ -4653,7 +4653,7 @@
     },
     {
      "at": "fountain",
-     "do": "Into the fountain: foam everywhere",
+     "do": "Into the overflowing fountain (a duck in its drain): foam everywhere",
      "needs": {
       "items": [
        "soap"
@@ -4667,7 +4667,7 @@
     },
     {
      "at": "fountain",
-     "do": "Hide in the foam right under the officers' noses and collect the coins guests drop",
+     "do": "Hide in the foam with an officer within 6 m for a second: 4 coins, once",
      "needs": {
       "states": [
        "foam_fountain"
@@ -5665,14 +5665,14 @@
   },
   {
    "id": "soap",
-   "name": "Soap concentrate",
+   "name": "Soap",
    "kind": "trap",
-   "built": false,
+   "built": true,
    "found": [
     "janitor_closet",
     "janitor_cart"
    ],
-   "does": "Into the fountain: FOAM.",
+   "does": "On Mo's cart, there for the taking while Mo mops. Into the overflowing fountain: FOAM. The janitor's closet isn't built yet.",
    "makes": "foam_fountain"
   },
   {
@@ -6568,7 +6568,7 @@
    "name": "Mo",
    "role": "janitor",
    "home": "janitor_closet",
-   "does": "In the game. Pushes the janitor's cart round the north-west of the fountain; mops up ketchup, and takes Pat's bins when Pat's busy. Leaves the cart a few steps away while mopping. Planned: popcorn, foam, floods, and soap on the cart.",
+   "does": "In the game. Pushes the janitor's cart round the north-west of the fountain; mops up ketchup, and takes Pat's bins when Pat's busy. Leaves the cart a few steps away while mopping. There's soap on the cart, for foam. Planned: popcorn.",
    "built": true
   },
   {
@@ -9782,5 +9782,5 @@
   "start": 7,
   "dayMinutes": 18
  },
- "built": "2026-12-25 04:36 UTC"
+ "built": "2026-12-25 13:19 UTC"
 }

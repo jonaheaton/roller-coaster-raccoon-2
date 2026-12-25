@@ -11,7 +11,7 @@ import type { Tunables } from "./tunables";
 import { type Crowd, type CrowdDay, createCrowd, routinePos } from "./crowd";
 import { type MoodState, createMoods, stepMoods } from "./moods";
 import { parkHours } from "./schedule";
-import { type MessState, createMesses, paceShare, slipKey, slipsIn, stepDucks, stepMesses } from "./messes";
+import { type MessState, createMesses, paceShare, slipKey, slipsIn, lather, stepDucks, stepFoam, stepMesses } from "./messes";
 import { type Worker, createCrew, crewHears, slipWorker, stepCrew } from "./crew";
 import WEEK from "./crowd-week.json";
 import { blocksWalker, clamp, inPoly, itemReach, lineOfSight, overlapsXZ, standingOn, supportAt, walkerClear, walkerClearExact } from "./geom";
@@ -90,7 +90,7 @@ export const VAN_STOPS = LAYOUT.outside.van_stops.map(([x, z]) => ({ x, z }));
 export type Food = "corndog" | "icecream" | "popcorn";
 export const FOODS: Food[] = ["corndog", "icecream", "popcorn"];
 /** Anything a raccoon can carry: food, Mr. Pembrook's hat, or the trench coat. */
-export type Thing = Food | "hat" | "coat" | "ring" | "coin" | "moneybag" | "keys" | "keycard" | "tag" | "fish" | "peel" | "ball" | "duck" | "toolbox";
+export type Thing = Food | "hat" | "coat" | "ring" | "coin" | "moneybag" | "keys" | "keycard" | "tag" | "fish" | "peel" | "ball" | "duck" | "toolbox" | "soap";
 export const isFood = (k: Thing | null): k is Food => k === "corndog" || k === "icecream" || k === "popcorn";
 
 /** Mr. Pembrook's stroll round the carousel gardens (waypoint indices, loops). */
@@ -199,12 +199,12 @@ export type World = {
     stacks: number; unstacks: number; topples: number; blown: number; hats: number; hatBack: number; lured: number; refused: number; buys: number; boards: number;
     slips: number; barbSnacks: number; sales: number;
     change: number; jackpots: number; bells: number; launches: number; doorOpens: number; alarms: number; bumps: number; bonks: number;
-    whacks: number; squeaks: number; monitors: number; levers: number; manholes: number; throws: number; ringers: number; splashes: number; bursts: number; coinPicks: number; breakers: number; zaps: number; knocks: number; events: number; snatches: number; skydrops: number; peels: number; herds: number; bearOut: number; bearSnacks: number; unlocks: number; ratPanics: number; ratsMore: number; dunks: number; cotton: number; fireworks: number; tips: number; squirts: number; plugs: number; unplugs: number; repowered: number; toolsTaken: number; toolsBack: number;
+    whacks: number; squeaks: number; monitors: number; levers: number; manholes: number; throws: number; ringers: number; splashes: number; bursts: number; coinPicks: number; breakers: number; zaps: number; knocks: number; events: number; snatches: number; skydrops: number; peels: number; herds: number; bearOut: number; bearSnacks: number; unlocks: number; ratPanics: number; ratsMore: number; dunks: number; cotton: number; fireworks: number; tips: number; squirts: number; plugs: number; unplugs: number; repowered: number; toolsTaken: number; toolsBack: number; soaps: number; foams: number;
   };
 };
 export type PrankId = "snack" | "wish" | "hat" | "lost" | "ticket" | "ride"
-  | "duck" | "rings" | "striker" | "moles" | "brake" | "jackpot" | "cameras" | "door" | "seesaw" | "bucket" | "blackout" | "stuck" | "hangry" | "sewer" | "rats" | "snatch" | "skydrop" | "joyride" | "monkeys" | "penguins" | "bear" | "tagged" | "pinata" | "dunk" | "cotton" | "fireworks";
-export const PRANK_IDS: PrankId[] = ["snack", "wish", "hat", "lost", "ticket", "ride", "duck", "rings", "striker", "moles", "brake", "jackpot", "cameras", "door", "seesaw", "bucket", "blackout", "stuck", "hangry", "sewer", "rats", "snatch", "skydrop", "joyride", "monkeys", "penguins", "bear", "tagged", "pinata", "dunk", "cotton", "fireworks"];
+  | "duck" | "rings" | "striker" | "moles" | "brake" | "jackpot" | "cameras" | "door" | "seesaw" | "bucket" | "blackout" | "stuck" | "hangry" | "sewer" | "rats" | "snatch" | "skydrop" | "joyride" | "monkeys" | "penguins" | "bear" | "tagged" | "pinata" | "dunk" | "cotton" | "fireworks" | "foam";
+export const PRANK_IDS: PrankId[] = ["snack", "wish", "hat", "lost", "ticket", "ride", "duck", "rings", "striker", "moles", "brake", "jackpot", "cameras", "door", "seesaw", "bucket", "blackout", "stuck", "hangry", "sewer", "rats", "snatch", "skydrop", "joyride", "monkeys", "penguins", "bear", "tagged", "pinata", "dunk", "cotton", "fireworks", "foam"];
 
 /** Extra raccoon fields the world uses (declared here, stored on the raccoon). */
 export type Carrier = {
@@ -243,7 +243,7 @@ export function createWorld(seed: number, t: Tunables): World {
       stacks: 0, unstacks: 0, topples: 0, blown: 0, hats: 0, hatBack: 0, lured: 0, refused: 0, buys: 0, boards: 0,
       slips: 0, barbSnacks: 0, sales: 0,
       change: 0, jackpots: 0, bells: 0, launches: 0, doorOpens: 0, alarms: 0, bumps: 0, bonks: 0,
-      whacks: 0, squeaks: 0, monitors: 0, levers: 0, manholes: 0, throws: 0, ringers: 0, splashes: 0, bursts: 0, coinPicks: 0, breakers: 0, zaps: 0, knocks: 0, events: 0, snatches: 0, skydrops: 0, peels: 0, herds: 0, bearOut: 0, bearSnacks: 0, unlocks: 0, ratPanics: 0, ratsMore: 0, dunks: 0, cotton: 0, fireworks: 0, tips: 0, squirts: 0, plugs: 0, unplugs: 0, repowered: 0, toolsTaken: 0, toolsBack: 0,
+      whacks: 0, squeaks: 0, monitors: 0, levers: 0, manholes: 0, throws: 0, ringers: 0, splashes: 0, bursts: 0, coinPicks: 0, breakers: 0, zaps: 0, knocks: 0, events: 0, snatches: 0, skydrops: 0, peels: 0, herds: 0, bearOut: 0, bearSnacks: 0, unlocks: 0, ratPanics: 0, ratsMore: 0, dunks: 0, cotton: 0, fireworks: 0, tips: 0, squirts: 0, plugs: 0, unplugs: 0, repowered: 0, toolsTaken: 0, toolsBack: 0, soaps: 0, foams: 0,
     },
     guards: BEATS.map((beat, id) => ({ beat, id, from: id === 0 ? t.barb_start_stop : 0 })).map(({ beat, id, from }): Guard => ({
       id, x: WAYPOINTS[beat[from]].x, z: WAYPOINTS[beat[from]].z, facing: 0, look: 0, mode: "patrol", wp: (from + 1) % beat.length, timer: 0, tx: 0, tz: 0,
@@ -575,7 +575,7 @@ export function stepWorld(w: World, raccoons: Carrier[], tick: number, t: Tunabl
   stepAttractions(w, raccoons, tick, t, remote);
   stepItems(w, remote ? [] : raccoons, tick, t);
   stepGuards(w, raccoons, tick, t);
-  if (!remote) { stepMesses(w, tick, t); stepDucks(w, raccoons); stepSlicks(w, raccoons, tick, t); stepCrew(w, raccoons, tick, t); }
+  if (!remote) { stepMesses(w, tick, t); stepDucks(w, raccoons); stepSlicks(w, raccoons, tick, t); stepCrew(w, raccoons, tick, t); stepFoam(w, raccoons, tick, t); }
   if (!remote) { stepOwner(w, raccoons, tick, t); stepOperator(w, raccoons, tick, t); }
 }
 
@@ -754,6 +754,7 @@ function stepItems(w: World, raccoons: Carrier[], tick: number, t: Tunables) {
     if (KEPT.has(it.kind) && it.age % tps === 0 && !gettable(it, t)) bringItemBack(it);
     // A duck goes home to the pond; a toolbox nobody's using any more is tidied away.
     if (it.kind === "duck" && it.age > t.duck_back_time * tps) { w.items.splice(i, 1); continue; }
+    if (it.kind === "soap" && (lather(w, it.x, it.y, it.z, tick, t) || it.age > t.soap_time * tps)) { w.items.splice(i, 1); continue; } // (it foams if it's in the water)
     if (it.kind === "toolbox" && it.age > t.toolbox_time * tps && !w.crew.some((c) => c.box === it.id || c.seek > 0)) { w.items.splice(i, 1); continue; }
     if (isFood(it.kind) && it.age > t.ground_food_time * tps) w.items.splice(i, 1);
   }
@@ -871,7 +872,7 @@ function stepSlicks(w: World, raccoons: Carrier[], tick: number, t: Tunables) {
 export function guardSees(w: World, g: Guard, r: Carrier, t: Tunables): boolean {
   if (r.caught || r.y > t.guard_look_up_height || g.mode === "slip" || g.mode === "bag" || g.mode === "gaze" || g.mode === "dunk" || (g.mode === "snack" && g.timer > 0)) return false;
   if (g.mode === "brawl") return false; // busy with a fight: hurrying there or breaking it up
-  if (!insidePark(r.x, r.z) || r.ride || hiddenFrom(r, g.x, g.z, t)) return false;
+  if (!insidePark(r.x, r.z) || r.ride || hiddenFrom(w, r, g.x, g.z, t)) return false;
   const d = dist(g.x, g.z, r.x, r.z);
   if (d > (w.dark ? t.guard_dark_sight_range : t.guard_sight_range) || d < 0.05) return d < 0.05; // on a dark night they see much less
   const dir = fatan2(r.x - g.x, r.z - g.z);

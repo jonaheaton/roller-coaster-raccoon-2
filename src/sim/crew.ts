@@ -21,11 +21,12 @@ export type Worker = Nav & {
   stuck: number; px: number; pz: number;
   cart: { x: number; z: number; facing: number } | null; // where they've left their cart (null: pushing it, or they haven't got one)
   box: number; // a mechanic's toolbox: the item it is while it's on the ground, else -1 (in hand, or hasn't got one) or GONE
+  soap: boolean; // there's soap on their cart (or there would be, if they had one)
   seek: number; // ticks left of looking for a stolen toolbox
   say: Line; hush: number; // what they're saying; ticks before they grumble at a raccoon again
 };
 type P = { x: number; z: number };
-type Lines = { spot: string; done: string; waiting: string; slip: string; gaze: string; look: string; grumble: string[]; busy: string[]; coat: string; call: string; robbed?: string; back?: string; spare?: string };
+type Lines = { spot: string; done: string; waiting: string; slip: string; gaze: string; look: string; grumble: string[]; busy: string[]; coat: string; call: string; robbed?: string; back?: string; spare?: string; soap?: string };
 export type WorkerSpec = {
   name: string;
   route: P[]; // with nothing to do they potter from one to the next, and round again
@@ -47,7 +48,7 @@ export const CREW: WorkerSpec[] = [
     route: [{ x: -6, z: -6 }, { x: -2, z: 0.1 }, { x: -4.9, z: 3 }, { x: -7.7, z: 6.3 }, { x: -4.9, z: 3 }, { x: -2, z: 0.1 }],
     lines: {
       spot: "Aw, man. Again?", done: "Good as new. Ish.", waiting: "Nope. I'll wait.", slip: "Not agaaain!", gaze: "Whoa. Sparkly.", look: "Hm? Who's there?",
-      grumble: ["Hey, little fella. No.", "Easy on the paintwork."], busy: ["Dude. I'm mopping.", "Go play somewhere dry.", "You did this, huh."], coat: "Mind the wet, sir.", call: "Paaat! Bins!",
+      grumble: ["Hey, little fella. No.", "Easy on the paintwork."], busy: ["Dude. I'm mopping.", "Go play somewhere dry.", "You did this, huh."], coat: "Mind the wet, sir.", call: "Paaat! Bins!", soap: "Hey! My soap!",
     } },
   { name: "Gus", tools: true,
     // Up and down by the bumper cars (the workshop isn't built).
@@ -60,7 +61,7 @@ export const CREW: WorkerSpec[] = [
 ];
 
 export const createCrew = (): Worker[] => CREW.map(({ route: [p] }, id) => ({
-  id, x: p.x, z: p.z, facing: 0, mode: "pause", leg: 0, timer: 60, job: -1, tx: 0, tz: 0, stuck: 0, px: 0, pz: 0, cart: null, box: -1, seek: 0, say: { text: "", until: 0 }, hush: 0,
+  id, x: p.x, z: p.z, facing: 0, mode: "pause", leg: 0, timer: 60, job: -1, tx: 0, tz: 0, stuck: 0, px: 0, pz: 0, cart: null, box: -1, soap: true, seek: 0, say: { text: "", until: 0 }, hush: 0,
   ex: 0, ez: 0, esc: 0, path: [], goalX: 0, goalZ: 0, navTick: 0, direct: false,
 }));
 
@@ -76,14 +77,15 @@ function putDownTools(w: World, c: Worker, t: Tunables) {
   search: for (const d of [1.3, 1.7, 2.1, 0.9]) for (let k = 0; k < 12; k++) {
     const a = c.facing + 2.2 + (k * Math.PI) / 6, x = c.x + fsin(a) * d, z = c.z + fcos(a) * d;
     if (!walkerClear(x, z, 0.35) || !clearWalk(c.x, c.z, x, z)) continue;
-    const paws = [0, 1, 2, 3, 4].every((q) => grabLabel(w, nobody(x + (q ? fsin(q * 1.57) * 0.6 : 0), z + (q ? fcos(q * 1.57) * 0.6 : 0)), t) === null);
-    if (paws) { at = { x, z }; break search; }
+    if (pawsFree(w, x, z, t)) { at = { x, z }; break search; }
   }
   dropFood(w, "toolbox", at.x, 0, at.z, 0, 0, 0, false);
   c.box = w.items[w.items.length - 1].id;
 }
 /** A raccoon that isn't there, to ask what Grab would do at a spot. */
 const nobody = (x: number, z: number) => ({ id: -1, x, y: 0, z, facing: 0, vx: 0, vy: 0, vz: 0, grounded: true, climb: null, holding: null, caught: false, stun: 0, lastChitterTick: 0, chitters: 0, dx: 0, dz: 0, airTicks: 0, ride: null, sewer: null, landV: 0, landTick: -1, launched: false });
+/** Would Grab do nothing else at this spot or right around it? */
+const pawsFree = (w: World, x: number, z: number, t: Tunables) => [0, 1, 2, 3, 4].every((q) => grabLabel(w, nobody(x + (q ? fsin(q * 1.57) * 0.6 : 0), z + (q ? fcos(q * 1.57) * 0.6 : 0)), t) === null);
 /** How far in front of them a janitor's cart rolls. */
 export const CART_AHEAD = 0.85;
 /** Let go of the cart: behind them, on open dry ground a few steps off, or else right where it is. */
@@ -92,12 +94,17 @@ function parkCart(w: World, c: Worker, t: Tunables, here = false) {
   let at = { x: c.x + fsin(c.facing) * CART_AHEAD, z: c.z + fcos(c.facing) * CART_AHEAD };
   if (!here) search: for (const d of [2, 2.6, 1.5]) for (const turn of [0, 0.6, -0.6, 1.2, -1.2, 1.8, -1.8]) {
     const a = c.facing + Math.PI + turn, x = c.x + fsin(a) * d, z = c.z + fcos(a) * d;
-    if (walkerClear(x, z, 0.3) && clearWalk(c.x, c.z, x, z) && !slickAt(w, x, z, t)) { at = { x, z }; break search; }
+    if (walkerClear(x, z, 0.3) && clearWalk(c.x, c.z, x, z) && !slickAt(w, x, z, t) && pawsFree(w, x, z, t)) { at = { x, z }; break search; }
   }
   c.cart = { ...at, facing: c.facing };
 }
 
 /** Down they go: something slippery underfoot (world.ts slipCheck). */
+/** Somebody's had the soap off their cart: a word about it, if they're near enough to see. */
+export function soapGone(c: Worker, r: P, tick: number, t: Tunables) {
+  const { soap } = CREW[c.id].lines;
+  if (soap && c.mode !== "slip" && dist(c.x, c.z, r.x, r.z) < t.crew_notice_radius) { speak(c, soap, tick, t); c.hush = Math.round(4 * t.ticksPerSecond); }
+}
 export function slipWorker(w: World, c: Worker, tick: number, t: Tunables) {
   parkCart(w, c, t, true); // (it rolls on without them)
   setMode(c, "slip", Math.round(t.slip_time * t.ticksPerSecond));
@@ -187,7 +194,7 @@ function stepWorker(w: World, c: Worker, raccoons: Carrier[], tick: number, t: T
 
   // Raccoons get a piece of their mind, and that's all they get.
   if (c.hush === 0) {
-    const r = raccoons.find((q) => !q.caught && q.y < 1.6 && dist(q.x, q.z, c.x, c.z) < t.crew_grumble_radius && !hiddenFrom(q, c.x, c.z, t));
+    const r = raccoons.find((q) => !q.caught && q.y < 1.6 && dist(q.x, q.z, c.x, c.z) < t.crew_grumble_radius && !hiddenFrom(w, q, c.x, c.z, t));
     if (r) { const list = c.job >= 0 ? lines.busy : lines.grumble; speak(c, disguised(w, r.id) ? lines.coat : list[Math.floor(tick / tps / t.crew_grumble_gap) % list.length], tick, t); c.hush = Math.round(t.crew_grumble_gap * tps); }
   }
 

@@ -18,6 +18,7 @@ function hullGeo(g: THREE.BufferGeometry) {
   if (!h) {
     const c = new THREE.BufferGeometry();
     c.setAttribute("position", g.attributes.position.clone());
+    if (g.attributes.skinIndex) for (const k of ["skinIndex", "skinWeight"]) c.setAttribute(k, g.attributes[k].clone()); // (a fused figure: parts of different nodes stay apart)
     if (g.index) c.setIndex(g.index.clone());
     h = mergeVertices(c, 1e-3);
     h.computeVertexNormals();
@@ -36,9 +37,14 @@ function inkMat(color: number, w: number) {
       side: THREE.BackSide,
       uniforms: { w: { value: w }, color: { value: new THREE.Color(color) } },
       vertexShader: `uniform float w;
+        #include <skinning_pars_vertex>
         void main(){
-          vec3 n = normalize(normalMatrix * normal);
-          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          vec3 objectNormal = normal, transformed = position;
+          #include <skinbase_vertex>
+          #include <skinnormal_vertex>
+          #include <skinning_vertex>
+          vec3 n = normalize(normalMatrix * objectNormal);
+          vec4 mv = modelViewMatrix * vec4(transformed, 1.0);
           mv.xyz += n * w * clamp(-mv.z / 8.0, 1.0, 3.0);
           gl_Position = projectionMatrix * mv;
         }`,
@@ -58,7 +64,8 @@ export function inkOutlines(root: THREE.Object3D, color: number, width = 0.022) 
   });
   const mat = inkMat(color, width);
   for (const m of list) {
-    const s = new THREE.Mesh(hullGeo(m.geometry), mat);
+    const fused = m as THREE.SkinnedMesh, s: THREE.Mesh = fused.isSkinnedMesh ? new THREE.SkinnedMesh(hullGeo(m.userData.inkGeo as THREE.BufferGeometry), mat) : new THREE.Mesh(hullGeo(m.geometry), mat);
+    if (fused.isSkinnedMesh) { const sk = s as THREE.SkinnedMesh; sk.boundingSphere = fused.boundingSphere!.clone(); sk.bind(fused.skeleton, fused.bindMatrix); }
     s.userData.noOutline = true;
     s.userData.outline = true;
     s.castShadow = false;

@@ -112,6 +112,10 @@ export function mopSound(near = 1) { hiss(850, 330, 0.12 * near, 0, 1.1); sweep(
 export function glug() { sweep(900, 1500, 90, "square", 0.05); [0, 150, 280, 390, 480].forEach((d, i) => sweep(300 - i * 25, 120, 110, "sine", 0.12, 160 + d)); hiss(1300, 1100, 0.09, 420, 0.5); }
 /** ...and out it comes again. */
 export function popOutSound() { sweep(180, 1100, 90, "sine", 0.16); sweep(1200, 1600, 120, "square", 0.04, 130); hiss(700, 700, 0.07, 120, 0.7); }
+/** Soap squeaking out from under somebody's nose. */
+export function soapSqueak() { sweep(700, 1700, 120, "sine", 0.08); sweep(1500, 900, 90, "sine", 0.06, 130); }
+/** Foam going up. */
+export function fizz() { hiss(4200, 1800, 0.07, 0, 0.6); hiss(2200, 1400, 0.05, 250, 0.7); [0, 260, 470, 800, 1100].forEach((d, i) => sweep(500 + i * 130, 900 + i * 130, 60, "sine", 0.05, d)); }
 /** One heave on Gus's spanner. */
 export function clank(near = 1) { sweep(1500, 1100, 90, "triangle", 0.07 * near); sweep(620, 560, 160, "square", 0.025 * near); }
 /** A ride coming back to life. */

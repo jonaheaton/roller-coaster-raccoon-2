@@ -313,13 +313,21 @@ export function makeGus(style: Style): Person {
   }));
 }
 
-/** The janitor's cart: a yellow trolley with a red bucket and a rubbish sack, about 0.8 m long, its handle at the back. */
+/** A bar of soap about 0.3 m long, lying at the origin: add(shape, colour) puts each part in place. */
+export function soapBar(add: (g: THREE.BufferGeometry, c: number) => THREE.Object3D) {
+  add(new THREE.BoxGeometry(0.3, 0.11, 0.19), 0xff5fae).position.set(0, 0.065, 0);
+  add(new THREE.BoxGeometry(0.25, 0.03, 0.14), 0xffb3dc).position.set(0, 0.13, 0);
+  for (const [x, y, z, r] of [[0.15, 0.15, 0.05, 0.05], [-0.12, 0.17, -0.05, 0.04], [0.06, 0.2, -0.04, 0.03]]) add(new THREE.SphereGeometry(r, 8, 6), 0xffffff).position.set(x, y, z);
+}
+
+/** The janitor's cart: a yellow trolley with a red bucket and a bar of soap, about 0.8 m long, its handle at the back. */
 export function makeCart(style: Style): THREE.Group {
   const k = kit(style), g = new THREE.Group(), box = (w: number, h: number, d: number, c: number | ColorName, x: number, y: number, z: number) => k.mesh(new THREE.BoxGeometry(w, h, d), c, x, y, z, g);
   box(0.62, 0.1, 0.95, 0xd9a400, 0, 0.22, 0.02);
   box(0.58, 0.5, 0.42, 0xffcf33, 0, 0.5, -0.2); box(0.62, 0.05, 0.46, 0xfff6e2, 0, 0.77, -0.2);
   k.mesh(new THREE.CylinderGeometry(0.24, 0.19, 0.38, 12), 0xe5303a, 0.02, 0.45, 0.26, g); k.mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.02, 12), 0x9fd8f0, 0.02, 0.63, 0.26, g);
-  const sack = k.mesh(new THREE.SphereGeometry(0.2, 10, 8), 0xfff6e2, -0.05, 0.93, -0.2, g); sack.scale.set(1.1, 0.8, 1);
+  const soap = new THREE.Group(); soap.position.set(0, 0.79, -0.18); soap.scale.setScalar(1.5); g.add(soap); g.userData.soap = soap; // a big bar of soap on the lid, gone once it's taken
+  soapBar((geo, c) => k.mesh(geo, c, 0, 0, 0, soap));
   for (const s of [-1, 1]) { const p = k.mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.55, 6), "metal", s * 0.26, 0.72, -0.42, g); p.rotation.x = -0.12; for (const z of [-0.34, 0.36]) k.mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.07, 10), "dark", s * 0.3, 0.1, z, g).rotation.z = Math.PI / 2; }
   k.mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.58, 6), "metal", 0, 0.98, -0.45, g).rotation.z = Math.PI / 2;
   return g;

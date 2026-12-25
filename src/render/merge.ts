@@ -16,6 +16,51 @@ const mergeable = (m: THREE.Mesh) => {
   return !!(g?.attributes.position && g.attributes.normal) && !m.morphTargetInfluences;
 };
 
+/** Where a part goes while the node it hangs from is hidden: far under the park, out of every view. */
+const AWAY = 1e4;
+/** A skeleton of ordinary nodes. A part whose node (or anything it hangs from) is hidden isn't drawn. */
+class NodeSkeleton extends THREE.Skeleton {
+  constructor(private nodes: THREE.Object3D[], private top: THREE.Object3D) { super(nodes as unknown as THREE.Bone[]); }
+  update() {
+    super.update();
+    this.nodes.forEach((n, i) => { for (let o: THREE.Object3D | null = n; o && o !== this.top; o = o.parent) if (!o.visible) { this.boneMatrices![i * 16 + 13] -= AWAY; return; } });
+  }
+}
+/**
+ * One step further than mergeStatic, for a figure that moves: all its plain solid parts become one skinned mesh, each part
+ * following the node it hung from (head, legs, tool...), so the animation code doesn't change. One draw, and one for its ink.
+ * r: how far from the figure's origin any part ever gets, for telling whether it's in view.
+ */
+export function fuseFigure(root: THREE.Object3D, r = 3): void {
+  root.updateMatrixWorld(true);
+  const groups = new Map<string, THREE.Mesh[]>();
+  root.traverse((o) => {
+    const m = o as THREE.Mesh; if (o === root || !mergeable(m) || m.children.length || !m.parent) return;
+    const mt = m.material as THREE.MeshToonMaterial, key = `${basicKey(mt)}${mt.type}|${mt.side}|${mt.gradientMap?.uuid ?? ""}`;
+    (groups.get(key) ?? groups.set(key, []).get(key)!).push(m);
+  });
+  for (const list of groups.values()) {
+    const nodes = [...new Set(list.map((m) => m.parent!))], all: THREE.BufferGeometry[] = [], inked: THREE.BufferGeometry[] = [], inv = root.matrixWorld.clone().invert();
+    for (const m of list) {
+      const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone(), n = g.attributes.position.count, bone = nodes.indexOf(m.parent!), mt = m.material as THREE.MeshToonMaterial;
+      for (const name of Object.keys(g.attributes)) if (name !== "position" && name !== "normal" && !(name === "color" && mt.vertexColors)) g.deleteAttribute(name);
+      g.morphAttributes = {}; g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld));
+      const idx = new Uint16Array(n * 4), wt = new Float32Array(n * 4), col = new Float32Array(n * 3), old = g.attributes.color, c = mt.color ?? new THREE.Color(0xffffff);
+      for (let i = 0; i < n; i++) { idx[i * 4] = bone; wt[i * 4] = 1; col.set(old ? [old.getX(i) * c.r, old.getY(i) * c.g, old.getZ(i) * c.b] : [c.r, c.g, c.b], i * 3); }
+      g.setAttribute("color", new THREE.BufferAttribute(col, 3)); g.setAttribute("skinIndex", new THREE.BufferAttribute(idx, 4)); g.setAttribute("skinWeight", new THREE.BufferAttribute(wt, 4));
+      all.push(g); if (!m.userData.noOutline) inked.push(g);
+    }
+    const merged = mergeGeometries(all, false); if (!merged) continue;
+    const mesh = new THREE.SkinnedMesh(merged, vertexColourMaterial(list[0].material as THREE.Material));
+    mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), r);
+    mesh.castShadow = list.some((m) => m.castShadow); mesh.receiveShadow = list.some((m) => m.receiveShadow);
+    if (inked.length) mesh.userData.inkGeo = mergeGeometries(inked, false); else mesh.userData.noOutline = true;
+    for (const m of list) m.removeFromParent();
+    root.add(mesh); mesh.updateMatrixWorld(true);
+    mesh.bind(new NodeSkeleton(nodes, root));
+  }
+}
+
 /** Unlit materials (lamps, bulbs) are merged only with meshes sharing the very same material, and keep it. */
 const basicKey = (mt: THREE.Material) => ((mt as THREE.MeshBasicMaterial).isMeshBasicMaterial ? `basic:${mt.uuid}|` : "");
 
