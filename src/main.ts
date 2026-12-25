@@ -549,14 +549,16 @@ installDebug(() => state, {
       function run(this: void): boolean {
       if (id === "snack") {
         const calm = (g: (typeof state.w.guests)[number]) => g.startled === 0 && Math.hypot(g.x - TILL.x, g.z - TILL.z) > 3 && !MANHOLES.some((m) => Math.hypot(g.x - m.x, g.z - m.z) < 2) && !state.w.items.some((it) => Math.hypot(g.x - it.x, g.z - it.z) < 2);
-        let gu = state.w.guests.find((g) => g.food && calm(g));
-        if (!gu) { gu = state.w.guests.find(calm); if (gu) { gu.food = "corndog"; gu.bites = 1e4; } } // (after a rat panic nobody's eating: someone buys a corn dog)
-        if (!gu) { gu = state.w.guests.find((g) => g.startled === 0); if (gu && !gu.food) { gu.food = "corndog"; gu.bites = 1e4; } } // (with the crowd, early on the corn-dog guest may be the only one about)
-        if (!gu) return false;
         unstackFirst();
-        state.raccoons[A].holding = null;
-        put(A, gu.x - Math.sin(gu.facing) * 0.6, gu.z - Math.cos(gu.facing) * 0.6);
-        go([{ type: "grab", who: A }]);
+        // (After a rat panic, or with the crowd somewhere else, there may be nobody about just now: wait on the entry plaza for somebody.)
+        for (let k = 0; k < 40 && !prankDone("snack"); k++) {
+          const gu = state.w.guests.find((g) => g.food && calm(g)) ?? state.w.guests.find(calm) ?? state.w.guests.find((g) => g.startled === 0);
+          state.raccoons[A].holding = null;
+          if (!gu) { put(A, 0, 20); go([], t.ticksPerSecond); continue; }
+          if (!gu.food) { gu.food = "corndog"; gu.bites = 1e4; } // (nobody's eating: someone buys a corn dog)
+          put(A, gu.x - Math.sin(gu.facing) * 0.6, gu.z - Math.cos(gu.facing) * 0.6);
+          go([{ type: "grab", who: A }]); if (!prankDone("snack")) go([], 30);
+        }
       } else if (id === "wish") {
         unstackFirst();
         put(A, FOUNTAIN.x + 1.3, FOUNTAIN.z + 0.4, 0.6); put(B, FOUNTAIN.x + 1.4, FOUNTAIN.z - 0.3, 0.6);

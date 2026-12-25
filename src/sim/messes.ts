@@ -244,8 +244,8 @@ function cartEnd(w: World, r: Carrier, t: Tunables): "lid" | "heat" | null {
 const holding = (w: World, r: Carrier | undefined, end: "lid" | "heat", t: Tunables) => !!r && !!cartEnd(w, r, t) && (end === "lid" ? dist(r.x, r.z, LID.x, LID.z) < t.popcorn_cart_reach : dist(r.x, r.z, DIAL.x, DIAL.z) < t.popcorn_cart_reach * 0.9);
 /** What Grab does at the cart from here. (With popcorn everywhere it's empty, and with free paws anything loose comes first.) */
 export function cartLabel(w: World, r: Carrier, t: Tunables): string | null {
-  const p = w.popper, end = p.lid === r.id ? "lid" : p.heat === r.id ? "heat" : cartEnd(w, r, t); if (!end || !canStart(w, "popcorn")) return null;
-  if (p[end] === r.id) return end === "lid" ? "Let go" : "Turn down";
+  const p = w.popper, mine = r.id >= 0 && clinging(w, r.id), end = mine ? (p.lid === r.id ? "lid" : "heat") : cartEnd(w, r, t); if (!end || !canStart(w, "popcorn")) return null; // (id -1: nobody, asking on the crew's behalf)
+  if (mine) return end === "lid" ? "Let go" : "Turn down";
   return p[end] >= 0 || looseInReach(w, r, t) ? null : end === "lid" ? "Hold lid" : "Heat: MAX";
 }
 export function workCart(w: World, r: Carrier, tick: number, t: Tunables): boolean {

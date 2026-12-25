@@ -32,6 +32,9 @@ const T = createState(1).t;
   const s = fresh(), r = s.raccoons[0]; park(s, 0, C.x, C.z + 0.9); for (let i = 0; i < 90; i++) step(s, [{ type: "move", who: 0, dx: 0, dz: -1 }]); check("solid; pushing against it doesn't climb it", r.y === 0 && r.z > C.z + 0.8); step(s, [{ type: "jump", who: 0 }]); for (let i = 0; i < 60; i++) step(s, [{ type: "move", who: 0, dx: 0, dz: r.y > 1 ? 0 : -1 }]); check("a jump at it does", Math.abs(r.y - C.h) < 0.01, r.y);
   let bad = 0; const n = { lid: 0, heat: 0 }; for (let i = 0; i < 72; i++) { const a = i * 0.0873, ex = C.w / 2 + 0.42, ez = C.d / 2 + 0.42, k = 1 / Math.max(Math.abs(Math.sin(a)) / ex, Math.abs(Math.cos(a)) / ez); park(s, 0, C.x + Math.sin(a) * k, C.z + Math.cos(a) * k); const l = grabLabel(s.w, r, s.t); if (l === "Hold lid") n.lid++; else if (l === "Heat: MAX") n.heat++; else bad++; } check("right up against it, Grab is one end or the other nearly everywhere", bad < 8 && n.lid > 25 && n.heat > 20, JSON.stringify([n, bad]));
 }
+{ // ---- (nobody's id is -1, and so is "nobody holding on": the crew ask what Grab would do where nobody stands) ----
+  const s = fresh(), ghost = { ...s.raccoons[0], id: -1 } as unknown as Parameters<typeof grabLabel>[1]; Object.assign(ghost, { x: 5, z: 14, holding: null }); check("with nobody at the cart, Grab does nothing special elsewhere", grabLabel(s.w, ghost, s.t) === null);
+}
 { // ---- the avalanche ----
   const s = fresh(), p = () => s.w.popper; atLid(s, 0); check("Hold lid", grabLabel(s.w, s.raccoons[0], s.t) === "Hold lid"); grab(s); check("...held; and Let go", p().lid === 0 && grabLabel(s.w, s.raccoons[0], s.t) === "Let go"); run(s, 8); check("one raccoon alone, nothing", !corn(s) && p().t === 0);
   atDial(s, 1); check("Heat: MAX", grabLabel(s.w, s.raccoons[1], s.t) === "Heat: MAX"); grab(s, 1); run(s, s.t.popcorn_hold_time - 0.2); check("both, but not long enough yet", !corn(s) && p().t > 200); const heard = s.w.ev.heard; run(s, 0.4);
