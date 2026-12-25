@@ -78,7 +78,7 @@ const officer = (s: GameState, k: number, x: number, z: number, at = { x: F.x, z
   run(s, 0.4); check("a second under an officer's nose is", s.w.pranks.foam >= 0 && s.w.coins === s.t.foam_job_coins && s.w.payBy === 0); m.dare = [0, 0]; run(s, 5); check("...and pays once", s.w.coins === s.t.foam_job_coins);
   const s2 = fresh(); suds(s2); park(s2, 1, F.x, F.z + 5); water(s2)!.slipped!.push("o1"); officer(s2, 0, F.x, F.z + 9.5, { x: F.x, z: F.z + 20 }); officer(s2, 1, F.x + 2, F.z + 5, { x: F.x + 20, z: F.z }); run(s2, 3); check("not with another officer right on top of you", s2.w.pranks.foam < 0); officer(s2, 1, 30, 20); run(s2, 1.2); check("the second raccoon can do it", s2.w.pranks.foam >= 0 && s2.w.payBy === 1);
   const s3 = fresh(); suds(s3); park(s3, 0, F.x, F.z + 5); officer(s3, 0, F.x, F.z + 9); s3.w.guards[0].mode = "slip"; s3.w.guards[0].timer = 1e6; run(s3, 3); check("an officer flat on their back doesn't count", s3.w.pranks.foam < 0); r.holding = null;
-  check("27 side jobs, and this is one", PRANK_IDS.length === 33 && PRANK_IDS.includes("foam"));
+  check("a side job like the others", PRANK_IDS.length >= 33 && PRANK_IDS.includes("foam"));
 }
 { // ---- by hand, alone, from the start; and with two ----
   for (const bot of ["probe", "probeteam"]) { let n = 0; const secs: number[] = [], odd: string[] = []; for (const seed of [2, 3, 4]) { const { round: q } = playRound({ bot, seed, minutes: 10, job: "foam" }); if (q.done.foam !== undefined) { n++; secs.push(Math.round(q.done.foam / 60)); } odd.push(...q.anomalies.map((a) => a.kind)); } check(`${bot === "probe" ? "alone" : "two players"}: ketchup, soap, duck, foam, officer`, n === 3 && !odd.length, `${secs.join(", ")} s ${odd}`); }

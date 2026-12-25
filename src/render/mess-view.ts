@@ -5,11 +5,13 @@
 import * as THREE from "three";
 import { mergeGeometries, mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { GameState } from "../sim/state";
-import { BIN, BIN_SPOTS, BINS, CONDIMENTS } from "../sim/level";
-import { type Mess, foamReach, inFoam, messReach, binsUp, laneLeft, lanePoint, litterPieces, litterSpots, messOf } from "../sim/messes";
+import { BIN, BIN_SPOTS, BINS, CONDIMENTS, POPCART } from "../sim/level";
+import { type Mess, foamReach, inFoam, messReach, binsUp, laneLeft, lanePoint, litterPieces, litterSpots, messOf, scatter } from "../sim/messes";
 import { FOUNTAIN } from "../sim/world";
 import { defaultTunables } from "../sim/tunables";
 import { inkMatInstanced } from "./crowd-view";
+import { inkOutlines } from "../assets/cel";
+import { fuseFigure, mergeStatic } from "./merge";
 import { groundAt } from "./terrain";
 import type { Style } from "./styles";
 
@@ -56,6 +58,34 @@ export function createMessView(scene: THREE.Scene, style: Style) {
     part(new THREE.IcosahedronGeometry(0.12, 0), CREAM, (o) => { o.position.set(0.14, 0.09, -0.12); o.scale.set(1.1, 0.75, 1); }),
     part(new THREE.BoxGeometry(0.26, 0.03, 0.2), YELLOW, (o) => { o.position.set(0.12, 0.04, 0.16); o.rotation.set(0.12, 0.7, 0.1); }),
   ], n, 0.014, false);
+
+  // Popcorn: fat pale clumps with butter on them, much bigger and yellower than the litter, and all over the place.
+  const CORN = 0xfffae0, BUTTER = 0xffbe2e, pn = defaultTunables.popcorn_max_pieces, lump = (x: number, y: number, z: number, r: number, c: number) => part(new THREE.IcosahedronGeometry(r, 1), c, (o) => { o.position.set(x, y, z); o.rotation.set(x * 9, z * 7, 0); });
+  /** One popped kernel: four pale lobes bursting out of a buttery middle. */
+  const kernel = (x: number, y: number, z: number, r: number, turn: number) => [lump(x, y + r * 0.42, z, r * 0.62, BUTTER), ...[0, 1, 2, 3].map((k) => { const a = turn + k * 1.571, up = k % 2 ? 0.15 : 0.55; return lump(x + Math.sin(a) * r * 0.62, y + r * up, z + Math.cos(a) * r * 0.62, r * (k % 2 ? 0.6 : 0.68), CORN); })];
+  const corn = copies([
+    ...kernel(0, 0.1, 0, 0.2, 0.3), ...kernel(0.3, 0.06, 0.1, 0.16, 1.1), ...kernel(-0.24, 0.06, 0.2, 0.17, 0.7), ...kernel(-0.1, 0.06, -0.3, 0.16, 0.1), ...kernel(0.46, 0.04, -0.3, 0.12, 0.9), ...kernel(-0.5, 0.04, -0.14, 0.13, 0.5), ...kernel(0.12, 0.04, 0.5, 0.12, 0.2),
+  ], pn, 0.014, false, { middle: new THREE.Vector3(POPCART.x, groundAt(POPCART.x, POPCART.z) + 0.3, POPCART.z), r: 6.5, name: "popcorn" });
+  let cornId = 0, cornSpots: ReturnType<typeof scatter> = [], corny = false; const cornSize = new Float32Array(pn);
+  // The popcorn cart: a red trolley with a copper kettle under a big lid at one end, and a dial the size of a dinner plate at the other.
+  const pop = new THREE.Group(), lid = new THREE.Group(), dial = new THREE.Group(), PC = POPCART; pop.name = "popcart";
+  {
+    const add = (g: THREE.BufferGeometry, c: number, x: number, y: number, z: number, to: THREE.Object3D = pop) => { const m = new THREE.Mesh(g, style.material(c, { smooth: true })); m.position.set(x, y, z); m.castShadow = style.shadows; to.add(m); return m; };
+    const box = (w: number, h: number, d: number, c: number, x: number, y: number, z: number) => add(new THREE.BoxGeometry(w, h, d), c, x, y, z), W = PC.w, D = PC.d, H = PC.h;
+    box(W, H - 0.42, D, RED, 0, (H + 0.3) / 2, 0); box(W + 0.1, 0.1, D + 0.1, CREAM, 0, H - 0.05, 0);
+    for (let i = 0; i < 4; i++) box(W / 8, H - 0.5, D + 0.03, CREAM, -W / 2 + (i * 2 + 1.5) * (W / 8), (H + 0.26) / 2, 0);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const w2 = add(cyl(0.27, 0.27, 0.08), YELLOW, sx * W * 0.32, 0.27, sz * (D / 2 + 0.02)); w2.rotation.x = Math.PI / 2; const hub = add(cyl(0.09, 0.09, 0.12), RED, sx * W * 0.32, 0.27, sz * (D / 2 + 0.02)); hub.rotation.x = Math.PI / 2; }
+    add(cyl(0.44, 0.36, 0.2), 0xc8743a, -0.35, H + 0.08, 0); // the kettle
+    lid.position.set(-0.35, H + 0.18, 0); pop.add(lid);
+    const dome = add(new THREE.SphereGeometry(0.45, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), 0xd9e2ea, 0, 0, 0, lid); dome.scale.y = 0.55; add(new THREE.SphereGeometry(0.08, 8, 6), DARK, 0, 0.29, 0, lid);
+    // The heat dial, facing up and out over the east end, with its pointer; and a paper bag of the last batch.
+    dial.position.set(W / 2 - 0.12, H + 0.16, 0.12); dial.rotation.set(0.5, 0, -0.5, "ZXY"); pop.add(dial);
+    add(cyl(0.24, 0.24, 0.07), CREAM, 0, 0, 0, dial); add(cyl(0.18, 0.18, 0.09), DARK, 0, 0.01, 0, dial); add(new THREE.BoxGeometry(0.07, 0.05, 0.2), RED, 0, 0.07, 0.09, dial);
+    add(cyl(0.13, 0.09, 0.26), RED, W / 2 - 0.3, H + 0.13, -0.28); for (const [x, z] of [[0, 0], [0.07, 0.04], [-0.06, 0.05], [0.01, -0.07]]) add(new THREE.IcosahedronGeometry(0.075, 0), CORN, W / 2 - 0.3 + x, H + 0.28, -0.28 + z);
+    if (style.id === "cel") { fuseFigure(pop, 2.2); inkOutlines(pop, style.outline!, 0.02); } else mergeStatic(pop);
+    pop.position.set(PC.x, groundAt(PC.x, PC.z), PC.z); pop.traverse((o) => { o.userData.noOutline = true; }); scene.add(pop);
+  }
+  let heat = 0, lidUp = 0;
 
   // The condiment table: a red and white cloth, and three big pump bottles along the back that squash flat when they're stomped on.
   const T = CONDIMENTS, ty = groundAt(T.x, T.z), solid = (parts: THREE.BufferGeometry[], ink: number) => {
@@ -195,6 +225,21 @@ export function createMessView(scene: THREE.Scene, style: Style) {
         }
         for (const r of s.raccoons) if (o && inFoam(s.w, r, s.t) && !r.caught && !r.sewer) { const a = r.facing; froth.set(n2++, m4.compose(pos.set(r.x - Math.sin(a) * 0.12, groundAt(r.x, r.z) + 0.86, r.z - Math.cos(a) * 0.12), q.setFromEuler(e.set(0, a, 0, "YXZ")), sc.setScalar(0.13))); } // a dollop on its head
         froth.show(n2); frothy = n2 > 0; sc.setScalar(1);
+      }
+      // The popcorn cart: the dial turns, the lid rattles (harder and harder while it's held), and off it comes. Then popcorn, shrinking as it's swept.
+      const P = s.w.popper, c = messOf(s.w, "popcorn"), hot = P.heat >= 0, near = P.t / (s.t.popcorn_hold_time * s.t.ticksPerSecond);
+      heat += ((hot ? 1 : 0) - heat) * Math.min(1, dt * 8); dial.rotation.y = -heat * 2.4;
+      const open = c || (s.w.messes.rest.popcorn ?? 0) > 0 ? 1 : 0; lidUp += (open - lidUp) * Math.min(1, dt * (open ? 14 : 4));
+      const rattle = heat * (P.lid >= 0 ? 0.012 + near * 0.05 : 0.05); lid.position.y = PC.h + 0.18 + Math.abs(Math.sin(clock * 31)) * rattle * (1 - lidUp) + lidUp * 0.12; lid.position.x = -0.35 - lidUp * 0.42; lid.rotation.set(Math.sin(clock * 27) * rattle * 1.5, 0, lidUp * 1.1 + Math.sin(clock * 23) * rattle * 1.5);
+      pop.rotation.z = Math.sin(clock * 37) * near * 0.03;
+      if (c || corny) {
+        if (c && c.id !== cornId) { cornId = c.id; cornSpots = scatter(c, pn, s.t.popcorn_radius); cornSize.fill(0); }
+        const n3 = c ? litterPieces(c, s.t, pn) : 0; let up2 = 0;
+        for (let i = 0; i < Math.min(pn, cornSpots.length); i++) {
+          cornSize[i] += ((i < n3 ? 1 : 0) - cornSize[i]) * Math.min(1, dt * 7); if (cornSize[i] < 0.03) continue;
+          const p = cornSpots[i]; corn.set(up2++, m4.compose(pos.set(p.x, groundAt(p.x, p.z), p.z), q.setFromEuler(e.set(0, p.turn, 0, "YXZ")), sc.setScalar(cornSize[i] * (1.15 + (i % 4) * 0.15))));
+        }
+        corn.show(up2); corny = up2 > 0; sc.setScalar(1);
       }
       const flat = k || (s.w.messes.rest.ketchup ?? 0) > 0 ? 0.35 : 1;
       if (Math.abs(squash - flat) > 0.001) { squash += (flat - squash) * Math.min(1, dt * (flat < 1 ? 18 : 5)); bottles.scale.set(1 + (1 - squash) * 0.35, squash, 1 + (1 - squash) * 0.35); }

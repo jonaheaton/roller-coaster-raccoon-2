@@ -5,7 +5,7 @@ import { BEATS, CAROUSEL, COAT_HOOK, FOUNTAIN, OPERATOR, type PrankId, TICKET_WI
 import { BINS, BOTTLES, BREAKER, BUTTON, CASH, CRANK, DESK, JACKPOT, JAR, LEVERS, MANHOLES, MOLE_HOLES, PIPES, RIDE_BOXES, RING_PEG, STOCK, TILL, carAngle, duckSpots } from "../src/sim/attractions";
 import { BACKLOT, BIN_SPOTS, CONDIMENTS, DUCKS, FERRIS, LAYOUT, MOLES, SEESAW, STRIKER, TOSS } from "../src/sim/level";
 import { FEST } from "../src/sim/festival";
-import { canStart, foamReach, messOf } from "../src/sim/messes";
+import { DIAL, LID, canStart, foamReach, messOf } from "../src/sim/messes";
 import { ZOO, inYard } from "../src/sim/zoo";
 import { OWL, OWL_MOVER, owlCar } from "../src/sim/nightowl";
 import { hourOf } from "../src/sim/state";
@@ -558,6 +558,17 @@ function* bear(c: Crew, a: Who, b: Who): Gen {
   // Out of his way, and wait for him to get there.
   yield* c.until(b, () => c.w.pranks.bear >= 0, 100, true);
 }
+/** Could the popcorn cart blow now, and is it within this many metres? */
+export const popcornNearby = (c: Crew, who: Who, within: number) => c.w.pranks.popcorn >= 0 && c.w.att.lights && canStart(c.w, "popcorn") && dist(c.r(who), LID) < within;
+export function* popcorn(c: Crew, a: Who, b: Who): Gen {
+  const w = c.w, lid = { x: LID.x - 0.25, z: LID.z + 0.9 }, dial = { x: DIAL.x + 0.45, z: DIAL.z }, had = w.ev.avalanches;
+  yield* c.both(c.go(a, lid, { near: 0.35 }), c.go(b, dial, { near: 0.35 }));
+  for (let k = 0; k < 3 && w.ev.avalanches === had; k++) {
+    if (w.popper.lid !== a) { if (dist(c.r(a), LID) > 1) yield* c.go(a, lid, { near: 0.3 }); need(yield* c.grabLabel(a, "Hold lid"), "couldn't hold the lid"); }
+    if (w.popper.heat !== b) { if (dist(c.r(b), DIAL) > 0.9) yield* c.go(b, dial, { near: 0.3 }); need(yield* c.grabLabel(b, "Heat: MAX"), "couldn't turn the dial"); }
+    yield* c.until(b, () => w.ev.avalanches !== had || w.popper.lid < 0 || w.popper.heat < 0, c.s.t.popcorn_hold_time + 1);
+  }
+}
 function* pinata(c: Crew, a: Who): Gen {
   yield* c.stackAt(a, { x: FEST.pinata.x, z: FEST.pinata.z - 0.4 });
   for (let k = 0; k < 6 && c.w.pranks.pinata < 0; k++) { yield* c.grabLabel(a, "Whack piñata", 2); yield* c.wait(a, 0.3); }
@@ -594,6 +605,7 @@ export const JOBS = Object.fromEntries([
   J("cotton", xz(FEST.cart), cotton, { secs: 260, ready: (c) => c.w.att.lights }),
   J("fireworks", xz(FEST.fuse), fireworks, { ready: (c) => c.w.fest.rockets }),
   J("foam", xz(FOUNTAIN), foam, { secs: 240, ready: (c) => (messOf(c.w, "overflow")?.foam !== undefined || messOf(c.w, "overflow") !== undefined || canStart(c.w, "overflow")) && (canStart(c.w, "ketchup") || c.w.crew.some((q) => q.cart && q.soap)) }),
+  J("popcorn", xz(LID), popcorn, { duo: true, secs: 160, ready: (c) => c.w.att.lights && canStart(c.w, "popcorn") }),
   J("rats", xz(BINS), rats, { ready: (c) => c.w.att.sewerOpen && c.w.att.stock !== 0 }),
 ]) as Record<PrankId, Job>;
 export const STORY: PrankId[] = ["snack", "wish", "hat", "lost", "ticket", "ride"];

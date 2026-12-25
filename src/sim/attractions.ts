@@ -3,7 +3,7 @@
 import { setZooDynamic } from "./zoo";
 import { stepZoo, zooGrab, zooLabel } from "./zoo-life";
 import { festAim, festGrab, festLabel, stepFest } from "./festival";
-import { binTop, canLather, canPlug, canTip, inFoam, lather, litterFood, plugFountain, soapInReach, stompBottles, takeDuck, takeSoap, tipBins } from "./messes";
+import { binTop, cartLabel, workCart, canLather, canPlug, canTip, inFoam, lather, litterFood, plugFountain, soapInReach, stompBottles, takeDuck, takeSoap, tipBins } from "./messes";
 import { soapGone } from "./crew";
 import { OWL, OWL_MOVER, owlCar, owlSnack } from "./nightowl";
 import { fatan2, fcos, fsin, fsqrt } from "./fmath";
@@ -73,7 +73,7 @@ export type Att = {
   duckWin: number; // tick of the last golden-duck prize
   cash: boolean; jar: boolean; purse: boolean;
   stock: number; restock: number; // snacks left in the stand's crate; ticks until a sold-out stand is restocked
-  lights: boolean; // the park lights circuit (the backlot breaker): lamps, cameras, the cotton-candy machine; off at night, it's dark
+  lights: boolean; // the park lights circuit (the backlot breaker): lamps, cameras, the cotton-candy machine, the popcorn cart; off at night, it's dark
   ridePower: Record<RideId, boolean>; // each ride's own power box
   wiresLive: boolean; // the telephone wires' zapper (the junction box on the alley pole)
   sewerOpen: boolean; // the manholes are locked until someone uses Officer Dale's keyring on one
@@ -399,6 +399,8 @@ export function attractionGrab(w: World, r: R, tick: number, t: Tunables, raccoo
     if (a.stock === 0) { a.restock = Math.round(t.snack_restock_time * tps); if (w.moods) w.moods.by = r.id; w.note = { text: "That was the last one: the snack stand is SOLD OUT!", until: tick + Math.round(3 * tps) }; }
     return true;
   }
+  // The popcorn cart: weight on the lid at one end, the dial at the other.
+  if (workCart(w, r, tick, t)) return true;
   // The food-court bins: one tug and the lot goes over.
   if (tipBins(w, r, tick, t)) return true;
   // Ring toss: take a ring from the peg (paws must be free).
@@ -448,7 +450,7 @@ export const foodShut = (w: World) => w.att.stock === 0 || w.att.closed > 0;
 /** True when it's dark: night, and the park lights are off. */
 export function isDark(w: World, hour: number, t: Tunables) { return !w.att.lights && (hour >= t.dark_from || hour < t.dark_until); }
 
-/** The park lights breaker (backlot). Off: lamps, cameras and the cotton-candy machine go dead, and at night the park is
+/** The park lights breaker (backlot). Off: lamps, cameras, the cotton-candy machine and the popcorn cart go dead, and at night the park is
  *  dark (officers can't see far). Every officer not busy goes to check the breaker. */
 export function flipLights(w: World, tick: number, t: Tunables, by: number) {
   const a = w.att;
@@ -665,6 +667,7 @@ export function grabLabel(w: World, r: R, t: Tunables): string | null {
   if (canLather(w, r, t)) return "Drop soap";
   if (toolboxInReach(w, r, t)) return "Take tools";
   if (!r.holding && r.y < 1.2 && dist(r.x, r.z, STOCK.x, STOCK.z) < 1.0 && !(a.stock === 0 && looseInReach(w, r, t))) return a.stock === 0 ? "Sold out" : "Take snack";
+  { const pl = cartLabel(w, r, t); if (pl) return pl; }
   if (canTip(w, r, t)) return "Tip bins";
   if (r.holding !== "coat" && r.grounded && r.y < 0.15 && MANHOLES.some((m) => dist(m.x, m.z, r.x, r.z) < t.manhole_reach)) return !a.sewerOpen ? (r.holding === "keys" ? "Unlock" : r.holding ? null : "Locked") : "Go down";
   if (!r.holding && dist(r.x, r.z, RING_PEG.x, RING_PEG.z) < 1.0 && r.y < 1.2) return "Take ring";

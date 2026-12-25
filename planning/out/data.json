@@ -1647,12 +1647,12 @@
   {
    "id": "mess_popcorn",
    "name": "Popcorn everywhere",
-   "built": false,
+   "built": true,
    "fix": {
     "by": "janitor",
-    "secs": 40
+    "secs": 50
    },
-   "desc": "A spill draws a crowd and pigeons.",
+   "desc": "Popcorn all round the cart. Pigeons aren't built yet.",
    "map": [
     {
      "t": "crowd",
@@ -1670,7 +1670,7 @@
     },
     {
      "who": "animals",
-     "how": "Pigeons, and Bruno if he's loose"
+     "how": "Not built yet: pigeons"
     },
     {
      "who": "janitors",
@@ -2294,22 +2294,24 @@
    "id": "mess_popcorn",
    "name": "Popcorn avalanche",
    "mess": true,
-   "built": false,
-   "cause": "Turn the popcorn cart's heater to max (needs power) and jam the lid: it erupts.",
+   "built": true,
+   "cause": "One raccoon holds the popcorn cart's lid down while the other turns the heat to MAX (needs the park lights on). Four seconds, and it blows.",
    "recipe": {
     "states": [
      "!power_off"
     ]
    },
    "opens": [
-    "A crowd and a flock of pigeons",
-    "The smell reaches the zoo: if Bruno's loose he comes straight here"
+    "Officers wade through it at 60% speed",
+    "Four bags' worth to pick up; guests come running for them",
+    "Mo leaves the cart, soap and all, to sweep it up",
+    "Not built yet: pigeons"
    ],
    "fix": {
     "by": "janitor",
     "secs": 50
    },
-   "desc": "Turn the popcorn cart's heater to max (needs power) and jam the lid: it erupts.",
+   "desc": "One raccoon holds the popcorn cart's lid down while the other turns the heat to MAX (needs the park lights on). Four seconds, and it blows.",
    "map": [
     {
      "t": "zone",
@@ -2330,11 +2332,11 @@
     },
     {
      "who": "animals",
-     "how": "Pigeons, and Bruno if he's loose"
+     "how": "Not built yet: pigeons"
     },
     {
      "who": "janitors",
-     "how": "Sweeping popcorn for a minute"
+     "how": "Mo sweeps it up (Pat, if Mo's busy)"
     }
    ]
   },
@@ -3953,6 +3955,29 @@
      "needs": {
       "states": [
        "!owl_off"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "avalanche",
+   "name": "Popcorn avalanche",
+   "kind": "side",
+   "built": true,
+   "raccoons": 2,
+   "steps": [
+    {
+     "at": "popcorn_cart",
+     "do": "One holds the popcorn cart's lid down, the other turns the heat to MAX; neither lets go for four seconds",
+     "needs": {
+      "states": [
+       "!power_off"
+      ]
+     },
+     "makes": {
+      "states": [
+       "mess_popcorn"
       ]
      }
     }
@@ -6568,7 +6593,7 @@
    "name": "Mo",
    "role": "janitor",
    "home": "janitor_closet",
-   "does": "In the game. Pushes the janitor's cart round the north-west of the fountain; mops up ketchup, and takes Pat's bins when Pat's busy. Leaves the cart a few steps away while mopping. There's soap on the cart, for foam. Planned: popcorn.",
+   "does": "In the game. Pushes the janitor's cart round the north-west of the fountain; mops up ketchup, and takes Pat's bins when Pat's busy. Leaves the cart a few steps away while mopping. There's soap on the cart, for foam. Sweeps up popcorn.",
    "built": true
   },
   {
@@ -8640,8 +8665,8 @@
    {
     "name": "Popcorn cart",
     "at": [
-     11,
-     -8
+     16,
+     -8.5
     ],
     "w": 1.5,
     "d": 1,
@@ -9782,5 +9807,5 @@
   "start": 7,
   "dayMinutes": 18
  },
- "built": "2026-12-25 13:19 UTC"
+ "built": "2026-12-25 14:21 UTC"
 }

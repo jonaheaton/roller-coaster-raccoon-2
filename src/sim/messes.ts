@@ -1,9 +1,9 @@
 // The living park's messes (docs/LIVING-PARK-1.md): something goes wrong, it stays wrong, and somebody has to walk over
 // and fix it (crew.ts). Built so far: litter, from tipping the food-court bins; ketchup, from stomping on the condiment
-// table; the fountain overflowing, from a duck stuffed in its drain; and rides whose power has been cut. The other kinds get an entry in MESSES when they're built; everything that isn't about one kind works from that table.
+// table; the fountain overflowing, from a duck stuffed in its drain; popcorn, from the cart by the Midway; and rides whose power has been cut. The other kinds get an entry in MESSES when they're built; everything that isn't about one kind works from that table.
 // No random numbers from the world in here: what's scattered where follows from the mess's id, on both phones.
 import { type Carrier, type World, FOUNTAIN, alertGuard, anyGuardSees, dist, dropFood, looseInReach, pay, stackRole, standSpot } from "./world";
-import { BIN, BIN_SPOTS, CONDIMENTS, RIDE_BOXES, type RideId, boxes } from "./level";
+import { BIN, BIN_SPOTS, CONDIMENTS, POPCART, RIDE_BOXES, type RideId, boxes } from "./level";
 import { overlapsXZ, clamp, walkerClear } from "./geom";
 import { fcos, fsin, fsqrt } from "./fmath";
 import type { Tunables } from "./tunables";
@@ -64,6 +64,11 @@ export const MESSES: Partial<Record<MessKind, MessSpec>> = {
     slick: (m, x, z, t) => { const d = dist(x, z, m.x, m.z); return d > t.overflow_rim && d < messReach(m, t); },
     // Round the north-east side of the rim, a few steps at a time.
     spot: (m, t) => { const a = 2.3 - 0.6 * [0, 1, 2, 1][Math.floor(m.work / (2 * t.crew_spot_time * t.ticksPerSecond)) % 4]; return { x: m.x + fsin(a) * (t.overflow_rim + 0.7), z: m.z + fcos(a) * (t.overflow_rim + 0.7) }; },
+  },
+  popcorn: {
+    source: { x: POPCART.x, z: POPCART.z }, who: [MO, PAT], radius: "popcorn_radius", fix: "popcorn_fix_time", from: "popcorn_start_share", grow: "popcorn_spread_time", wade: true, hear: "crash_hear_radius",
+    // Round the cart, the far side last.
+    spot: (m, t) => { const k = Math.floor(m.work / (t.crew_spot_time * t.ticksPerSecond)), a = 2.6 + k * 0.8; for (const d of [2.6 - 0.12 * k, 1.8, 3]) { const x = m.x + fsin(a) * d, z = m.z + fcos(a) * d; if (walkerClear(x, z, 0.3)) return { x, z }; } return standSpot(m.x, m.z); },
   },
   power: {
     source: (m) => RIDE_BOXES[m.box!], who: [GUS], fix: "ride_box_fix_time", told: "ride_box_report_time", stays: true,
@@ -223,6 +228,56 @@ export function plugFountain(w: World, r: Carrier, tick: number, t: Tunables): b
   return true;
 }
 
+// ---------- the popcorn cart ----------
+/** The popcorn cart: which raccoon has its weight on the lid, which has the dial on MAX (-1: nobody), and for how many ticks both. */
+export type Popper = { lid: number; heat: number; t: number; pull: number[] }; // pull: for how long each raccoon has been pushing the stick to get away, ticks
+export const createPopper = (): Popper => ({ lid: -1, heat: -1, t: 0, pull: [0, 0] });
+/** Holding on to the cart? Then the stick doesn't move it until it's been pushed for popcorn_grip_time (a thumb is slow to let go). */
+export const clinging = (w: World, id: number) => w.popper.lid === id || w.popper.heat === id;
+export const LID = { x: POPCART.x - 0.35, z: POPCART.z }, DIAL = { x: POPCART.x + 0.85, z: POPCART.z };
+/** Which end of the cart this raccoon could work from here (or keep working), if either. */
+function cartEnd(w: World, r: Carrier, t: Tunables): "lid" | "heat" | null {
+  if (r.caught || r.sewer || r.ride || r.stun > 0 || r.y > 1.8 || stackRole(w, r.id)) return null;
+  return dist(r.x, r.z, DIAL.x, DIAL.z) < t.popcorn_cart_reach * 0.9 ? "heat" : dist(r.x, r.z, LID.x, LID.z) < t.popcorn_cart_reach ? "lid" : null;
+}
+/** Still at the end it's working? (All of its reach counts for that, wherever the other end's begins.) */
+const holding = (w: World, r: Carrier | undefined, end: "lid" | "heat", t: Tunables) => !!r && !!cartEnd(w, r, t) && (end === "lid" ? dist(r.x, r.z, LID.x, LID.z) < t.popcorn_cart_reach : dist(r.x, r.z, DIAL.x, DIAL.z) < t.popcorn_cart_reach * 0.9);
+/** What Grab does at the cart from here. (With popcorn everywhere it's empty, and with free paws anything loose comes first.) */
+export function cartLabel(w: World, r: Carrier, t: Tunables): string | null {
+  const p = w.popper, mine = r.id >= 0 && clinging(w, r.id), end = mine ? (p.lid === r.id ? "lid" : "heat") : cartEnd(w, r, t); if (!end || !canStart(w, "popcorn")) return null; // (id -1: nobody, asking on the crew's behalf)
+  if (mine) return end === "lid" ? "Let go" : "Turn down";
+  return p[end] >= 0 || looseInReach(w, r, t) ? null : end === "lid" ? "Hold lid" : "Heat: MAX";
+}
+export function workCart(w: World, r: Carrier, tick: number, t: Tunables): boolean {
+  if (!cartLabel(w, r, t)) return false;
+  const p = w.popper, end = p.lid === r.id ? "lid" : p.heat === r.id ? "heat" : cartEnd(w, r, t)!, say = (text: string, secs = 2.6) => { w.note = { text, until: tick + Math.round(secs * t.ticksPerSecond) }; };
+  if (p[end] === r.id) { p[end] = -1; say(end === "lid" ? "You let go of the lid. Pfffff. Steam, and that's all." : "Back down to a simmer."); return true; }
+  if (end === "heat" && !w.att.lights) { say("The dial's on MAX and nothing's happening. The park lights breaker is off: no lights, no popcorn."); return true; }
+  p[end] = r.id; w.ev.levers++;
+  if (p.lid >= 0 && p.heat >= 0) say("Lid down, heat on MAX. It's rumbling. Nobody let go…", 3);
+  else if (end === "lid") say("Paws on the lid. Now somebody has to turn the heat up, round the other end.", 3);
+  else say("Heat on MAX! Pop. Pop pop. The steam's getting out: somebody has to hold that lid down.", 3);
+  return true;
+}
+/** Each tick, on the host: hold on (staying put) long enough, both at once, and it blows. */
+export function stepPopper(w: World, raccoons: Carrier[], tick: number, t: Tunables) {
+  const p = w.popper; if (p.lid < 0 && p.heat < 0) return;
+  raccoons.forEach((r) => { p.pull[r.id] = clinging(w, r.id) && Math.abs(r.dx) + Math.abs(r.dz) > 0.3 ? p.pull[r.id] + 1 : 0; });
+  for (const end of ["lid", "heat"] as const) { const r = raccoons[p[end]]; if (p[end] >= 0 && (!holding(w, r, end, t) || p.pull[r.id] > t.popcorn_grip_time * t.ticksPerSecond || (end === "heat" && !w.att.lights))) p[end] = -1; }
+  if (p.lid < 0 || p.heat < 0) { p.t = 0; return; }
+  if (++p.t < t.popcorn_hold_time * t.ticksPerSecond) return;
+  const by = p.lid; w.popper = createPopper();
+  if (!startMess(w, "popcorn", t)) return;
+  w.ev.avalanches++; pay(w, "popcorn", tick, t.popcorn_job_coins, by);
+  w.note = { text: "KA-BOOOM! It's raining popcorn!", until: tick + Math.round(3 * t.ticksPerSecond) };
+  // A few bags' worth lands in one piece: popcorn like any other, and the guests come running for it.
+  for (let k = 0; k < t.popcorn_portions; k++) {
+    const a = 0.6 + (k / t.popcorn_portions) * 6.2832; let q: P = standSpot(POPCART.x, POPCART.z);
+    for (let turn = 0; turn < 12; turn++) { const d = 2 + (k % 2) * 1.2, x = POPCART.x + fsin(a + turn * 0.12) * d, z = POPCART.z + fcos(a + turn * 0.12) * d; if (walkerClear(x, z, 0.3)) { q = { x, z }; break; } }
+    dropFood(w, "popcorn", q.x, 0, q.z, 0, 0, 0, false);
+  }
+}
+
 // ---------- soap and foam ----------
 /** Whose cart could this raccoon take the soap off from here? Only one that's standing on its own. */
 export const soapInReach = (w: World, r: Carrier, t: Tunables) => (r.holding || r.caught || r.sewer || r.y > 1 || stackRole(w, r.id) ? undefined : w.crew.find((c) => c.cart && c.soap && dist(c.cart.x, c.cart.z, r.x, r.z) < t.soap_reach));
@@ -288,16 +343,17 @@ export function tipBins(w: World, r: Carrier, tick: number, t: Tunables): boolea
 /** The bins' heights: lower while they're lying down. */
 export const binTop = (w: World, i: number, t: Tunables) => (i < binsUp(w, t) ? BIN.h : BIN.fallen);
 
-/** Where the wrappers lie, the first to land in the middle and the last at the rim. Both phones work this out by themselves. */
-export function litterSpots(m: { id: number; x: number; z: number }, t: Tunables): { x: number; z: number; turn: number }[] {
-  const out: { x: number; z: number; turn: number }[] = [], n = t.litter_max_pieces;
+/** Where the wrappers (or the clumps of popcorn) lie, the first to land in the middle and the last at the rim. Both phones work this out by themselves. */
+export const litterSpots = (m: { id: number; x: number; z: number }, t: Tunables) => scatter(m, t.litter_max_pieces, t.litter_radius);
+export function scatter(m: { id: number; x: number; z: number }, n: number, radius: number): { x: number; z: number; turn: number }[] {
+  const out: { x: number; z: number; turn: number }[] = [];
   let h = (m.id * 2654435761) >>> 0;
   const next = () => { h = (Math.imul(h ^ (h >>> 15), 0x2c1b3c6d) + 0x6d2b79f5) >>> 0; return h / 4294967296; };
   for (let i = 0, tries = 0; i < n && tries < n * 12; tries++) {
-    const d = t.litter_radius * fsqrt((i + 0.2 + next() * 0.8) / n), a = i * 2.4 + next() * 0.9 + (tries - i) * 1.1, x = m.x + fsin(a) * d, z = m.z + fcos(a) * d;
+    const d = radius * fsqrt((i + 0.2 + next() * 0.8) / n), a = i * 2.4 + next() * 0.9 + (tries - i) * 1.1, x = m.x + fsin(a) * d, z = m.z + fcos(a) * d;
     if (boxes.some((b) => b.y0 < 0.3 && b.y1 > 0.05 && overlapsXZ(x, z, 0.15, b))) continue; // not inside anything
     out.push({ x, z, turn: next() * 6.283 }); i++;
   }
   return out;
 }
-export const litterPieces = (m: Mess, t: Tunables) => Math.ceil(messAmount(m, t) * t.litter_max_pieces - 1e-9);
+export const litterPieces = (m: Mess, t: Tunables, n = t.litter_max_pieces) => Math.ceil(messAmount(m, t) * n - 1e-9);
