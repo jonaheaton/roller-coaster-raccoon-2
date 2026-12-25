@@ -141,21 +141,12 @@ export function createFestivalView(scene: THREE.Scene, style: Style, k: ZooKit) 
     cloud.position.set(C.x, y, C.z); cloud.visible = false; scene.add(cloud);
   }
 
-  // ---------- the balloon cart ----------
-  const balloons = new THREE.Group();
+  // ---------- the balloon cart (its balloons: mess-view.ts) ----------
   {
     const B = FEST.balloons, y = gy(B.x, B.z), g = new THREE.Group();
     box(1.1, 0.7, 0.8, blue, B.x, y + 0.2, B.z, g);
     for (const sx of [-0.4, 0.4]) { const wh = mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.06, 10), dark, B.x + sx, y + 0.2, B.z + 0.42, g); wh.rotation.x = Math.PI / 2; }
     addGroup(g);
-    const cols = [red, yellow, pink, green, blue, m(0xff8a3a), m(0x9a5ad8)];
-    for (let i = 0; i < 9; i++) {
-      const a = i * 2.1, r = 0.25 + (i % 3) * 0.18, h = 1.9 + (i % 4) * 0.25;
-      const bx = B.x + Math.cos(a) * r, bz = B.z + Math.sin(a) * r;
-      strut(V(B.x, y + 0.9, B.z), V(bx, y + h - 0.25, bz), 0.006, white, balloons, 3);
-      const bl = mesh(new THREE.SphereGeometry(0.24, 10, 8), cols[i % cols.length], bx, y + h, bz, balloons); bl.scale.y = 1.2; bl.userData.ph = i;
-    }
-    scene.add(balloons);
   }
 
   // ---------- the gift shop ----------
@@ -351,7 +342,6 @@ export function createFestivalView(scene: THREE.Scene, style: Style, k: ZooKit) 
       cloud.scale.set(sc, sc * fade, sc);
       cloud.children.forEach((c, i) => { const b0 = c.userData.base as THREE.Vector3; c.position.set(b0.x + Math.sin(t * 0.8 + i) * 0.15, b0.y + Math.sin(t * 1.1 + i * 2) * 0.12, b0.z + Math.cos(t * 0.7 + i) * 0.15); });
     }
-    balloons.children.forEach((b2) => { if (b2.userData.ph !== undefined) b2.position.y += Math.sin(t * 1.5 + b2.userData.ph) * 0.0015; });
     // Fireworks: bursts high over the green, one after another.
     const fw = f.fireworks / tps;
     bursts.forEach((g, i) => {

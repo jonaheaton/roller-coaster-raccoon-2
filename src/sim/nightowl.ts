@@ -4,7 +4,7 @@
 // rider's snack as a car swings by underneath, and drop it onto the food-court bins below.
 // The train is a mover (movers.ts); riding a car for a whole lap is a joyride.
 // Pure and deterministic.
-import { type Box, type Pt, LAYOUT, boxes, smoothCurve } from "./level";
+import { BINS, type Box, type Pt, LAYOUT, boxes, smoothCurve } from "./level";
 import { registerMover, carPlace } from "./movers";
 
 type OwlLayout = { pts: Pt[]; rail_y: number; seat_y: number; station: { s: number; side: number; off: number; len: number; depth: number }; supports: [number, number][] };
@@ -44,10 +44,15 @@ OWL.supports.forEach((sp, i) => {
   boxes.push({ ...mkSeg("owl-station", st.x - ux, st.z - uz, st.x + ux, st.z + uz, st.d, 0, OWL.seatY), kind: "owlstation", climbable: true, tall: true, noSight: false });
 }
 
+/** Where loose balloons get caught: on the rail, right by the food-court bins. (snag: where the front car stops for them, so that the
+ *  middle one hangs just there.) */
+const GAP = 2.3;
+export const TANGLE = (() => { let s = 0, d = Infinity; for (let q = 0; q < LEN; q += 0.1) { const p = along(q), e = Math.hypot(p.x - BINS.x, p.z - BINS.z); if (e < d) { d = e; s = q; } } const p = along(s), mm = (v: number) => Math.round(v * 1000) / 1000; return { x: mm(p.x), z: mm(p.z), tx: p.tx, tz: p.tz, s, snag: mm(s + GAP) }; })(); // (to the millimetre, as it's sent to the other phone: both must agree that the train is exactly there)
+
 // ---------- the train ----------
 export const OWL_MOVER = registerMover({
   id: "nightowl", pts: curve.map(([x, z]) => [x, OWL.seatY, z] as [number, number, number]), closed: true,
-  speed: "owl_speed", cars: OWL.cars, gap: 2.3, carR: 0.75, carH: 0.5, powered: true, gentle: true,
+  speed: "owl_speed", cars: OWL.cars, gap: GAP, carR: 0.75, carH: 0.5, powered: true, gentle: true,
   stops: [{ s: 0, secs: "owl_station_time" }], look: { model: "owl" },
 });
 

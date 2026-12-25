@@ -76,7 +76,7 @@ const T = createState(1).t;
 }
 { // ---- by hand, alone and with two; the count ----
   for (const bot of ["probe", "probeteam"]) { let n = 0; const secs: number[] = [], odd: string[] = []; for (const seed of [1, 2, 6]) { const { round: q } = playRound({ bot, seed, minutes: 8, job: "popcorn" }); if (q.done.popcorn !== undefined) { n++; secs.push(Math.round(q.done.popcorn / 60)); } odd.push(...q.anomalies.map((a) => a.kind)); } check(`${bot === "probe" ? "alone, swapping" : "two players"}`, n === 3 && !odd.length, `${secs.join(", ")} s ${odd}`); }
-  check("28 side jobs, and this is one", PRANK_IDS.length === 34 && PRANK_IDS.includes("popcorn"));
+  check("a side job like the others", PRANK_IDS.length >= 34 && PRANK_IDS.includes("popcorn"));
 }
 { // ---- the same every time; in the hash; on the other phone ----
   const go = () => { const s = createState(9); step(s, [{ type: "start" }]); const log: string[] = []; for (let i = 0; i < 90 * tps; i++) { if (i === 60) both(s); step(s, i % 500 === 400 ? [{ type: "chitter", who: 0 }] : []); if (i % 60 === 0) log.push(hashState(s)); } return [log.join(), s.w.ev.avalanches] as const; }; const a = go(), b = go(); check("two runs with an avalanche are identical", a[0] === b[0] && a[1] === 1);

@@ -1,5 +1,5 @@
-// The cleanup crew (docs/LIVING-PARK-1.md): people who walk to the messes (messes.ts) and fix them. Built so far: the
-// janitors, Pat (food court) and Mo (the rest of the park), and Gus the mechanic. Ines is an entry in CREW when the balloons are built.
+// The cleanup crew (docs/LIVING-PARK-1.md): people who walk to the messes (messes.ts) and fix them. The
+// janitors are Pat (food court) and Mo (the rest of the park), the mechanics Gus and Ines.
 // They aren't guards: they grumble at raccoons and never catch or report one. They never touch the raccoons' things.
 // Runs on the host only, and never uses the world's random numbers, so the rest of the round plays out the same.
 import { type Carrier, type Line, type Nav, type World, OPERATOR, clearWalk, disguised, dist, dropFood, navTo, turnToward } from "./world";
@@ -34,7 +34,7 @@ export type WorkerSpec = {
   tools?: boolean; // puts a toolbox down to work, and can't work once it's gone
   lines: Lines; // call: seeing a mess that's a colleague's job, and the colleague's free
 };
-/** In this order (messes.ts says whose job each mess is: PAT, MO, GUS). */
+/** In this order (messes.ts says whose job each mess is: PAT, MO, GUS, INES). */
 export const CREW: WorkerSpec[] = [
   { name: "Pat",
     // The entry plaza, the food court's tables, round the west side of the snack stand, the path by the lake, and back.
@@ -57,6 +57,14 @@ export const CREW: WorkerSpec[] = [
       spot: "Well, there's yer problem.", done: "Purrs like a kitten.", waiting: "Not my department.", slip: "Me back!", gaze: "Seen better wiring.", look: "Who's rattlin'?",
       grumble: ["Don't touch nothin'.", "I know what you're thinkin'."], busy: ["Hands off me spanners!", "Who does this?!", "Don't. Even. Look at it."], coat: "Stand clear, guv.", call: "One for you!",
       robbed: "OI! ME TOOLBOX!", back: "Gimme that!", spare: "Hmph. Good job I've a spare.",
+    } },
+  { name: "Ines", tools: true,
+    // Round the south side of the carousel.
+    route: [{ x: 12.9, z: 11.1 }, { x: 16, z: 11.5 }, { x: 22, z: 10 }, { x: 16, z: 11.5 }],
+    lines: {
+      spot: "Ha! Leave it to me.", done: "Ta-daaa!", waiting: "Rats? Nope. Nope nope nope.", slip: "Whoopsie!", gaze: "Ooh, magnesium!", look: "Hello?",
+      grumble: ["I can see your tail.", "Cute. Still no."], busy: ["Careful, I've got a pole!", "Not helping!", "Go chew something else."], coat: "Lovely hat, sir!", call: "GUS! Water!",
+      robbed: "Hey! My spanners!", back: "Yoink!", spare: "Always pack two.",
     } },
 ];
 
@@ -124,13 +132,16 @@ export function stepCrew(w: World, raccoons: Carrier[], tick: number, t: Tunable
 }
 
 /** Something for this worker to do: the nearest mess they know of that's theirs. Each kind has somebody whose job it is first
- *  (Pat the bins, Mo the ketchup); the other takes it only if that one's busy, and otherwise gives them a shout. */
+ *  (Pat the bins, Mo the ketchup, Ines the balloons; a ride's power box is for whichever mechanic is nearer); the other takes it only if that one's busy, and otherwise gives them a shout. */
 function pickJob(w: World, c: Worker, tick: number, t: Tunables): Mess | undefined {
   const near = (m: Mess) => dist(c.x, c.z, m.x, m.z);
   return w.messes.list.filter((m) => {
-    const { who, told } = MESSES[m.kind]!, me = who.indexOf(c.id);
+    const { who, told, nearest, starts } = MESSES[m.kind]!, me = who.indexOf(c.id);
+    if (starts && m.age < t[starts] * t.ticksPerSecond) return false;
     if (m.by >= 0 || me < 0 || !(m.known || (!told && near(m) <= t.crew_notice_radius))) return false;
-    const free = who.slice(0, me).some((k) => w.crew[k] && w.crew[k].job < 0 && w.crew[k].mode !== "slip");
+    const idle = (k: number) => w.crew[k] && w.crew[k].job < 0 && w.crew[k].box < 0 && w.crew[k].mode !== "slip";
+    if (nearest) return !who.some((k) => k !== c.id && idle(k) && dist(w.crew[k].x, w.crew[k].z, m.x, m.z) < near(m) - (k < c.id ? 0 : 1e-9));
+    const free = who.slice(0, me).some(idle);
     if (free && !m.known) { m.known = true; speak(c, CREW[c.id].lines.call, tick, t); }
     return !free;
   }).sort((a, b) => near(a) - near(b) || a.id - b.id)[0];
@@ -182,7 +193,7 @@ function stepWorker(w: World, c: Worker, raccoons: Carrier[], tick: number, t: T
     else if (c.seek <= 0) got(lines.spare!);
     else if (c.mode === "after") {
       const near = (p: P) => dist(p.x, p.z, c.x, c.z), thief = raccoons.filter((q) => q.holding === "toolbox" && !q.sewer).sort((a, b) => near(a) - near(b))[0];
-      const box = thief ? undefined : w.items.filter((i) => i.kind === "toolbox" && !i.flying).sort((a, b) => near(a) - near(b))[0], to = thief ?? box;
+      const box = thief ? undefined : w.items.filter((i) => i.kind === "toolbox" && !i.flying && !w.crew.some((q) => q.box === i.id)).sort((a, b) => near(a) - near(b))[0], to = thief ?? box;
       if (to && near(to) <= t.toolbox_reach && to.y <= t.guard_reach_height && !thief?.climb && !thief?.caught) {
         if (thief) thief.holding = null; else w.items.splice(w.items.indexOf(box!), 1);
         w.ev.toolsBack++; got(lines.back!);

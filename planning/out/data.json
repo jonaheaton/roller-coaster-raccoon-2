@@ -2704,18 +2704,20 @@
    "id": "mess_balloons",
    "name": "Balloon cart release",
    "mess": true,
-   "built": false,
-   "cause": "Untie the balloon cart: dozens of balloons tangle in the Night Owl rail and the wires.",
+   "built": true,
+   "cause": "Stack at the balloon cart (or jump off its top) and undo the knot: the balloons drift off and tangle in the Night Owl's rail over the food court.",
    "recipe": {},
    "opens": [
-    "A balloon tangle on the rail is a hiding spot up high",
-    "The cart's seller chases balloons: the cart is yours"
+    "The Night Owl stops with its train over the food court",
+    "The riders' snacks land on the bins: enough for the rats, if the sewer's open",
+    "Ines is busy for a minute, toolbox on the ground",
+    "Not built yet: hiding in the tangle, and a seller who chases them"
    ],
    "fix": {
     "by": "mechanic",
-    "secs": 120
+    "secs": 60
    },
-   "desc": "Untie the balloon cart: dozens of balloons tangle in the Night Owl rail and the wires.",
+   "desc": "Stack at the balloon cart (or jump off its top) and undo the knot: the balloons drift off and tangle in the Night Owl's rail over the food court.",
    "map": [
     {
      "t": "zone",
@@ -2728,15 +2730,15 @@
    "hits": [
     {
      "who": "guests",
-     "how": "Kids cry for their balloons"
+     "how": "The Night Owl's riders drop their snacks"
     },
     {
      "who": "staff",
-     "how": "The balloon seller chases them"
+     "how": "Not built yet: the balloon seller"
     },
     {
      "who": "mechanics",
-     "how": "Untangling balloons from the Night Owl"
+     "how": "Ines hooks them out of the rail with a long pole (Gus, if she's busy)"
     }
    ]
   },
@@ -3957,6 +3959,23 @@
        "!owl_off"
       ]
      }
+    }
+   ]
+  },
+  {
+   "id": "busy",
+   "name": "Everyone's busy",
+   "kind": "side",
+   "built": true,
+   "raccoons": 1,
+   "steps": [
+    {
+     "at": "fountain",
+     "do": "Something for each mechanic: the fountain's drain, the balloon cart, a ride's power box"
+    },
+    {
+     "at": "food_court",
+     "do": "Something for each janitor while they're at it: bins, ketchup, popcorn. All four on a job at once"
     }
    ]
   },
@@ -6586,7 +6605,8 @@
    "name": "Ines",
    "role": "mechanic",
    "home": "carousel",
-   "does": "Same job. Takes her cap off to wipe her brow after every fix (a mechanic's cap, for the taking)."
+   "does": "In the game. Walks round the south side of the carousel with a toolbox and a long hooked pole. Balloons first, then the fountain and ride power when Gus is busy or farther off. Planned: her cap, for the taking.",
+   "built": true
   },
   {
    "id": "jan1",
@@ -9807,5 +9827,5 @@
   "start": 7,
   "dayMinutes": 18
  },
- "built": "2026-12-25 14:21 UTC"
+ "built": "2026-12-25 15:45 UTC"
 }

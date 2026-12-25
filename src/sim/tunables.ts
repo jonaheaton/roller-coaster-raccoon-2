@@ -123,6 +123,7 @@ export const defaultTunables = {
   cotton_coins: 3,
   foam_job_coins: 4,
   popcorn_job_coins: 4,
+  busy_job_coins: 6,
   fireworks_hour: 21,
   fireworks_time: 15, // seconds every officer stares up at the show
   fireworks_coins: 5, // for lighting the fuse yourself
@@ -189,6 +190,10 @@ export const defaultTunables = {
   barb_snack_time: 10, // seconds she spends eating it, eyes on nothing else
   slip_time: 2.5, // seconds anyone who steps on dropped ice cream is down
   popcorn_lure_radius: 6, // guests this close (with a clear path) wander over to dropped popcorn
+  balloon_reach: 1.3, // m from the balloon cart to get at the knot (and high enough: the top of a stack, or a jump off the cart)
+  balloon_drift_time: 6, // seconds for the balloons to drift to the Night Owl's rail
+  balloon_fix_time: 60, // seconds of a mechanic's work
+  balloon_count: 14, // drawn
   popcorn_hold_time: 4, // seconds the lid must be held down with the heat on MAX before the popcorn cart blows
   popcorn_cart_reach: 1.15, // m from the lid (or 0.9 of that from the dial) to hold it; step further away and you've let go
   popcorn_grip_time: 0.6, // seconds of pushing the stick before a raccoon lets go of the lid or the dial

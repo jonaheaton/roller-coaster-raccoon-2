@@ -82,8 +82,9 @@ export function carPlace(i: number, st: MoverState, k: number) { const tr = TRAC
 
 type Rider = { x: number; y: number; z: number; vx: number; vy: number; vz: number; facing: number; grounded: boolean; stun: number; launched?: boolean; airTicks?: number; sewer?: unknown; ride?: unknown; climb?: unknown; caught?: boolean };
 
-/** Advances every mover one tick, carrying riders and shoving anyone in the way. */
-export function stepMovers(movers: MoverState[], raccoons: Rider[], t: Tunables, power: boolean): { knocks: number; rides: { mover: number; who: number; d: number }[] } {
+/** Advances every mover one tick, carrying riders and shoving anyone in the way. snag: something's caught in this one's track at s, and
+ *  that's as far as its front car gets. */
+export function stepMovers(movers: MoverState[], raccoons: Rider[], t: Tunables, power: boolean, snag: { mover: number; s: number } | null = null): { knocks: number; rides: { mover: number; who: number; d: number }[] } {
   const tps = t.ticksPerSecond;
   let knocks = 0;
   const rides: { mover: number; who: number; d: number }[] = [];
@@ -98,12 +99,13 @@ export function stepMovers(movers: MoverState[], raccoons: Rider[], t: Tunables,
     const prevS = st.s;
     if (st.wait > 0) { st.wait--; st.v = 0; }
     else if (def.powered && !power) st.v = 0;
+    else if (snag?.mover === i && st.s === snag.s) st.v = 0;
     else {
       st.v = speed;
       st.s += (st.dir * speed) / tps;
       if (def.closed) { if (st.s >= tr.len) st.s -= tr.len; if (st.s < 0) st.s += tr.len; }
       else if (st.s >= tr.len || st.s <= 0) { st.s = Math.max(0, Math.min(tr.len, st.s)); st.dir = st.dir === 1 ? -1 : 1; }
-      for (const stop of def.stops ?? []) {
+      for (const stop of snag?.mover === i ? [...(def.stops ?? []), { s: snag.s, secs: 0 }] : def.stops ?? []) {
         const wrapped = def.closed && st.s < prevS; // went past the end of the loop this tick
         const crossed = wrapped ? prevS < stop.s || st.s >= stop.s : st.dir === 1 ? prevS < stop.s && st.s >= stop.s : prevS > stop.s && st.s <= stop.s;
         if (crossed) { st.s = stop.s; st.wait = Math.round((typeof stop.secs === "number" ? stop.secs : (t[stop.secs] as number)) * tps); break; }

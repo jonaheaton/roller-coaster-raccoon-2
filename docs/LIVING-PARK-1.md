@@ -1,6 +1,6 @@
 # Living park, slice 1: the cleanup crew
 
-**Approved by Jonah on 2026-12-23, with the recommended option for all five decisions. Built so far: step 1, Pat and litter, step 2, Mo and ketchup, and step 3, Gus, the fountain, the toolbox and the ride power boxes, step 4, soap and foam, and step 5, the popcorn cart (2026-12-25; SPEC.md says exactly what). The rest isn't.** SPEC.md points here. "Built" was checked in the code. **(new)** marks anything that isn't there yet.
+**Approved by Jonah on 2026-12-23, with the recommended option for all five decisions. Built: all six steps, finished on 2026-12-25. SPEC.md says exactly what, and its Changelog where it differs from this design.** SPEC.md points here. This is the design as approved: **(new)** marks what wasn't there when it was written.
 
 ## 1. What changes for you
 
@@ -108,7 +108,7 @@ The notepad already lists 26 side jobs, so only three more. The other messes are
 |---|---|
 | **Popcorn avalanche** | Two-raccoon job: one holds the popcorn cart's lid down, the other turns the heat to MAX. Don't let go until it blows. (No park lights, no popcorn.) |
 | **Foam party** | Stuff a rubber duck from the duck pond into the fountain's drain. While a janitor's busy sweeping, borrow the soap off the cart and drop it in the water. Then hide in the foam, right under an officer's nose. |
-| **Everyone's busy** | Pat, Mo, Gus and Ines fix whatever breaks. Get all four of them working at once. Janitors do spills, mechanics do rides and plumbing. (Borrowing a toolbox keeps a mechanic busy longer.) |
+| **Everyone's busy** | Pat, Mo, Gus and Ines fix whatever breaks. Get all four of them working at once. Janitors do spills, mechanics do rides and plumbing. Start with the mechanics: their jobs take longest. (Borrowing a toolbox keeps one busy longer still.) |
 
 Place hint, at the bins: *"The food-court bins. Wobbly. One good tug and Pat will be here all afternoon."*
 

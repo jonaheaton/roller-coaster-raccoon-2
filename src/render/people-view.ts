@@ -8,9 +8,9 @@ import type { GameState } from "../sim/state";
 import { CAROUSEL, COAT_HOOK, FOUNTAIN, OPERATOR, TICKET_WINDOW, type Food, type Guest, type Thing } from "../sim/world";
 import type { Style } from "./styles";
 import { CART_AHEAD, CREW } from "../sim/crew";
-import { tiptoeing } from "../sim/messes";
+import { INES, tiptoeing } from "../sim/messes";
 import { FEST } from "../sim/festival";
-import { soapBar, makeGuard, makeGuard2, makePat, makeMo, makeGus, makeCart, makeGuestLook, makeOperator, makeOwner, type Person } from "../assets/people";
+import { soapBar, makeGuard, makeGuard2, makePat, makeMo, makeGus, makeInes, makeCart, makeGuestLook, makeOperator, makeOwner, type Person } from "../assets/people";
 import { groundAt } from "./terrain";
 import { fuseFigure, mergeStatic } from "./merge";
 
@@ -259,7 +259,7 @@ export function createPeopleView(scene: THREE.Scene, style: Style, outline: Outl
   const blobGeo = new THREE.CircleGeometry(0.38, 18).rotateX(-Math.PI / 2);
   const blobMat = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false });
   const make = (p: Person, fuse = false): PersonView => {
-    if (fuse && style.id === "cel") fuseFigure(p.group); else mergeStatic(p.group);
+    if (fuse && style.id === "cel") fuseFigure(p.group, p.group.userData.long ? 7 : 3); else mergeStatic(p.group);
     p.group.traverse((o) => { o.castShadow = false; });
     outline(p.group);
     const blob = new THREE.Mesh(blobGeo, blobMat);
@@ -330,7 +330,7 @@ export function createPeopleView(scene: THREE.Scene, style: Style, outline: Outl
   const operator = make(makeOperator(style));
   operator.x = OPERATOR.x; operator.z = OPERATOR.z;
   // The cleanup crew, one model each in the order of CREW (sim/crew.ts).
-  const crew = [makePat(style), makeMo(style), makeGus(style)].map((p) => make(p, true));
+  const crew = [makePat(style), makeMo(style), makeGus(style), makeInes(style)].map((p) => make(p, true));
   const carts = CREW.map((c) => { if (!c.cart) return null; const g = makeCart(style); if (style.id === "cel") fuseFigure(g, 2); else mergeStatic(g); outline(g); g.name = "cart"; scene.add(g); return g; });
   // Speech bubbles: Pembrook, the operator, the ticket clerk, and kids remarking on the weird man.
   const bubble = () => { const b = sprite(sayTex("…", false).tex, 1, 0.3); b.visible = false; scene.add(b); return b; };
@@ -570,7 +570,10 @@ export function createPeopleView(scene: THREE.Scene, style: Style, outline: Outl
           walkCycle(v, dt, sweep ? 6 : 8.5, 0);
           if (smith && c.mode === "work") {
             // Bent over it, heaving on the spanner.
-            const k = Math.sin(t * 5.2); tool.rotation.x = 0.35 + k * 0.4; p.group.rotation.x = 0.16 + k * 0.05; p.parts.head.rotation.x = 0.2;
+            const k = Math.sin(t * 5.2), up = w.messes.list.find((m) => m.id === c.job)?.kind === "balloons";
+            if (p.group.userData.long) (p.group.userData.long as THREE.Object3D).visible = up;
+            if (i === INES) { tool.rotation.x = up ? -0.12 + k * 0.1 : 0.95 + k * 0.22; p.parts.head.rotation.x = up ? -0.45 : 0.15; } // poking at the rail, or down at a drain or a box
+            else { tool.rotation.x = 0.35 + k * 0.4; p.group.rotation.x = 0.16 + k * 0.05; p.parts.head.rotation.x = 0.2; }
           } else if (c.mode === "after") { tool.rotation.x = -1.7 + Math.sin(t * 11) * 0.25; p.setFace("yell"); // waving the spanner
           } else if (sweep) {
             // Long strokes from side to side, the whole body going with them.

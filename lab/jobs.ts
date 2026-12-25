@@ -5,7 +5,7 @@ import { BEATS, CAROUSEL, COAT_HOOK, FOUNTAIN, OPERATOR, type PrankId, TICKET_WI
 import { BINS, BOTTLES, BREAKER, BUTTON, CASH, CRANK, DESK, JACKPOT, JAR, LEVERS, MANHOLES, MOLE_HOLES, PIPES, RIDE_BOXES, RING_PEG, STOCK, TILL, carAngle, duckSpots } from "../src/sim/attractions";
 import { BACKLOT, BIN_SPOTS, CONDIMENTS, DUCKS, FERRIS, LAYOUT, MOLES, SEESAW, STRIKER, TOSS } from "../src/sim/level";
 import { FEST } from "../src/sim/festival";
-import { DIAL, LID, canStart, foamReach, messOf } from "../src/sim/messes";
+import { DIAL, GUS, INES, KNOT, LID, MESSES, MO, PAT, type MessKind, canStart, foamReach, messOf } from "../src/sim/messes";
 import { ZOO, inYard } from "../src/sim/zoo";
 import { OWL, OWL_MOVER, owlCar } from "../src/sim/nightowl";
 import { hourOf } from "../src/sim/state";
@@ -569,6 +569,24 @@ export function* popcorn(c: Crew, a: Who, b: Who): Gen {
     yield* c.until(b, () => w.ev.avalanches !== had || w.popper.lid < 0 || w.popper.heat < 0, c.s.t.popcorn_hold_time + 1);
   }
 }
+/** Two (or one, with swap) at the balloon cart: stack, and the top one undoes the knot. */
+export function* release(c: Crew, a: Who): Gen {
+  const had = c.w.ev.balloons, at = { x: KNOT.x + 0.95, z: KNOT.z + 0.2 };
+  for (let k = 0; k < 3 && c.w.ev.balloons === had && canStart(c.w, "balloons"); k++) { yield* c.stackAt(a, at); yield* c.grabLabel(a, "Untie", 2); yield* c.unstack(); }
+}
+/** Something for everybody: a duck in the drain for Gus, balloons for Ines, then bins and ketchup, a few steps apart, for Pat and Mo. Whatever's
+ *  already going on is left out, and whoever turns idle again gets something else. */
+function* busy(c: Crew, a: Who): Gen {
+  const w = c.w, on = (k: MessKind) => messOf(w, k), idle = (i: number) => w.crew[i].job < 0, can = (k: MessKind) => canStart(w, k);
+  for (let k = 0; k < 8 && w.pranks.busy < 0; k++) {
+    if (!on("overflow") && !on("balloons") && !on("litter") && !on("ketchup")) yield* c.until(a, () => can("overflow") && can("balloons") && can("litter") && can("ketchup"), 45);
+    if (can("overflow") && idle(GUS)) yield* plug(c, a);
+    if (can("balloons") && idle(INES)) yield* release(c, a);
+    if (can("litter") && idle(PAT) && w.att.closed === 0) yield* tipBins(c, a);
+    if (can("ketchup") && idle(MO) && w.att.closed === 0) yield* squirt(c, a);
+    yield* c.until(a, () => w.pranks.busy >= 0 || [PAT, MO, GUS, INES].some((i) => idle(i) && !w.messes.list.some((m) => MESSES[m.kind]!.who.includes(i) && m.by < 0)), 25);
+  }
+}
 function* pinata(c: Crew, a: Who): Gen {
   yield* c.stackAt(a, { x: FEST.pinata.x, z: FEST.pinata.z - 0.4 });
   for (let k = 0; k < 6 && c.w.pranks.pinata < 0; k++) { yield* c.grabLabel(a, "Whack piñata", 2); yield* c.wait(a, 0.3); }
@@ -606,6 +624,7 @@ export const JOBS = Object.fromEntries([
   J("fireworks", xz(FEST.fuse), fireworks, { ready: (c) => c.w.fest.rockets }),
   J("foam", xz(FOUNTAIN), foam, { secs: 240, ready: (c) => (messOf(c.w, "overflow")?.foam !== undefined || messOf(c.w, "overflow") !== undefined || canStart(c.w, "overflow")) && (canStart(c.w, "ketchup") || c.w.crew.some((q) => q.cart && q.soap)) }),
   J("popcorn", xz(LID), popcorn, { duo: true, secs: 160, ready: (c) => c.w.att.lights && canStart(c.w, "popcorn") }),
+  J("busy", xz(FOUNTAIN), busy, { duo: true, secs: 300, ready: (c) => c.w.att.closed === 0 }),
   J("rats", xz(BINS), rats, { ready: (c) => c.w.att.sewerOpen && c.w.att.stock !== 0 }),
 ]) as Record<PrankId, Job>;
 export const STORY: PrankId[] = ["snack", "wish", "hat", "lost", "ticket", "ride"];

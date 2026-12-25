@@ -313,6 +313,35 @@ export function makeGus(style: Style): Person {
   }));
 }
 
+/** Ines the other mechanic: all legs, a white jumpsuit with a scarlet sash and boots, a great round puff of black hair with goggles pushed
+ *  up in it, and a hooked pole twice her height. Carries it upright with the toolbox in the other hand (userData.push); works with it raised. */
+export function makeInes(style: Style): Person {
+  const WHITE = 0xf7f7fb, SCARLET = 0xf0322c, HAIR = 0x17131c, H = 1.86;
+  return plainHead(style, buildPerson(style, {
+    name: "Ines", height: H, wide: 0.95, skin: SKIN[2], top: WHITE, bottom: WHITE, shoes: SCARLET, hair: HAIR, hairStyle: "none",
+    extras: (k, b) => {
+      const r = H * 0.14, hip = H * 0.3;
+      // The hair: one enormous puff behind and above the face, and the goggles across the front of it.
+      const puff = k.mesh(new THREE.SphereGeometry(r * 1.62, 14, 11), HAIR, 0, r * 0.62, -r * 0.62, b.head); puff.scale.set(1.12, 1, 0.92);
+      for (const s of [-1, 1]) { const lens = k.mesh(new THREE.CylinderGeometry(r * 0.36, r * 0.36, r * 0.24, 10), 0x35d6ff, s * r * 0.4, r * 0.92, r * 0.82, b.head); lens.rotation.x = Math.PI / 2 - 0.45; const rim = k.mesh(new THREE.TorusGeometry(r * 0.38, r * 0.1, 5, 12), SCARLET, s * r * 0.4, r * 0.95, r * 0.9, b.head); rim.rotation.x = -0.45; }
+      // The sash, a collar and tall boots.
+      k.mesh(new THREE.CylinderGeometry(0.205, 0.215, 0.13, 12), SCARLET, 0, hip + 0.09, 0, b.root); k.mesh(new THREE.BoxGeometry(0.12, 0.34, 0.05), SCARLET, 0.17, hip - 0.08, 0.13, b.root).rotation.z = 0.12;
+      k.mesh(new THREE.CylinderGeometry(0.12, 0.17, 0.08, 10), SCARLET, 0, b.shoulderY + 0.05, 0, b.root);
+      for (const l of [b.legL, b.legR]) k.mesh(new THREE.CylinderGeometry(0.088, 0.08, 0.3, 8), SCARLET, 0, -hip + 0.17, 0, l);
+      for (const a of [b.armL, b.armR]) a.clear();
+      /** The pole from p0 to p1, with a brass hook at the far end. */
+      const pole = (g: ReturnType<typeof rigFor>, p0: THREE.Vector3, p1: THREE.Vector3) => { g.rod(p0, p1, 0.034, 0.034, 0xd98b3a); const h = k.mesh(new THREE.TorusGeometry(0.13, 0.035, 5, 12, Math.PI * 1.4), 0xffcf33, p1.x, p1.y + 0.1, p1.z, g.g); h.rotation.set(0, Math.PI / 2, 0.4); };
+      const work = rigFor(k, b), a0 = v3(0.05, -0.35, 0.35), a1 = v3(-0.05, 2.1, 1.0); pole(work, a0, a1); work.arm(1, a0.clone().lerp(a1, 0.12), WHITE, SCARLET, 0.21); work.arm(-1, a0.clone().lerp(a1, 0.3), WHITE, SCARLET, 0.21);
+      // For the rail it slides out to three times the length.
+      const long = new THREE.Group(); long.visible = false; work.g.add(long); b.root.userData.long = long;
+      { const e0 = a1, e1 = v3(-0.12, 5.1, 1.75), d = e1.clone().sub(e0), rod = k.mesh(new THREE.CylinderGeometry(0.026, 0.032, d.length(), 7), 0xf0b060, 0, 0, 0, long); rod.position.copy(e0).addScaledVector(d, 0.5); rod.quaternion.setFromUnitVectors(v3(0, 1, 0), d.normalize()); const h = k.mesh(new THREE.TorusGeometry(0.16, 0.04, 5, 12, Math.PI * 1.4), 0xffcf33, e1.x, e1.y + 0.12, e1.z, long); h.rotation.set(0, Math.PI / 2, 0.4); }
+      const walk = rigFor(k, b), w0 = v3(-0.32, -1.1, 0.12), w1 = v3(-0.36, 1.75, 0.0), y = -0.5; pole(walk, w0, w1); walk.arm(-1, w0.clone().lerp(w1, 0.32), WHITE, SCARLET, 0.21); walk.arm(1, v3(0.32, y, 0.05), WHITE, SCARLET, 0.21);
+      k.mesh(new THREE.BoxGeometry(0.22, 0.22, 0.5), 0xe5303a, 0.34, y - 0.24, 0.05, walk.g); k.mesh(new THREE.BoxGeometry(0.24, 0.07, 0.52), 0xe5303a, 0.34, y - 0.1, 0.05, walk.g); k.mesh(new THREE.BoxGeometry(0.245, 0.035, 0.525), 0xfff6e2, 0.34, y - 0.15, 0.05, walk.g);
+      b.root.userData.tool = work.g; b.root.userData.push = walk.g; work.g.visible = false;
+    },
+  }));
+}
+
 /** A bar of soap about 0.3 m long, lying at the origin: add(shape, colour) puts each part in place. */
 export function soapBar(add: (g: THREE.BufferGeometry, c: number) => THREE.Object3D) {
   add(new THREE.BoxGeometry(0.3, 0.11, 0.19), 0xff5fae).position.set(0, 0.065, 0);

@@ -2,7 +2,8 @@
 import type { GameState, Who } from "../src/sim/state";
 import { WAYPOINTS, type PrankId } from "../src/sim/world";
 import { Crew, Fail, type Gen, type Traits, dist } from "./crew";
-import { JOBS, SIDE_IDS, STORY, binsNearby, bottlesNearby, ducksNearby, officeRescue, plug, popcorn, popcornNearby, squirt, stealTools, tipBins, toolsNearby } from "./jobs";
+import { JOBS, SIDE_IDS, STORY, binsNearby, bottlesNearby, ducksNearby, officeRescue, plug, popcorn, popcornNearby, release, squirt, stealTools, tipBins, toolsNearby } from "./jobs";
+import { KNOT, canStart } from "../src/sim/messes";
 import { MANHOLES } from "../src/sim/attractions";
 import { LAYOUT } from "../src/sim/level";
 import { type P, inOffice } from "./nav";
@@ -77,6 +78,12 @@ function* maybePop(c: Crew, a: Who, p: number): Gen {
   yield* safely(c, popcorn(c, a, b)); for (const i of [a, b]) if (c.r(i).caught || c.hunter(i)) yield* safely(c, c.recover(i));
 }
 
+/** In passing: the balloon cart's knot. */
+function* maybeRelease(c: Crew, a: Who, within: number, p: number): Gen {
+  const b = c.other(a); if (c.r(a).caught || c.r(b).caught || c.w.stack || !canStart(c.w, "balloons") || Math.hypot(c.r(a).x - KNOT.x, c.r(a).z - KNOT.z) > within || !c.chance(p)) return;
+  yield* safely(c, release(c, a)); for (const i of [a, b]) if (c.r(i).caught || c.hunter(i)) yield* safely(c, c.recover(i));
+}
+
 /** Notepad order, avoiding officers. */
 function* careful(x: Ctx): Gen {
   for (const id of STORY.slice(0, 4)) for (let k = 0; k < 5 && x.c.w.pranks[id] < 0; k++) yield* attempt(x, id, x.c.active);
@@ -98,6 +105,7 @@ function* chaos(x: Ctx): Gen {
     yield* maybeSquirt(c, c.active, 25, 0.5);
     yield* maybeGus(c, c.active, 30, 0.5);
     yield* maybePop(c, c.active, 0.3);
+    yield* maybeRelease(c, c.active, 20, 0.4);
     yield* c.idle(0);
   }
   yield* finale(x, ["lost", "ticket", "ride"]);

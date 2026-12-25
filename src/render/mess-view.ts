@@ -5,11 +5,12 @@
 import * as THREE from "three";
 import { mergeGeometries, mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { GameState } from "../sim/state";
-import { BIN, BIN_SPOTS, BINS, CONDIMENTS, POPCART } from "../sim/level";
-import { type Mess, foamReach, inFoam, messReach, binsUp, laneLeft, lanePoint, litterPieces, litterSpots, messOf, scatter } from "../sim/messes";
+import { BALLOONS, BIN, BIN_SPOTS, BINS, CONDIMENTS, POPCART } from "../sim/level";
+import { type Mess, foamReach, inFoam, messReach, binsUp, laneLeft, lanePoint, litterPieces, litterSpots, messAmount, messOf, scatter } from "../sim/messes";
 import { FOUNTAIN } from "../sim/world";
 import { defaultTunables } from "../sim/tunables";
 import { inkMatInstanced } from "./crowd-view";
+import { OWL, TANGLE } from "../sim/nightowl";
 import { inkOutlines } from "../assets/cel";
 import { fuseFigure, mergeStatic } from "./merge";
 import { groundAt } from "./terrain";
@@ -30,6 +31,7 @@ export function createMessView(scene: THREE.Scene, style: Style) {
   const root = new THREE.Group(); root.name = "messes"; scene.add(root);
   const mat = (style.material(0xffffff) as THREE.Material).clone() as THREE.MeshToonMaterial; mat.vertexColors = true;
   const middle = new THREE.Vector3(BINS.x, groundAt(BINS.x, BINS.z) + 0.4, BINS.z);
+  const tone = new THREE.Color();
   /** One mesh for all the copies, and its outline. Both stay in this corner of the park, so say so: then they're only drawn when it's in view. */
   function copies(parts: THREE.BufferGeometry[], n: number, ink: number, shadow: boolean, at = { middle, r: 4.5, name: "" }) {
     const geo = mergeGeometries(parts)!, out: THREE.InstancedMesh[] = [new THREE.InstancedMesh(geo, mat, n)];
@@ -40,7 +42,7 @@ export function createMessView(scene: THREE.Scene, style: Style) {
       out.push(new THREE.InstancedMesh(h, inkMatInstanced(style.outline, ink), n)); out[1].userData.outline = true;
     }
     for (const m of out) { m.boundingSphere = new THREE.Sphere(at.middle, at.r); m.boundingBox = new THREE.Box3().setFromCenterAndSize(at.middle, new THREE.Vector3(at.r * 1.4, 1.6, at.r * 1.4)); m.userData.noOutline = true; m.count = 0; if (at.name) { m.name = at.name; m.visible = false; m.userData.noCull = true; scene.add(m); } else root.add(m); }
-    return { set(i: number, m4: THREE.Matrix4) { for (const m of out) m.setMatrixAt(i, m4); }, show(k: number) { for (const m of out) { m.count = k; m.visible = k > 0; m.instanceMatrix.needsUpdate = true; } } };
+    return { hue(i: number, c: number) { out[0].setColorAt(i, tone.set(c)); if (out[0].instanceColor) out[0].instanceColor.needsUpdate = true; }, around(p: THREE.Vector3, r: number) { for (const m of out) m.boundingSphere!.set(p, r); }, set(i: number, m4: THREE.Matrix4) { for (const m of out) m.setMatrixAt(i, m4); }, show(k: number) { for (const m of out) { m.count = k; m.visible = k > 0; m.instanceMatrix.needsUpdate = true; } } };
   }
   // A bin: a fat green tub with a pale band and a bag folded over the rim, dark inside.
   const R = BIN.w / 2, cyl = (rt: number, rb: number, h: number) => new THREE.CylinderGeometry(rt, rb, h, 12);
@@ -59,8 +61,16 @@ export function createMessView(scene: THREE.Scene, style: Style) {
     part(new THREE.BoxGeometry(0.26, 0.03, 0.2), YELLOW, (o) => { o.position.set(0.12, 0.04, 0.16); o.rotation.set(0.12, 0.7, 0.1); }),
   ], n, 0.014, false);
 
+  // The balloon cart's balloons, each with its string: over the cart, adrift, or bunched up in the Night Owl's rail.
+  const bn = defaultTunables.balloon_count, HUES = [0xf0322c, 0xffcf1a, 0xff5fae, 0x25b85a, 0x2f7ff0, 0xff8a1f, 0x9a4fe0];
+  const bunch = copies([
+    part(new THREE.SphereGeometry(0.27, 10, 7), 0xffffff, (o) => o.scale.set(1, 1.2, 1)), part(new THREE.ConeGeometry(0.06, 0.09, 6), 0xffffff, (o) => o.position.set(0, -0.35, 0)), part(cyl(0.012, 0.012, 0.95), CREAM, (o) => o.position.set(0, -0.85, 0)),
+  ], bn, 0.016, false, { middle: new THREE.Vector3(BALLOONS.x, groundAt(BALLOONS.x, BALLOONS.z) + 2.5, BALLOONS.z), r: 2.5, name: "balloons" });
+  for (let i = 0; i < bn; i++) bunch.hue(i, HUES[i % HUES.length]);
+  const ups = new Float32Array(bn).fill(1), home = groundAt(BALLOONS.x, BALLOONS.z), rail = groundAt(TANGLE.x, TANGLE.z) + OWL.railY;
+
   // Popcorn: fat pale clumps with butter on them, much bigger and yellower than the litter, and all over the place.
-  const CORN = 0xfffae0, BUTTER = 0xffbe2e, pn = defaultTunables.popcorn_max_pieces, lump = (x: number, y: number, z: number, r: number, c: number) => part(new THREE.IcosahedronGeometry(r, 1), c, (o) => { o.position.set(x, y, z); o.rotation.set(x * 9, z * 7, 0); });
+  const CORN = 0xfffae0, BUTTER = 0xffbe2e, pn = defaultTunables.popcorn_max_pieces, lump = (x: number, y: number, z: number, r: number, c: number) => part(new THREE.SphereGeometry(r, 7, 4), c, (o) => { o.position.set(x, y, z); o.rotation.set(x * 9, z * 7, 0); });
   /** One popped kernel: four pale lobes bursting out of a buttery middle. */
   const kernel = (x: number, y: number, z: number, r: number, turn: number) => [lump(x, y + r * 0.42, z, r * 0.62, BUTTER), ...[0, 1, 2, 3].map((k) => { const a = turn + k * 1.571, up = k % 2 ? 0.15 : 0.55; return lump(x + Math.sin(a) * r * 0.62, y + r * up, z + Math.cos(a) * r * 0.62, r * (k % 2 ? 0.6 : 0.68), CORN); })];
   const corn = copies([
@@ -168,7 +178,7 @@ export function createMessView(scene: THREE.Scene, style: Style) {
     const x = FOUNTAIN.x + Math.sin(a) * r, z = FOUNTAIN.z + Math.cos(a) * r; return { x, z, r: inside ? 3 : r, y: groundAt(x, z) + (inside ? 0.52 : 0.04), size: 0.42 + ((i * 7) % 11) * 0.022, up: 0, flat: 0.72 + ((i * 5) % 7) * 0.05 };
   });
   const froth = copies([
-    part(new THREE.SphereGeometry(1, 10, 7), 0xffffff), part(new THREE.SphereGeometry(0.62, 8, 6), 0xffffff, (o) => o.position.set(0.62, 0.3, 0.3)), part(new THREE.SphereGeometry(0.5, 8, 6), 0xdff3ff, (o) => o.position.set(-0.55, 0.42, -0.35)),
+    part(new THREE.SphereGeometry(1, 9, 5), 0xffffff), part(new THREE.SphereGeometry(0.62, 7, 4), 0xffffff, (o) => o.position.set(0.62, 0.3, 0.3)), part(new THREE.SphereGeometry(0.5, 7, 4), 0xdff3ff, (o) => o.position.set(-0.55, 0.42, -0.35)),
   ], BLOBS + 2, 0.016, false, { middle: new THREE.Vector3(FOUNTAIN.x, groundAt(FOUNTAIN.x, FOUNTAIN.z) + 0.4, FOUNTAIN.z), r: 8.5, name: "foam" });
   let frothy = false;
 
@@ -225,6 +235,18 @@ export function createMessView(scene: THREE.Scene, style: Style) {
         }
         for (const r of s.raccoons) if (o && inFoam(s.w, r, s.t) && !r.caught && !r.sewer) { const a = r.facing; froth.set(n2++, m4.compose(pos.set(r.x - Math.sin(a) * 0.12, groundAt(r.x, r.z) + 0.86, r.z - Math.cos(a) * 0.12), q.setFromEuler(e.set(0, a, 0, "YXZ")), sc.setScalar(0.13))); } // a dollop on its head
         froth.show(n2); frothy = n2 > 0; sc.setScalar(1);
+      }
+      // Balloons: they drift off one after another, bunch up in the rail, and pop free (or just pop) one by one under the pole. New ones are blown up later.
+      {
+        const b = messOf(s.w, "balloons"), tps = s.t.ticksPerSecond, gone = !b && (s.w.messes.rest.balloons ?? 0) > 0, left = b ? Math.ceil(messAmount(b, s.t) * bn - 1e-9) : gone ? 0 : bn, go = b ? b.age / (s.t.balloon_drift_time * tps) : 0; let n4 = 0;
+        for (let i = 0; i < bn; i++) {
+          ups[i] += ((i < left ? 1 : 0) - ups[i]) * Math.min(1, dt * (i < left ? 3 : 14)); if (ups[i] < 0.03) continue;
+          const a = i * 2.4, r = 0.2 + (i % 4) * 0.17, k = Math.max(0, Math.min(1, go * 1.35 - (i / bn) * 0.35)), e2 = k * k * (3 - 2 * k), side = ((i * 5) % 7 - 3) * 0.28, along = ((i * 3) % bn - bn / 2) * 0.27;
+          const hx = BALLOONS.x + Math.cos(a) * r, hy = home + 2.15 + (i % 4) * 0.27, hz = BALLOONS.z + Math.sin(a) * r, tx = TANGLE.x + TANGLE.tx * along - TANGLE.tz * side, ty = rail + 0.15 + ((i * 7) % 5) * 0.2, tz = TANGLE.z + TANGLE.tz * along + TANGLE.tx * side;
+          pos.set(hx + (tx - hx) * e2 + Math.sin(clock * 1.3 + i) * (0.05 + Math.sin(k * Math.PI) * 0.5), hy + (ty - hy) * Math.min(1, k * 1.6) + Math.sin(k * Math.PI) * 2.2 + Math.sin(clock * 1.7 + i * 2) * 0.05, hz + (tz - hz) * e2);
+          q.setFromEuler(e.set(Math.sin(clock * 1.1 + i) * 0.12, 0, (k > 0.98 ? side * 0.5 : 0) + Math.cos(clock * 1.4 + i) * 0.1, "YXZ")); bunch.set(n4, m4.compose(pos, q, sc.setScalar(ups[i]))); bunch.hue(n4++, HUES[i % HUES.length]);
+        }
+        const h = Math.min(1, go); bunch.around(pos.set(BALLOONS.x + (TANGLE.x - BALLOONS.x) * h, home + 2.5 + (rail - home - 2) * h, BALLOONS.z + (TANGLE.z - BALLOONS.z) * h), h > 0 && h < 1 ? 14 : 3); bunch.show(n4); sc.setScalar(1);
       }
       // The popcorn cart: the dial turns, the lid rattles (harder and harder while it's held), and off it comes. Then popcorn, shrinking as it's swept.
       const P = s.w.popper, c = messOf(s.w, "popcorn"), hot = P.heat >= 0, near = P.t / (s.t.popcorn_hold_time * s.t.ticksPerSecond);

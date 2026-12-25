@@ -11,7 +11,7 @@ import type { Tunables } from "./tunables";
 import { type Crowd, type CrowdDay, createCrowd, routinePos } from "./crowd";
 import { type MoodState, createMoods, stepMoods } from "./moods";
 import { parkHours } from "./schedule";
-import { type MessState, type Popper, createMesses, createPopper, stepPopper, paceShare, slipKey, slipsIn, lather, stepDucks, stepFoam, stepMesses } from "./messes";
+import { type MessState, type Popper, createMesses, createPopper, stepPopper, stepBalloons, stepBusy, RIDERS, paceShare, slipKey, slipsIn, lather, stepDucks, stepFoam, stepMesses } from "./messes";
 import { type Worker, createCrew, crewHears, slipWorker, stepCrew } from "./crew";
 import WEEK from "./crowd-week.json";
 import { blocksWalker, clamp, inPoly, itemReach, lineOfSight, overlapsXZ, standingOn, supportAt, walkerClear, walkerClearExact } from "./geom";
@@ -200,12 +200,12 @@ export type World = {
     stacks: number; unstacks: number; topples: number; blown: number; hats: number; hatBack: number; lured: number; refused: number; buys: number; boards: number;
     slips: number; barbSnacks: number; sales: number;
     change: number; jackpots: number; bells: number; launches: number; doorOpens: number; alarms: number; bumps: number; bonks: number;
-    whacks: number; squeaks: number; monitors: number; levers: number; manholes: number; throws: number; ringers: number; splashes: number; bursts: number; coinPicks: number; breakers: number; zaps: number; knocks: number; events: number; snatches: number; skydrops: number; peels: number; herds: number; bearOut: number; bearSnacks: number; unlocks: number; ratPanics: number; ratsMore: number; dunks: number; cotton: number; fireworks: number; tips: number; squirts: number; plugs: number; unplugs: number; repowered: number; toolsTaken: number; toolsBack: number; soaps: number; foams: number; avalanches: number;
+    whacks: number; squeaks: number; monitors: number; levers: number; manholes: number; throws: number; ringers: number; splashes: number; bursts: number; coinPicks: number; breakers: number; zaps: number; knocks: number; events: number; snatches: number; skydrops: number; peels: number; herds: number; bearOut: number; bearSnacks: number; unlocks: number; ratPanics: number; ratsMore: number; dunks: number; cotton: number; fireworks: number; tips: number; squirts: number; plugs: number; unplugs: number; repowered: number; toolsTaken: number; toolsBack: number; soaps: number; foams: number; avalanches: number; balloons: number; snagged: number;
   };
 };
 export type PrankId = "snack" | "wish" | "hat" | "lost" | "ticket" | "ride"
-  | "duck" | "rings" | "striker" | "moles" | "brake" | "jackpot" | "cameras" | "door" | "seesaw" | "bucket" | "blackout" | "stuck" | "hangry" | "sewer" | "rats" | "snatch" | "skydrop" | "joyride" | "monkeys" | "penguins" | "bear" | "tagged" | "pinata" | "dunk" | "cotton" | "fireworks" | "foam" | "popcorn";
-export const PRANK_IDS: PrankId[] = ["snack", "wish", "hat", "lost", "ticket", "ride", "duck", "rings", "striker", "moles", "brake", "jackpot", "cameras", "door", "seesaw", "bucket", "blackout", "stuck", "hangry", "sewer", "rats", "snatch", "skydrop", "joyride", "monkeys", "penguins", "bear", "tagged", "pinata", "dunk", "cotton", "fireworks", "foam", "popcorn"];
+  | "duck" | "rings" | "striker" | "moles" | "brake" | "jackpot" | "cameras" | "door" | "seesaw" | "bucket" | "blackout" | "stuck" | "hangry" | "sewer" | "rats" | "snatch" | "skydrop" | "joyride" | "monkeys" | "penguins" | "bear" | "tagged" | "pinata" | "dunk" | "cotton" | "fireworks" | "foam" | "popcorn" | "busy";
+export const PRANK_IDS: PrankId[] = ["snack", "wish", "hat", "lost", "ticket", "ride", "duck", "rings", "striker", "moles", "brake", "jackpot", "cameras", "door", "seesaw", "bucket", "blackout", "stuck", "hangry", "sewer", "rats", "snatch", "skydrop", "joyride", "monkeys", "penguins", "bear", "tagged", "pinata", "dunk", "cotton", "fireworks", "foam", "popcorn", "busy"];
 
 /** Extra raccoon fields the world uses (declared here, stored on the raccoon). */
 export type Carrier = {
@@ -244,7 +244,7 @@ export function createWorld(seed: number, t: Tunables): World {
       stacks: 0, unstacks: 0, topples: 0, blown: 0, hats: 0, hatBack: 0, lured: 0, refused: 0, buys: 0, boards: 0,
       slips: 0, barbSnacks: 0, sales: 0,
       change: 0, jackpots: 0, bells: 0, launches: 0, doorOpens: 0, alarms: 0, bumps: 0, bonks: 0,
-      whacks: 0, squeaks: 0, monitors: 0, levers: 0, manholes: 0, throws: 0, ringers: 0, splashes: 0, bursts: 0, coinPicks: 0, breakers: 0, zaps: 0, knocks: 0, events: 0, snatches: 0, skydrops: 0, peels: 0, herds: 0, bearOut: 0, bearSnacks: 0, unlocks: 0, ratPanics: 0, ratsMore: 0, dunks: 0, cotton: 0, fireworks: 0, tips: 0, squirts: 0, plugs: 0, unplugs: 0, repowered: 0, toolsTaken: 0, toolsBack: 0, soaps: 0, foams: 0, avalanches: 0,
+      whacks: 0, squeaks: 0, monitors: 0, levers: 0, manholes: 0, throws: 0, ringers: 0, splashes: 0, bursts: 0, coinPicks: 0, breakers: 0, zaps: 0, knocks: 0, events: 0, snatches: 0, skydrops: 0, peels: 0, herds: 0, bearOut: 0, bearSnacks: 0, unlocks: 0, ratPanics: 0, ratsMore: 0, dunks: 0, cotton: 0, fireworks: 0, tips: 0, squirts: 0, plugs: 0, unplugs: 0, repowered: 0, toolsTaken: 0, toolsBack: 0, soaps: 0, foams: 0, avalanches: 0, balloons: 0, snagged: 0,
     },
     guards: BEATS.map((beat, id) => ({ beat, id, from: id === 0 ? t.barb_start_stop : 0 })).map(({ beat, id, from }): Guard => ({
       id, x: WAYPOINTS[beat[from]].x, z: WAYPOINTS[beat[from]].z, facing: 0, look: 0, mode: "patrol", wp: (from + 1) % beat.length, timer: 0, tx: 0, tz: 0,
@@ -491,6 +491,9 @@ function overRail(r: Carrier, t: Tunables): { x: number; z: number } | null {
   return null;
 }
 
+/** One loose coin, picked up. */
+function pocket(w: World, r: Carrier) { w.coins += 1; w.payBy = r.id; w.ev.change++; w.ev.coinPicks++; }
+
 /** Grab: drop what you're holding, or pick up nearby food, or snatch it out of a guest's hand.
  *  The top of a stack reaches higher: the fountain's coins, the ticket window. */
 export function grab(w: World, r: Carrier, tick: number, t: Tunables, all: Carrier[] = []) {
@@ -545,8 +548,9 @@ export function grab(w: World, r: Carrier, tick: number, t: Tunables, all: Carri
   const best = preciousInReach(w, r, t) ? itemInReach(w, r, t, PRECIOUS) : itemInReach(w, r, t);
   if (best >= 0) {
     const kind = w.items[best].kind;
-    r.holding = kind;
     w.items.splice(best, 1);
+    if (kind === "coin") { pocket(w, r); return; } // (loose change goes in the purse, never in the mouth)
+    r.holding = kind;
     w.ev.snags++;
     awardSnack(w, tick, t, r.id, kind);
     if (kind === "coat") pay(w, "lost", tick, 0, r.id);
@@ -576,7 +580,7 @@ export function stepWorld(w: World, raccoons: Carrier[], tick: number, t: Tunabl
   stepAttractions(w, raccoons, tick, t, remote);
   stepItems(w, remote ? [] : raccoons, tick, t);
   stepGuards(w, raccoons, tick, t);
-  if (!remote) { stepPopper(w, raccoons, tick, t); stepMesses(w, tick, t); stepDucks(w, raccoons); stepSlicks(w, raccoons, tick, t); stepCrew(w, raccoons, tick, t); stepFoam(w, raccoons, tick, t); }
+  if (!remote) { stepPopper(w, raccoons, tick, t); stepBalloons(w, tick, t); stepMesses(w, tick, t); stepDucks(w, raccoons); stepSlicks(w, raccoons, tick, t); stepCrew(w, raccoons, tick, t); stepFoam(w, raccoons, tick, t); stepBusy(w, tick, t); }
   if (!remote) { stepOwner(w, raccoons, tick, t); stepOperator(w, raccoons, tick, t); }
 }
 
@@ -703,8 +707,8 @@ function stepItems(w: World, raccoons: Carrier[], tick: number, t: Tunables) {
       if (ny <= floor) {
         it.y = floor; it.flying = false; it.vx = it.vz = it.vy = 0;
         if (it.kind === "ring") { it.age = 0; continue; }
-        // Bombs away: a snack from way up lands on the food-court bins (feeds the rat chain from the sky).
-        if (isFood(it.kind) && it.peak - floor >= t.skydrop_height && dist(it.x, it.z, BINS.x, BINS.z) < BINS.r) {
+        // Bombs away: a snack from way up lands on the food-court bins (feeds the rat chain from the sky). Not what the Night Owl's riders drop.
+        if (isFood(it.kind) && it.by !== RIDERS && it.peak - floor >= t.skydrop_height && dist(it.x, it.z, BINS.x, BINS.z) < BINS.r) {
           w.ev.skydrops++; pay(w, "skydrop", tick, t.skydrop_coins, it.by ?? w.payBy);
           w.note = { text: "Bombs away! Right on the bins.", until: tick + Math.round(2.5 * tps) };
         }
@@ -725,6 +729,7 @@ function stepItems(w: World, raccoons: Carrier[], tick: number, t: Tunables) {
         const dy = it.y - (r.y + 0.35);
         if (dist(it.x, it.z, r.x, r.z) < t.catch_reach && Math.abs(dy) < t.catch_reach) {
           w.items.splice(i, 1);
+          if (it.kind === "coin") { pocket(w, r); break; }
           w.ev.catches++;
           if (it.kind === "moneybag") { pay(w, "jackpot", tick, t.jackpot_coins, r.id); if (w.pranks.jackpot !== tick) { w.coins += 3; w.payBy = r.id; w.ev.change++; w.note = { text: "Caught the jackpot again! +3", until: tick + 2 * tps }; } break; }
           r.holding = it.kind;
@@ -741,7 +746,7 @@ function stepItems(w: World, raccoons: Carrier[], tick: number, t: Tunables) {
     // Loose change: any raccoon that runs over it pockets it (paws full or not).
     if (it.kind === "coin") {
       const r = raccoons.find((q) => !q.caught && !q.sewer && dist(q.x, q.z, it.x, it.z) < 0.6 && Math.abs(q.y - it.y) < 0.8);
-      if (r) { w.items.splice(i, 1); w.coins += 1; w.payBy = r.id; w.ev.change++; w.ev.coinPicks++; continue; }
+      if (r) { w.items.splice(i, 1); pocket(w, r); continue; }
     }
     if (it.kind === "popcorn" && it.age === 1) lureGuests(w, it, t);
     // Anything lying on the merry-go-round's platform rides round with it.
