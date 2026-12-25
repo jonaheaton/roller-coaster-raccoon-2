@@ -116,6 +116,8 @@ async function smoke(vp) {
 async function progression(vp) {
   const { ctx, page, errors, shot } = await openGame(vp);
   await page.evaluate(() => window.__game.start?.());
+  // (the round begins on the next frame, which can take a while on a busy machine; goals tried before that do nothing)
+  await page.waitForFunction(() => (window.__game.getState?.().phase ?? "playing") === "playing", null, { timeout: 60000 });
   const goals = await page.evaluate(() => window.__game.listGoals?.() ?? []);
   const goalResults = [];
   for (const g of goals) {
@@ -128,6 +130,7 @@ async function progression(vp) {
   await shot("end");
   await ctx.close();
   const pass = errors.length === 0 && goals.length > 0 && goalResults.every((g) => g.reachable);
+  for (const g of goalResults) if (!g.reachable) errors.push(`goal ${g.goal} can't be completed${g.detail ? ` (${g.detail})` : ""}`);
   if (!goals.length) errors.push("listGoals() returned nothing; add goals to window.__game for this check");
   return { viewport: vp.name, pass, errors, goals: goalResults };
 }
@@ -171,6 +174,7 @@ else if (scenario === "progression") results.push(await progression(VIEWPORTS[0]
 else if (scenario === "multiplayer") results.push(await multiplayer());
 else if (scenario === "full") {
   for (const vp of VIEWPORTS) results.push(await smoke(vp));
+  results.push({ scenario: "progression", ...(await progression(VIEWPORTS[0])) });
   for (const n of customNames) for (const vp of VIEWPORTS) results.push(await custom(n, vp));
 } else for (const vp of VIEWPORTS) results.push(await custom(scenario, vp));
 

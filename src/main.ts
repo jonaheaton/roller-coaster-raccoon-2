@@ -528,15 +528,17 @@ installDebug(() => state, {
       // Each prank played through the real sim rules (teleports only to skip the walking).
       const t = state.t, A = active, B: Who = active === 0 ? 1 : 0;
       const put = (who: Who, x: number, z: number, y = 0) => Object.assign(state.raccoons[who], { x, y, z, vx: 0, vy: 0, vz: 0, climb: null, grounded: true, caught: false, stun: 0, ride: null, sewer: null, launched: false });
-      const go = (cmds: Command[], n = 1) => { step(state, cmds); for (let i = 1; i < n; i++) step(state); };
+      // (keep the officers from interrupting the shortcut, all the way through; getting caught is the point of "tagged")
+      const calm = () => { if (id !== "tagged") for (const g of state.w.guards) g.grace = [600, 600]; };
+      const go = (cmds: Command[], n = 1) => { for (let i = 0; i < n; i++) { calm(); step(state, i ? [] : cmds); } };
       const unstackFirst = () => { if (state.w.stack) go([{ type: "stack", who: state.w.stack.top as Who }], 40); };
       debugUsed = true;
       const grace0 = state.w.guards.map((g) => [...g.grace] as [number, number]);
-      for (const g of state.w.guards) g.grace = [600, 600]; // keep the officers from interrupting the shortcut
+      for (const g of state.w.guards) g.grace = [600, 600];
       try { return run(); } finally { state.w.guards.forEach((g, i) => { g.grace = grace0[i]; }); }
       function run(this: void): boolean {
       if (id === "snack") {
-        const calm = (g: (typeof state.w.guests)[number]) => g.startled === 0 && Math.hypot(g.x - TILL.x, g.z - TILL.z) > 3 && !MANHOLES.some((m) => Math.hypot(g.x - m.x, g.z - m.z) < 2);
+        const calm = (g: (typeof state.w.guests)[number]) => g.startled === 0 && Math.hypot(g.x - TILL.x, g.z - TILL.z) > 3 && !MANHOLES.some((m) => Math.hypot(g.x - m.x, g.z - m.z) < 2) && !state.w.items.some((it) => Math.hypot(g.x - it.x, g.z - it.z) < 2);
         let gu = state.w.guests.find((g) => g.food && calm(g));
         if (!gu) { gu = state.w.guests.find(calm); if (gu) { gu.food = "corndog"; gu.bites = 1e4; } } // (after a rat panic nobody's eating: someone buys a corn dog)
         if (!gu) { gu = state.w.guests.find((g) => g.startled === 0); if (gu && !gu.food) { gu.food = "corndog"; gu.bites = 1e4; } } // (with the crowd, early on the corn-dog guest may be the only one about)
@@ -595,7 +597,7 @@ installDebug(() => state, {
           skipTo(state, 12);
           for (let i = 0; i < 40 && state.w.att.stock !== 0; i++) { put(A, STOCK.x, STOCK.z); state.raccoons[A].holding = null; go([{ type: "grab", who: A }]); }
           state.raccoons[A].holding = null; put(A, 30, 25);
-          for (let i = 0; i < (t.hangry_time + 2) * tps && state.w.pranks.hangry < 0; i++) go([]);
+          for (let i = 0; i < (t.hangry_time + 5) * tps && state.w.pranks.hangry < 0; i++) go([]);
         } else if (id === "stuck") {
           if (state.w.att.ridePower.ferris) { put(A, RIDE_BOXES.ferris.x, RIDE_BOXES.ferris.z); go([{ type: "grab", who: A }]); }
           put(A, RIDE_BOXES.ferris.x, RIDE_BOXES.ferris.z); go([{ type: "grab", who: A }]); put(A, 30, 25); // power back on afterwards
@@ -651,7 +653,10 @@ installDebug(() => state, {
           for (let k = 0; k < t.pinata_whacks + 1 && !prankDone("pinata"); k++) go([{ type: "grab", who: A }], 10);
           unstackFirst();
         } else if (id === "dunk") {
-          if (!(state.w.fest.duty === "seated" || state.w.fest.duty === "wet")) {
+          // (Dale may be off breaking up a brawl over an empty snack stand: restock it, and call the fight off.)
+          if (state.w.moods?.hungerT) { a.stock = -1; a.restock = 0; state.w.moods.hungerT = 0; if (state.w.moods.brawl) state.w.moods.brawl.until = state.tick; go([], 2); }
+          // (Something may call him off or trip him up on the way: then there's always the next day.)
+          for (let day = 0; day < 4 && !(state.w.fest.duty === "seated" || state.w.fest.duty === "wet"); day++) {
             skipTo(state, t.dunk_hour + 0.01);
             for (let i = 0; i < 10 && state.w.fest.duty !== "walk"; i++) { Object.assign(state.w.guards[1], { mode: "patrol", target: -1, timer: 0 }); if (state.w.zoo) state.w.zoo.bear.out = Math.min(state.w.zoo.bear.out, 1); go([], 2); }
             for (let i = 0; i < 120 * tps && state.w.fest.duty === "walk"; i++) go([]);

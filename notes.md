@@ -573,3 +573,8 @@ Regression tests for all of these are in tests/fixes.test.ts (each one fails on 
 - Tested: npm test (new tests/soap.test.ts), build, playtest, test:multiplayer, 390 px screenshots.
 - Found, not fixed: `playtest.mjs --scenario progression` can't complete hangry and dunk through completeGoal. The same on step 3's build, and the lab's bots do both jobs, so it looks like the helper in main.ts and not the game.
 - Open: nobody has heard the sounds or played it on a phone.
+
+## 2026-12-25 — Every goal can be completed by the test helper again
+- `playtest.mjs --scenario progression` failed on hangry and dunk, and now and then on others. It was the helper (completeGoal in src/main.ts) and the script, not the game: hangry stopped waiting half a second before the brawl starts; dunk didn't cope with Dale being called off to that brawl, or tripping on the way; the officers were only told to look away for 10 s, so one caught the raccoon during the penguin parade; and the script asked for goals before the round had begun.
+- All 33 goals complete on 10 seeds. It takes about 20 s, so `npm run playtest` runs it now, and names any goal that fails.
+- Noticed, not changed: with a loose coin just out of pocketing range (0.6 to 1 m), Grab picks it up in the mouth like a snack.
