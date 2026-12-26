@@ -389,7 +389,7 @@ export const binsNearby = (c: Crew, who: Who, within: number) => canStart(c.w, "
 export function* tipBins(c: Crew, a: Who): Gen {
   yield* c.drop(a);
   const b = BIN_SPOTS[1], had = c.w.ev.tips;
-  for (let k = 0; k < 2 && c.w.ev.tips === had && canStart(c.w, "litter"); k++) { yield* c.go(a, { x: b.x - 0.1, z: b.z + 0.8 }, { near: 0.35, secs: 40 }); yield* c.grabLabel(a, "Tip bins", 2); }
+  for (let k = 0; k < 2 && c.w.ev.tips === had && canStart(c.w, "litter"); k++) { yield* c.go(a, { x: b.x - 0.1, z: b.z + 0.8 }, { near: 0.35, secs: 40 }); yield* c.mischief(a, "Tip bins", 2); }
   yield* c.go(a, { x: -19.6, z: 15.6 }, { near: 0.6, secs: 12 }); // (the bush to the west)
 }
 

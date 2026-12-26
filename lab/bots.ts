@@ -175,7 +175,7 @@ function* fuzz(x: Ctx): Gen {
       while (c.s.tick < end) {
         const a = c.rand(0, 6.283), m = c.chance(0.15) ? 0 : c.rand(0.2, 1); c.out.push({ type: "move", who, dx: Math.sin(a) * m, dz: Math.cos(a) * m, sprint: c.chance(0.5) });
         const n = Math.round(c.rand(3, 90));
-        for (let i = 0; i < n; i++) { if (c.chance(0.05)) c.out.push({ type: c.pick(["jump", "jump", "grab", "grab", "chitter", "stack", "throw"] as const), who }); yield* c.idle(who); }
+        for (let i = 0; i < n; i++) { if (c.chance(0.05)) c.out.push({ type: c.pick(["jump", "jump", "grab", "grab", "chitter", "mischief", "mischief", "mischief", "stack", "throw"] as const), who }); yield* c.idle(who); }
       }
     }
   }

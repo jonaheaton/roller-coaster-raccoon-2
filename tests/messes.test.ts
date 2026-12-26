@@ -7,6 +7,7 @@ import { overlapsXZ, walkerClear } from "../src/sim/geom";
 import { WAYPOINTS, clearWalk, dropFood } from "../src/sim/world";
 import { type Mess, MESSES, binsUp, canTip, litterPieces, litterSpots, messAmount, messOf, messReach, startMess, wadeShare } from "../src/sim/messes";
 import { defaultTunables } from "../src/sim/tunables";
+import { mischiefLabel } from "../src/sim/mischief";
 import { CREW } from "../src/sim/crew";
 import { FEST } from "../src/sim/festival";
 import { createReceiver, createSender } from "../src/net/pack";
@@ -20,7 +21,7 @@ const park = (s: GameState, who: 0 | 1, x: number, z: number, y = 0) => Object.a
 const run = (s: GameState, secs: number, each?: () => void) => { for (let i = 0; i < secs * tps; i++) { step(s); each?.(); } };
 const until = (s: GameState, ok: () => boolean, secs: number) => { for (let i = 0; i < secs * tps; i++) { if (ok()) return true; step(s); } return ok(); };
 const away = (s: GameState) => s.w.guards.forEach((g, i) => Object.assign(g, { x: 30 + i, z: 20, mode: "pause", timer: 1e6 })); // officers out of it
-const tip = (s: GameState, who: 0 | 1 = 0) => { park(s, who, PILE_FRONT.x, PILE_FRONT.z); step(s, [{ type: "grab", who }]); park(s, who, -37, 20); return messOf(s.w, "litter"); };
+const tip = (s: GameState, who: 0 | 1 = 0) => { park(s, who, PILE_FRONT.x, PILE_FRONT.z); step(s, [{ type: "mischief", who }]); park(s, who, -37, 20); return messOf(s.w, "litter"); };
 const pat = (s: GameState) => s.w.crew[0];
 const put = (s: GameState, x: number, z: number) => Object.assign(pat(s), { x, z, path: [], navTick: 0, esc: 0 });
 
@@ -37,7 +38,7 @@ const put = (s: GameState, x: number, z: number) => Object.assign(pat(s), { x, z
   check("a raccoon bumps into them", s.raccoons[0].z > 10.9 + BIN.w / 2 && s.raccoons[0].y === 0, s.raccoons[0].z.toFixed(2));
   for (let i = 0; i < 90; i++) step(s, [{ type: "move", who: 0, dx: 0, dz: s.raccoons[0].y > 0.7 ? 0 : -1 }]);
   check("...and can climb onto one", Math.abs(s.raccoons[0].y - BIN.h) < 0.01, s.raccoons[0].y);
-  step(s, [{ type: "grab", who: 0 }]); run(s, 0.5);
+  step(s, [{ type: "mischief", who: 0 }]); run(s, 0.5);
   check("tipping them from on top takes it down with them", !!messOf(s.w, "litter") && Math.abs(s.raccoons[0].y - BIN.fallen) < 0.01, s.raccoons[0].y);
   const s2 = fresh(); park(s2, 0, STOCK.x, STOCK.z);
   check("the stock crate still offers its snacks", grabLabel(s2.w, s2.raccoons[0], s2.t) === "Take snack");
@@ -46,14 +47,14 @@ const put = (s: GameState, x: number, z: number) => Object.assign(pat(s), { x, z
   const s = fresh(), r = s.raccoons[0]; away(s);
   Object.assign(s.w.guards[0], { x: BINS.x - 8, z: BINS.z, mode: "patrol", timer: 0 });
   park(s, 0, PILE_FRONT.x, PILE_FRONT.z);
-  check("beside the bins, Grab says Tip bins", grabLabel(s.w, r, s.t) === "Tip bins", grabLabel(s.w, r, s.t));
+  check("beside the bins, Mischief says Tip bins", mischiefLabel(s.w, r, s.t) === "Tip bins" && grabLabel(s.w, r, s.t) === null, mischiefLabel(s.w, r, s.t));
   const twin = fresh(); away(twin); Object.assign(twin.w.guards[0], { x: BINS.x - 8, z: BINS.z, mode: "patrol", timer: 0 }); park(twin, 0, PILE_FRONT.x, PILE_FRONT.z); step(twin);
-  step(s, [{ type: "grab", who: 0 }]);
+  step(s, [{ type: "mischief", who: 0 }]);
   const m = messOf(s.w, "litter")!;
   check("CRASH: all three go over and there's litter", !!m && binsUp(s.w, s.t) === 0 && s.w.ev.tips === 1 && litterPieces(m, s.t) > 5 && litterPieces(m, s.t) < s.t.litter_max_pieces, m && litterPieces(m, s.t));
   check("...with no coins and no random numbers", s.w.coins === 0 && s.w.rng === twin.w.rng);
   check("an officer in earshot comes to look", s.w.guards[0].mode === "investigate" && s.w.guards[1].mode === "pause");
-  check("no second tug while they're down", grabLabel(s.w, r, s.t) !== "Tip bins" && !canTip(s.w, r, s.t));
+  check("no second tug while they're down", mischiefLabel(s.w, r, s.t) !== "Tip bins" && !canTip(s.w, r, s.t));
   park(s, 0, -37, 20); s.w.crew.length = 0; // nobody to clean it up
   const heard = s.w.ev.heard; let max = 0, last = 0, shrank = false;
   run(s, s.t.litter_grow_time + 5, () => { const n = litterPieces(m, s.t); if (n < last) shrank = true; last = n; max = Math.max(max, n); });
@@ -66,17 +67,17 @@ const put = (s: GameState, x: number, z: number) => Object.assign(pat(s), { x, z
   check("an officer too far off for a chitter hears the crash", t.crash_hear_radius > t.guard_hear_radius && comes(t.guard_hear_radius + 5) && comes(t.crash_hear_radius - 3));
   check("...but not from the other side of the park", !comes(t.crash_hear_radius + 5));
 }
-{ // ---- what Grab does first ----
+{ // ---- what comes first ----
   const s = fresh(), r = s.raccoons[0]; away(s);
   park(s, 0, PILE_FRONT.x, PILE_FRONT.z); r.holding = "corndog"; r.facing = 0;
-  check("with a snack in its mouth it's Drop, not Tip", grabLabel(s.w, r, s.t) !== "Tip bins");
+  check("with a snack in its mouth it can't tip them", mischiefLabel(s.w, r, s.t) !== "Tip bins");
   step(s, [{ type: "grab", who: 0 }]);
   check("...and the snack goes on the pile", !r.holding && !messOf(s.w, "litter") && s.w.items.some((i) => i.kind === "corndog" && Math.hypot(i.x - BINS.x, i.z - BINS.z) < BINS.r));
   step(s, [{ type: "grab", who: 0 }]);
   check("a snack at your feet is picked up first", r.holding === "corndog" && !messOf(s.w, "litter"));
   r.holding = null;
   park(s, 1, PILE_FRONT.x + 0.3, PILE_FRONT.z + 0.1); step(s, [{ type: "stack", who: 1 }]);
-  check("two in a stack can't", !!s.w.stack && ([0, 1] as const).every((i) => grabLabel(s.w, s.raccoons[i], s.t) !== "Tip bins"));
+  check("two in a stack can't", !!s.w.stack && ([0, 1] as const).every((i) => mischiefLabel(s.w, s.raccoons[i], s.t) !== "Tip bins"));
 }
 { // ---- wading ----
   const s = fresh(); away(s); s.w.crew.length = 0; startMess(s.w, "litter", s.t); run(s, s.t.litter_grow_time);
@@ -186,7 +187,7 @@ for (const kind of ["icecream", "peel"] as const) { // ---- slipping ----
   check("three busy minutes go exactly the same with and without the crew", hashState(a) === hashState(b));
 }
 { // ---- two runs, one result ----
-  const script = (s: GameState) => { const log: string[] = []; for (let i = 0; i < 200 * tps; i++) { const c: Command[] = []; if (i === 300) park(s, 0, PILE_FRONT.x, PILE_FRONT.z); if (i === 301) c.push({ type: "grab", who: 0 }); if (i > 340 && i < 420) c.push({ type: "move", who: 0, dx: -1, dz: 0.5 }); if (i % 700 === 0) c.push({ type: "chitter", who: 0 }); if (i === 2400) dropFood(s.w, "icecream", -15.6, 0, 14.4, 0, 0, 0, false); step(s, c); if (i % 60 === 0) log.push(hashState(s)); } return log.join(); };
+  const script = (s: GameState) => { const log: string[] = []; for (let i = 0; i < 200 * tps; i++) { const c: Command[] = []; if (i === 300) park(s, 0, PILE_FRONT.x, PILE_FRONT.z); if (i === 301) c.push({ type: "mischief", who: 0 }); if (i > 340 && i < 420) c.push({ type: "move", who: 0, dx: -1, dz: 0.5 }); if (i % 700 === 0) c.push({ type: "chitter", who: 0 }); if (i === 2400) dropFood(s.w, "icecream", -15.6, 0, 14.4, 0, 0, 0, false); step(s, c); if (i % 60 === 0) log.push(hashState(s)); } return log.join(); };
   const go = () => { const s = createState(9); step(s, [{ type: "start" }]); return script(s); };
   check("two runs with litter and Pat are identical", go() === go());
   const s = fresh(), h = hashState(s); pat(s).x += 0.5; const h2 = hashState(s); pat(s).x -= 0.5; startMess(s.w, "litter", s.t);

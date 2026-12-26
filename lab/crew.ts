@@ -3,6 +3,7 @@
 // raccoon at a time and has to swap. Everything a bot does is a generator: one `yield` = one tick.
 import type { Command, GameState, Who } from "../src/sim/state";
 import { createRng, type Rng } from "../src/sim/rng";
+import { mischiefLabel } from "../src/sim/mischief";
 import { type Guard, type Thing, stackRole, disguised, TICKET_WINDOW, WAYPOINTS } from "../src/sim/world";
 import { grabLabel, BUSHES } from "../src/sim/attractions";
 import { foamReach } from "../src/sim/messes";
@@ -93,14 +94,23 @@ export class Crew {
   }
 
   // ---------- buttons ----------
-  *press(who: Who, b: "jump" | "chitter" | "grab" | "stack" | "throw"): Gen {
+  *press(who: Who, b: "jump" | "chitter" | "mischief" | "grab" | "stack" | "throw"): Gen {
     yield* this.use(who);
-    if (this.chance(this.t.fumble)) { this.button(who, this.pick(["jump", "chitter", "grab"] as const)); const n = this.reaction(); for (let i = 0; i < n; i++) yield* this.tick(who, true); }
+    if (this.chance(this.t.fumble)) { this.button(who, this.pick(["jump", "mischief", "grab"] as const)); const n = this.reaction(); for (let i = 0; i < n; i++) yield* this.tick(who, true); }
     this.button(who, b);
     yield* this.tick(who, true);
   }
-  private button(who: Who, b: "jump" | "chitter" | "grab" | "stack" | "throw") { this.cmd(b === "grab" ? { type: "grab", who, drop: !!this.r(who).holding } : { type: b, who }); }
+  private button(who: Who, b: "jump" | "chitter" | "mischief" | "grab" | "stack" | "throw") { this.cmd(b === "grab" ? { type: "grab", who, drop: !!this.r(who).holding } : { type: b, who }); }
   label(who: Who) { return grabLabel(this.w, this.r(who), this.s.t); }
+  /** What the Mischief button says ("" for Chitter). */
+  mess(who: Who) { return mischiefLabel(this.w, this.r(who), this.s.t) ?? ""; }
+  /** Press Mischief once it reads as wanted. */
+  *mischief(who: Who, want: string, secs = 3, brave = false): Gen<boolean> {
+    yield* this.use(who);
+    if (!(yield* this.until(who, () => this.mess(who) === want, secs, brave))) return false;
+    yield* this.press(who, "mischief");
+    return true;
+  }
   /** Press Grab once the button reads as wanted. */
   *grabLabel(who: Who, want: string, secs = 3, brave = false): Gen<boolean> {
     yield* this.use(who);
