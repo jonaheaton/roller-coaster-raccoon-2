@@ -54,6 +54,9 @@
     .btn { width: 64px; height: 64px; border-radius: 50%; border: 3px solid #fff8ec; background: #2b2d33bb; color: #fff8ec;
       font: 700 13px system-ui, sans-serif; display: grid; place-items: center; touch-action: none; }
     .btn:active { background: #ff8a3dcc; }
+    #btn-chitter { line-height: 1.05; text-align: center; }
+    #btn-chitter.on { background: #ff8a3dcc; }
+    #btn-chitter.hop { animation: hop .22s ease-out; } @keyframes hop { 40% { transform: scale(1.16) rotate(-4deg); } }
     #btn-jump { width: 84px; height: 84px; font-size: 15px; grid-row: span 2; }
     #btn-grab.dim, .btn.dim { opacity: .45; }
     #coins { background: #2b2d33cc; color: #ffd84a; border-radius: 999px; padding: 4px 10px; font-size: 13px; font-weight: 800; white-space: nowrap; align-self: flex-start; transition: transform .15s; }

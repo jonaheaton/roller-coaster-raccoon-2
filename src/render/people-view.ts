@@ -12,6 +12,7 @@ import { INES, tiptoeing } from "../sim/messes";
 import { FEST } from "../sim/festival";
 import { soapBar, makeGuard, makeGuard2, makePat, makeMo, makeGus, makeInes, makeCart, makeGuestLook, makeOperator, makeOwner, type Person } from "../assets/people";
 import { groundAt } from "./terrain";
+import { defaultTunables } from "../sim/tunables";
 import { fuseFigure, mergeStatic } from "./merge";
 
 type Outline = (root: THREE.Object3D) => void;
@@ -367,6 +368,9 @@ export function createPeopleView(scene: THREE.Scene, style: Style, outline: Outl
     cotton: ["I'm STUCK!", "Ugh, so sticky!", "Get me outta this!"],
     gaze: ["Ooooh!", "Aaaah!", "Pretty…"],
     dunk: ["Step right up!", "Can't hit me!", "Three throws a dollar!"],
+    fart: ["Pee-YEW!", "What IS that?!", "Nope. Nope."],
+    squirt: ["My eyes!", "BLEH!"],
+    hit: ["OW! Who threw that?!", "Hey!"],
     brawl: ["Break it up!", "Settle DOWN, folks!", "Hey! Hands off!"],
   };
   const crewTalk = crew.map(() => bubble());
@@ -700,10 +704,22 @@ export function createPeopleView(scene: THREE.Scene, style: Style, outline: Outl
     },
   };
 
+  const SLIP = defaultTunables.slip_time, SPRAWL = defaultTunables.startle_time + 0.35;
   function drawGuest(v: PersonView, gu: Guest, dt: number, t: number, tps: number) {
     const p = v.p, { arms, head } = p.parts;
-    head.rotation.set(0, 0, 0);
-    if (gu.startled > 0) {
+    head.rotation.set(0, 0, 0); p.group.rotation.order = "YXZ"; p.group.rotation.x = 0;
+    if (p.parts.hat) p.parts.hat.visible = !gu.bare;
+    if (gu.startled > SPRAWL * tps) {
+      // Flat out: feet from under them, arms and legs in the air.
+      const k = Math.min(1, (SLIP * tps - gu.startled) / (0.3 * tps)), up = Math.sin(k * Math.PI) * 0.45;
+      p.group.rotation.x = -1.5 * k; p.group.position.y = 0.18 * k + up;
+      arms[0].rotation.set(-2.6 + Math.sin(t * 13) * 0.4, 0, 0.7); arms[1].rotation.set(-2.6 + Math.cos(t * 12) * 0.4, 0, -0.7);
+      p.parts.legs.forEach((l, i) => (l.rotation.x = k < 1 ? -1.2 : -0.5 + Math.sin(t * 11 + i * 3) * 0.35));
+      p.setFace("shock");
+    } else if (gu.goT && (gu.goV ?? 0) > 1.5) {
+      // Clearing off, holding their nose.
+      walkCycle(v, dt, 13, 0.8); arms[1].rotation.set(-2.35, 0, 0.5); arms[0].rotation.set(-0.4, 0, 0.9); p.setFace("yell");
+    } else if (gu.startled > 0) {
       // Jump with arms up, face frozen in horror.
       const k = 1 - gu.startled / (0.8 * tps);
       p.group.position.y = Math.sin(Math.min(1, k * 1.6) * Math.PI) * 0.35;

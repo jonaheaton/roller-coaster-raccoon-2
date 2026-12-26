@@ -5,7 +5,7 @@ import { boxes, insidePark } from "../sim/level";
 import { supportAt } from "../sim/state";
 import type { CameraControl } from "./camera-control";
 import { makeBox, makeCoaster, makeRaccoon, makeTree, mat, palette } from "../assets/models";
-import { type SimClock, dressBox, makeBalloons, makeBush, makeCoasterStyled, makeTrashCan, makeTreeStyled } from "../assets/park";
+import { type SimClock, dressBox, makeBush, makeCoasterStyled, makeTreeStyled } from "../assets/park";
 import { makeFence, makeParkGround } from "../assets/ground";
 import { groundAt } from "./terrain";
 import { CONDIMENTS, LAYOUT, POPCART } from "../sim/level";
@@ -23,6 +23,8 @@ import type { Thing } from "../sim/world";
 import { lightAt } from "./timeofday";
 import { cast } from "../assets/people";
 import { createPark2View } from "./park2-view";
+import { createPropsView, watchProps } from "./props-view";
+import { FX, MOVING, type Prop } from "../sim/props";
 import { createMessView } from "./mess-view";
 import { createCuller } from "./cull";
 import { createMoversView } from "./movers-view";
@@ -89,6 +91,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
   let boxMeshes: THREE.Object3D[];
   let park2: ReturnType<typeof createPark2View> | null = null;
   let moversView: ReturnType<typeof createMoversView> | null = null;
+  let propsView: ReturnType<typeof createPropsView> | null = null;
   let messView: ReturnType<typeof createMessView> | null = null;
   let coasterFront: THREE.Group | null = null; // the front car, for the finale ride
   if (style.id === "greybox") {
@@ -122,7 +125,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     const lowStatic = new THREE.Group();
     lowStatic.name = "box:low";
     boxMeshes = [];
-    for (const bx of boxes.filter((b) => !b.seg && !b.poly && b.kind !== "bin" && b.kind !== "condiments" && b.kind !== "popcart")) { // (those: mess-view.ts)
+    for (const bx of boxes.filter((b) => !b.seg && !b.poly && b.kind !== "bin" && b.kind !== "condiments" && b.kind !== "popcart" && b.kind !== "bench" && b.kind !== "prop")) { // (those: mess-view.ts and props-view.ts)
       const d = dressBox(bx, style);
       if (d.animate) animators.push(d.animate);
       if (d.lights) glowSpots.push(...d.lights);
@@ -162,12 +165,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
       scenery.add(tree);
     });
     LAYOUT.bushes.forEach(([x, z], k) => { const bush = makeBush(style, k + 1); bush.position.set(x, groundAt(x, z), z); bush.scale.setScalar(1.3); scenery.add(bush); });
-    for (const [x, z] of LAYOUT.benches) { const c = makeTrashCan(style); c.position.set(x + 1.6, groundAt(x + 1.6, z), z); scenery.add(c); }
     mergeFlatten(scenery);
-    const balloons = makeBalloons(style);
-    balloons.position.set(5.2, groundAt(5.2, 22.6), 22.6); // the balloon seller by the front gate
-    scene.add(balloons);
-    animators.push((t) => { balloons.rotation.y = Math.sin(t * 0.7) * 0.2; });
     for (const o of scene.children) if (!boxMeshes.includes(o) && o.type === "Group" && !o.userData.noOutline) mergeStatic(o);
     if (style.outline !== null) for (const o of scene.children) if (!boxMeshes.includes(o) && o.type === "Group" && !o.userData.noOutline && o !== fence && o !== lowStatic) outlineFn(o, style.outline, 0.03);
     // Preview of the human cast (?cast=1): a row on the plaza facing the default camera.
@@ -191,6 +189,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     boxMeshes.push(...park2.fadeables);
     moversView = createMoversView(scene, style, style.outline === null ? () => {} : (o) => outlineFn(o, style.outline!, 0.03));
     messView = createMessView(scene, style);
+    propsView = createPropsView(scene, style);
     // Every bulb (unlit material in the bulb colour) dims and brightens with the lamps.
     scene.traverse((o) => {
       const me = o as THREE.Mesh;
@@ -248,6 +247,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
   const people = createPeopleView(scene, style, outlineRoot, defaultTunables.guard_sight_range, defaultTunables.guard_sight_angle);
   // Food in each raccoon's mouth, and dizzy stars after being put out at the gate.
   const held: { kind: Thing | null; mesh: THREE.Group | null; onHead?: boolean }[] = [{ kind: null, mesh: null }, { kind: null, mesh: null }];
+  const caps: (THREE.Group | null)[] = [null, null];
   const heldProtos = new Map<Thing, THREE.Group>();
   // The trench coat, worn by a stack: shoulders, lapels, a turned-up collar, belt and flared hem,
   // with the bottom raccoon's paws out of the sleeves and its feet and striped tail poking out below.
@@ -354,7 +354,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     }
   };
   const CONFETTI = [0xff5a6e, 0xffd84a, 0x5ab0ff, 0x7ee06a, 0xff9de0, 0xffffff];
-  const fxSeen = { avalanches: 0, foams: 0, plugs: 0, tips: 0, squirts: 0, pranks: -1, zaps: 0, splashes: 0, lands: [0, 0] };
+  const fxSeen: { avalanches: number; foams: number; plugs: number; tips: number; squirts: number; pranks: number; zaps: number; splashes: number; lands: number[]; sprays?: number; mis?: number[] } = { avalanches: 0, foams: 0, plugs: 0, tips: 0, squirts: 0, pranks: -1, zaps: 0, splashes: 0, lands: [0, 0] };
   function stepParticles(s: GameState, dt: number) {
     // What happened since last frame (render only: diffing counters in state).
     const done = Object.values(s.w.pranks).filter((v) => v >= 0).length;
@@ -377,6 +377,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     if (s.w.ev.avalanches > fxSeen.avalanches) burst(POPCART.x - 0.35, groundAt(POPCART.x, POPCART.z) + 1.3, POPCART.z, 90, [0xfff3c4, 0xffffff, 0xffd84a], 4.2, 8.5, 10, 1.7);
     fxSeen.avalanches = s.w.ev.avalanches;
     fxSeen.plugs = s.w.ev.plugs + s.w.ev.unplugs;
+    puffs(s);
     s.raccoons.forEach((r, i) => {
       if (r.lands > fxSeen.lands[i] && !r.sewer) burst(r.x, groundAt(r.x, r.z) + r.y + 0.05, r.z, 10, [0xd9c9a8, 0xc8b894, 0xe8dcc4], 1.4, 0.9, 3, 0.45);
       fxSeen.lands[i] = r.lands;
@@ -390,6 +391,38 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
       pPos[i * 3] += pVel[i * 3] * dt; pPos[i * 3 + 1] += pVel[i * 3 + 1] * dt; pPos[i * 3 + 2] += pVel[i * 3 + 2] * dt;
     }
     pGeo.attributes.position.needsUpdate = true; pGeo.attributes.color.needsUpdate = true;
+  }
+  // The Mischief button's fallout: dust, dirt, leaves, water, feathers and worse, where and when things are messed with.
+  const news = watchProps(), DUST = [0xe8dcc4, 0xd9c9a8, 0xffffff], WATER = [0x9fd3f0, 0xffffff, 0x5ab0ff];
+  function puffs(s: GameState) {
+    for (const { p, what } of news(s)) {
+      const y = groundAt(p.x, p.z), at = (dy: number, n: number, cols: number[], v: number, up: number, g = 8, life = 0.8) => burst(p.x, y + dy, p.z, n, cols, v, up, g, life);
+      if (what === "knock") at(0.4, 14, [0xffffff, 0xffe14a], 2.6, 2.4, 6, 0.4);
+      else if (what === "rest") at(0.1, 14, p.kind === "pot" ? [0x5e3b22, 0x8a5a34, 0xd9683c] : DUST, 1.6, 1.1, 4, 0.5);
+      else if (p.kind === "fart") { at(0.35, 70, [0x9bd13c, 0xb9e05a, 0x7fae2a], 1.9, 0.9, -0.5, 1.9); at(0.5, 30, [0xd8f08a, 0x9bd13c], 3.2, 0.7, -0.3, 1.5); }
+      else if (p.kind === "water") at(0.5, 46, WATER, 2.6, 4.6, 11, 0.9);
+      else if (p.kind === "bush") at(0.7, 34, [0x46a83c, 0x6cc84a, 0x2f7f35], 2, 3, 5, 0.9);
+      else if (p.kind === "tree") at(2.8, 30, [0x46a83c, 0x6cc84a, 0xd9b04a], 1.8, 0.8, 3, 1.3);
+      else if (p.kind === "bunch") at(2.2, 26, [0xf0322c, 0xffcf1a, 0x2f7ff0, 0xffffff], 3.4, 2, 7, 0.7);
+      else if (p.kind === "cards") at(1.1, 26, [0xffffff, 0xffcf33, 0x2bb7b0], 2.6, 2.4, 3, 1.2);
+      else if (p.kind === "gumballs") at(0.5, 24, [0xf0322c, 0xffcf1a, 0x25b85a, 0x2f7ff0], 2, 2.6, 9, 0.7);
+      else if (p.kind === "splat") at(0.4, 22, [0xe0141e, 0xb0141e], 1.8, 2, 9, 0.6);
+      else if (p.kind === "lamp") at(2.3, 14, [0xfff27a, 0xffffff], 1.2, 0.6, 4, 0.7);
+      else if (p.st === MOVING) at(0.15, 10, DUST, 1.4, 1, 4, 0.45);
+    }
+    if (s.w.ev.sprays > (fxSeen.sprays ?? 0)) for (const q of s.raccoons) if (q.misK === "squirt" && s.tick - q.misT < 20) { const red = s.w.props.some((p) => p.kind === "splat" && p.t < 20); for (let k = 1; k < 6; k++) burst(q.x + Math.sin(q.facing) * k * 0.42, groundAt(q.x, q.z) + q.y + 0.55, q.z + Math.cos(q.facing) * k * 0.42, 6, red ? [0xe0141e, 0xff5a5a] : [0xb05a2a, 0xe0a060, 0xffffff], 0.5, 0.9, 5, 0.5); }
+    fxSeen.sprays = s.w.ev.sprays;
+    s.raccoons.forEach((q, i) => { if (q.misT > (fxSeen.mis?.[i] ?? 0) && s.tick - q.misT < 20) { if (q.misK === "bubbles") burst(q.x, groundAt(q.x, q.z) + q.y + 0.7, q.z, 40, [0xdff3ff, 0xffb3dc, 0xffffff], 1.2, 1.4, -0.4, 2.2); if (q.misK === "eat") burst(q.x + Math.sin(q.facing) * 0.4, groundAt(q.x, q.z) + q.y + 0.5, q.z + Math.cos(q.facing) * 0.4, 12, [0xe8b068, 0xffd84a, 0xfff6e2], 1, 1.4, 6, 0.5); } });
+    fxSeen.mis = s.raccoons.map((q) => q.misT);
+  }
+  // Trees and lamp posts that are being shaken.
+  let shaken: { o: THREE.Object3D; p: Prop }[] = [];
+  function shakes(s: GameState) {
+    const now = s.w.props.filter((p) => p.st === FX && (p.kind === "tree" || p.kind === "lamp"));
+    for (const { o, p } of shaken) if (!now.some((q) => q.id === p.id)) o.rotation.set(0, 0, 0);
+    shaken = shaken.filter(({ p }) => now.some((q) => q.id === p.id));
+    for (const p of now) if (!shaken.some((q) => q.p.id === p.id)) { const o = scene.children.find((c) => c.type === "Group" && Math.hypot(c.position.x - p.x, c.position.z - p.z) < 0.02 && (p.kind === "lamp" ? c.name === "box:lamp" : !c.name.startsWith("box:"))); if (o) shaken.push({ o, p }); }
+    for (const q of shaken) { const p = now.find((k) => k.id === q.p.id)!, sec = p.t / s.t.ticksPerSecond, k = Math.exp(-sec * 2.6) * (p.kind === "lamp" ? 0.06 : 0.05); q.o.rotation.set(Math.sin(sec * 31) * k, 0, Math.sin(sec * 26 + 1) * k); }
   }
   const camTarget = new THREE.Vector3(-37, 0, 15);
   // The animal-control van: pulls up at the stop nearest the catch, then drives off to the alley.
@@ -464,7 +497,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     applyTime(hourOverride() ?? hourOf(s), new THREE.Vector3(s.raccoons[active].x, 0, s.raccoons[active].z));
     // Animate the park first, so the raccoons ride the coaster car where it is this frame.
     const sim: SimClock | undefined = s.phase !== "title" ? { carousel: carouselAngle(s), ride: s.w.finale >= 0 ? (s.tick - s.w.finale) / tps : undefined } : undefined;
-    { const t = clock.getElapsedTime(); for (const a of animators) a(t, sim); park2?.update(s, t); moversView?.update(s); messView?.update(s, Math.min(0.1, frameDt)); stepParticles(s, Math.min(0.1, frameDt)); }
+    { const t = clock.getElapsedTime(); for (const a of animators) a(t, sim); park2?.update(s, t); moversView?.update(s); messView?.update(s, Math.min(0.1, frameDt)); propsView?.update(s, Math.min(0.1, frameDt), t); shakes(s); stepParticles(s, Math.min(0.1, frameDt)); }
     const st = s.w.stack;
     const riding = s.w.finale >= 0 && !!coasterFront && (s.phase === "playing" || s.phase === "done");
     const wobble = st ? Math.min(1, st.wobble / (s.t.stack_wobble_time * tps)) : 0;
@@ -514,6 +547,20 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
         g.userData.tail.rotation.z = Math.sin(s.tick / (moving ? 4 : 14)) * (moving ? 0.5 : 0.2);
         g.position.y += moving ? Math.abs(Math.sin(s.tick / (r.sprint ? 3 : 5))) * 0.06 : 0;
         g.rotation.x = r.climb ? -1.1 : 0;
+      }
+      // A bit of mischief: rears back, then puts its shoulder into it (or gulps, or lifts its tail).
+      { const sec = (s.tick - r.misT) / tps;
+        if (sec >= 0 && sec < 0.5 && !riding && !st) {
+          const k = Math.sin(Math.min(1, sec / 0.45) * Math.PI), soft = ["eat", "wear", "squeak", "jingle", "flash", "bubbles", "laces"].includes(r.misK);
+          if (r.misK === "fart") { g.rotateX(0.55 * k); g.position.y += 0.1 * k; g.scale.set(1 + 0.12 * k, 1 - 0.12 * k, 1 + 0.12 * k); }
+          else if (soft) { g.rotateX(-0.3 * k); g.scale.set(1 + 0.07 * k, 1 - 0.08 * Math.sin(sec * 26), 1 + 0.07 * k); }
+          else { const push = sec < 0.1 ? -sec * 1.6 : k * 0.3; g.position.x += Math.sin(shownFacing[i]) * push; g.position.z += Math.cos(shownFacing[i]) * push; g.rotateX(sec < 0.1 ? -0.25 : 0.32 * k); }
+        } else g.scale.set(1, 1, 1);
+      }
+      // A guest's hat, much too big.
+      if (r.wear !== !!caps[i]) {
+        caps[i]?.removeFromParent(); caps[i] = null;
+        if (r.wear) { let pr = heldProtos.get("cap"); if (!pr) { pr = makeThing(style, "cap"); mergeStatic(pr); pr.scale.setScalar(1.8); outlineRoot(pr); heldProtos.set("cap", pr); } const m = pr.clone(); (g.userData.head ?? g).add(m); m.position.set(0, 0.24, -0.02); m.scale.setScalar(1.5); m.rotation.set(-0.12, 0, 0.1); caps[i] = m; }
       }
       // Food in the mouth.
       const onHead = r.holding === "hat" && !!st?.coat && st.top === i; // a gentleman wears it

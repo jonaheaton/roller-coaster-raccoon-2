@@ -18,6 +18,9 @@ import { BACKLOT, BIN_SPOTS, BUMPER, CONDIMENTS, DROP, DUCKS, FERRIS, LAYOUT, MO
 import { OWL, OWL_MOVER, owlCar } from "./sim/nightowl";
 import { ZOO, inPen, inYard } from "./sim/zoo";
 import { FEST, festAim } from "./sim/festival";
+import { mischiefLabel } from "./sim/mischief";
+import { watchProps } from "./render/props-view";
+import { PROP_SOUNDS, bonkSound, fartSound, knockSound, squirtSound, tumble, useSound } from "./assets/mischief-audio";
 import { skipTo } from "./sim/schedule";
 import { CREW } from "./sim/crew";
 import { GUS, MO, binsUp, DIAL, INES, KNOT, LID, inFoam, isBusy, messAmount, owlStuck, tangled, messOf, messReach } from "./sim/messes";
@@ -323,6 +326,9 @@ function hud() {
   const extra = grabLabel(state.w, me, state.t);
   const g = atWindow && inCoatTop && !state.w.ticket ? "Buy" : buyer ? "Sell" : extra ?? (me.holding === "ring" || (me.holding && me.holding !== "coat" && festAim(me, me.facing, state.t)) ? "Throw" : me.holding ? "Drop" : "Grab");
   if (g !== grabShown) { $("btn-grab").textContent = g; grabShown = g; }
+  // So does the Mischief button, with a little hop whenever it changes.
+  const mw = mischiefLabel(state.w, me, state.t) ?? "Chitter";
+  if (mw !== mischiefShown) { const el = $("btn-chitter"); el.textContent = mw; el.classList.toggle("on", mw !== "Chitter"); if (mischiefShown) { el.classList.remove("hop"); void el.offsetWidth; el.classList.add("hop"); } mischiefShown = mw; }
   // Dim Grab when there is nothing within reach to grab.
   const top = st?.top === me.id;
   const canGrab = !!me.holding || !!extra || atWindow || (top && Math.hypot(me.x - FOUNTAIN.x, me.z - FOUNTAIN.z) <= FOUNTAIN.reach && !prankDone("wish"))
@@ -352,6 +358,7 @@ function hud() {
   if (state.phase === "done") showResults();
 }
 
+let mischiefShown = "";
 let resultsShown = false, debugUsed = false; // shortcut runs (tests, completeGoal) don't set a best time
 function showResults() {
   if (resultsShown) return;
@@ -410,7 +417,17 @@ let binsSeen = 3, nextStroke = 0, nextPop = 0, nextCrunch = 0, bunchSeen = -1;
 let noteSeen = 0;
 const celebrated = new Set<string>(Object.entries(state.w.pranks).filter(([, v]) => v >= 0).map(([k]) => k));
 let celTimer = 0;
+const propNews = watchProps(), misSeen = [-1e9, -1e9];
+/** Each kind of thing has a sound of its own, quieter from further off. */
+function mischiefSounds() {
+  const me = state.raccoons[active], near = (p: { x: number; z: number }) => Math.max(0, 1 - Math.hypot(p.x - me.x, p.z - me.z) / 22);
+  let n = 0;
+  for (const { p, what } of propNews(state)) { const k = near(p); if (k <= 0 || ++n > 5) continue; if (p.kind === "fart") fartSound(k); else if (what === "start") PROP_SOUNDS[p.kind]?.(k); else if (what === "knock") knockSound(k); else tumble(p.kind, k); }
+  state.raccoons.forEach((r, i) => { if (r.misT > misSeen[i] && state.tick - r.misT < 30) { if (r.misK === "squirt") squirtSound(near(r)); else useSound(r.misK, near(r)); } misSeen[i] = r.misT; });
+  if (state.w.ev.hits > seenEv.hits) bonkSound(1);
+}
 function sounds() {
+  mischiefSounds();
   state.raccoons.forEach((r, i) => {
     const p = seen[i];
     if (r.jumps > p.jumps) blip(520, 70);

@@ -53,7 +53,7 @@ export function scrabble() {
 }
 
 /** A sweep from one pitch to another; the building block for the effects below. */
-function sweep(from: number, to: number, ms: number, type: OscillatorType = "triangle", vol = 0.12, delay = 0) {
+export function sweep(from: number, to: number, ms: number, type: OscillatorType = "triangle", vol = 0.12, delay = 0) {
   if (!ctx || muted) return;
   const t0 = ctx.currentTime + delay / 1000, t1 = t0 + ms / 1000;
   const o = ctx.createOscillator(), g = ctx.createGain();
@@ -87,7 +87,7 @@ export function hmm() { sweep(330, 300, 200, "triangle", 0.07); sweep(300, 380, 
 export function fanfare() { [523, 659, 784, 1047].forEach((f, i) => sweep(f, f, 120, "square", 0.045, i * 90)); [523, 659, 784].forEach((f) => sweep(f * 2, f * 2, 420, "triangle", 0.04, 380)); }
 
 /** A burst of hiss through a filter: bristles, clatter, rustling. */
-function hiss(freq: number, ms: number, vol: number, delay = 0, q = 0.8) {
+export function hiss(freq: number, ms: number, vol: number, delay = 0, q = 0.8) {
   if (!ctx || muted) return;
   const t0 = ctx.currentTime + delay / 1000, n = Math.ceil((ctx.sampleRate * ms) / 1000), buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
   for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
@@ -147,3 +147,5 @@ export function splash() { sweep(1400, 200, 320, "sawtooth", 0.05); sweep(600, 1
 export function fireworksSound() { [0, 520, 1150, 1500].forEach((d, i) => { sweep(600 + i * 90, 1900, 380, "sine", 0.03, d); sweep(160, 40, 420, "sawtooth", 0.09, d + 400); }); }
 /** The piñata's thwack (and the cotton-candy machine's whirr, pitched up). */
 export function thwack(pitch = 1) { sweep(240 * pitch, 110 * pitch, 120, "square", 0.09); }
+/** A rubber duck, squeezed and let go. */
+export function squeak() { sweep(900, 1700, 90, "square", 0.05); sweep(1600, 1000, 120, "square", 0.04, 130); }

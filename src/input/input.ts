@@ -1,33 +1,45 @@
 // Maps touch, mouse and keyboard to sim commands for the raccoon you control,
 // and drives the client-side camera. Never touches game state directly.
 import type { Command, Who } from "../sim/state";
+import { defaultTunables } from "../sim/tunables";
 import type { CameraControl } from "../render/camera-control";
 
 export type Input = { poll(active: Who): Command[]; onSwap(cb: () => void): void; frame(dtSec: number): void; pause(on: boolean): void };
 
 const STICK_ZONE = 0.5; // left half of the screen moves; right half turns the camera
-const YAW_PER_PX = 0.009, PITCH_PER_PX = 0.006, KEY_YAW_PER_SEC = 2.2;
+const YAW_PER_PX = 0.009, PITCH_PER_PX = 0.006, KEY_YAW_PER_SEC = 2.2, HOLD_MS = defaultTunables.mischief_hold_time * 1000;
 
-export function createInput(target: HTMLElement, cam: CameraControl, holding: () => boolean = () => false, grabLabel: () => string = () => document.getElementById("btn-grab")?.textContent ?? ""): Input {
+export function createInput(target: HTMLElement, cam: CameraControl, holding: () => boolean = () => false, grabLabel: () => string = () => document.getElementById("btn-grab")?.textContent ?? "", mischiefLabel: () => string = () => document.getElementById("btn-chitter")?.textContent ?? ""): Input {
   const keys = new Set<string>();
-  const pressed: ("jump" | "chitter" | "grab" | "stack" | "throw")[] = [];
+  const pressed: ("jump" | "chitter" | "mischief" | "grab" | "stack" | "throw")[] = [];
   let paused = false; // while the feedback note is open, typing must not move the raccoon
   let swapCb = () => {};
+  // Mischief: a tap does what the button says, as the finger lifts; held down, it's a chitter, whatever it says. When it already says
+  // Chitter there's nothing to tell apart, so that goes off at once.
+  let holdTimer = 0;
+  const mischiefOff = () => { clearTimeout(holdTimer); holdTimer = 0; };
+  const mischiefDown = () => {
+    mischiefOff(); if (paused) return;
+    if (mischiefLabel() === "Chitter") { pressed.push("mischief"); return; }
+    holdTimer = window.setTimeout(() => { holdTimer = 0; pressed.push("chitter"); }, HOLD_MS);
+  };
+  const mischiefUp = () => { if (!holdTimer) return; mischiefOff(); pressed.push("mischief"); };
 
   window.addEventListener("keydown", (e) => {
     const k = e.key.toLowerCase();
     if (e.repeat || paused || (e.target as HTMLElement)?.closest?.("textarea, input, select")) return;
     keys.add(k);
     if (k === " ") { pressed.push("jump"); e.preventDefault(); }
-    if (k === "x") pressed.push("chitter");
+    if (k === "x") mischiefDown();
+    if (k === "z") pressed.push("chitter");
     if (k === "f") pressed.push(grabLabel() === "Throw" ? "throw" : "grab");
     if (k === "g") pressed.push("throw");
     if (k === "r") pressed.push("stack");
     if (k === "tab") { swapCb(); e.preventDefault(); }
     if (k === "c") cam.reset();
   });
-  window.addEventListener("keyup", (e) => keys.delete(e.key.toLowerCase()));
-  window.addEventListener("blur", () => keys.clear());
+  window.addEventListener("keyup", (e) => { keys.delete(e.key.toLowerCase()); if (e.key.toLowerCase() === "x") mischiefUp(); });
+  window.addEventListener("blur", () => { keys.clear(); mischiefOff(); });
 
   // ---- Touch: left thumb is a dynamic joystick, right thumb drags the camera ----
   // Sideways: the left half of the screen is the stick. Upright: the lower-left (the left 60% of the
@@ -101,7 +113,8 @@ export function createInput(target: HTMLElement, cam: CameraControl, holding: ()
     document.getElementById(id)?.addEventListener("pointerdown", (e) => { e.preventDefault(); e.stopPropagation(); fn(); });
   };
   bind("btn-jump", () => pressed.push("jump"));
-  bind("btn-chitter", () => pressed.push("chitter"));
+  bind("btn-chitter", mischiefDown);
+  { const el = document.getElementById("btn-chitter"); el?.addEventListener("pointerup", mischiefUp); el?.addEventListener("pointerleave", mischiefUp); el?.addEventListener("pointercancel", mischiefOff); }
   // Grab: a tap does what the button says. Holding something, a long press throws it instead.
   {
     const el = document.getElementById("btn-grab");
@@ -120,7 +133,7 @@ export function createInput(target: HTMLElement, cam: CameraControl, holding: ()
 
   return {
     onSwap(cb) { swapCb = cb; },
-    pause(on) { paused = on; keys.clear(); pressed.length = 0; },
+    pause(on) { paused = on; keys.clear(); mischiefOff(); pressed.length = 0; },
     frame(dt) {
       if (keys.has("q")) cam.rotate(KEY_YAW_PER_SEC * dt, 0);
       if (keys.has("e")) cam.rotate(-KEY_YAW_PER_SEC * dt, 0);
