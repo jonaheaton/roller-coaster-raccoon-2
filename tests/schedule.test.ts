@@ -34,7 +34,7 @@ check("a round starts at the start hour", Math.abs(hourOf(fresh()) - t.start_hou
   let started = -1;
   for (let i = 0; i < ticksPerHour; i++) { step(s); if (startedNow(s).some((e) => e.id === "parade")) started = s.tick; }
   check("the parade starts exactly once, at one", started > 0 && Math.abs(hourOf({ ...s, tick: started } as GameState) - 18) < 0.001, `tick ${started}`);
-  check("...and announces itself", s.w.ev.events === 1 && /parade/i.test(s.w.note.text), `events=${s.w.ev.events} note="${s.w.note.text}"`);
+  check("...and is counted, with no message across the screen (the clock says so)", s.w.ev.events === 1 && s.w.note.text === "", `events=${s.w.ev.events} note="${s.w.note.text}"`);
   check("isOn while it runs", isOn(s, "parade") && !isOn(s, "late-show"));
   check("the clock chip would say it's on now", nextEvent(s)!.phase === "on" && nextEvent(s)!.e.id === "parade");
 }

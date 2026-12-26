@@ -19,7 +19,7 @@ export type MoodState = {
 };
 export const createMoods = (): MoodState => ({ hungerT: 0, brawl: null, brawlNext: 0, by: -1 });
 
-const isMealtime = (hour: number, t: Tunables) => (hour >= t.lunch_from && hour < t.lunch_until) || (hour >= t.dinner_from && hour < t.dinner_until);
+export const isMealtime = (hour: number, t: Tunables) => (hour >= t.lunch_from && hour < t.lunch_until) || (hour >= t.dinner_from && hour < t.dinner_until);
 export const parkHungry = (w: World) => (w.moods?.hungerT ?? 0) > 0;
 export const parkAngry = (w: World, t: Tunables) => (w.moods?.hungerT ?? 0) >= t.hangry_time * t.ticksPerSecond;
 
@@ -37,7 +37,6 @@ export function stepMoods(w: World, hour: number, tick: number, t: Tunables, rem
   const hungryNow = isMealtime(hour, t) && foodShut(w);
   if (!foodShut(w)) m.by = -1; // credit goes to whoever shuts the food next time
   m.hungerT = hungryNow ? m.hungerT + 1 : Math.max(0, m.hungerT - t.hunger_recover);
-  if (hungryNow && m.hungerT === 1) note(w, `${hour < 16 ? "Lunchtime" : "Dinnertime"}, and there's nothing to eat anywhere! The guests are getting hungry…`, tick, 3.5, t);
   if (hungryNow && m.hungerT === Math.round(t.hangry_time * tps)) note(w, "Hungry has turned to HANGRY. Tempers are fraying at the food court…", tick, 3.5, t);
   if (remote) return;
   // A brawl breaks out (one at a time, with a breather in between) while the park is angry.

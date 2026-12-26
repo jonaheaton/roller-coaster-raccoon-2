@@ -735,7 +735,7 @@ function stepItems(w: World, raccoons: Carrier[], tick: number, t: Tunables) {
         if (it.kind === "moneybag") {
           // Nobody caught it: the bag bursts and the coins roll away into the grass. Somebody heard that.
           w.items.splice(i, 1); w.ev.bursts++;
-          w.note = { text: "The money bag burst! Coins everywhere, gone into the grass. (Catch it next time.)", until: tick + Math.round(3 * tps) };
+          w.note = { text: "The money bag burst! Coins everywhere, gone into the grass.", until: tick + Math.round(3 * tps) };
           alertGuard(w, it.x, it.z, t);
           continue;
         }

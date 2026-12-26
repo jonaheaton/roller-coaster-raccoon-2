@@ -166,7 +166,7 @@ export const DROP_CYCLE = 20;
 // ---------- per tick ----------
 export function stepAttractions(w: World, raccoons: R[], tick: number, t: Tunables, remote: boolean) {
   const a = w.att, tps = t.ticksPerSecond;
-  if (!remote && a.restock > 0 && --a.restock === 0) { a.stock = t.snack_stock; w.note = { text: "The delivery's here: the snack stand is open again.", until: tick + Math.round(3 * tps) }; }
+  if (!remote && a.restock > 0 && --a.restock === 0) { a.stock = t.snack_stock; }
   if (!remote) stepOwl(w);
   stepZoo(w, raccoons, { tick, t, w }, remote);
   stepFest(w, raccoons, { tick, t, w }, remote);
@@ -324,7 +324,7 @@ function stepMoles(w: World, raccoons: R[], tick: number, t: Tunables) {
   const onTable = raccoons.find((r) => !r.caught && onTop(r, 0.8) && Math.abs(r.x - MOLES.x) < 1.2 && Math.abs(r.z - MOLES.z) < 0.7);
   if (m.game < 0) { if (onTable) { m.game = tick; m.hits = 0; m.hole = -1; m.until = tick + tps; } return; }
   if (tick - m.game > t.mole_game_time * tps) {
-    if (m.hits < t.mole_hits) noteSay(w, `Whack-a-mole: ${m.hits} of ${t.mole_hits}. Hop on the table to try again.`, tick, t);
+    if (m.hits < t.mole_hits) noteSay(w, `Whack-a-mole: ${m.hits} of ${t.mole_hits}. Time's up!`, tick, t);
     m.game = -1; m.hole = -1;
     return;
   }
@@ -383,9 +383,9 @@ export function attractionGrab(w: World, r: R, tick: number, t: Tunables, raccoo
     ducks.forEach((d, i) => { const dd = dist(d.x, d.z, r.x, r.z); if (dd < bd) { bd = dd; best = i; } });
     if (best !== 0 && r.holding === "duck") { r.holding = null; w.ev.squeaks++; return true; } // back in the water with it
     if (best < 0 || a.away.includes(best)) { // (nothing there, or only the gap where one was)
-      noteSay(w, "Wait for a duck to float by, then grab it.", tick, t, 2); return true; }
+      noteSay(w, "Splish. No duck there just now.", tick, t, 2); return true; }
     w.ev.squeaks++;
-    if (best !== 0) { noteSay(w, takeDuck(w, r, best) ? "Squeak! Not the golden one. It'd fit nicely down a drain, though…" : "Squeak! Not the golden one.", tick, t, 2.4); return true; }
+    if (best !== 0) { takeDuck(w, r, best); noteSay(w, "Squeak! Not the golden one.", tick, t, 2.4); return true; }
     if (w.pranks.duck < 0) goal(w, "duck", tick, t.duck_coins, r.id);
     else if (tick - a.duckWin > 20 * tps) coinsFound(w, r, 1, "The golden duck again!", tick, t);
     a.duckWin = tick;
@@ -471,7 +471,7 @@ export function flipLights(w: World, tick: number, t: Tunables, by: number) {
   if (a.lights) { w.note = { text: "The park lights are back on (and the cameras).", until: tick + Math.round(3 * t.ticksPerSecond) }; return; }
   for (const g of w.guards) if (g.mode !== "chase" && g.mode !== "bag" && g.mode !== "slip") { g.snackId = -1; g.timer = 0; g.mode = "investigate"; g.tx = BREAKER.x + BREAKER.nx * (2 + g.id); g.tz = BREAKER.z + 1.2 * (g.id ? 1 : -1); g.path = []; g.navTick = 0; }
   pay(w, "blackout", tick, t.blackout_coins, by);
-  w.note = { text: "LIGHTS OUT! The lamps and cameras die, and the officers go to check the breaker. After dark, they won't see far.", until: tick + Math.round(4 * t.ticksPerSecond) };
+  w.note = { text: "LIGHTS OUT! The lamps and cameras die, and the officers go to check the breaker.", until: tick + Math.round(4 * t.ticksPerSecond) };
 }
 
 /** A ride's own power box. The Ferris wheel strands its riders: both officers run to help. */
@@ -523,7 +523,6 @@ function stepRats(w: World, raccoons: R[], tick: number, t: Tunables, remote: bo
     if (a.closed === 0) {
       // Reopened: the rats go home (if it was rats: a bear closes it too).
       if (a.ratFrom >= 0) { const m = MANHOLES[a.ratFrom]; for (const rt of a.rats) { rt.tx = m.x; rt.tz = m.z; } }
-      w.note = { text: "The food court is open again.", until: tick + Math.round(2.5 * tps) };
     }
     return;
   }
@@ -534,7 +533,7 @@ function stepRats(w: World, raccoons: R[], tick: number, t: Tunables, remote: bo
     return;
   }
   if (pile.length + litterFood(w, t) < t.rat_food_count) { a.sniffed = false; return; } // (tipped bins count as a couple of snacks, but not as the whole pile)
-  if (!a.sewerOpen) { if (!a.sniffed && w.note.until <= tick && (a.sniffed = true)) w.note = { text: "Something under the drains is sniffing at that food… but the manholes are locked.", until: tick + Math.round(3 * tps) }; return; }
+  if (!a.sewerOpen) { if (!a.sniffed && w.note.until <= tick && raccoons.some((r) => dist(r.x, r.z, BINS.x, BINS.z) < t.sniff_note_range) && (a.sniffed = true)) w.note = { text: "Something under the drains is sniffing at that food… but the manholes are locked.", until: tick + Math.round(3 * tps) }; return; }
   // Here they come: out of the nearest manhole, straight for the food. Guests nearby panic.
   let k = 0; MANHOLES.forEach((m, i) => { if (dist(m.x, m.z, BINS.x, BINS.z) < dist(MANHOLES[k].x, MANHOLES[k].z, BINS.x, BINS.z)) k = i; });
   a.ratFrom = k;

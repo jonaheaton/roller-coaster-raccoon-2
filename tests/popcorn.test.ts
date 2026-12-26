@@ -97,7 +97,7 @@ for (const bot of ["speedrunner", "careful"]) { const { round } = playRound({ bo
   let most = 0, floods = 0; for (const h of [10, 13, 14.5, 16]) { const q = createState(3); step(q, [{ type: "start" }]); skipTo(q, h); park(q, 0, -37, 20); park(q, 1, 4, 10); run(q, 1); let calls = 0, last = q.w.ev.heard; if (!startMess(q.w, "overflow", q.t)) continue; floods++; calls += q.w.ev.heard - last; last = q.w.ev.heard; for (let i = 0; i < 100 * tps && messOf(q.w, "overflow"); i++) { step(q); calls += q.w.ev.heard - last; last = q.w.ev.heard; } most = Math.max(most, calls); }
   check("a flood brings one officer at most, ice creams and all", floods === 4 && most === 1, most);
   // Food by locked manholes: said once for each pile, and never over something else.
-  const n = fresh(); startMess(n.w, "litter", n.t); n.w.crew.length = 0; for (let k = 0; k < 3; k++) dropFood(n.w, "corndog", -14.9 + k * 0.3, 0, 12.3, 0, 0, 0, false); let said = 0, until0 = 0; for (let i = 0; i < 60 * tps; i++) { step(n); if (n.w.note.until !== until0) { until0 = n.w.note.until; if (/under the drains/.test(n.w.note.text)) said++; } }
+  const n = fresh(); startMess(n.w, "litter", n.t); n.w.crew.length = 0; for (let k = 0; k < 3; k++) dropFood(n.w, "corndog", -14.9 + k * 0.3, 0, 12.3, 0, 0, 0, false); park(n, 1, -21, 12); let said = 0, until0 = 0; for (let i = 0; i < 60 * tps; i++) { step(n); if (n.w.note.until !== until0) { until0 = n.w.note.until; if (/under the drains/.test(n.w.note.text)) said++; } }
   check("the locked manholes are mentioned once", said === 1, said);
 }
 void clearWalk;

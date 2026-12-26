@@ -45,7 +45,7 @@ const jumpIt = (s: GameState, o: { sprint?: boolean; from?: number; aim?: number
   const s2 = fresh(); jumpIt(s2, { sprint: true, from: -9 }); check("...running works too", !!messOf(s2.w, "ketchup"));
   const s3 = fresh(); jumpIt(s3, { aim: Math.PI * 0.8 }); check("...and turning the stick in the air aims it", Math.abs((messOf(s3.w, "ketchup")?.dir ?? 9) - Math.PI * 0.8) < 0.01);
   const s4 = fresh(); park(s4, 0, T.x, T.z, T.h); step(s4, [{ type: "jump", who: 0 }]); run(s4, 1.2);
-  check("a hop on the table itself isn't enough", !messOf(s4.w, "ketchup") && s4.raccoons[0].y === T.h && s4.raccoons[0].landV > -s4.t.ketchup_stomp_speed && /higher/.test(s4.w.note.text), s4.raccoons[0].landV.toFixed(1));
+  check("a hop on the table itself isn't enough", !messOf(s4.w, "ketchup") && s4.raccoons[0].y === T.h && s4.raccoons[0].landV > -s4.t.ketchup_stomp_speed && /harder bump/.test(s4.w.note.text), s4.raccoons[0].landV.toFixed(1));
   const s5 = fresh(); park(s5, 0, -7.9, 14, 1.1); for (let i = 0; i < 60; i++) step(s5, [{ type: "move", who: 0, dx: s5.raccoons[0].y > 0.9 ? 0.6 : 0, dz: 0 }]);
   check("...nor is walking off the counter onto it", !messOf(s5.w, "ketchup") && s5.raccoons[0].y === T.h);
   let least = 9; const into: number[] = []; for (let d = 0; d < 24; d++) { const q = fresh(); park(q, 0, T.x, T.z, 2.6); Object.assign(q.raccoons[0], { facing: (d * Math.PI) / 12, grounded: false }); until(q, () => !!messOf(q.w, "ketchup"), 2); const k = messOf(q.w, "ketchup"); least = Math.min(least, k?.len ?? 0); if (k && boxes.some((b) => b.kind === "stand" && overlapsXZ(lanePoint(k, k.len! / 2).x, lanePoint(k, k.len! / 2).z, 0, b))) into.push(d); }
