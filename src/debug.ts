@@ -8,7 +8,7 @@ declare global {
 }
 
 export function installDebug(get: () => GameState, opts: {
-  start: () => void; queue: (c: Command) => void; redraw: () => void; getActive: () => Who; swap: () => void; cam: CameraControl; drive: (fn: ((s: GameState) => Command[]) | null) => void; net: () => unknown; setHour: (h: number | null) => void; renderInfo?: () => unknown;
+  start: () => void; queue: (c: Command) => void; redraw: () => void; getActive: () => Who; swap: () => void; cam: CameraControl; drive: (fn: ((s: GameState) => Command[]) | null) => void; net: () => unknown; setHour: (h: number | null) => void; renderInfo?: () => unknown; where?: (kind: string) => { x: number; y: number } | null; saying?: () => string;
   goals: { list: () => { id: string; label: string; done: boolean }[]; complete: (id: string) => boolean };
 }) {
   window.__game = {
@@ -41,6 +41,10 @@ export function installDebug(get: () => GameState, opts: {
       if (dist !== undefined) opts.cam.dist = dist;
       opts.redraw();
     },
+    /** Where the nearest thing of this kind (ui/look.ts) is on the screen, in px, so a test can tap it. */
+    where: (kind: string) => opts.where?.(kind) ?? null,
+    /** What somebody nearby is saying in passing. */
+    saying: () => opts.saying?.() ?? "",
     net: opts.net,
     /** Freeze the time of day at an hour (0 to 24) for screenshots; null follows the clock again. */
     setHour: (h: number | null) => { opts.setHour(h); opts.redraw(); },

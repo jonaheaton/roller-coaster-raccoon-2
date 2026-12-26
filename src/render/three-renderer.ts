@@ -16,22 +16,25 @@ import { moodOf } from "../sim/moods";
 import type { CrowdDay } from "../sim/crowd";
 import WEEK from "../sim/crowd-week.json";
 import { inkOutlines, makeCelRaccoon, makeCelSky, type CelActing } from "../assets/cel";
-import { createPeopleView, makeThing, setPeopleInkDistance } from "./people-view";
+import { createPeopleView, makeThing, makeTicket, setPeopleInkDistance } from "./people-view";
 import { mergeFlatten, mergeStatic } from "./merge";
 import { defaultTunables } from "../sim/tunables";
 import type { Thing } from "../sim/world";
 import { lightAt } from "./timeofday";
-import { cast } from "../assets/people";
+import { cast, makeGuard, makeGuard2, makeGuestLook, makeGus, makeInes, makeMo, makeOperator, makeOwner, makePat, type Person } from "../assets/people";
 import { createPark2View } from "./park2-view";
 import { createMessView } from "./mess-view";
 import { createCuller } from "./cull";
 import { createMoversView } from "./movers-view";
+import { type Shot, createPictures } from "./pictures";
+import { createClueView } from "./clue-view";
+import type { Project } from "../ui/look";
 import { FERRIS } from "../sim/level";
 import { inFoam } from "../sim/messes";
 import { BINS, MANHOLES, inBush, pipesFrom } from "../sim/attractions";
 import { carouselAngle, hourOf } from "../sim/state";
 
-export type Renderer = { /** for test overlays (the crowd test) */ scene: THREE.Scene; style: Style; outline: (o: THREE.Object3D) => void; setCrowdMode(m: "batched" | "separate"): void; render(s: GameState, active: Who): void; resize(): void; info(): { calls: number; triangles: number; units?: number; culled?: number }; setQuality(level: number): void; breakdown(): [string, number][] };
+export type Renderer = { /** Where a spot in the park (metres above the ground there) is on the screen, in px. */ project: Project; /** A small picture of a thing, a person or a place. */ picture(kind: string, place: { x: number; y: number; z: number; r: number; yaw?: number; pitch?: number } | null, got: (url: string) => void): void; saying(): string; /** for test overlays (the crowd test) */ scene: THREE.Scene; style: Style; outline: (o: THREE.Object3D) => void; setCrowdMode(m: "batched" | "separate"): void; render(s: GameState, active: Who): void; resize(): void; info(): { calls: number; triangles: number; units?: number; culled?: number }; setQuality(level: number): void; breakdown(): [string, number][] };
 
 export function createRenderer(parent: HTMLElement, cam: CameraControl, style: Style, hourOverride: () => number | null = () => null, opts: { cast?: boolean } = {}): Renderer {
   const renderer = new THREE.WebGLRenderer({ antialias: false });
@@ -248,6 +251,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
   const people = createPeopleView(scene, style, outlineRoot, defaultTunables.guard_sight_range, defaultTunables.guard_sight_angle);
   // Food in each raccoon's mouth, and dizzy stars after being put out at the gate.
   const held: { kind: Thing | null; mesh: THREE.Group | null; onHead?: boolean }[] = [{ kind: null, mesh: null }, { kind: null, mesh: null }];
+  const MOUTH: Partial<Record<Thing, number>> = { coat: 1.1, hat: 1.4, fish: 1.5, toolbox: 1.3, duck: 1.6, moneybag: 1 }; // how much bigger than life, so that it can be told from a phone's distance (the rest: 2.3)
   const heldProtos = new Map<Thing, THREE.Group>();
   // The trench coat, worn by a stack: shoulders, lapels, a turned-up collar, belt and flared hem,
   // with the bottom raccoon's paws out of the sleeves and its feet and striped tail poking out below.
@@ -307,10 +311,17 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     return b;
   });
 
-  // Marker over the raccoon you are controlling.
+  // Which raccoon is yours: a pale ring on the ground round its feet. An arrow over its head comes only for a moment after
+  // you swap, and while it's somewhere it can hardly be seen (a bush, the foam). (It used to be there all the time, and
+  // looked like a picture of what the raccoon was carrying: Jonah, 2026-12-25.)
   const marker = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.3, 4), mat(0xffffff, { emissive: 0xffffff, emissiveIntensity: 0.5 }).clone());
   marker.rotation.x = Math.PI;
+  marker.name = "you-arrow";
   scene.add(marker);
+  const youRing = new THREE.Mesh(new THREE.RingGeometry(0.46, 0.54, 28).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75, depthWrite: false }));
+  youRing.renderOrder = 2; youRing.name = "you-ring"; scene.add(youRing);
+  let markedWho = -1, markedAt = -9;
+  const clues = createClueView(scene);
 
   // Chitter rings (one per raccoon).
   const rings = [0, 1].map(() => {
@@ -457,7 +468,36 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     post.setGlow(L.glow * (parkLights ? 1 : 0.35));
   }
 
+  // ---- pictures (pictures.ts) ----
+  const PEOPLE: Record<string, () => Person> = { barb: () => makeGuard(style), dale: () => makeGuard2(style), pembrook: () => makeOwner(style), operator: () => makeOperator(style), pat: () => makePat(style), mo: () => makeMo(style), gus: () => makeGus(style), ines: () => makeInes(style), guest: () => makeGuestLook(style, 2) };
+  const THINGS = new Set<string>(["corndog", "icecream", "popcorn", "hat", "coat", "ring", "coin", "moneybag", "keys", "keycard", "tag", "fish", "peel", "ball", "duck", "toolbox", "soap", "ticket"]);
+  const modelOf = (kind: string): THREE.Object3D => {
+    const g = kind === "partner" ? new THREE.Group() : PEOPLE[kind] ? PEOPLE[kind]().group : kind === "ticket" ? makeTicket(style) : makeThing(style, kind as Thing);
+    if (kind === "partner") g.add(isCel ? makeCelRaccoon(1, style) : makeRaccoon(1, style));
+    // (in proportion: a bean is drawn with the same ink line as a raccoon would be, so small things are made bigger first)
+    if (THINGS.has(kind)) { const b = new THREE.Box3().setFromObject(g), v = b.getSize(new THREE.Vector3()); g.scale.setScalar(0.9 / Math.max(v.x, v.y, v.z)); }
+    if (g.userData.long) (g.userData.long as THREE.Object3D).removeFromParent(); // (Ines's pole: she'd be a dot beside it)
+    if (kind !== "partner") outlineRoot(g);
+    const holder = new THREE.Group(); holder.add(g); if (["keycard", "keys", "ring", "peel", "coat"].includes(kind)) holder.children[0].rotation.x = 1.0;
+    return holder;
+  };
+  const pictures = createPictures(renderer, scene, {
+    noon: (at) => { const lit = lampLights.map((l) => l.visible); applyTime(12.5, new THREE.Vector3(at.x, 0, at.z)); lampLights.forEach((l, i) => { l.visible = lit[i]; }); return () => {}; }, // (the frame that follows sets its own time again)
+    hide: () => { const gone = scene.children.filter((o) => o.visible && (o.name === "person" || o.name === "crowd" || (o as THREE.Sprite).isSprite || raccoons.includes(o as THREE.Group) || o === marker || o === youRing || o === celSky?.group || o.name === "clues" || o === parts || blobs.includes(o as (typeof blobs)[number]))); for (const o of gone) o.visible = false; return () => { for (const o of gone) o.visible = true; }; },
+    cull: (c) => culler.update(c, 90),
+  });
+  const picture: Renderer["picture"] = (kind, place, got) => pictures.get(kind, (): Shot | null => (THINGS.has(kind) || PEOPLE[kind] || kind === "partner" ? { model: () => modelOf(kind), yaw: PEOPLE[kind] || kind === "partner" ? 0.35 : kind === "keycard" || kind === "keys" || kind === "ticket" ? 0.12 : 0.5 } : place ? { ...place, y: groundAt(place.x, place.z) + place.y } : null), got);
+  const onScreen = new THREE.Vector3();
+  const project: Project = (x, y, z) => {
+    onScreen.set(x, groundAt(x, z) + y, z);
+    const dist = onScreen.distanceTo(camera.position); onScreen.applyMatrix4(camera.matrixWorldInverse); if (onScreen.z > -0.2) return null;
+    const h = parent.clientHeight, perM = h / 2 / Math.tan((camera.fov * Math.PI) / 360) / -onScreen.z; onScreen.applyMatrix4(camera.projectionMatrix);
+    if (Math.abs(onScreen.x) > 1.05 || Math.abs(onScreen.y) > 1.05) return null;
+    return { x: ((onScreen.x + 1) / 2) * parent.clientWidth, y: ((1 - onScreen.y) / 2) * h, perM, dist };
+  };
+
   function render(s: GameState, active: Who) {
+    pictures.step();
     renderer.info.reset();
     const tps = s.t.ticksPerSecond;
     const nowT = clock.getElapsedTime(), frameDt = Math.max(0, nowT - lastFrameT); lastFrameT = nowT;
@@ -524,7 +564,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
         held[i].kind = r.holding;
         if (r.holding) {
           let pr = heldProtos.get(r.holding);
-          if (!pr) { pr = makeThing(style, r.holding); mergeStatic(pr); pr.scale.setScalar(r.holding === "coat" ? 1.1 : r.holding === "hat" ? 1.2 : 1.8); outlineRoot(pr); heldProtos.set(r.holding, pr); }
+          if (!pr) { pr = makeThing(style, r.holding); mergeStatic(pr); pr.scale.setScalar(MOUTH[r.holding] ?? 2.3); outlineRoot(pr); heldProtos.set(r.holding, pr); }
           const m = pr.clone(); // shares geometry, so picking food up again and again leaks nothing
           if (onHead && g.userData.head) { g.userData.head.add(m); m.position.set(0, 0.27, -0.02); m.scale.setScalar(1.6); m.rotation.set(-0.1, 0, 0.08); }
           else {
@@ -566,11 +606,14 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
       }); }
     const me = s.raccoons[active];
     const gme = me.ride ? groundAt(FERRIS.x, FERRIS.z) : groundAt(me.x, me.z);
-    marker.visible = !me.caught;
     { const foamy = !me.sewer && inFoam(s.w, me, s.t); const c = foamy ? 0xff5a1f : 0xffffff; marker.material.color.set(c); marker.material.emissive.set(c); marker.scale.setScalar(foamy ? 1.5 : 1); } // (white on white foam wouldn't show)
     marker.position.set(me.x, gme + me.y + (st && st.bottom === active ? 1.95 : 1.25) + Math.sin(s.tick / 12) * 0.08, me.z);
     marker.rotation.y = s.tick / 40;
-    marker.visible = !riding;
+    if (markedWho !== active) { markedWho = active; markedAt = clock.getElapsedTime(); }
+    const alone = st ? st.bottom !== active && st.top !== active : true, tucked = !me.sewer && ((inBush(me) && !st) || inFoam(s.w, me, s.t));
+    marker.visible = !riding && !me.caught && s.phase === "playing" && (tucked || clock.getElapsedTime() - markedAt < 1.8);
+    youRing.visible = !riding && !me.caught && !me.sewer && !me.ride && s.phase === "playing" && (alone || st!.bottom === active) && !tucked;
+    youRing.position.set(me.x, supportAt(me.x, me.z, me.y, s.t) + gme + 0.035, me.z);
     // The trench coat on a stack (it rides the coaster too).
     coatWorn.g.visible = !!st?.coat;
     if (st?.coat) {
@@ -625,6 +668,7 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
         camTarget.z + Math.cos(cam.yaw) * cp * camDist);
       camera.lookAt(camTarget.x, camTarget.y + 0.6, camTarget.z);
     }
+    clues.update(s, active, clock.getElapsedTime(), camera, renderer.domElement.height);
     if (celSky) celSky.update(lastLight, camera, clock.getElapsedTime());
     culler.update(camera, (scene.fog as THREE.Fog).far);
 
@@ -697,5 +741,5 @@ export function createRenderer(parent: HTMLElement, cam: CameraControl, style: S
     }
     return [...out.entries()].sort((a, b) => b[1] - a[1]).slice(0, 30);
   }
-  return { scene, style, outline: outlineRoot, setCrowdMode: (m: "batched" | "separate") => { crowdModeWanted = m; }, render, resize, setQuality, breakdown, info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, ...culler.stats() }) };
+  return { project, picture, saying: clues.saying, scene, style, outline: outlineRoot, setCrowdMode: (m: "batched" | "separate") => { crowdModeWanted = m; }, render, resize, setQuality, breakdown, info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, ...culler.stats() }) };
 }

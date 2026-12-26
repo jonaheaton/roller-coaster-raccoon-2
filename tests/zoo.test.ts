@@ -13,7 +13,7 @@ let fails = 0;
 const check = (name: string, ok: boolean, info = "") => { console.log(`${ok ? "PASS" : "FAIL"} ${name} ${info}`); if (!ok) fails++; };
 function fresh(seed = 1): GameState { const s = createState(seed, CLASSIC); step(s, [{ type: "start" }]); return s; }
 const run = (s: GameState, ticks: number, cmds: (i: number) => Command[] = () => []) => { for (let i = 0; i < ticks; i++) step(s, cmds(i)); };
-const park = (s: GameState, who: 0 | 1, x: number, z: number, y = 0) => Object.assign(s.raccoons[who], { x, y, z, vx: 0, vy: 0, vz: 0, climb: null, grounded: true, ride: null, sewer: null, stun: 0, holding: null });
+const park = (s: GameState, who: 0 | 1, x: number, z: number, y = 0) => Object.assign(s.raccoons[who], { x, y, z, vx: 0, vy: 0, vz: 0, climb: null, grounded: true, ride: null, sewer: null, stun: 0, holding: null, pockets: [] });
 const offDuty = (s: GameState) => s.w.guards.forEach((g, i) => Object.assign(g, { x: 20 + i * 5, z: 20, mode: "pause", timer: 1e9, grace: [1e9, 1e9] }));
 const shelve = (s: GameState, who: 0 | 1) => park(s, who, 30, 20);
 const tps = 60;
@@ -85,24 +85,24 @@ function walkTo(s: GameState, who: 0 | 1, x: number, z: number, maxSecs = 60, sp
   const s = fresh(); offDuty(s); shelve(s, 1);
   park(s, 0, ZOO.yardGate.x, ZOO.yardGate.z + 0.8);
   check("the keepers' yard is locked from outside", grabLabel(s.w, s.raccoons[0], s.t) === "Locked");
-  s.raccoons[0].holding = "keys";
+  s.raccoons[0].pockets = ["keys"];
   check("...Dale's keys don't fit it any more", grabLabel(s.w, s.raccoons[0], s.t) === "Locked");
   step(s, [{ type: "grab", who: 0 }]);
   check("...(and it stays shut)", !s.w.zoo.gates.yardgate);
-  s.raccoons[0].holding = null;
+  s.raccoons[0].pockets = [];
   park(s, 0, ZOO.clipboard.x, ZOO.clipboard.z - 0.4);
   check("the vet cart's clipboard has the keeper's keycard", grabLabel(s.w, s.raccoons[0], s.t) === "Keycard");
   step(s, [{ type: "grab", who: 0 }]);
-  check("...take it", s.raccoons[0].holding === "keycard" && s.w.zoo.cardTaken);
-  park(s, 0, ZOO.yardGate.x, ZOO.yardGate.z + 0.8); s.raccoons[0].holding = "keycard"; // (carried over)
+  check("...take it", s.raccoons[0].holding === null && s.raccoons[0].pockets.join() === "keycard" && s.w.zoo.cardTaken);
+  park(s, 0, ZOO.yardGate.x, ZOO.yardGate.z + 0.8); s.raccoons[0].pockets = ["keycard"]; // (carried over)
   check("...and it opens the keepers' yard", grabLabel(s.w, s.raccoons[0], s.t) === "Unlock");
   step(s, [{ type: "grab", who: 0 }]);
   check("...open", s.w.zoo.gates.yardgate);
-  s.w.zoo.gates.yardgate = false; s.raccoons[0].holding = null;
+  s.w.zoo.gates.yardgate = false; s.raccoons[0].pockets = [];
   park(s, 0, ZOO.vetCart.x, ZOO.vetCart.z + 0.9);
   check("the vet cart has ear tags", grabLabel(s.w, s.raccoons[0], s.t) === "Ear tag");
   step(s, [{ type: "grab", who: 0 }]);
-  check("taking an ear tag", s.raccoons[0].holding === "tag");
+  check("taking an ear tag", s.raccoons[0].pockets.join() === "tag");
   // Barb catches the tagged raccoon.
   const g = s.w.guards[0];
   Object.assign(g, { x: s.raccoons[0].x + 0.5, z: s.raccoons[0].z, mode: "chase", target: 0, timer: 0, grace: [0, 0], lost: 0, path: [], navTick: 0 });

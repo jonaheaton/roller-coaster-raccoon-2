@@ -91,7 +91,7 @@ function putDownTools(w: World, c: Worker, t: Tunables) {
   c.box = w.items[w.items.length - 1].id;
 }
 /** A raccoon that isn't there, to ask what Grab would do at a spot. */
-const nobody = (x: number, z: number) => ({ id: -1, x, y: 0, z, facing: 0, vx: 0, vy: 0, vz: 0, grounded: true, climb: null, holding: null, caught: false, stun: 0, lastChitterTick: 0, chitters: 0, dx: 0, dz: 0, airTicks: 0, ride: null, sewer: null, landV: 0, landTick: -1, launched: false });
+const nobody = (x: number, z: number) => ({ id: -1, x, y: 0, z, facing: 0, vx: 0, vy: 0, vz: 0, grounded: true, climb: null, holding: null, pockets: [], caught: false, stun: 0, lastChitterTick: 0, chitters: 0, dx: 0, dz: 0, airTicks: 0, ride: null, sewer: null, landV: 0, landTick: -1, launched: false });
 /** Would Grab do nothing else at this spot or right around it? */
 const pawsFree = (w: World, x: number, z: number, t: Tunables) => [0, 1, 2, 3, 4].every((q) => grabLabel(w, nobody(x + (q ? fsin(q * 1.57) * 0.6 : 0), z + (q ? fcos(q * 1.57) * 0.6 : 0)), t) === null);
 /** How far in front of them a janitor's cart rolls. */

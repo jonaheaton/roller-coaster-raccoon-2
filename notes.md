@@ -646,3 +646,17 @@ Regression tests for all of these are in tests/fixes.test.ts (each one fails on 
 ## 2026-12-25 — Messing about: agreed design
 - docs/MESSING-ABOUT.md, agreed with Jonah the same evening. He also asked for a way to see what he's carrying and to tap it to learn about it, because hints showed once and couldn't be found again. So: a held-item slot, pockets, cards, a scrapbook.
 - Being built in two halves: mischief (sim, props, button) and looking (slot, pockets, cards, scrapbook, hints out).
+
+## 2026-12-25 — Messing about, the looking half: slot, pockets, cards, scrapbook, clues; hints out
+- What there is and the rules: SPEC.md, "Looking closer". How to add to it, where every old hint went, how each side job can be stumbled on, and what pockets made easier: docs/LOOKING.md. New code is in src/ui/, src/sim/pockets.ts, src/input/tap.ts, src/render/pictures.ts and clue-view.ts.
+- **The diamond** over the raccoon was the marker for which raccoon is yours, nothing to do with the item. It's a ring on the ground now.
+- **Text nobody asked for, first five minutes** (lab/lines.ts, 8 seeds each; hints counted for raccoon 0 only, so the old figures are on the low side): beginner 14.8 to 0.3 lines a round, chaos 25.4 to 1.1. Reactions: 6.6 to 6.4 and 15.1 to 15.9. What's left is "something under the drains is sniffing" and "hungry has turned to hangry". Not counted: remarks in speech bubbles, at most one every 14 s or so.
+- **Cost:** draw calls the same on average at the perf script's 24 views (467), at most 7 more at one of them; the glints are one call, a remark one more. Two-player: 30.0 KB/s in the plaza (30.0 before).
+- **Pockets and the jobs:** lab bots with one job each (sewer, tagged, bear, rats; 4 seeds alone and 4 as two) took the same time as before, within 5 s. 24 rounds of all the bots: no crashes. docs/LOOKING.md lists what got easier on paper.
+- Tested: npm test (new: tests/pockets.test.ts, tests/look.test.ts), build, playtest (all 35 goals, and the new hands-on scenario playtest/scenarios/looking.mjs in three screen sizes), test:multiplayer, 390 px screenshots.
+- Open: nobody has played it on a phone. Whether taps get in the way of the stick, and whether glints and remarks are enough without the list, is for Jonah (PLAYTEST.md, question 2). Hangry park is the side job least likely to be stumbled on.
+
+## 2026-12-26: Looking half merged into next
+- Merged work/looking (held slot, pockets, cards, tap anything, scrapbook, clues; hints and side-job list gone). Only the SPEC changelog conflicted; all entries kept.
+- Tested on the merged tree: `npm test`, `npm run playtest` (portrait, landscape and desktop) and `npm run test:multiplayer` pass; keycard card and scrapbook looked at in landscape.
+- Open: not on main yet. It goes live together with the Mischief half, after bot rounds on both. Nobody has tried tapping on a real phone.

@@ -16,6 +16,7 @@ import { type Worker, createCrew, crewHears, slipWorker, stepCrew } from "./crew
 import WEEK from "./crowd-week.json";
 import { blocksWalker, clamp, inPoly, itemReach, lineOfSight, overlapsXZ, standingOn, supportAt, walkerClear, walkerClearExact } from "./geom";
 import { type Box, BACKLOT, LAYOUT, boxes, inPlay, insidePark, smoothCurve } from "./level";
+import { type Pocketed, fits, isPocketed, stow, unstow } from "./pockets";
 import { type Att, type Extra, BINS, attractionGrab, createAtt, dropKeys, hiddenFrom, inFoodCourt, isDark, manholeGrab, ringCatch, stepAttractions } from "./attractions";
 
 /** Where things are in the park for the pranks (from the layout). */
@@ -89,7 +90,7 @@ export const VAN_STOPS = LAYOUT.outside.van_stops.map(([x, z]) => ({ x, z }));
 
 export type Food = "corndog" | "icecream" | "popcorn";
 export const FOODS: Food[] = ["corndog", "icecream", "popcorn"];
-/** Anything a raccoon can carry: food, Mr. Pembrook's hat, or the trench coat. */
+/** Anything a raccoon can carry: in its mouth, or in a pocket (pockets.ts). */
 export type Thing = Food | "hat" | "coat" | "ring" | "coin" | "moneybag" | "keys" | "keycard" | "tag" | "fish" | "peel" | "ball" | "duck" | "toolbox" | "soap";
 export const isFood = (k: Thing | null): k is Food => k === "corndog" || k === "icecream" || k === "popcorn";
 
@@ -212,7 +213,7 @@ export const PRANK_IDS: PrankId[] = ["snack", "wish", "hat", "lost", "ticket", "
 export type Carrier = {
   x: number; y: number; z: number; facing: number; vx: number; vy: number; vz: number;
   grounded: boolean; climb: unknown; id: number;
-  holding: Thing | null; caught: boolean; stun: number; lastChitterTick: number; chitters: number;
+  holding: Thing | null; pockets: Pocketed[]; caught: boolean; stun: number; lastChitterTick: number; chitters: number;
   dx: number; dz: number; airTicks: number;
 } & Extra;
 
@@ -465,11 +466,15 @@ function itemInReach(w: World, r: Carrier, t: Tunables, only?: Set<Thing>): numb
   let best = -1, bestD = t.grab_reach;
   w.items.forEach((it, i) => {
     if (only && !only.has(it.kind)) return;
+    if (isPocketed(it.kind) && !fits(r, it.kind)) return; // (got one already)
     const d = dist(it.x, it.z, r.x, r.z), dy = it.y - (r.y + 0.3);
     if (d <= bestD && dy < reachUp && dy > -1.0) { best = i; bestD = d; }
   });
   return best;
 }
+const SMALL = new Set<Thing>(["keys", "keycard", "tag"]);
+/** Something small in reach that would go in a pocket: full paws are no trouble. */
+export const pocketInReach = (w: World, r: Carrier, t: Tunables) => itemInReach(w, r, t, SMALL) >= 0;
 /** Free paws, and a mechanic's toolbox is what Grab would pick up. */
 export const toolboxInReach = (w: World, r: Carrier, t: Tunables) => !r.holding && w.items[itemInReach(w, r, t)]?.kind === "toolbox";
 /** Free paws and a story item in reach: Grab picks that up, whatever else is here. */
@@ -535,29 +540,15 @@ export function grab(w: World, r: Carrier, tick: number, t: Tunables, all: Carri
     w.coins += t.sell_coins; w.payBy = r.id; w.ev.sales++;
     return;
   }
+  if (r.holding && pocketInReach(w, r, t)) { pickUp(w, r, itemInReach(w, r, t, SMALL), tick, t); return; } // full paws, but there's room in a pocket
   if (r.holding) {
     if (manholeGrab(w, r, t, tick)) return; // at a manhole: down you go, snack and all
-    // Set it down in front (on the floor, so it isn't instantly "caught" again).
-    const reach = r.y > 1.5 ? 0.65 : 0.45; // up high, hold it out over the edge
-    const { x: dx, z: dz } = overRail(r, t) ?? itemReach(r.x, r.z, r.x + fsin(r.facing) * reach, r.z + fcos(r.facing) * reach, r.y + 0.1, t), floor = supportAt(dx, dz, r.y + 0.1, t, true); // (not a ride car: it would drive off and leave the snack hanging in the air)
-    if (r.y - floor > 1) { // up high (a rail, a wire, a roof edge): let go and it falls
-      dropFood(w, r.holding, dx, r.y + 0.2, dz, 0, 0, 0, true);
-      Object.assign(w.items[w.items.length - 1], { age: -Math.round(0.4 * t.ticksPerSecond), by: r.id, peak: r.y + 0.2 });
-    } else dropFood(w, r.holding, dx, floor, dz, 0, 0, 0, false);
+    setDown(w, r, r.holding, t);
     r.holding = null;
     return;
   }
   const best = preciousInReach(w, r, t) ? itemInReach(w, r, t, PRECIOUS) : itemInReach(w, r, t);
-  if (best >= 0) {
-    const kind = w.items[best].kind;
-    w.items.splice(best, 1);
-    if (kind === "coin") { pocket(w, r); return; } // (loose change goes in the purse, never in the mouth)
-    r.holding = kind;
-    w.ev.snags++;
-    awardSnack(w, tick, t, r.id, kind);
-    if (kind === "coat") pay(w, "lost", tick, 0, r.id);
-    return;
-  }
+  if (best >= 0) { pickUp(w, r, best, tick, t); return; }
   // Snatch from a guest's hand (they'll shriek and point).
   const gu = snackHolder(w, r, t);
   if (gu) {
@@ -569,6 +560,33 @@ export function grab(w: World, r: Carrier, tick: number, t: Tunables, all: Carri
     return;
   }
   manholeGrab(w, r, t, tick); // nothing else to grab here: down the manhole, if there is one
+}
+
+/** Take the loose thing at this place in w.items: a coin goes in the purse, small important things in a pocket, the rest in the mouth. */
+function pickUp(w: World, r: Carrier, i: number, tick: number, t: Tunables) {
+  const kind = w.items[i].kind;
+  w.items.splice(i, 1);
+  if (kind === "coin") { pocket(w, r); return; } // (loose change goes in the purse, never in the mouth)
+  if (isPocketed(kind)) stow(r, kind); else r.holding = kind;
+  w.ev.snags++;
+  awardSnack(w, tick, t, r.id, kind);
+  if (kind === "coat") pay(w, "lost", tick, 0, r.id);
+}
+/** Put a thing down in front (or over the edge, up high). Whoever calls this takes it out of the mouth or pocket. */
+function setDown(w: World, r: Carrier, kind: Thing, t: Tunables) {
+  // Set it down in front (on the floor, so it isn't instantly "caught" again).
+  const reach = r.y > 1.5 ? 0.65 : 0.45; // up high, hold it out over the edge
+  const { x: dx, z: dz } = overRail(r, t) ?? itemReach(r.x, r.z, r.x + fsin(r.facing) * reach, r.z + fcos(r.facing) * reach, r.y + 0.1, t), floor = supportAt(dx, dz, r.y + 0.1, t, true); // (not a ride car: it would drive off and leave the snack hanging in the air)
+  if (r.y - floor > 1) { // up high (a rail, a wire, a roof edge): let go and it falls
+    dropFood(w, kind, dx, r.y + 0.2, dz, 0, 0, 0, true);
+    Object.assign(w.items[w.items.length - 1], { age: -Math.round(0.4 * t.ticksPerSecond), by: r.id, peak: r.y + 0.2 });
+  } else dropFood(w, kind, dx, floor, dz, 0, 0, 0, false);
+}
+/** Take something out of a pocket and put it down (from its card), so a partner can have it. */
+export function putDown(w: World, r: Carrier, kind: Pocketed, t: Tunables): boolean {
+  if (r.caught || r.sewer || r.ride || !unstow(r, kind)) return false;
+  setDown(w, r, kind, t);
+  return true;
 }
 
 // ---------- per tick ----------
@@ -717,7 +735,7 @@ function stepItems(w: World, raccoons: Carrier[], tick: number, t: Tunables) {
         if (it.kind === "moneybag") {
           // Nobody caught it: the bag bursts and the coins roll away into the grass. Somebody heard that.
           w.items.splice(i, 1); w.ev.bursts++;
-          w.note = { text: "The money bag burst! Coins everywhere, gone into the grass. (Catch it next time.)", until: tick + Math.round(3 * tps) };
+          w.note = { text: "The money bag burst! Coins everywhere, gone into the grass.", until: tick + Math.round(3 * tps) };
           alertGuard(w, it.x, it.z, t);
           continue;
         }
@@ -727,14 +745,14 @@ function stepItems(w: World, raccoons: Carrier[], tick: number, t: Tunables) {
       } else it.y = ny;
       // Catch it in the air: any raccoon with free paws close enough snaps it up.
       for (const r of raccoons) {
-        if (r.holding || r.caught || r.sewer || it.age < 0) continue;
+        if (r.caught || r.sewer || it.age < 0 || (isPocketed(it.kind) ? !fits(r, it.kind) : r.holding)) continue; // (a pocket has room even with full paws)
         const dy = it.y - (r.y + 0.35);
         if (dist(it.x, it.z, r.x, r.z) < t.catch_reach && Math.abs(dy) < t.catch_reach) {
           w.items.splice(i, 1);
           if (it.kind === "coin") { pocket(w, r); break; }
           w.ev.catches++;
           if (it.kind === "moneybag") { pay(w, "jackpot", tick, t.jackpot_coins, r.id); if (w.pranks.jackpot !== tick) { w.coins += 3; w.payBy = r.id; w.ev.change++; w.note = { text: "Caught the jackpot again! +3", until: tick + 2 * tps }; } break; }
-          r.holding = it.kind;
+          if (isPocketed(it.kind)) stow(r, it.kind); else r.holding = it.kind;
           awardSnack(w, tick, t, r.id, it.kind);
           if (it.kind === "coat") pay(w, "lost", tick, 0, r.id);
           break;
@@ -1185,6 +1203,7 @@ function stepGuard(w: World, g: Guard, raccoons: Carrier[], tick: number, t: Tun
         if (stackRole(w, g.target)) unstack(w, raccoons, t, "caught");
         tagCatch(w, r); // an ear tag stays clipped on
         if (r.holding) { dropFood(w, r.holding, r.x, r.y + 0.3, r.z, 0, 1.5, 0, true); r.holding = null; }
+        for (const k of r.pockets.splice(0)) dropFood(w, k, r.x, r.y + 0.3, r.z, 0, 1.5, 0, true); // (and so does what was in its pockets)
         r.caught = true; r.climb = null;
         g.mode = "bag"; g.timer = Math.round(t.caught_bag_time * tps); g.sus = [0, 0]; g.path = []; g.navTick = 0; g.stuck = 0;
         w.ev.caught++;

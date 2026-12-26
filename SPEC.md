@@ -11,7 +11,7 @@
 You and a friend are the smartest, sneakiest raccoons in the park. Humans are a puzzle to be played with: you startle them, distract them, steal their hats and fool them. You feel clever together, never cruel.
 
 ## Core loop
-1. Look at the notepad: a short list of pranks, each a funny goal with no instructions ("Steal Mr. Pembrook's hat").
+1. Mess about, and look closer at whatever takes your fancy. One line at the top says where the story goes next; tapping it says more. (Until 2026-12-25: a notepad with a list of pranks.)
 2. Scout the spot: where the guard looks, who is carrying what, what can be climbed.
 3. Make a plan with your partner (one distracts, one acts).
 4. Try it. A guard notices you, there's a chase, and you get away or get tossed out at the gate.
@@ -19,7 +19,7 @@ You and a friend are the smartest, sneakiest raccoons in the park. Humans are a 
 
 ## First 30 seconds
 - Tap Start. You're a raccoon in a dumpster behind the snack stand. Your partner pops out of the bin next to you (or, in solo, a second raccoon you can swap to).
-- A guest walks by with a corn dog. The first notepad line is "Snag a snack."
+- A guest walks by with a corn dog. The story line says "Snag a snack."
 - The only button lit up is Chitter. Tap it: the guest jumps and the corn dog goes flying. Catch it. Coins pop, the line gets crossed out, and the guard turns around. Run.
 - Within 30 seconds you've used two verbs, gotten a laugh and learned that guards are trouble.
 
@@ -46,13 +46,16 @@ You and a friend are the smartest, sneakiest raccoons in the park. Humans are a 
 | Swap raccoon (solo only) | Swap button | none | Tab |
 | Turn camera | Drag on the right half of the screen | Drag | Q / E |
 | Zoom camera | 🔍 button (close, normal, far) or pinch on the right half (3 to 30 m); the camera also pulls back when you're high up and closes in in the tunnel and backlot | 🔍 button or wheel | none |
-| Reset camera | Double-tap the right half | none | C |
-| Notepad | Tap notepad icon | none | N |
+| Reset camera | Double-tap where there's nothing to look at | none | C |
+| Look at something | Tap it (a label; tap that for its card) | Click it | L (again for the next thing), I for the card |
+| What you carry | Tap the slot or a pocket | Click | I |
+| Scrapbook | Tap the 📖 button | Click | N |
+| Close a card | Tap the card | Click | Escape |
 
 Phones work held sideways or upright (since 2026-12-15). Upright, the stick lives in the lower-left (the left 60% of the bottom 45% of the screen) and a drag anywhere else turns the camera; the HUD wraps under the round buttons, messages sit near the top, and the camera widens its view so you still see about as much to each side.
 
 ## Systems
-- **Raccoons (two).** Same verbs: move, sprint, jump, climb, grab, throw, chitter, stack. Carry one item each.
+- **Raccoons (two).** Same verbs: move, sprint, jump, climb, grab, throw, chitter, stack. Carry one item each in the mouth, and keys, keycard and ear tag in pockets.
 - **Stacking.** When the raccoons are next to each other (stack_range), Stack (R) makes the one who pressed it climb onto the other's shoulders. The bottom one is the legs: it walks at stacked_walk_speed and can't jump, climb or grab. The top one is the hands and mouth: it grabs and chitters with stack_reach_bonus of extra reach, and its Jump hops it off. Either player's Stack button unstacks. In solo play the stick drives the bottom raccoon and the buttons act for the top one. If the two players push their sticks in opposite directions for stack_wobble_time, the stack topples. Barb catching either raccoon topples the stack.
 - **Trench coat disguise.** Found mid-round (Lost property). A stack where either raccoon holds the coat wears it. Stacked raccoons in the coat count as a human: Barb's "?" doesn't fill for them and guests don't point. Misbehaving where Barb can see (grabbing anything except buying a ticket, chittering, unstacking, toppling) blows the disguise: the coat falls off, the stack topples and her "?" jumps to disguise_blown_suspicion. Unstacking anywhere drops the coat on the ground. Kids point and say "that man looks weird" as a joke with no effect.
 - **Guards.** Two officers since Park 2.0 (Barb west, Dale east), each with a visible patrol route and a sight cone (the area she can see) shown on the ground. A "?" fills while she watches an undisguised raccoon. When it's full she chases, and she gives up after you're out of sight for a few seconds. If one catches you, you go in her sack and the animal-control van drops you in the dumpster alley outside the park a few seconds later (your partner can free you first).
@@ -72,12 +75,12 @@ Phones work held sideways or upright (since 2026-12-15). Upright, the stick live
 | Finale | The ride operator at the coaster entrance: "Humans only" | walk the disguised stack with the ticket up to her | She waves them on; the stack rides the front car for finale_ride_time while Barb stares; results card | best time |
 
 **What stolen things are for (2026-12-14, Jonah asked):**
-- Corn dog: bait. Dropped where Barb can see it (corndog_lure_range, clear line), she goes and eats it for barb_snack_time, seeing nothing else. The notepad hints at it (Jonah: lots of hints).
+- Corn dog: bait. Dropped where Barb can see it (corndog_lure_range, clear line), she goes and eats it for barb_snack_time, seeing nothing else.
 - Ice cream: a slip trap. Whoever steps on it is down for slip_time. Barb lets go of a raccoon she's carrying; Pembrook's hat flies off; guests drop their food.
 - Popcorn: crowd bait. Guests within popcorn_lure_radius wander over and crowd round for popcorn_gather_time.
 - Selling: in the coat, the top raccoon sells a snack to a guest with empty hands for sell_coins (not misbehaving, like buying).
 - Mr. Pembrook's hat worn with the coat makes a "gentleman": the ticket costs ticket_price_gentleman, and Pembrook does a double-take. Later: the gentleman gets into restricted areas, mistaken for the owner (Jonah, not planned yet).
-- The notepad shows the next step under the current prank, based on what's happening.
+- Tapping the story line shows the next step, based on what's happening.
 
 Pembrook can be grabbed back from: if the hat ends up on the ground he walks over and puts it back on; if he gets within owner_reach of a raccoon holding it, low enough to reach, he snatches it back.
 
@@ -103,7 +106,7 @@ As built (stages 2 to 4):
 - **Throwing:** a long press on Grab (G on a keyboard) throws what you hold; the button says Throw when you hold a ring. Thrown things fly in an arc (the hat can be thrown onto the carousel).
 - **Backlot:** walled (too tall to climb). Ways in: the staff door opens for the gentleman (coat + Pembrook's hat: "Evening, Mr. Pembrook!") and for anyone inside (push bar) or an officer; the sewer; the seesaw. Two security cameras: a raccoon in view (not disguised) radios the nearest officer, however far.
 - **The six two-raccoon puzzles** (side jobs, each pays once): hold the door (a raccoon on the yellow button keeps the office cage open; it shuts cage_hold_time after, too soon to run there yourself; the other grabs the cash box; the cage has a latch on the inside only, so nobody stays shut in), Ferris wheel brake (the brake lever in ride control stops the next car at the top; from a stopped top car, grab the balloon purse), drop tower jackpot (the jackpot lever drops the money bag after jackpot_delay; catch it or it bursts and an officer hears), eyes on the cameras (Grab at the security desk switches the cameras off for camera_off_time and shows where both officers are; sneak past one), seesaw launch (one on the end by the wall, the other drops on the far end from the crate at seesaw_stomp_speed; the launch lands you on top of the backlot wall), bucket lift (one in the bucket, the other turns the crank; step onto the tall shelf, grab the coin jar). Levers and the crank stay set for lever_hold_time, so one player can swap and do both halves.
-- **Notepad:** tap it to switch between the pranks and the side jobs; the side job nearest you shows its hint.
+- **Notepad:** gone since 2026-12-25 (see Looking closer).
 - Not built: the staff tunnel (the sewer does its job).
 
 ## Foundations for Park 3.0 (built 2026-12-15, before any Park 3.0 content)
@@ -173,8 +176,18 @@ Full design: docs/LIVING-PARK-1.md. Two janitors (Pat, Mo) and two mechanics (Gu
 - **Who does what:** each kind of mess has somebody whose job it is first (bins: Pat; ketchup and popcorn: Mo; fountain: Gus; balloons: Ines). A ride's power box is for whichever free mechanic is nearer. The other one shouts for them, and takes it only if they're busy. One worker a mess.
 - **Code:** `src/sim/messes.ts` (a table entry for each kind of mess) and `src/sim/crew.ts` (one for each worker). Only the host runs them.
 
-## Messing about (agreed 2026-12-25, not built yet)
+## Messing about (agreed 2026-12-25; the looking half is built, see below)
 Full design: docs/MESSING-ABOUT.md. Basic chaos before puzzles. Two changing buttons (Grab, and Mischief in Chitter's place), loose things all over that shove, spill and roll, a slot and pockets for what you carry, cards you open by tapping, a scrapbook of finds. The side-job list and the pop-up place hints go; side jobs become finds. Where this section and an older one disagree about hints, the notepad or Chitter, this one wins.
+
+### Looking closer (built 2026-12-25; how to add to it: docs/LOOKING.md)
+- **Held slot:** above the action buttons, a picture and name of what your raccoon has in its mouth; hidden when that's nothing. Tap it for its card. The arrow over the head is gone (Jonah took it for a picture of the item): a pale ring on the ground marks your raccoon, and the arrow comes back only for a moment after a swap and while you're in a bush or the foam.
+- **Pockets:** Dale's keys, the keycard and an ear tag, one of each per raccoon, go in a pocket when picked up, caught in the air, or taken with full paws ("Pocket it"). The staff door opens, the manholes unlock and the keepers' gate opens as you walk up with the right one; for gate_unlock_pause after that Grab doesn't shut the gate again. Getting caught drops them all on the spot (an ear tag stays on, as before). "Put down" on the card sets one down in front, for a partner. They can't be thrown. Anywhere out of reach, they're brought back like the coat. The ticket shows in both raccoons' pockets; as before it belongs to the pair and is never lost or dropped.
+- **Cards:** picture, name, a line or two, what Grab does. A card stays until it's tapped, the game goes on, and it keeps to the top of an upright screen. A "?" means one of the tricks this thing has a part in hasn't come off yet.
+- **Tap the world:** a finger down and up within 280 ms and 10 px (220 ms and 7 px where the stick lives, which itself starts at 8 px) labels the thing nearest the tap, up to 42 m off. Drags, pinches and long presses don't. The label goes after 5 s.
+- **Scrapbook:** what this phone's player has looked at, carried or worked, as pictures, and tricks pulled off with their coins. Kept in the browser between visits. Nothing undiscovered is listed or counted.
+- **No instructions:** no place hints, no side-job list or counter, no announcements across the screen. Reactions to what you just did stay. The controls are shown once each by a ghost stick and a glow on the button.
+- **Clues:** up to three things near you glint or steam at a time, until their trick is done; about every 14 s at most, somebody near says something useful. Every side job has both. With reduced motion switched on, glints hold still.
+- Something sniffing under the drains is only heard by a raccoon within sniff_note_range of the food.
 
 ## Surprise and delight
 - **The twist:** the oldest joke there is, "two kids in a trench coat", played straight as the core co-op mechanic. One player is the legs and the other is the hands and mouth, and the disguise breaks if you disagree about where to walk.
@@ -321,6 +334,8 @@ Online, host-authoritative. Player 1 taps "Play with a friend" and gets a link a
 | ketchup_length / ketchup_width / ketchup_fix_time | 6 / 1.2 / 45 | m / m / s | The lane; Mo's work | |
 | overflow_rim / overflow_radius / overflow_start_share / overflow_spread_time | 3 / 7 / 0.1 / 10 | m / m / share / s | Water from the fountain's rim out to here; how much at once; until it's all there | |
 | overflow_fix_time / fountain_wash_coins | 90 / 4 | s / coins | Gus's work on the drain; loose change washed out, once a round | |
+| gate_unlock_pause | 0.75 | s | After the keycard opens the keepers' gate by itself, Grab doesn't shut it again for this long | 0.4 to 1.5 |
+| sniff_note_range | 14 | m | How near a pile of food a raccoon has to be to hear the rats | 8 to 25 |
 | soap_reach / soap_time | 0.9 / 60 | m / s | To take soap off a parked cart; until a bar left lying is gone | |
 | foam_rise_time / foam_dare_range / foam_dare_time / foam_job_coins | 5 / 6 / 1 / 4 | s / m / s / coins | Until the foam covers the water; Foam party: how near an officer, for how long, and what it pays | |
 | balloon_reach / balloon_drift_time / balloon_fix_time / balloon_count | 1.3 / 6 / 60 / 14 | m / s / s / balloons | To get at the knot; until they're in the rail; Ines's work; drawn | |
@@ -382,6 +397,7 @@ Online, host-authoritative. Player 1 taps "Play with a friend" and gets a link a
 ## Changelog
 - 2026-12-25: Decided (Jonah): lean into two players each doing their own thing; few times when raccoons must stack. This reverses the 2026-12-14 decision that two-raccoon teamwork is central. Stacking stays for the trench coat only (ticket and ride); every other job gets a one-raccoon way. Details: docs/MESSING-ABOUT.md 5c. Not built yet, so the older sections still describe the live game.
 - 2026-12-25: Driving added to Messing about (Jonah asked for it): the park golf cart, built after the first version of the Mischief button. One raccoon drives it normally; the other can ride along (Decided, Jonah).
+- 2026-12-25: Built the looking half of Messing about: held slot, pockets, cards, tap anything, scrapbook, clues in the world; place hints, the side-job list and announcements are out. Differs from the design: the ticket shows as a pocket but can't be dropped (it belongs to the pair); keys and card can't be thrown; manholes and the keepers' gate open without Grab.
 - 2026-12-25: Messing about agreed (Decided, Jonah, after playing the living park): a Mischief button that changes with everything, basic chaos all over, a held-item slot with pockets and tappable cards, a scrapbook, and no more side-job list or pop-up hints. Guest moods wait.
 - 2026-12-25: Built step 6 of the living park, the last: the balloon cart's knot, the Night Owl stopped by balloons, Ines the second mechanic, and Everyone's busy (29 side jobs). That completes the slice. Differs from the design: "working at once" means a job in hand, walking to it included; the mechanics share the power boxes by who's nearer; the notepad says who's busy.
 - 2026-12-25: Built step 5 of the living park: the popcorn cart, the popcorn avalanche and its side job (28 now). The park lights breaker runs the popcorn cart too, as the approved design has it (since 2026-12-18 it ran only the lamps, the cameras and the cotton candy). Differs from the design: the cart stands 5 m east of its place on the map, because Dale's beat, a Night Owl support and the rail overhead were too close to the old one; a raccoon holding the lid or the dial grips it, so a thumb that's slow off the stick doesn't let go.

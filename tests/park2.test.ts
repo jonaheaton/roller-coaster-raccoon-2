@@ -235,7 +235,7 @@ const calm = (s: GameState) => s.w.guests.forEach((g) => Object.assign(g, { x: 2
   run(s, 90);
   const keys = s.w.items.find((it) => it.kind === "keys")!;
   park(s, 0, keys.x, keys.z); step(s, [{ type: "grab", who: 0 }]);
-  check("grab the keyring", s.raccoons[0].holding === "keys");
+  check("grab the keyring", s.raccoons[0].pockets.join() === "keys");
   park(s, 0, M.x, M.z + 0.3); step(s, [{ type: "grab", who: 0 }]);
   check("use it on a manhole: the whole sewer opens", s.w.att.sewerOpen && s.w.pranks.sewer >= 0);
   const [dx, dz] = BACKLOT.door, on = Math.hypot(3.5, 2.5);
@@ -293,10 +293,10 @@ const calm = (s: GameState) => s.w.guests.forEach((g) => Object.assign(g, { x: 2
   run(s, 60, () => [move(0, -1, 0)]); run(s, 5, () => [move(0, 0, 0)]);
   check("...and shuts behind you once they step off it", s.w.att.cage === 0 && inside(a));
   check("by the cage, Grab offers the latch", grabLabel(s.w, a, s.t) === "Lift latch", `${grabLabel(s.w, a, s.t)}`);
-  a.holding = "keys";
+  a.holding = "corndog";
   check("...with full paws too", grabLabel(s.w, a, s.t) === "Lift latch");
   step(s, [{ type: "grab", who: 0 }]);
-  check("...it opens", s.w.att.cage > 0 && a.holding === "keys"); a.holding = null;
+  check("...it opens", s.w.att.cage > 0 && a.holding === "corndog"); a.holding = null;
   run(s, 60, () => [move(0, -1, 0)]);
   check("...and out you walk, all by yourself", !inside(a) && a.x < wx - 0.3, `x=${a.x.toFixed(1)}`);
   run(s, 4 * tps, () => [move(0, 0, 0)]);
@@ -304,12 +304,12 @@ const calm = (s: GameState) => s.w.guests.forEach((g) => Object.assign(g, { x: 2
   const before = s.w.att.cage; let tries = 0, opened = 0, offered = 0, thrownIn = 0;
   for (let x = wx - 1.8; x < wx + o.w + 1.8; x += 0.15) for (let z = wz - o.d / 2 - 1.5; z < wz + o.d / 2 + 1.5; z += 0.15) {
     if (inside({ x, z }) || boxes.some((b) => b.y1 > 0.3 && b.y0 < 0.6 && overlapsXZ(x, z, 0.3, b))) continue;
-    for (const holding of [null, "keys", "tag"] as const) {
+    for (const holding of [null, "hat", "corndog"] as const) {
       park(s, 0, x, z); a.holding = holding; a.stun = 0; s.w.items = []; tries++;
       if (grabLabel(s.w, a, s.t) === "Lift latch") offered++;
       a.facing = Math.atan2(o.at[0] - x, o.at[1] - z);
-      step(s, [{ type: holding === "keys" ? "throw" : "grab", who: 0 }]);
-      if (holding === "keys") { park(s, 0, 30.5, -8); for (let i = 0; i < 60; i++) step(s, []); if (s.w.items.some((it) => inside(it))) thrownIn++; }
+      step(s, [{ type: holding === "hat" ? "throw" : "grab", who: 0 }]);
+      if (holding === "hat") { park(s, 0, 30.5, -8); for (let i = 0; i < 60; i++) step(s, []); if (s.w.items.some((it) => inside(it))) thrownIn++; }
       if (s.w.att.cage > 0) opened++;
     }
   }
