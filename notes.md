@@ -627,3 +627,9 @@ Regression tests for all of these are in tests/fixes.test.ts (each one fails on 
   - Lab: a chase that ends with the officer slipping in the flood no longer counts as a foam chase that failed.
 - Dunk Dale: chance. On the baseline's 24 seeds he was dunked in 21 of 72 rounds before the living park and 21 of 72 after it.
 - Known: the lab's "longest quiet spell" also counts guests slipping by themselves as something happening.
+
+## 2026-12-25 — The whole living park against the "before" numbers
+- 24 rounds of each bot on 7f5f880 (all six steps and the review's fixes) compared with lab/baseline.json: 9 of 79 differences flagged. No crashes, no mess at the 4-minute limit, nothing impossible seen. Everyone's busy: chaos 63%, team 96%, beginner 25%. The chaos bot's longest quiet spell: 98 to 54 s.
+- Flagged: the beginner's ring toss, 46 to 4%. Looked into: a bot doing only that job wins it 12 of 12 times, and on 24 fresh seeds the beginner did it in 25% of rounds (6 of 8 tries). The beginner has the same 20 minutes and more to do, so older jobs (moles, striker, snatch, joyride) get fewer tries.
+- Balloons stop the Night Owl for 128 s a round with chaos and 173 s with the team.
+- Next: Jonah plays it (PLAYTEST.md, question 1) before slice 2, guest moods.
