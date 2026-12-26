@@ -55,7 +55,7 @@ All 29 stay, with the same causes and payouts. The first time one happens, it ge
 
 ## 5b. Next after that: driving (Jonah asked, 2026-12-25)
 - **The park's golf cart**, parked by the plaza, sometimes with the key left in. Grab gets you in, the stick steers, Mischief honks, Jump bails out while it rolls on.
-- **One raccoon can only reach the wheel or the pedal.** Alone, a dropped snack or a brick on the pedal means it goes, but it won't stop. With two (swap or two phones), one steers and one does the pedal.
+- **One raccoon drives it normally** (Decided, Jonah): push the stick to go that way, let go and it slows down and stops. Easy on a phone. The other raccoon can ride along, and with two phones it can lean out and use its own buttons.
 - **It uses the loose-things rules:** it knocks over props, sends stalls' stuff flying and slides in ketchup, water and popcorn. People always leap clear, unhurt.
 - Officers chase it on foot and get it back; the mechanics fix it. It can't leave the park, block the story, or get stuck for good.
 - Bumper cars come after, if the golf cart is worth it: one smashed out of its rink.
