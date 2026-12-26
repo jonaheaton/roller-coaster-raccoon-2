@@ -182,6 +182,27 @@ function* fuzz(x: Ctx): Gen {
   yield* c.both(one(0), one(1));
 }
 
+/** Follows no list: potters about the first area pressing Mischief whenever it says something it hasn't just done, picks up what's lying
+ *  about and uses it, and legs it when chased. For how lively a minute of messing about is, and whether it's safe to. */
+function* messer(x: Ctx): Gen {
+  const { c } = x, inArea = (p: P) => (Math.abs(p.x) <= 15 && p.z >= 8 && p.z <= 41) || Math.hypot(p.x, p.z - 5) <= 10.5 || (p.x >= 2 && p.x <= 24 && p.z >= -15 && p.z <= -6);
+  function* one(who: Who): Gen {
+    const spots = WAYPOINTS.filter((p) => !p.staff && inArea(p)); let last = "", goal: P = c.pick(spots), t0 = -1e9;
+    for (;;) {
+      const r = c.r(who);
+      if (r.caught || c.hunter(who)) { yield* safely(c, c.recover(who)); goal = c.pick(spots); continue; }
+      if (!inArea(r)) { yield* safely(c, c.go(who, c.pick(spots), { near: 1.5, secs: 60 })); yield* c.idle(who); continue; }
+      if (dist(goal, r) < 1.5 || c.s.tick - t0 > secs(9)) { const near = spots.filter((p) => dist(p, r) < 14 && dist(p, r) > 3); goal = c.pick(near.length ? near : spots); t0 = c.s.tick; }
+      // Along the walks, wandering off them a bit, and pressing what comes up.
+      const word = c.mess(who);
+      if (word && word !== last && !c.chance(0.25)) { last = word; yield* safely(c, c.wait(who, c.reaction() / 60)); yield* safely(c, c.press(who, "mischief")); yield* safely(c, c.wait(who, c.rand(0.3, 1.1))); continue; }
+      if (!word && !r.holding && c.w.items.some((i) => !i.flying && ["drink", "ketchup", "cap", "acorn", "corndog", "icecream", "popcorn"].includes(i.kind) && dist(i, r) < 0.8)) { yield* safely(c, c.press(who, "grab")); yield* safely(c, c.wait(who, 0.4)); last = ""; continue; }
+      const a = Math.atan2(goal.x - r.x, goal.z - r.z) + Math.sin(c.s.tick / 47 + who * 2) * 0.9; c.out.push({ type: "move", who, dx: Math.sin(a), dz: Math.cos(a) }); yield* c.idle(who);
+    }
+  }
+  if (c.t.solo) yield* one(0); else yield* c.both(one(0), one(1));
+}
+
 const T = (o: Partial<Traits>): Traits => ({ react: 17, aim: 7, wobble: 0.06, care: 0, run: true, fumble: 0.02, solo: true, sight: 16, ...o });
 export const BOTS: Record<string, { traits: Traits; play: (x: Ctx) => Gen; about: string }> = {
   careful: { traits: T({ react: 20, aim: 8, care: 1, run: false }), play: careful, about: "notepad order, steers round officers" },
@@ -191,6 +212,8 @@ export const BOTS: Record<string, { traits: Traits; play: (x: Ctx) => Gen; about
   team: { traits: T({ solo: false, care: 0.6 }), play: team, about: "both raccoons at once, like two phones" },
   probe: { traits: T({ care: 0.5 }), play: probe, about: "one job only (--job)" },
   probeteam: { traits: T({ solo: false, care: 0.5 }), play: probe, about: "one job only (--job), two players" },
+  messer: { traits: T({ react: 22, care: 0 }), play: messer, about: "no list: wanders the first area pressing whatever Mischief says" },
+  messers: { traits: T({ solo: false, react: 22, care: 0 }), play: messer, about: "the same, two players" },
   fuzz: { traits: T({ solo: false, react: 15, wobble: 0 }), play: fuzz, about: "random input, for the invariants" },
 };
 export const PERSONALITIES = ["careful", "chaos", "speedrunner", "beginner", "team"];

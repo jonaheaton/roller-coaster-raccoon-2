@@ -90,6 +90,8 @@ function build(kind: PropKind, i: number, part: Part): Model {
     }
     case "gumballs": for (let k = 0; k < 20; k++) { const r = 0.95 * Math.sqrt((k + 0.5) / 20); p(ball(0.085, 6, 5), HUES[k % 7], Math.sin(k * 2.4) * r, 0.075, Math.cos(k * 2.4) * r); } break;
     case "splat": p(ball(0.5, 12, 4), 0xe0141e, 0, 0, 0).scale.set(1, 0.09, 1.15); for (let k = 0; k < 6; k++) p(ball(0.13, 7, 4), 0xe0141e, Math.sin(k * 1.1) * 0.62, 0, Math.cos(k * 1.1) * 0.66).scale.set(1, 0.2, 1); p(ball(0.16, 7, 4), 0xff6a6a, -0.12, 0.035, 0.1).scale.set(1, 0.08, 0.5); break;
+    case "fart": for (let k = 0; k < 9; k++) { const g = node(0, 0, 0); p(new THREE.IcosahedronGeometry(0.3 + (k % 3) * 0.06, 1), [0xa6d84a, 0x8cc63a, 0xc4e870][k % 3], 0, 0, 0, g); } break;
+    case "water": for (let k = 0; k < 11; k++) { const g = node(0, 0, 0); p(ball(0.1 + (k % 3) * 0.035, 7, 5), k % 3 ? 0x5ab0ff : 0xe6f6ff, 0, 0, 0, g).scale.set(0.85, 1.25, 0.85); } break;
     case "cards": // a rack of postcards
       p(cyl(0.24, 0.28, 0.06), DARK, 0, 0.03, 0, b); p(cyl(0.03, 0.03, 1.5, 6), METAL, 0, 0.75, 0, b); for (let y = 0; y < 4; y++) for (let k = 0; k < 4; k++) p(box(0.26, 0.24, 0.05), [CREAM, hue, YELLOW, TEAL][(k + y) % 4], Math.sin(k * 1.571) * 0.17, 0.5 + y * 0.29, Math.cos(k * 1.571) * 0.17, core, [0, k * 1.571, 0]);
       for (let k = 0; k < 7; k++) p(box(0.2, 0.02, 0.15), [CREAM, hue, YELLOW, TEAL][k % 4], Math.sin(k * 2.4) * (0.5 + k * 0.07), 0.02, Math.cos(k * 2.4) * (0.5 + k * 0.07), spill, [0, k, 0]);
@@ -127,14 +129,14 @@ export function createPropsView(scene: THREE.Scene, style: Style) {
     finish(root, Math.max(...list.map((q) => Math.hypot(q.x - cx, q.z - cz))) + 8);
   }
   const loose = new THREE.Group(); loose.name = "props:loose";
-  for (const [kind, n] of [["beachball", 6], ["gumballs", 3], ["splat", 5]] as const) for (let i = 0; i < n; i++) spare.push(add(loose, kind, i, null));
+  for (const [kind, n] of [["beachball", 6], ["gumballs", 3], ["splat", 5], ["fart", 2], ["water", 2]] as const) for (let i = 0; i < n; i++) spare.push(add(loose, kind, i, null));
   finish(loose, 60);
 
   return {
     update(s: GameState, dt: number, t: number) {
       const tps = s.t.ticksPerSecond, by = new Map(s.w.props.map((p) => [p.id, p]));
       for (const v of spare) if (v.on && !by.has(v.id)) v.on = false;
-      for (const p of s.w.props) if (p.id >= LOOSE) { let v = spare.find((q) => q.on && q.id === p.id && q.kind === p.kind); if (!v && (v = spare.find((q) => !q.on && q.kind === p.kind))) Object.assign(v, { id: p.id, on: true, x: p.x, z: p.z, a: p.a, roll: 0 }); }
+      for (const p of s.w.props) if (p.id >= LOOSE || p.kind === "water") { let v = spare.find((q) => q.on && q.id === p.id && q.kind === p.kind); if (!v && (v = spare.find((q) => !q.on && q.kind === p.kind))) Object.assign(v, { id: p.id, on: true, x: p.x, z: p.z, a: p.a, roll: 0 }); }
       loose.visible = spare.some((v) => v.on);
       for (const v of [...views.values(), ...spare]) {
         v.n.visible = v.on; if (!v.on) continue;
@@ -174,6 +176,10 @@ export function createPropsView(scene: THREE.Scene, style: Style) {
           case "bench": { const f = down ? topple(sec) : 0; b.rotation.x = -f * 1.35; b.position.y = f * 0.3; b.position.z = -f * 0.3; break; }
           case "gumball": core.rotation.z = wobble(sec, 34, 3.5) * 0.22; core.rotation.x = wobble(sec, 27, 3.5) * 0.14; break;
           case "gumballs": case "splat": { const u = Math.min(1, sec / 0.18), left = s.t.spill_time - sec; b.scale.set(1, 1, 1).multiplyScalar(Math.max(0.01, (v.kind === "splat" ? u * (1 + 0.25 * Math.sin(u * Math.PI)) : u) * Math.min(1, left / 1.5))); break; }
+          case "fart": v.bits.forEach((g, i) => { // a rolling green cloud, out and up, then gone
+            const u = Math.max(0, Math.min(1, (sec - i * 0.035) / (s.t.prop_shake_time - 0.35))), a = i * 2.4 + u, d = (0.35 + (i % 3) * 0.45) * (1 - (1 - u) ** 3) * 1.5; g.position.set(Math.sin(a) * d, 0.35 + u * (0.5 + (i % 4) * 0.25), Math.cos(a) * d); g.scale.setScalar(Math.max(0.01, Math.min(1, u * 5) * (1 - u ** 3) * (1 + u * 0.7))); g.rotation.y = a;
+          }); break;
+          case "water": v.bits.forEach((g, i) => { const u = sec / (0.55 + (i % 4) * 0.09), a = i * 2.4, d = u * (0.5 + (i % 3) * 0.4); g.visible = u < 1; g.position.set(Math.sin(a) * d, 0.45 + 4 * u * (1 - u) * (0.7 + (i % 4) * 0.35), Math.cos(a) * d); }); break;
           case "cards": core.rotation.y = 26 * (1 - Math.exp(-sec * 1.1)); b.rotation.z = wobble(sec, 16, 2) * 0.08; v.spill.visible = sec > 0.25; break;
           case "balloon": {
             const [str, a] = v.bits, bob = t * 1.6 + v.id; str.visible = !p || st === AWAY; a.visible = st !== GONE; a.scale.setScalar(1);

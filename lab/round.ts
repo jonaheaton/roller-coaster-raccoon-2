@@ -3,7 +3,8 @@
 import { type Command, type GameState, createState, hashState, step } from "../src/sim/state";
 import { type PrankId, PRANK_IDS } from "../src/sim/world";
 import { boxes, insidePark } from "../src/sim/level";
-import { overlapsXZ } from "../src/sim/geom";
+import { mischiefLabel } from "../src/sim/mischief";
+import { overlapsXZ, walkerClearExact } from "../src/sim/geom";
 import { nearPlace } from "../src/sim/attractions";
 import type { Tunables } from "../src/sim/tunables";
 import { placeMovers } from "../src/sim/movers";
@@ -26,6 +27,7 @@ export type Round = {
   messes: { kind: string; secs: number; end: "fixed" | "limit" | "round over"; slips: Slips }[]; // how long each mess lasted, and what ended it
   power: { box: string; secs: number; by: "mechanic" | "raccoon" | "round over" }[]; toolsTaken: number; toolsBack: number; foamSecs: number; soaps: number; foamChases: number; foamSaved: number; // rides switched off, and who switched them on; the mechanic's toolbox
   crewIdle: number; // share of the time a worker had nothing to do
+  mischief: { presses: number; words: Record<string, number>; reactions: number; insideSecs: number; tidied: number; props: number }; // the Mischief button: goes at it, on what, startles + trips + bonks, seconds in the park, things stood up again, most things out of place at once
   wadeSecs: number; popWadeSecs: number; owlStuckSecs: number; // officer-seconds spent wading through litter
 };
 export type Perf = { mean: number; p99: number; max: number; slow: { tick: number; ms: number }[] };
@@ -49,7 +51,7 @@ export function playRound(o: { bot: string; seed: number; minutes: number; job?:
   const round: Round = {
     bot: o.bot, seed: o.seed, minutes: o.minutes, job: o.job, finished: false, ticks: 0, hash: "", done: {}, attempts,
     catches: [], rescues: 0, notices: 0, stuck: [], gap: { secs: 0, from: 0 },
-    coins: { end: 0, earned: 0, spent: 0, curve: [], bySource: {} }, anomalies: [], swaps: 0, messes: [], power: [], toolsTaken: 0, toolsBack: 0, foamSecs: 0, soaps: 0, foamChases: 0, foamSaved: 0, crewIdle: 0, wadeSecs: 0, popWadeSecs: 0, owlStuckSecs: 0,
+    coins: { end: 0, earned: 0, spent: 0, curve: [], bySource: {} }, anomalies: [], swaps: 0, messes: [], power: [], toolsTaken: 0, toolsBack: 0, foamSecs: 0, soaps: 0, foamChases: 0, foamSaved: 0, crewIdle: 0, mischief: { presses: 0, words: {}, reactions: 0, insideSecs: 0, tidied: 0, props: 0 }, wadeSecs: 0, popWadeSecs: 0, owlStuckSecs: 0,
   };
   const bad = (kind: string, who: number, info = "") => {
     if (round.anomalies.filter((a) => a.kind === kind).length >= 5) return;
@@ -71,6 +73,7 @@ export function playRound(o: { bot: string; seed: number; minutes: number; job?:
     o.onTick?.(s, cmds);
     const chases = s.w.guards.map((g) => (g.mode === "chase" ? g.target : -1));
     const holding = s.raccoons.map((r) => r.holding), ticketBefore = s.w.ticket;
+    const words = cmds.filter((q) => q.type === "mischief").map((q) => mischiefLabel(s.w, s.raccoons[(q as { who: 0 | 1 }).who], s.t));
     const t0 = performance.now(); step(s, cmds); ms.push(performance.now() - t0);
     const w = s.w, tick = s.tick; void holding;
     // ---- the living park ----
@@ -85,6 +88,9 @@ export function playRound(o: { bot: string; seed: number; minutes: number; job?:
     for (const [k, on] of Object.entries(w.att.ridePower)) if (!on) off[k] ??= tick; else if (k in off) { round.power.push({ box: k, secs: f1((tick - off[k]) / 60), by: w.ev.repowered > ev.repowered ? "mechanic" : "raccoon" }); delete off[k]; }
     if (w.finale < 0) { for (const q of w.crew) { shifts++; if (q.job < 0) idle++; } if (messOf(w, "litter") || messOf(w, "popcorn")) for (const g of w.guards) if (wadeShare(w, g.x, g.z, s.t) < 1) { if (g.x < 0) wading++; else popWading++; } }
     for (const q of w.crew) if (![q.x, q.z, q.facing].every(Number.isFinite) || !insidePark(q.x, q.z)) bad("crew lost", -1, `${q.x},${q.z}`);
+    // ---- messing about ----
+    { const M = round.mischief; for (const q of words) if (q) M.words[q] = (M.words[q] ?? 0) + 1; M.props = Math.max(M.props, w.props.length); if (s.raccoons.some((q) => !q.caught && insidePark(q.x, q.z))) M.insideSecs += 1 / 60;
+      for (const p of w.props) { if (![p.x, p.z].every(Number.isFinite) || !insidePark(p.x, p.z)) bad("prop outside the park", p.by, `${p.kind} ${f1(p.x)},${f1(p.z)}`); if (p.st === 0 && p.t > 20 * 60) bad("prop never stops", p.by, p.kind); if (p.st === 0 && !walkerClearExact(p.x, p.z, 0.15)) bad("prop inside a wall", p.by, `${p.kind} ${f1(p.x)},${f1(p.z)}`); } }
     // ---- what happened ----
     const evNow = w.ev as Record<string, number>; let news = false;
     for (const k in evNow) if (evNow[k] !== ev[k] && !QUIET.has(k)) news = true;
@@ -151,6 +157,7 @@ export function playRound(o: { bot: string; seed: number; minutes: number; job?:
   for (const k in off) round.power.push({ box: k, secs: f1((s.tick - off[k]) / 60), by: "round over" });
   round.toolsTaken = s.w.ev.toolsTaken; round.toolsBack = s.w.ev.toolsBack; round.foamSecs = f1(foaming / 60); round.soaps = s.w.ev.soaps;
   round.crewIdle = shifts ? +(idle / shifts).toFixed(3) : 0; round.wadeSecs = f1(wading / 60); round.popWadeSecs = f1(popWading / 60); round.owlStuckSecs = f1(stuckOwl / 60);
+  Object.assign(round.mischief, { presses: s.w.ev.mischiefs, reactions: s.w.ev.startles + s.w.ev.trips + s.w.ev.hits, insideSecs: Math.round(round.mischief.insideSecs), tidied: s.w.ev.tidied });
   round.finished = s.w.pranks.ride >= 0; round.ticks = s.tick; round.hash = hashState(s);
   round.coins.end = s.w.coins; round.swaps = c.swaps;
   const sorted = ms.slice().sort((a, b) => a - b);
