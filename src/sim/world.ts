@@ -13,6 +13,8 @@ import { type MoodState, createMoods, stepMoods } from "./moods";
 import { parkHours } from "./schedule";
 import { type MessState, type Popper, createMesses, createPopper, stepPopper, stepBalloons, stepBusy, RIDERS, paceShare, slipKey, slipsIn, lather, stepDucks, stepFoam, stepMesses } from "./messes";
 import { type Worker, createCrew, crewHears, slipWorker, stepCrew } from "./crew";
+import { type Prop, stepProps } from "./props";
+import { stepMischief } from "./mischief";
 import WEEK from "./crowd-week.json";
 import { blocksWalker, clamp, inPoly, itemReach, lineOfSight, overlapsXZ, standingOn, supportAt, walkerClear, walkerClearExact } from "./geom";
 import { type Box, BACKLOT, LAYOUT, boxes, inPlay, insidePark, smoothCurve } from "./level";
@@ -90,7 +92,7 @@ export const VAN_STOPS = LAYOUT.outside.van_stops.map(([x, z]) => ({ x, z }));
 export type Food = "corndog" | "icecream" | "popcorn";
 export const FOODS: Food[] = ["corndog", "icecream", "popcorn"];
 /** Anything a raccoon can carry: food, Mr. Pembrook's hat, or the trench coat. */
-export type Thing = Food | "hat" | "coat" | "ring" | "coin" | "moneybag" | "keys" | "keycard" | "tag" | "fish" | "peel" | "ball" | "duck" | "toolbox" | "soap";
+export type Thing = Food | "hat" | "coat" | "ring" | "coin" | "moneybag" | "keys" | "keycard" | "tag" | "fish" | "peel" | "ball" | "duck" | "toolbox" | "soap" | "drink" | "ketchup" | "cap" | "acorn";
 export const isFood = (k: Thing | null): k is Food => k === "corndog" || k === "icecream" || k === "popcorn";
 
 /** Mr. Pembrook's stroll round the carousel gardens (waypoint indices, loops). */
@@ -110,6 +112,9 @@ export type Guest = {
   lureT: number; // ticks left crowding round it
   rx: number; rz: number; // where it left its path, to go back to
   back: boolean; // walking back to its path
+  goT?: number; goX?: number; goZ?: number; goV?: number; // sent somewhere (a smell, a noise): ticks left, where, and how much of a hurry (props.ts)
+  laces?: number; // ticks until untied laces trip them up
+  bare?: boolean; // somebody's had their hat
   ag?: number; // a crowd guest that woke up near a raccoon: its crowd index (it follows its routine, and goes back to sleep later)
 };
 
@@ -120,6 +125,7 @@ export type Item = {
   age: number; // ticks since it was dropped or flung (negative: just thrown, can't be caught yet)
   by?: number; // who threw it
   quiet?: boolean; // thrown by a guest who slipped in a mess: slipping on it brings no officer either
+  aimed?: boolean; // thrown at somebody with the Mischief button: it bounces off whoever it hits
   peak?: number; // highest point of its flight (a snack dropped from way up)
 };
 
@@ -172,6 +178,7 @@ export type World = {
   /** The planner's guests (sim/crowd.ts). Rebuilt from the clock on each phone, never sent between phones. */
   crowd?: Crowd; crowdDay?: number; crowdHour?: number;
   dark?: boolean; // night with the park lights off: officers see much less
+  props: Prop[]; hush: number; // loose things that aren't as they should be (props.ts); no officer comes to look at another before this tick
   moods?: MoodState; // hungry and angry guests, brawls (moods.ts)
   messes: MessState; popper: Popper; // the popcorn cart
   // litter and the like, until somebody fixes it (messes.ts)
@@ -202,6 +209,7 @@ export type World = {
     slips: number; barbSnacks: number; sales: number;
     change: number; jackpots: number; bells: number; launches: number; doorOpens: number; alarms: number; bumps: number; bonks: number;
     whacks: number; squeaks: number; monitors: number; levers: number; manholes: number; throws: number; ringers: number; splashes: number; bursts: number; coinPicks: number; breakers: number; zaps: number; knocks: number; events: number; snatches: number; skydrops: number; peels: number; herds: number; bearOut: number; bearSnacks: number; unlocks: number; ratPanics: number; ratsMore: number; dunks: number; cotton: number; fireworks: number; tips: number; squirts: number; plugs: number; unplugs: number; repowered: number; toolsTaken: number; toolsBack: number; soaps: number; foams: number; avalanches: number; balloons: number; snagged: number;
+    mischiefs: number; trips: number; farts: number; eats: number; sprays: number; hits: number; pinched: number; wets: number; tidied: number; // the Mischief button (mischief.ts, props.ts)
   };
 };
 export type PrankId = "snack" | "wish" | "hat" | "lost" | "ticket" | "ride"
@@ -246,12 +254,14 @@ export function createWorld(seed: number, t: Tunables): World {
       slips: 0, barbSnacks: 0, sales: 0,
       change: 0, jackpots: 0, bells: 0, launches: 0, doorOpens: 0, alarms: 0, bumps: 0, bonks: 0,
       whacks: 0, squeaks: 0, monitors: 0, levers: 0, manholes: 0, throws: 0, ringers: 0, splashes: 0, bursts: 0, coinPicks: 0, breakers: 0, zaps: 0, knocks: 0, events: 0, snatches: 0, skydrops: 0, peels: 0, herds: 0, bearOut: 0, bearSnacks: 0, unlocks: 0, ratPanics: 0, ratsMore: 0, dunks: 0, cotton: 0, fireworks: 0, tips: 0, squirts: 0, plugs: 0, unplugs: 0, repowered: 0, toolsTaken: 0, toolsBack: 0, soaps: 0, foams: 0, avalanches: 0, balloons: 0, snagged: 0,
+      mischiefs: 0, trips: 0, farts: 0, eats: 0, sprays: 0, hits: 0, pinched: 0, wets: 0, tidied: 0,
     },
     guards: BEATS.map((beat, id) => ({ beat, id, from: id === 0 ? t.barb_start_stop : 0 })).map(({ beat, id, from }): Guard => ({
       id, x: WAYPOINTS[beat[from]].x, z: WAYPOINTS[beat[from]].z, facing: 0, look: 0, mode: "patrol", wp: (from + 1) % beat.length, timer: 0, tx: 0, tz: 0,
       sus: [0, 0], ignore: [0, 0], grace: [0, 0], stare: 0, ex: 0, ez: 0, esc: 0, target: -1, snackId: -1, lost: 0, stuck: 0, px: 0, pz: 0,
       path: [], goalX: 0, goalZ: 0, navTick: 0, direct: true,
     })),
+    props: [], hush: 0,
     van: { stop: -1, tick: -1 },
   };
   // Guest 0 is the first-30-seconds guest: eating a corn dog on the entry plaza, just inside the front gate.
@@ -387,6 +397,7 @@ export function alertGuard(w: World, x: number, z: number, t: Tunables, hear = t
     if (!best || dist(g.x, g.z, x, z) < dist(best.x, best.z, x, z)) best = g;
   }
   if (!best) return;
+  if (best.cue === "fart" || best.cue === "hit" || best.cue === "squirt") best.cue = "";
   best.mode = "investigate";
   best.tx = x; best.tz = z;
   w.ev.heard++;
@@ -431,6 +442,8 @@ export function chitterAt(w: World, r: Carrier, t: Tunables, tick = 0, all: Carr
 }
 
 export const startleAt = (w: World, gu: Guest, sx: number, sz: number, t: Tunables) => startle(w, gu, sx, sz, t);
+/** Startled, but nobody comes to see what the fuss is about. */
+export const startleGuest = (w: World, gu: Guest, sx: number, sz: number, t: Tunables) => startle(w, gu, sx, sz, t, true);
 /** quiet: nobody comes to see what the fuss is about. */
 function startle(w: World, gu: Guest, sx: number, sz: number, t: Tunables, quiet = false) {
   const tps = t.ticksPerSecond;
@@ -580,6 +593,7 @@ export function stepWorld(w: World, raccoons: Carrier[], tick: number, t: Tunabl
   stepCrowdWorld(w, raccoons, tick, t, remote);
   for (const gu of w.guests) stepGuest(w, gu, t);
   stepAttractions(w, raccoons, tick, t, remote);
+  if (!remote) { stepProps(w, raccoons, tick, t); stepMischief(w, raccoons, tick, t); }
   stepItems(w, remote ? [] : raccoons, tick, t);
   stepGuards(w, raccoons, tick, t);
   if (!remote) { stepPopper(w, raccoons, tick, t); stepBalloons(w, tick, t); stepMesses(w, tick, t); stepDucks(w, raccoons); stepSlicks(w, raccoons, tick, t); stepCrew(w, raccoons, tick, t); stepFoam(w, raccoons, tick, t); stepBusy(w, tick, t); }
@@ -626,7 +640,7 @@ function stepCrowdWorld(w: World, raccoons: Carrier[], tick: number, t: Tunables
     if (g.ag === undefined) return true;
     const ag = c.agents[g.ag], p = ag && routinePos(c, ag, hour);
     if (!p) { if (ag) ag.awake = false; return false; }
-    const busy = g.startled > 0 || g.pointing > 0 || g.lure !== -1 || g.back;
+    const busy = g.startled > 0 || g.pointing > 0 || g.lure !== -1 || g.back || !!g.goT || !!g.laces;
     if (near(g.x, g.z) > sleep2 && !busy) {
       const home = (g.x - p.x) ** 2 + (g.z - p.z) ** 2 < t.crowd_back_on_route ** 2;
       if (home || ++ag.stuck > t.crowd_give_up * t.ticksPerSecond) { ag.awake = false; ag.stuck = 0; ag.facing = g.facing; return false; }
@@ -642,6 +656,12 @@ function stepGuest(w: World, gu: Guest, t: Tunables) {
   if (gu.pointing > 0) gu.pointing--;
   if (gu.food && --gu.bites <= 0) gu.food = null; // finished it
   if (gu.startled > 0) { gu.startled--; return; }
+  if (gu.goT) { // sent off somewhere for a bit, then back to the path
+    gu.goT--;
+    if (walk(gu, gu.goX!, gu.goZ!, t.guest_walk_speed * gu.goV!, tps, true) && gu.wait > 0) gu.wait--;
+    if (gu.goT <= 0) { delete gu.goT; delete gu.goX; delete gu.goZ; delete gu.goV; gu.back = true; }
+    return;
+  }
   // The piñata burst: everyone dives in for the candy (lure -2), then back to the path.
   if (gu.lure === -2) {
     const a = gu.id * 2.4;
@@ -805,13 +825,13 @@ function lureGuests(w: World, it: Item, t: Tunables) {
 }
 
 // Going down. An officer lets go of a raccoon in the sack (and Dale of his keys); Mr. Pembrook's hat flies; a guest's snack does.
-function slipGuard(w: World, g: Guard, raccoons: Carrier[], tick: number, t: Tunables) {
+export function slipGuard(w: World, g: Guard, raccoons: Carrier[], tick: number, t: Tunables) {
   if (g.mode === "bag") freeFromSack(w, g, raccoons, t); // the raccoon tumbles free
   g.mode = "slip"; g.timer = Math.round(t.slip_time * t.ticksPerSecond); g.target = -1; g.sus = [0, 0]; g.path = []; g.navTick = 0; g.cue = "";
   w.ev.slips++;
   dropKeys(w, g, tick, t); // Officer Dale's keyring flies off (the sewer key)
 }
-function slipOwner(w: World, tick: number, t: Tunables) {
+export function slipOwner(w: World, tick: number, t: Tunables) {
   const o = w.owner;
   if (o.hat) {
     o.hat = false;
@@ -822,7 +842,7 @@ function slipOwner(w: World, tick: number, t: Tunables) {
   o.mode = "shocked"; o.timer = Math.round(t.slip_time * t.ticksPerSecond); o.path = []; o.navTick = 0;
   w.ev.slips++;
 }
-function slipGuest(w: World, gu: Guest, x: number, z: number, t: Tunables, quiet = false) {
+export function slipGuest(w: World, gu: Guest, x: number, z: number, t: Tunables, quiet = false) {
   startle(w, gu, x + fsin(gu.facing), z + fcos(gu.facing), t, quiet);
   gu.startled = Math.round(t.slip_time * t.ticksPerSecond);
   if (quiet) gu.pointing = 0; // (it wasn't a raccoon)

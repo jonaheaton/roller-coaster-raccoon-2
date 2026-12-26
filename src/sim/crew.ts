@@ -5,6 +5,7 @@
 import { type Carrier, type Line, type Nav, type World, OPERATOR, clearWalk, disguised, dist, dropFood, navTo, turnToward } from "./world";
 import { FOOD_COURT, grabLabel, hiddenFrom, inFoodCourt } from "./attractions";
 import { insidePark } from "./level";
+import { standUp, untidy } from "./props";
 import { type Mess, MESSES, finishing, slickAt, sourceOf } from "./messes";
 import { walkerClear } from "./geom";
 import { fatan2, fcos, fsin } from "./fmath";
@@ -91,7 +92,7 @@ function putDownTools(w: World, c: Worker, t: Tunables) {
   c.box = w.items[w.items.length - 1].id;
 }
 /** A raccoon that isn't there, to ask what Grab would do at a spot. */
-const nobody = (x: number, z: number) => ({ id: -1, x, y: 0, z, facing: 0, vx: 0, vy: 0, vz: 0, grounded: true, climb: null, holding: null, caught: false, stun: 0, lastChitterTick: 0, chitters: 0, dx: 0, dz: 0, airTicks: 0, ride: null, sewer: null, landV: 0, landTick: -1, launched: false });
+const nobody = (x: number, z: number) => ({ id: -1, x, y: 0, z, facing: 0, vx: 0, vy: 0, vz: 0, grounded: true, climb: null, holding: null, caught: false, stun: 0, lastChitterTick: 0, chitters: 0, dx: 0, dz: 0, airTicks: 0, ride: null, sewer: null, landV: 0, landTick: -1, launched: false, gas: false, wear: false, left: 0, misT: 0, misK: "" });
 /** Would Grab do nothing else at this spot or right around it? */
 const pawsFree = (w: World, x: number, z: number, t: Tunables) => [0, 1, 2, 3, 4].every((q) => grabLabel(w, nobody(x + (q ? fsin(q * 1.57) * 0.6 : 0), z + (q ? fcos(q * 1.57) * 0.6 : 0)), t) === null);
 /** How far in front of them a janitor's cart rolls. */
@@ -248,6 +249,15 @@ function stepWorker(w: World, c: Worker, raccoons: Carrier[], tick: number, t: T
       setMode(c, "route");
     }
     return;
+  }
+  // Something's been knocked over: on its feet again (whatever's near; a real mess comes first).
+  if (c.box < 0 && !c.cart) {
+    const p = untidy(w, c.x, c.z, t);
+    if (p && c.stuck <= 3 * tps && clearWalk(c.x, c.z, p.x + (c.x < p.x ? -0.7 : 0.7), p.z)) {
+      if (c.mode !== "route") setMode(c, "route");
+      if (go(p.x + (c.x < p.x ? -0.7 : 0.7), p.z)) { c.stuck = 0; face(p.x, p.z, 0.2); if (++c.timer > t.crew_tidy_time * tps) { c.timer = 0; standUp(w, p); } } else c.timer = 0;
+      return;
+    }
   }
   if (c.mode === "pause") { if (--c.timer <= 0) { c.leg = (c.leg + 1) % route.length; setMode(c, "route"); } return; }
   c.mode = "route";

@@ -13,7 +13,7 @@ export type Kind =
   | "bin" | "condiments" | "popcart" | "strikerpad" | "strikerpole" | "strikerrack" | "moletable"
   | "backwall" | "staffdoor" | "desk" | "panel" | "office" | "cage" | "loft" | "bucket" | "seesaw" | "button" | "car" | "owlrail" | "owlsupport" | "owlstation"
   | "zoofence" | "bearrail" | "poolwall" | "monkeyhouse" | "shed" | "vetcart" | "zoogate"
-  | "stage" | "pavpost" | "partytable" | "dunktank" | "dunktarget" | "cottoncart" | "ballooncart" | "giftshop" | "fwrack" | "house" | "parkedcar";
+  | "stage" | "pavpost" | "partytable" | "dunktank" | "dunktarget" | "cottoncart" | "ballooncart" | "giftshop" | "fwrack" | "house" | "parkedcar" | "prop"; // prop: something loose you can climb on (props.ts)
 
 export type ZooLayout = {
   entrance: Pt; bear: { at: Pt; r: number; gate_deg: number; lever: Pt };

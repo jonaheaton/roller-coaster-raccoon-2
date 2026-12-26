@@ -3,8 +3,9 @@
 import { setZooDynamic } from "./zoo";
 import { stepZoo, zooGrab, zooLabel } from "./zoo-life";
 import { festAim, festGrab, festLabel, stepFest } from "./festival";
-import { binTop, canUntie, untie, cartLabel, workCart, canLather, canPlug, canTip, inFoam, lather, litterFood, plugFountain, soapInReach, stompBottles, takeDuck, takeSoap, tipBins } from "./messes";
+import { binTop, canUntie, untie, cartLabel, workCart, canLather, canPlug, inFoam, lather, litterFood, plugFountain, soapInReach, stompBottles, takeDuck, takeSoap } from "./messes";
 import { soapGone } from "./crew";
+import { placeProps } from "./props";
 import { OWL, OWL_MOVER, owlCar, owlSnack } from "./nightowl";
 import { fatan2, fcos, fsin, fsqrt } from "./fmath";
 import { type Tunables, defaultTunables } from "./tunables";
@@ -101,6 +102,10 @@ export type Extra = {
   ride: { car: number } | null; // in a Ferris wheel car
   sewer: { at: number; to: number; k: number } | null; // underground: at a manhole, or on the way to another (k 0..1)
   landV: number; landTick: number; // how hard it last landed (m/s, negative) and when
+  gas: boolean; // it's eaten a snack, and that's going to have consequences (mischief.ts)
+  wear: boolean; // a guest's hat on its head
+  left: number; // squirts left in the bottle
+  misT: number; misK: string; // when it last did some mischief, and what (for the animation)
   launched: boolean; // flying from a seesaw or a bumper-car knock: no steering until it lands
 };
 type R = Carrier & Extra;
@@ -133,6 +138,7 @@ const goal = (w: World, id: PrankId, tick: number, coins: number, by: number) =>
 /** Set the heights of everything that moves or opens from the world, and carry anyone standing on them. */
 export function setDynamic(w: World, raccoons: R[] = [], t: Tunables = defaultTunables) {
   setZooDynamic(w.zoo); // the zoo's gates
+  placeProps(w); // crates and carts, wherever they've been shoved
   const a = w.att, set = (bx: typeof DYN.drop, y0: number, y1: number) => {
     const old = bx.y1;
     bx.y0 = y0; bx.y1 = y1;
@@ -404,8 +410,6 @@ export function attractionGrab(w: World, r: R, tick: number, t: Tunables, raccoo
   }
   // The popcorn cart: weight on the lid at one end, the dial at the other.
   if (workCart(w, r, tick, t)) return true;
-  // The food-court bins: one tug and the lot goes over.
-  if (tipBins(w, r, tick, t)) return true;
   // Ring toss: take a ring from the peg (paws must be free).
   if (!r.holding && dist(r.x, r.z, RING_PEG.x, RING_PEG.z) < 1.0 && r.y < 1.2) { r.holding = "ring"; w.ev.snags++; return true; }
   // The backlot: monitors, levers, the crank, the cash box and the coin jar.
@@ -672,7 +676,6 @@ export function grabLabel(w: World, r: R, t: Tunables): string | null {
   if (toolboxInReach(w, r, t)) return "Take tools";
   if (!r.holding && r.y < 1.2 && dist(r.x, r.z, STOCK.x, STOCK.z) < 1.0 && !(a.stock === 0 && looseInReach(w, r, t))) return a.stock === 0 ? "Sold out" : "Take snack";
   { const pl = cartLabel(w, r, t); if (pl) return pl; }
-  if (canTip(w, r, t)) return "Tip bins";
   if (r.holding !== "coat" && r.grounded && r.y < 0.15 && MANHOLES.some((m) => dist(m.x, m.z, r.x, r.z) < t.manhole_reach)) return !a.sewerOpen ? (r.holding === "keys" ? "Unlock" : r.holding ? null : "Locked") : "Go down";
   if (!r.holding && dist(r.x, r.z, RING_PEG.x, RING_PEG.z) < 1.0 && r.y < 1.2) return "Take ring";
   if (r.y >= 1) return !a.jar && dist(r.x, r.z, JAR.x, JAR.z) < 0.9 && Math.abs(r.y - JAR.y) < 0.3 ? "Take jar" : null;

@@ -241,6 +241,33 @@ export const defaultTunables = {
   litter_start_share: 0.45, litter_grow_time: 45, // how much lands at the crash, and seconds until there's as much as there'll be
   litter_max_pieces: 24, // drawn
   litter_rat_food: 2, // snacks' worth of food the tipped bins are to the rats
+  // Messing about: the Mischief button and the loose things (docs/MESSING-ABOUT.md)
+  mischief_reach: 1.15, // m from the edge of a thing to mess with it
+  mischief_guest_reach: 1.2, // m from a guest to get at their laces (or a small one's hat)
+  mischief_gap: 0.3, // seconds between one bit of mischief and the next
+  mischief_hold_time: 0.35, // seconds the button is held for a Chitter, wherever you are
+  mischief_pembrook_range: 5, // m: this close to Mr. Pembrook (while his hat's still to be had) the button stays Chitter
+  mischief_hush_time: 12, // seconds before another racket brings an officer
+  mischief_aim_range: 5, // m: somebody this close in front gets it thrown at them
+  prop_wind_time: 0.13, // seconds a thing teeters before it goes
+  prop_speed_max: 6, prop_trip_speed: 1.1, // m/s: as fast as anything rolls; faster than this it knocks people down
+  prop_bowl_speed: 4, // m/s: a raccoon running this fast bowls over cones, signs and the like
+  prop_slope_pull: 5, // m/s per second on a slope of 1 in 1
+  prop_roll_time: 6, // seconds before a rolling thing starts to slow for good
+  prop_bounce: 0.4, prop_hit_keep: 0.72, // share of its speed kept off a wall; after knocking into something
+  prop_shake_time: 1.3, // seconds a shaken thing shakes
+  pigeon_time: 9, // seconds before the pigeons are back
+  props_moving_max: 10, // things moving at once; past that they just fall over
+  prop_lie_time: 5, crew_tidy_range: 9, crew_tidy_time: 1.4, // seconds before the crew bother with it, how far they'll go (m), and seconds to stand it up
+  prop_back_time: 40, prop_back_max: 110, prop_back_range: 9, // seconds before a thing is put back with nobody within range (m); and whoever's watching
+  spill_time: 16, spill_slips: 4, // a slippery spill lasts this long (s), or this many people
+  balloon_whizz_time: 2.8, // seconds a balloon whizzes about
+  frisbee_speed: 8,
+  squirts: 3, squirt_range: 2.8, squirt_wipe_time: 1.4, // to a bottle; m; seconds an officer wipes their face
+  fart_radius: 5, fart_time: 3.5, // m; seconds they keep away (and an officer doesn't notice you)
+  rustle_range: 6, splash_range: 2.8, // m
+  tree_hat_share: 0.2, // of shaken trees drop a lost hat, not an acorn
+  stuff_back_time: 45, stuff_lie_time: 60, // seconds until there's another bottle where one was; seconds hats, acorns and bottles lie about
   sell_coins: 3, // the man in the coat sells a snack to a guest
 };
 export type Tunables = typeof defaultTunables;

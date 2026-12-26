@@ -10,6 +10,8 @@ import { honestDeal, type Thing, type World, angDiff, chitterAt, createWorld, gr
 import { type Extra, carAngle, carPos, setDynamic, splashOut, stepSewer, throwThing } from "./attractions";
 import { createMovers, stepMovers } from "./movers";
 import { OWL, OWL_MOVER, TANGLE, createOwl } from "./nightowl";
+import { mischief, mischiefLabel } from "./mischief";
+import { bumpProps } from "./props";
 import { clinging, tangled, stompComing } from "./messes";
 import { hourOfWorld, startedNow } from "./schedule";
 export { supportAt };
@@ -21,6 +23,7 @@ export type Command =
   | { type: "move"; who: Who; dx: number; dz: number; sprint?: boolean } // dx, dz in -1..1, screen-relative
   | { type: "jump"; who: Who }
   | { type: "chitter"; who: Who }
+  | { type: "mischief"; who: Who } // whatever the Mischief button says (mischief.ts), or a chitter if it says nothing else
   | { type: "grab"; who: Who; drop?: boolean } // drop: what the player meant (so lag can't turn a pick-up into a drop)
   | { type: "stack"; who: Who } // climb onto your partner, or hop off
   | { type: "throw"; who: Who }; // throw what you're holding (rings at the ring toss aim for a bottle)
@@ -74,7 +77,7 @@ function makeRaccoon(id: Who): Raccoon {
     dx: 0, dz: 0, sprint: false, lastChitterTick: -1e9,
     jumps: 0, climbs: 0, chitters: 0, lands: 0, maxY: 0,
     holding: null, caught: false, stun: 0,
-    ride: null, sewer: null, landV: 0, landTick: -1, launched: false,
+    ride: null, sewer: null, landV: 0, landTick: -1, launched: false, gas: false, wear: false, left: 0, misT: -1e9, misK: "",
   };
 }
 
@@ -116,7 +119,8 @@ export function step(s: GameState, commands: Command[] = []): void {
     if (c.type === "jump") {
       if (role === "top") { if (host && !misbehave(w, s.raccoons, s.t)) unstack(w, s.raccoons, s.t, "hop"); continue; } // jumping off the top
       r.jumpBuffer = Math.round(s.t.jump_buffer_time * s.t.ticksPerSecond);
-    } else if (c.type === "chitter") {
+    } else if (c.type === "chitter" || c.type === "mischief") {
+      if (c.type === "mischief" && (host ? !mischief(w, r, s.tick, s.t) : mischiefLabel(w, r, s.t) !== null)) continue;
       if (s.tick - r.lastChitterTick >= s.t.chitter_cooldown * s.t.ticksPerSecond) {
         r.lastChitterTick = s.tick;
         r.chitters++;
@@ -157,6 +161,7 @@ export function step(s: GameState, commands: Command[] = []): void {
     const dx = r.dx, dz = r.dz, dazed = r.stun > 0, stunned = dazed || clinging(w, r.id);
     if (dazed) r.stun--; if (stunned) r.dx = r.dz = 0;
     stepRaccoon(s, r, !!st && st.bottom === r.id);
+    if (!r.climb && !r.ride && !r.sewer) bumpProps(w, r, r.sprint && !(st && st.bottom === r.id), s.t);
     if (stunned) { r.dx = dx; r.dz = dz; } // keep the stick input for when the daze ends
     if (!s.remoteWorld && !r.climb && !r.ride && !inPlay(r.x, r.z)) bringBack(s, r);
     if (!s.remoteWorld && splashOut(r, s.t)) { w.ev.splashes++; if (st && (st.bottom === r.id || st.top === r.id)) unstack(w, s.raccoons, s.t, "topple"); }
@@ -494,6 +499,7 @@ export function hashState(s: GameState): string {
     a: [q(s.w.att.ferris), s.w.att.drop, (s.w.movers ?? []).map((m) => [q(m.s), m.wait]), s.w.clock?.shift ?? 0, s.w.att.bumper.map((c) => [q(c.x), q(c.z)]), s.w.att.moles, s.w.coins],
     w: [s.w.rng, s.w.coins, s.w.guests.map((g) => [q(g.x), q(g.z), g.food]), s.w.guards.map((g) => [q(g.x), q(g.z), g.mode]), s.w.items.map((it) => [it.kind, q(it.x), q(it.z)]),
       q(s.w.owner.x), q(s.w.owner.z), s.w.owner.mode, s.w.owner.hat, s.w.stack, s.w.ticket, s.w.finale, s.w.pranks, s.w.att.away, s.w.att.washed, s.w.att.ridePower],
+    l: [s.w.props, s.w.hush, s.raccoons.map((r) => [r.gas, r.wear, r.left])],
     m: [s.w.messes, s.w.popper, s.w.crew.map((c) => [q(c.x), q(c.z), c.mode, c.leg, c.timer, c.job, c.cart, c.box, c.seek, c.soap])] });
   let h = 0x811c9dc5;
   for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); }
