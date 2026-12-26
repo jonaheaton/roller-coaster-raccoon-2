@@ -81,7 +81,7 @@ export function playRound(o: { bot: string; seed: number; minutes: number; job?:
     if (owlStuck(w, s.t)) stuckOwl++;
     s.raccoons.forEach((r, i) => { if (inFoam(w, r, s.t)) inSuds[i] = tick; });
     // A chase that got into the foam: did it end with the raccoon shaken off, or in the sack?
-    w.guards.forEach((g, i) => { const q = chases[i]; if (q < 0 || (g.mode === "chase" && g.target === q) || tick - inSuds[q] > (s.t.chase_give_up_time + 1) * 60) return; round.foamChases++; if (!s.raccoons[q].caught && g.mode === "search") round.foamSaved++; });
+    w.guards.forEach((g, i) => { const q = chases[i]; if (q < 0 || g.mode === "slip" || (g.mode === "chase" && g.target === q) || tick - inSuds[q] > (s.t.chase_give_up_time + 1) * 60) return; round.foamChases++; if (!s.raccoons[q].caught && g.mode === "search") round.foamSaved++; });
     for (const [k, on] of Object.entries(w.att.ridePower)) if (!on) off[k] ??= tick; else if (k in off) { round.power.push({ box: k, secs: f1((tick - off[k]) / 60), by: w.ev.repowered > ev.repowered ? "mechanic" : "raccoon" }); delete off[k]; }
     if (w.finale < 0) { for (const q of w.crew) { shifts++; if (q.job < 0) idle++; } if (messOf(w, "litter") || messOf(w, "popcorn")) for (const g of w.guards) if (wadeShare(w, g.x, g.z, s.t) < 1) { if (g.x < 0) wading++; else popWading++; } }
     for (const q of w.crew) if (![q.x, q.z, q.facing].every(Number.isFinite) || !insidePark(q.x, q.z)) bad("crew lost", -1, `${q.x},${q.z}`);

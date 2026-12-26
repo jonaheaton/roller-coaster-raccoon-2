@@ -119,6 +119,7 @@ export type Item = {
   flying: boolean;
   age: number; // ticks since it was dropped or flung (negative: just thrown, can't be caught yet)
   by?: number; // who threw it
+  quiet?: boolean; // thrown by a guest who slipped in a mess: slipping on it brings no officer either
   peak?: number; // highest point of its flight (a snack dropped from way up)
 };
 
@@ -446,6 +447,7 @@ function startle(w: World, gu: Guest, sx: number, sz: number, t: Tunables, quiet
     const spread = (rand(w) - 0.5) * 0.8;
     const ux = (sx - gu.x) / d, uz = (sz - gu.z) / d;
     dropFood(w, gu.food, gu.x + ux * 0.3, 1.2, gu.z + uz * 0.3, (ux - uz * spread) * toward, t.fling_up, (uz + ux * spread) * toward, true);
+    if (quiet) w.items[w.items.length - 1].quiet = true;
     gu.food = null;
     w.ev.flings++;
   }
@@ -845,7 +847,7 @@ function slipCheck(w: World, raccoons: Carrier[], it: Item, tick: number, t: Tun
   }
   for (const gu of w.guests) {
     if (!near(gu) || gu.startled > 0) continue;
-    slipGuest(w, gu, it.x, it.z, t);
+    slipGuest(w, gu, it.x, it.z, t, it.quiet);
     return true;
   }
   return false;

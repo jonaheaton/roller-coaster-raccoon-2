@@ -80,6 +80,7 @@ export type Att = {
   keysDropped: boolean; // Dale has lost his keyring (it only flies off him once)
   rats: { x: number; z: number; tx: number; tz: number }[]; // rats out of the sewer, heading for food
   ratFrom: number; // the manhole they came out of
+  sniffed?: boolean; // told them about this pile and the locked manholes already
   closed: number; // ticks the food court stays roped off
   till: boolean; // the till has been raided during this closure
 };
@@ -522,8 +523,8 @@ function stepRats(w: World, raccoons: R[], tick: number, t: Tunables, remote: bo
     if (!a.rats.length) a.ratFrom = -1;
     return;
   }
-  if (pile.length + litterFood(w, t) < t.rat_food_count) return; // (tipped bins count as a couple of snacks, but not as the whole pile)
-  if (!a.sewerOpen) { if (tick % Math.round(8 * tps) === 0) w.note = { text: "Something under the drains is sniffing at that food… but the manholes are locked.", until: tick + Math.round(3 * tps) }; return; }
+  if (pile.length + litterFood(w, t) < t.rat_food_count) { a.sniffed = false; return; } // (tipped bins count as a couple of snacks, but not as the whole pile)
+  if (!a.sewerOpen) { if (!a.sniffed && w.note.until <= tick && (a.sniffed = true)) w.note = { text: "Something under the drains is sniffing at that food… but the manholes are locked.", until: tick + Math.round(3 * tps) }; return; }
   // Here they come: out of the nearest manhole, straight for the food. Guests nearby panic.
   let k = 0; MANHOLES.forEach((m, i) => { if (dist(m.x, m.z, BINS.x, BINS.z) < dist(MANHOLES[k].x, MANHOLES[k].z, BINS.x, BINS.z)) k = i; });
   a.ratFrom = k;

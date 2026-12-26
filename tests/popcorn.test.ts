@@ -9,6 +9,7 @@ import { DIAL, LID, MESSES, MO, PAT, messAmount, messOf, messReach, scatter, sou
 import { CREW } from "../src/sim/crew";
 import { createReceiver, createSender } from "../src/net/pack";
 import { playRound } from "../lab/round";
+import { skipTo } from "../src/sim/schedule";
 
 let failed = 0;
 const check = (name: string, ok: boolean, info: unknown = "") => { console.log(`${ok ? "PASS" : "FAIL"} ${name} ${info}`); if (!ok) failed++; };
@@ -88,6 +89,17 @@ const T = createState(1).t;
   check("the other phone has the same cart and popcorn in every message", bad === 0 && !!corn(host), bad); check("...leaves them to the host in between", moved === 0, moved); check("...and its own raccoon holds on there too, thumb or no thumb", kept === 4, kept);
 }
 for (const bot of ["speedrunner", "careful"]) { const { round } = playRound({ bot, seed: 7, minutes: 12, onTick: (s) => { for (const k of ["litter", "popcorn", "overflow"] as const) startMess(s.w, k, s.t); } }); check(`${bot}: the story finishes with popcorn, litter and a flood all the while`, round.finished && round.anomalies.length === 0, `ride at ${((round.done.ride ?? 0) / 60).toFixed(0)} s ${JSON.stringify(round.anomalies)}`); }
+{ // ---- found by the review of the whole slice ----
+  const s = fresh(), towards = { type: "move", who: 0, dx: 0, dz: -1 } as Command;
+  atLid(s, 0); grab(s); run(s, 1, [{ type: "move", who: 0, dx: 0, dz: 1 }]); check("walked off the lid", s.w.popper.lid === -1);
+  atLid(s, 0); step(s, [towards, { type: "grab", who: 0 }]); run(s, 0.2, [towards]); step(s, [{ type: "move", who: 0, dx: 0, dz: 0 }]); run(s, 1); check("a second grip holds as well as the first, thumb late off the stick", s.w.popper.lid === 0, s.w.popper.lid);
+  // A guest who slips in the wet throws an ice cream; the next one slips on that. Still only the one officer.
+  let most = 0, floods = 0; for (const h of [10, 13, 14.5, 16]) { const q = createState(3); step(q, [{ type: "start" }]); skipTo(q, h); park(q, 0, -37, 20); park(q, 1, 4, 10); run(q, 1); let calls = 0, last = q.w.ev.heard; if (!startMess(q.w, "overflow", q.t)) continue; floods++; calls += q.w.ev.heard - last; last = q.w.ev.heard; for (let i = 0; i < 100 * tps && messOf(q.w, "overflow"); i++) { step(q); calls += q.w.ev.heard - last; last = q.w.ev.heard; } most = Math.max(most, calls); }
+  check("a flood brings one officer at most, ice creams and all", floods === 4 && most === 1, most);
+  // Food by locked manholes: said once for each pile, and never over something else.
+  const n = fresh(); startMess(n.w, "litter", n.t); n.w.crew.length = 0; for (let k = 0; k < 3; k++) dropFood(n.w, "corndog", -14.9 + k * 0.3, 0, 12.3, 0, 0, 0, false); let said = 0, until0 = 0; for (let i = 0; i < 60 * tps; i++) { step(n); if (n.w.note.until !== until0) { until0 = n.w.note.until; if (/under the drains/.test(n.w.note.text)) said++; } }
+  check("the locked manholes are mentioned once", said === 1, said);
+}
 void clearWalk;
 if (failed) { console.log(`${failed} FAILED`); process.exit(1); }
 console.log("ALL PASSED");

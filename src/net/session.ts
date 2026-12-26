@@ -183,6 +183,8 @@ export function createSession(opts: { relay: string; onStatus: (s: NetStatus) =>
       // Climbing on, hopping off or toppling moves my raccoon on the host: take the host's position then.
       const roleOf = (st: World["stack"] | undefined) => (!st ? "" : st.top === 1 ? "top" : st.bottom === 1 ? "bottom" : "");
       const roleChanged = roleOf(snap.w.stack) !== roleOf(s.w.stack);
+      // So does holding on to the popcorn cart: the host stops my raccoon the moment Grab arrives, a few steps back from here.
+      const holding = snap.w.popper.lid === 1 || snap.w.popper.heat === 1;
       snap.r.forEach((hr, i) => {
         const lr = s.raccoons[i];
         const err = Math.hypot(hr.x - lr.x, hr.y - lr.y, hr.z - lr.z);
@@ -190,7 +192,7 @@ export function createSession(opts: { relay: string; onStatus: (s: NetStatus) =>
           // My own raccoon: trust my prediction unless the host disagrees a lot. What it holds,
           // and whether Officer Barb has it, always come from the host.
           const special = JSON.stringify([hr.ride, hr.sewer && hr.sewer.at, hr.launched]) !== JSON.stringify([lr.ride, lr.sewer && lr.sewer.at, lr.launched]); // riding, underground or flung: the host decides
-          if (special || hr.ride || hr.sewer || roleChanged || hr.caught || lr.caught || err > 1.5 || (!!hr.climb !== !!lr.climb && err > 0.6)) Object.assign(lr, hr, countersOf(lr));
+          if (special || holding || hr.ride || hr.sewer || roleChanged || hr.caught || lr.caught || err > 1.5 || (!!hr.climb !== !!lr.climb && err > 0.6)) Object.assign(lr, hr, countersOf(lr));
           lr.holding = hr.holding; lr.caught = hr.caught; lr.stun = hr.stun;
           return;
         }

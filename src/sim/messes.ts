@@ -306,7 +306,7 @@ export function workCart(w: World, r: Carrier, tick: number, t: Tunables): boole
   const p = w.popper, end = p.lid === r.id ? "lid" : p.heat === r.id ? "heat" : cartEnd(w, r, t)!, say = (text: string, secs = 2.6) => { w.note = { text, until: tick + Math.round(secs * t.ticksPerSecond) }; };
   if (p[end] === r.id) { p[end] = -1; say(end === "lid" ? "You let go of the lid. Pfffff. Steam, and that's all." : "Back down to a simmer."); return true; }
   if (end === "heat" && !w.att.lights) { say("The dial's on MAX and nothing's happening. The park lights breaker is off: no lights, no popcorn."); return true; }
-  p[end] = r.id; w.ev.levers++;
+  p[end] = r.id; p.pull[r.id] = 0; w.ev.levers++; // (a fresh grip, however long the last one was pulled at)
   if (p.lid >= 0 && p.heat >= 0) say("Lid down, heat on MAX. It's rumbling. Nobody let go…", 3);
   else if (end === "lid") say("Paws on the lid. Now somebody has to turn the heat up, round the other end.", 3);
   else say("Heat on MAX! Pop. Pop pop. The steam's getting out: somebody has to hold that lid down.", 3);

@@ -616,3 +616,14 @@ Regression tests for all of these are in tests/fixes.test.ts (each one fails on 
 - Tested: npm test (new tests/ines.test.ts), build, playtest (every goal), test:multiplayer, 390 px screenshots.
 - Open: nobody has heard any of the living park's sounds or played it on a phone. PLAYTEST.md question 1 is now a ten-minute tour of it.
 - After review: the Everyone's busy hint now says to start with the mechanics' jobs, because they take longest (in a random order about 30 s apart it only worked 19 times in 60).
+
+## 2026-12-25 — Independent review of the living park, and fixes
+- A fresh reviewer found no soft locks, lost story items, repeatable payouts, stuck crew or crashes. Fixed, with tests that fail on the old code:
+  - The popcorn grip let go at once on a second try (an old count wasn't reset).
+  - A flood brought up to 3 officers: slipping guests threw ice cream and the next ones slipped on that, loudly. Now one at most in 14 test floods.
+  - Two phones: the friend's raccoon stood up to 0.9 m from where the host had it after holding the lid or dial, and stayed off. Now 0.
+  - "Something under the drains is sniffing…" came back every 8 s over other messages. Now once per pile, and only when nothing else is being said.
+  - "Splat!" no longer covers other messages, and only shows for slips nearby. The toolbox hint no longer says "he" (Ines is a she).
+  - Lab: a chase that ends with the officer slipping in the flood no longer counts as a foam chase that failed.
+- Dunk Dale: chance. On the baseline's 24 seeds he was dunked in 21 of 72 rounds before the living park and 21 of 72 after it.
+- Known: the lab's "longest quiet spell" also counts guests slipping by themselves as something happening.

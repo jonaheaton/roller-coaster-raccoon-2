@@ -1,6 +1,7 @@
 // Two-player messages (src/net/): the guest ends up with exactly what the host has, for every field, through a
 // long varied game; it recovers from missed messages and late joins; events never play twice; and phones with
 // different versions say so instead of half working. The session tests run the real session code over a make-believe relay.
+import { LID } from "../src/sim/messes";
 import assert from "node:assert";
 import fs from "node:fs";
 import { type Json, clean, diff, guess, patch } from "../src/net/delta";
@@ -196,6 +197,12 @@ const chit = (k: number) => (k % 70 === 0 ? [{ type: "chitter" as const, who: 0 
     const g = joinAs(p.code); Object.defineProperty(globalThis, "sessionStorage", keep);
     check("joining works with storage switched off", g.session.status === "connected", g.session.status);
   }
+}
+{ // holding on to the popcorn cart: the host stops the friend's raccoon as Grab arrives, a few steps short of where their own phone has it
+  const { host, code } = pair(), guest = joinAs(code); beat(host, guest);
+  const at = { x: LID.x - 0.4, y: 0, z: LID.z + 0.95 }; Object.assign(host.s.raccoons[1], at, { vx: 0, vz: 0, dx: 0, dz: 0, grounded: true }); Object.assign(guest.s.raccoons[1], at, { x: at.x + 0.6 }); host.s.w.popper.lid = 1;
+  const off = () => { const a = host.s.raccoons[1], b = guest.s.raccoons[1]; return Math.hypot(a.x - b.x, a.z - b.z); }, before = off(); beat(host, guest);
+  check("a friend holding the popcorn cart's lid stands where the host has them", before > 0.5 && host.s.w.popper.lid === 1 && off() < 0.01, `${before.toFixed(2)} to ${off().toFixed(2)} m`);
 }
 { // tapping the link again opens a new tab: a new tab id, but the same browser
   let browser = new Map<string, string>(); const had = Object.getOwnPropertyDescriptor(globalThis, "localStorage");

@@ -243,7 +243,7 @@ const PLACE_HINTS: { id: string; when: (r: Me) => boolean; text: string }[] = [
   { id: "soap", when: (r) => r.holding === "soap", text: "Soap. A little goes a long way in a sink. What about a whole fountain, running over?" },
   { id: "cart", when: (r) => state.w.crew.some((c) => c.cart && c.soap && near2(r, c.cart.x, c.cart.z, 2)), text: "Mo's cart, left all on its own, with a bar of soap on top. Finders keepers." },
   { id: "foam", when: (r) => inFoam(state.w, r, state.t), text: "Down in the foam: as good as a bush. Officers walk right past unless they come close." },
-  { id: "toolbox", when: (r) => state.w.items.some((i) => i.kind === "toolbox" && !i.flying && near2(r, i.x, i.z, 2.2)), text: "The mechanic's toolbox, just sitting there. He can't mend a thing without it…" },
+  { id: "toolbox", when: (r) => state.w.items.some((i) => i.kind === "toolbox" && !i.flying && near2(r, i.x, i.z, 2.2)), text: "The mechanic's toolbox, just sitting there. Nothing gets mended without it…" },
   { id: "condiments", when: (r) => near2(r, CONDIMENTS.x, CONDIMENTS.z, 2.2), text: "The condiment table, with big squishy pump bottles. Climb the counter, jump off the end and land on them. Mind which way you're facing…" },
   { id: "zoo", when: (r) => near2(r, ZOO.entrance.x, ZOO.entrance.z, 3), text: "Wildside Zoo! Monkeys, penguins, and Bruno the bear. The keepers' yard is locked… from the outside." },
   { id: "monkeyhouse", when: (r) => r.y < 1 && Math.abs(r.x - ZOO.monkeys.x) < ZOO.monkeys.w / 2 + 1 && r.z > ZOO.monkeys.frontZ && r.z < ZOO.monkeys.frontZ + 4, text: "The monkeys are watching you. Chitter at them and see what happens…" },
@@ -512,7 +512,11 @@ function sounds() {
   if (ev.hatBack > seenEv.hatBack) { hmm(); toast("Mr. Pembrook got his hat back.", 2200); }
   if (ev.lured > seenEv.lured) hmm();
   if (ev.refused > seenEv.refused) yelp();
-  if (ev.slips > seenEv.slips) { bump(); yelp(); toast(state.w.guards.some((g) => g.mode === "slip") ? "Splat! An officer goes down." : "Splat! Someone slipped.", 2200); }
+  if (ev.slips > seenEv.slips) { // (only worth a word if it's near, and nothing else is being said)
+    const me = state.raccoons[active], near = (p: { x: number; z: number }) => Math.hypot(p.x - me.x, p.z - me.z) < 18, quiet = $("toast").classList.contains("hidden") && state.w.note.until <= state.tick;
+    const officer = state.w.guards.some((g) => g.mode === "slip" && near(g)), someone = officer || state.w.guests.some((g) => g.startled > 0 && near(g)) || state.w.crew.some((c) => c.mode === "slip" && near(c)) || (state.w.owner.mode === "shocked" && near(state.w.owner));
+    if (someone) { bump(); yelp(); if (quiet) toast(officer ? "Splat! An officer goes down." : "Splat! Someone slipped.", 2200); }
+  }
   if (ev.barbSnacks > seenEv.barbSnacks) { gulp(); toast("Officer Barb can't resist a corn dog. She's busy for a bit!", 3000); }
   if (ev.sales > seenEv.sales) { coinsSound(); toast(`Sold! +${state.t.sell_coins} coins`, 1800); }
   if (ev.buys > seenEv.buys) { coinsSound(); toast("A ticket, please ✓  Now to the coaster!", 3000); }
