@@ -33,15 +33,19 @@ export function createClueView(scene: THREE.Scene) {
     if (who === "barb" || who === "dale") { const g = s.w.guards[who === "dale" ? 1 : 0]; return g && ["patrol", "pause", "return"].includes(g.mode) && Math.max(...g.sus) < 0.05 ? { x: g.x, z: g.z, h: 2 } : null; }
     const c = s.w.crew[["pat", "mo", "gus", "ines"].indexOf(who)]; return c && c.say.until <= s.tick && c.mode !== "slip" ? { x: c.x, z: c.z, h: 2 } : null;
   };
-  function remark(s: GameState, me: Who, t: number, cam: THREE.Vector3) {
+  const view = new THREE.Vector3();
+  /** Well inside the picture, so that what they say isn't cut off at the edge. */
+  const inView = (p: { x: number; z: number }, cam: THREE.Camera) => { view.set(p.x, groundAt(p.x, p.z) + 2, p.z).project(cam); return view.z < 1 && Math.abs(view.x) < 0.42 && Math.abs(view.y) < 0.6; };
+  function remark(s: GameState, me: Who, t: number, eye: THREE.Camera) {
+    const cam = eye.position;
     const r = s.raccoons[me], d = (p: { x: number; z: number }) => Math.hypot(p.x - r.x, p.z - r.z);
     if (talk && (t > talk.until || !speaker(s, talk.q.who, talk.id))) talk = null;
     if (!talk && t > next && s.phase === "playing" && s.w.finale < 0 && !r.caught) {
       next = t + 1; // (look again in a second if there's nothing to say)
       const could = SAYINGS.flatMap((q) => {
         if ((q.job && s.w.pranks[q.job] >= 0) || (q.when && !q.when(s)) || t - (last.get(q) ?? -1e9) < 75) return [];
-        if (!q.at) { const p = speaker(s, q.who, -1); return p && d(p) < HEAR ? [{ q, id: -1 }] : []; }
-        const g = s.w.guests.filter((o) => o.startled === 0 && o.pointing === 0 && Math.hypot(o.x - q.at!.x, o.z - q.at!.z) < (q.r ?? 7) && d(o) < HEAR).sort((a, b) => d(a) - d(b))[0];
+        if (!q.at) { const p = speaker(s, q.who, -1); return p && d(p) < HEAR && inView(p, eye) ? [{ q, id: -1 }] : []; }
+        const g = s.w.guests.filter((o) => o.startled === 0 && o.pointing === 0 && Math.hypot(o.x - q.at!.x, o.z - q.at!.z) < (q.r ?? 7) && d(o) < HEAR && inView(o, eye)).sort((a, b) => d(a) - d(b))[0];
         return g ? [{ q, id: g.id }] : [];
       }).sort((a, b) => (last.get(a.q) ?? -1e9) - (last.get(b.q) ?? -1e9))[0];
       if (could) { talk = { ...could, until: t + SAY_FOR }; last.set(could.q, t); next = t + SAY_FOR + SAY_GAP; }
@@ -71,7 +75,7 @@ export function createClueView(scene: THREE.Scene) {
       }
       geo.setDrawRange(0, n); points.visible = n > 0;
       geo.attributes.position.needsUpdate = true; geo.attributes.look.needsUpdate = true;
-      remark(s, me, t, cam.position);
+      remark(s, me, t, cam);
     },
     /** What's being said just now (tests). */
     saying: () => (talk ? talk.q.text : ""),

@@ -284,4 +284,11 @@ const chit = (k: number) => (k % 70 === 0 ? [{ type: "chitter" as const, who: 0 
   }
 }
 Object.assign(globalThis, real);
+{ // pockets: the friend puts something down from its card; the host does it and both phones show the same
+  const { host, code } = pair(), guest = joinAs(code); step(host.s, [{ type: "start" }]); beat(host, guest);
+  Object.assign(host.s.raccoons[1], { x: 0, z: 20, y: 0 }); host.s.raccoons[1].pockets = ["keys", "tag"]; beat(host, guest);
+  const both = guest.s.raccoons[1].pockets.join() === "keys,tag";
+  guest.session.sendCommands([{ type: "putdown", who: 1, kind: "keys" }, { type: "putdown", who: 1, kind: "coat" } as never], 0); settle(); beat(host, guest); beat(host, guest);
+  check("a friend's pockets show on their phone, and Put down reaches the host", both && host.s.raccoons[1].pockets.join() === "tag" && guest.s.raccoons[1].pockets.join() === "tag" && guest.s.w.items.some((i) => i.kind === "keys"), `${host.s.raccoons[1].pockets} ${guest.s.raccoons[1].pockets}`);
+}
 if (failed) { console.log(`${failed} FAILED`); process.exit(1); } else console.log("ALL PASSED");

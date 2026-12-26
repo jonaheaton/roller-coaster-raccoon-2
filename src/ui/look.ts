@@ -35,7 +35,7 @@ export const FIXED: Spot[] = [
   at("button", BUTTON, 0.1, 0.5), at("cage", BACKLOT.office.at, 1.2, 1.3), at("breaker", { x: BREAKER.x + 0.4, z: BREAKER.z }, BREAKER.y, 0.6), at("seesaw", SEESAW.at, 0.3, 1.4),
   at("zoo", ZOO.entrance, 2, 1.6), at("monkeys", { x: ZOO.monkeys.x, z: ZOO.monkeys.frontZ }, 1.5, 2.2), at("poolgate", ZOO.poolGate, 0.6, 0.6), at("beargate", ZOO.bearGate, 0.9, 0.8), at("bearlever", ZOO.lever, 0.8, 0.5), at("yardgate", ZOO.yardGate, 1.3, 0.9), at("pen", ZOO.penCentre, 1, 1.3),
   at("vetcart", { x: ZOO.vetCart.x - 0.2, z: ZOO.vetCart.z }, 0.7, 0.6),
-  at("dunktank", FEST.tank, 1, 1.1), at("dunktank", FEST.target, FEST.target.y, 0.5), at("cotton", FEST.cart, 0.8, 0.9), at("fireworks", FEST.rack, 0.7, 0.9), at("balloons", KNOT, 1.4, 1), at("stage", FEST.stage, 0.8, 2), at("giftshop", FEST.shop, 1.3, 1.8),
+  at("dunktank", FEST.tank, 1, 1.1), at("dunktank", FEST.target, FEST.target.y, 0.5), at("cotton", FEST.cart, 0.8, 0.9), at("fireworks", FEST.rack, 0.7, 0.9), at("balloons", KNOT, 1.4, 1), at("stage", FEST.stage, 0.8, 2), at("pavilion", FEST.table, 0.7, 1.3), at("giftshop", FEST.shop, 1.3, 1.8),
 ];
 
 const moving: Source = (s, me) => {

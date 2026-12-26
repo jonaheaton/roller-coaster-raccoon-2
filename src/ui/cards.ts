@@ -141,6 +141,7 @@ export const CARDS: Record<string, Card> = {
   cotton: { name: "Cotton-candy cart", line: "It has a big crank. It's very sticky.", more: "Turn the crank and a pink cloud comes out. An officer who walked into it would be stuck fast, so lead one through. It runs off the park lights.", grab: "turns the crank.", tricks: ["cotton"], pic: { r: 3 } },
   fireworks: { name: "Fireworks", line: "Set for 9 o'clock. The fuse is right here.", more: "Everybody stops and stares up, officers too. One show's worth of rockets a day.", grab: "lights the fuse.", tricks: ["fireworks"], pic: { r: 3 } },
   balloons: { name: "Balloon cart", line: "The whole bunch hangs on one knot.", more: "Stack beside it, or jump for the knot off the top of the cart. The wind's blowing toward the Night Owl.", grab: "undoes the knot.", tricks: ["busy"], pic: { r: 4, y: 1.6, yaw: 2.4, pitch: 0.4 } },
+  pavilion: { name: "Party pavilion", line: "Somebody's birthday. There's cake.", pic: { r: 5, y: 1.4, pitch: 0.3 } },
   stage: { name: "Stage", line: "The band's on a break.", pic: { r: 6 } },
   giftshop: { name: "Gift shop", line: "Everything's shaped like a raccoon. Cheek.", pic: { r: 5, y: 1.2 } },
 
@@ -211,4 +212,4 @@ export function storyMore(id: PrankId, s: GameState): string {
 }
 
 /** Kinds that aren't there any more (or not yet) when their scrapbook page is opened: a place to photograph instead. */
-export const PIC_OF: Record<string, string> = { litter: "bins", ketchup: "condiments", overflow: "fountain", foam: "fountain", popcornmess: "popcart", tangle: "bins", brawl: "snackstand", rats: "bins", pinata: "stage", cash: "cage", jar: "crank", purse: "ferris", clipboard: "vetcart", bucket: "crank", bruno: "beargate", penguins: "poolgate" };
+export const PIC_OF: Record<string, string> = { litter: "bins", ketchup: "condiments", overflow: "fountain", foam: "fountain", popcornmess: "popcart", tangle: "bins", brawl: "snackstand", rats: "bins", pinata: "pavilion", cash: "cage", jar: "crank", purse: "ferris", clipboard: "vetcart", bucket: "crank", bruno: "beargate", penguins: "poolgate" };

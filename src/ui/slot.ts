@@ -31,6 +31,7 @@ export function createSlot(o: { picture: Picture; project: Project; book: Scrapb
   let shownHeld = "?", shownPockets = "?", open = "", text = "", labelled: Spot | null = null, labelUntil = 0, nextText = 0;
   const img = (kind: string, cls = "") => { const i = document.createElement("img"); i.alt = ""; i.draggable = false; i.className = cls; o.picture(kind, (url) => { i.src = url; }); return i; };
 
+  /** Open the card for this kind (or "story:<goal>"). */
   function openCard(kind: string) {
     if (!kind) return;
     open = kind; text = ""; nextText = 0; label.classList.add("hidden"); labelled = null;

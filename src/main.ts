@@ -227,6 +227,7 @@ function hud() {
   const label = st ? (st.bottom === active ? "Unstack" : "Hop off") : canStack ? "Stack" : "";
   if (label !== stackShown) { $("btn-stack").textContent = label; $("btn-stack").classList.toggle("hidden", !label); stackShown = label; }
   slot.update(state, active, follow);
+  document.body.classList.toggle("reading", !!slot.open || scrapbook.open);
   firsts.update(state, active);
   document.body.classList.toggle("riding", state.w.finale >= 0);
   if (state.phase === "done") showResults();
