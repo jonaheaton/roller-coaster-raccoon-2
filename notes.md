@@ -642,3 +642,7 @@ Regression tests for all of these are in tests/fixes.test.ts (each one fails on 
 - The Grab button doesn't change often enough. It should turn into something different at nearly everything, or there should be two buttons, so there are two things to do with an item. It isn't clear what a held item is for beyond carrying and dropping it.
 - Measured on 95a10e8: with free paws, the Grab button offers something special on 279 of 17,285 walkable half-metre spots inside the park (1.6%). There are 29 side jobs plus 6 story steps in the notepad and about 45 pop-up place hints.
 - So: guest moods (docs/LIVING-PARK-2.md, branch work/moods-spec) wait. A pass on basic chaos and fewer instructions comes first, once Jonah agrees the design.
+
+## 2026-12-25 — Messing about: agreed design
+- docs/MESSING-ABOUT.md, agreed with Jonah the same evening. He also asked for a way to see what he's carrying and to tap it to learn about it, because hints showed once and couldn't be found again. So: a held-item slot, pockets, cards, a scrapbook.
+- Being built in two halves: mischief (sim, props, button) and looking (slot, pockets, cards, scrapbook, hints out).

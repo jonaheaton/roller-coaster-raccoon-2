@@ -173,6 +173,9 @@ Full design: docs/LIVING-PARK-1.md. Two janitors (Pat, Mo) and two mechanics (Gu
 - **Who does what:** each kind of mess has somebody whose job it is first (bins: Pat; ketchup and popcorn: Mo; fountain: Gus; balloons: Ines). A ride's power box is for whichever free mechanic is nearer. The other one shouts for them, and takes it only if they're busy. One worker a mess.
 - **Code:** `src/sim/messes.ts` (a table entry for each kind of mess) and `src/sim/crew.ts` (one for each worker). Only the host runs them.
 
+## Messing about (agreed 2026-12-25, not built yet)
+Full design: docs/MESSING-ABOUT.md. Basic chaos before puzzles. Two changing buttons (Grab, and Mischief in Chitter's place), loose things all over that shove, spill and roll, a slot and pockets for what you carry, cards you open by tapping, a scrapbook of finds. The side-job list and the pop-up place hints go; side jobs become finds. Where this section and an older one disagree about hints, the notepad or Chitter, this one wins.
+
 ## Surprise and delight
 - **The twist:** the oldest joke there is, "two kids in a trench coat", played straight as the core co-op mechanic. One player is the legs and the other is the hands and mouth, and the disguise breaks if you disagree about where to walk.
 - Per-session moments: a kid waving at the "weird man", Mr. Pembrook chasing his hat as it rides around on the carousel, the guard doing a double-take when the coat walks past.
@@ -377,6 +380,7 @@ Online, host-authoritative. Player 1 taps "Play with a friend" and gets a link a
 3. **Pranks feel samey or confusing again.** Check: run the prank review table (verbs used, the locked thing you can see, the reaction) before building each prank, and get Jonah's "fun or not" verdict on each one from his phone before starting the next.
 
 ## Changelog
+- 2026-12-25: Messing about agreed (Decided, Jonah, after playing the living park): a Mischief button that changes with everything, basic chaos all over, a held-item slot with pockets and tappable cards, a scrapbook, and no more side-job list or pop-up hints. Guest moods wait.
 - 2026-12-25: Built step 6 of the living park, the last: the balloon cart's knot, the Night Owl stopped by balloons, Ines the second mechanic, and Everyone's busy (29 side jobs). That completes the slice. Differs from the design: "working at once" means a job in hand, walking to it included; the mechanics share the power boxes by who's nearer; the notepad says who's busy.
 - 2026-12-25: Built step 5 of the living park: the popcorn cart, the popcorn avalanche and its side job (28 now). The park lights breaker runs the popcorn cart too, as the approved design has it (since 2026-12-18 it ran only the lamps, the cameras and the cotton candy). Differs from the design: the cart stands 5 m east of its place on the map, because Dale's beat, a Night Owl support and the rail overhead were too close to the old one; a raccoon holding the lid or the dial grips it, so a thumb that's slow off the stick doesn't let go.
 - 2026-12-25: Built step 4 of the living park: soap on Mo's cart, foam in the fountain's overflow, and the side job Foam party (27 side jobs now). Differs from the design: only Mo's cart has soap, since Pat has no cart, and the hint says so; hiding under an officer's nose has to last a second (foam_dare_time), so that it can't happen by accident as the soap goes in.
