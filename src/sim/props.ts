@@ -81,8 +81,8 @@ export const SPOTS: Spot[] = [];
 const put = (kind: PropKind, list: [number, number][]) => { for (const [x, z] of list) SPOTS.push({ id: SPOTS.length, kind, x, z, a: +(((SPOTS.length * 2.4) % 6.28) - 3.14).toFixed(2) }); };
 // Beside the walks, never on them (tests/props.test.ts checks them all): the front gate, the avenue, the fountain, the snack stand and the Midway.
 put("trashcan", [...LAYOUT.benches.map(([x, z]): [number, number] => [+(x + 1.6).toFixed(2), z]), [-6.9, 17.7], [6.6, -1.5], [23.1, -9.6]]);
-put("sign", [[-1.2, 40.8], [-13.2, 34.8], [1.5, 25.5], [-9.6, 17.4], [-3, 7.5], [13.5, 9], [2.4, -4.5], [21.3, -12.9]]);
-put("pot", [[-7.2, 39.9], [-13.2, 37.2], [10.8, 34.8], [-5.1, 32.4], [-1.2, 26.7], [1.5, 15], [10.5, 9], [0, 9], [-2.1, 1.8], [3, -10.5]]);
+put("sign", [[-1.2, 40.8], [-13.2, 34.8], [1.5, 25.5], [-9.6, 17.4], [-3.1, 7.58], [13.5, 9], [2.4, -4.5], [21.3, -12.9]]);
+put("pot", [[-7.05, 39.75], [-13.2, 37.2], [10.8, 34.8], [-5.1, 32.4], [-1.2, 26.7], [1.5, 15], [10.5, 9], [0, 9.02], [-1.82, 2.23], [3, -10.5]]);
 put("stroller", [[6, 40.5], [-5.1, 36.6], [1.2, 28.8], [1.2, 17.7], [-10.5, 9], [7.5, 6]]);
 put("hotdogcart", [[7.2, 34.8], [-3.9, 15.9], [6.9, -10.8]]);
 put("balloon", [[-10.2, 34.8], [4.2, 34.8], [-1.8, 20.4], [12, 12], [-7.5, 7.5], [-1.5, -3], [17.7, -10.5]]);
@@ -92,7 +92,7 @@ put("barrel", [[13.5, 38.1], [-9.9, 6], [3.9, -7.2], [13.5, -12.9]]);
 put("ballbin", [[13.5, 36], [11.7, -10.2]]);
 put("gumball", [[-2.7, 23.7], [4.2, 10.5], [13.3, -10]]);
 put("cards", [[-1.2, 30.6], [4.2, 18.3], [-7.5, 4.2], [9, -13.5]]);
-put("suitcase", [[13.5, 40.8], [-3, 39], [3.3, 20.4], [3, 7.5]]);
+put("suitcase", [[13.5, 40.8], [-3, 39], [3.3, 20.4], [3.1, 7.58]]);
 put("boxes", [[9.9, 41.1], [18.3, -12.9], [10.5, -15]]);
 put("crate", [[-13.8, 39.9], [-2.4, 32.7], [4.2, 16.2], [-13.2, 9.3], [4.5, 0], [21, -10.5]]);
 put("bench", LAYOUT.benches as [number, number][]);
@@ -364,7 +364,8 @@ export function untidy(w: World, x: number, z: number, t: Tunables): Prop | null
   return best;
 }
 
-/** Raccoons don't walk through standing things (boxes, crates and carts, look after themselves). Slides them round the outside. */
+/** Raccoons don't walk through standing things (boxes, crates and carts, look after themselves). Slides them round the outside,
+ *  but never into a wall: with no room to go round, they squeeze past. */
 export function bumpProps(w: World, r: Carrier, sprint: boolean, t: Tunables) {
   if (r.y > 1.4) return;
   for (const p of all(w)) {
@@ -373,6 +374,6 @@ export function bumpProps(w: World, r: Carrier, sprint: boolean, t: Tunables) {
     const d = fsqrt(ex * ex + ez * ez); if (d >= need) continue;
     // Straight at it: a little to one side, so you go round rather than stop dead.
     const a = (d > 0.001 ? fatan2(ex, ez) : r.facing) + (sprint || r.vx || r.vz ? 0.08 : 0), x = p.x + fsin(a) * need, z = p.z + fcos(a) * need;
-    if (walkerClearExact(x, z, 0.12)) { r.x = x; r.z = z; }
+    if (walkerClearExact(x, z, t.raccoon_radius * 0.92)) { r.x = x; r.z = z; }
   }
 }
