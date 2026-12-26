@@ -45,9 +45,7 @@
       pointer-events: none; display: flex; gap: 10px; align-items: flex-start; z-index: 5; }
     #notepad { background: #fff8ecdd; color: #2b2d33; border-radius: 10px; padding: 6px 10px; max-width: min(280px, 34vw);
       font-size: 12px; line-height: 1.3; box-shadow: 0 2px 0 #0004; }
-    #notepad s { opacity: .45; }
     #clock { background: #2b2d33cc; color: #fff8ec; border-radius: 999px; padding: 4px 10px; font-size: 13px; white-space: nowrap; align-self: flex-start; }
-    #notepad b { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: .06em; opacity: .7; }
 
     #controls { position: fixed; right: max(14px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom));
       display: grid; grid-template-columns: auto auto; gap: 12px; align-items: end; z-index: 5; touch-action: none; }
@@ -61,9 +59,6 @@
     #btn-grab.dim, .btn.dim { opacity: .45; }
     #coins { background: #2b2d33cc; color: #ffd84a; border-radius: 999px; padding: 4px 10px; font-size: 13px; font-weight: 800; white-space: nowrap; align-self: flex-start; transition: transform .15s; }
     #coins.pop { transform: scale(1.35); }
-    #notepad .next { font-weight: 800; }
-    #notepad .step { font-size: 11px; font-style: italic; opacity: .85; margin: 1px 0 3px 8px; }
-    #notepad .tab { font-size: 10px; font-weight: 700; opacity: .6; margin-top: 3px; }
     #notepad { pointer-events: auto; cursor: pointer; }
     body.riding #controls, body.riding #btn-stack, body.riding #btn-swap, body.riding #stick, body.riding #notepad { display: none !important; }
     #btn-stack { position: fixed; right: calc(max(14px, env(safe-area-inset-right)) + 4px); bottom: calc(max(14px, env(safe-area-inset-bottom)) + 168px);
@@ -110,8 +105,7 @@
     #zoom { position: fixed; top: max(10px, env(safe-area-inset-top)); right: calc(max(10px, env(safe-area-inset-right)) + 108px);
       min-width: 44px; min-height: 44px; border: 0; border-radius: 50%; background: #2b2d33bb; color: inherit; font-size: 20px; z-index: 6; opacity: .7; }
     body:not(.playing) #zoom, body.riding #zoom { display: none; }
-    #notepad.pill { padding: 5px 12px; border-radius: 999px; max-width: min(240px, 40vw); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 800; }
-    #notepad.pill b { display: none; }
+    #notepad.pill { box-sizing: border-box; min-height: 44px; line-height: 34px; padding: 5px 14px; border-radius: 999px; max-width: min(240px, 40vw); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 800; }
     #notepad.pop { animation: pop .5s; }
     @keyframes pop { 30% { transform: scale(1.12); } }
     #celebrate { position: fixed; left: 50%; top: 22%; transform: translate(-50%, -50%) scale(0.2) rotate(-8deg); opacity: 0; pointer-events: none; z-index: 12; text-align: center;
@@ -121,13 +115,53 @@
     #celebrate span { font: 700 14px system-ui, sans-serif; }
     body.riding #celebrate { display: none; }
     #build { position: fixed; bottom: 2px; left: 50%; transform: translateX(-50%); font-size: 10px; opacity: .5; pointer-events: none; z-index: 6; }
+    /* ---- looking: the held slot, pockets, cards, labels, the scrapbook ---- */
+    #btn-book { width: 44px; height: 44px; flex: none; border: 0; border-radius: 50%; background: #fff8ecdd; font-size: 21px; display: grid; place-items: center; pointer-events: auto; cursor: pointer; box-shadow: 0 2px 0 #0004; }
+    #btn-book.new { animation: pop .5s; }
+    #carry { position: fixed; right: max(14px, env(safe-area-inset-right)); bottom: calc(max(14px, env(safe-area-inset-bottom)) + 222px); display: flex; flex-direction: row-reverse; align-items: flex-end; gap: 8px; z-index: 5; }
+    #slot, .pocket { background: #fff8ec; color: #2b2d33; border: 3px solid #2b2d33; box-shadow: 0 3px 0 #0005; cursor: pointer; touch-action: none; overflow: hidden; }
+    #slot { width: 72px; border-radius: 14px; text-align: center; }
+    #slot img { display: block; width: 100%; height: 56px; object-fit: contain; background: #f3e4c0; }
+    #slot span { display: block; font: 800 12px/1.1 system-ui, sans-serif; padding: 3px 2px 4px; }
+    #slot.pop { animation: pop .35s; }
+    #pockets { display: flex; flex-direction: row-reverse; gap: 6px; }
+    .pocket { width: 44px; height: 44px; border-radius: 12px; }
+    .pocket img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    #look-label { position: fixed; left: 0; top: 0; z-index: 6; box-sizing: border-box; min-height: 44px; max-width: min(270px, 74vw); padding: 6px 12px 7px; border-radius: 14px; background: #fff8ecf5; color: #2b2d33; border: 2px solid #2b2d33; box-shadow: 0 3px 0 #0004;
+      font: 13px/1.3 system-ui, sans-serif; cursor: pointer; touch-action: none; }
+    #look-label b { display: block; font-size: 14px; } #look-label b::after { content: " ›"; opacity: .55; }
+    #card { position: fixed; z-index: 8; left: max(10px, env(safe-area-inset-left)); top: calc(max(10px, env(safe-area-inset-top)) + 54px); width: min(340px, 44vw); max-height: calc(100vh - 80px); box-sizing: border-box; display: flex; gap: 10px; align-items: flex-start;
+      background: #fff8ec; color: #2b2d33; border: 3px solid #2b2d33; border-radius: 16px; padding: 10px; box-shadow: 0 4px 0 #0005; cursor: pointer; }
+    #card-pic { flex: none; } #card-pic img, .page img { display: block; width: 84px; height: 84px; border-radius: 10px; background: #f3e4c0; }
+    #card-text { flex: 1; min-width: 0; max-height: min(230px, calc(100vh - 110px)); overflow-y: auto; touch-action: pan-y; }
+    #card h3, .page h3 { margin: 0 30px 2px 0; font-size: 17px; line-height: 1.2; } .page h3 { margin-right: 0; }
+    #card p, .page p { margin: 0 0 5px; font-size: 14px; line-height: 1.35; } #card .line, .page .line { font-weight: 700; }
+    .does { opacity: .85; } .trick { font-weight: 800; color: #9a5a10; } .trick i { font-style: normal; display: inline-block; min-width: 18px; text-align: center; border-radius: 9px; background: #ffd84a; color: #2b2d33; }
+    #card-x { position: absolute; right: 0; top: 0; width: 44px; height: 44px; display: grid; place-items: center; font-size: 18px; font-weight: 800; }
+    #card-drop { position: absolute; right: 10px; bottom: -40px; min-height: 44px; border: 3px solid #2b2d33; border-radius: 22px; padding: 0 16px; font: 800 14px system-ui, sans-serif; background: #ff8a3d; color: #2b2d33; }
+    #card-drop.dim { opacity: .5; }
+    #book { position: fixed; z-index: 9; left: max(10px, env(safe-area-inset-left)); top: calc(max(10px, env(safe-area-inset-top)) + 54px); width: min(560px, 45vw); height: calc(100vh - 166px); min-height: 210px; box-sizing: border-box; display: flex; flex-direction: column;
+      background: #f3e4c0; color: #2b2d33; border: 3px solid #2b2d33; border-radius: 16px; box-shadow: 0 4px 0 #0005; overflow: hidden; }
+    #book-tabs { display: flex; align-items: center; background: #e6d2a2; flex: none; } #book-tabs button { min-height: 44px; min-width: 44px; border: 0; background: none; color: inherit; font: 800 15px system-ui, sans-serif; padding: 0 16px; opacity: .6; }
+    #book-tabs button.on { opacity: 1; background: #f3e4c0; } #book-close { margin-left: auto; opacity: 1 !important; font-size: 18px !important; }
+    #book-pages { flex: 1; overflow-y: auto; touch-action: pan-y; padding: 10px; } #book-pages.many { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 10px; align-content: start; } .blank { grid-column: 1 / -1; font-size: 14px; }
+    .photo { position: relative; background: #fff; padding: 4px 4px 5px; box-shadow: 0 2px 0 #0003; text-align: center; font: 700 12px/1.2 system-ui, sans-serif; cursor: pointer; min-width: 0; overflow-wrap: anywhere; }
+    .photo img { display: block; width: 100%; aspect-ratio: 1; background: #e6d2a2; margin-bottom: 4px; } .photo i { position: absolute; right: -4px; top: -4px; font-style: normal; font-weight: 900; width: 20px; line-height: 20px; border-radius: 50%; background: #ffd84a; border: 2px solid #2b2d33; }
+    .page { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; } .page img { width: 128px; height: 128px; flex: none; }
+    #stick-ghost { position: fixed; left: 22vw; bottom: 74px; width: 96px; height: 96px; margin-left: -48px; border-radius: 50%; border: 3px dashed #fff8ecbb; z-index: 4; pointer-events: none; }
+    #stick-ghost div { position: absolute; left: 25px; top: 25px; width: 46px; height: 46px; border-radius: 50%; background: #fff8eccc; animation: nudge 1.6s ease-in-out infinite; }
+    #stick-ghost span { position: absolute; left: 50%; top: -28px; transform: translateX(-50%); font: 800 14px system-ui, sans-serif; text-shadow: 0 1px 2px #000a; }
+    @keyframes nudge { 0%, 100% { transform: translate(0, 0); } 30% { transform: translate(0, -24px); } 70% { transform: translate(20px, 8px); } }
+    .btn.first { border-color: #ffd84a; box-shadow: 0 0 0 5px #ffd84a88; animation: glow 1.1s ease-in-out infinite; } @keyframes glow { 50% { box-shadow: 0 0 0 11px #ffd84a33; } }
+    @media (pointer: fine) { .btn[data-key]::after { content: attr(data-key); position: absolute; margin-top: 34px; font-size: 10px; font-weight: 600; opacity: .7; } #stick-ghost span::after { content: ": W A S D"; } }
+    body.riding #carry, body.riding #card, body.riding #book, body.riding #look-label, body.riding #btn-book, body.riding #stick-ghost, body:not(.playing) #carry, body:not(.playing) #stick-ghost { display: none !important; }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
     /* Upright phones (portrait): same game, laid out for a tall narrow screen. The HUD wraps under the
        round buttons at the top, messages sit near the top (the thumbs are at the bottom), and the
        action buttons stack up the right edge. The stick is the lower-left; drag anywhere else to turn. */
     @media (orientation: portrait) {
       #hud { right: 170px; flex-wrap: wrap; gap: 6px; }
-      #notepad.pill { max-width: 62vw; }
-      #notepad:not(.pill) { max-width: min(300px, 78vw); }
+      #notepad.pill { max-width: calc(100vw - 232px); padding: 5px 12px; }
       #clock { max-width: 62vw; overflow: hidden; text-overflow: ellipsis; }
       #toast { top: calc(max(10px, env(safe-area-inset-top)) + 96px); bottom: auto; max-width: 88vw; }
       #celebrate { top: 30%; }
@@ -136,25 +170,37 @@
       #btn-jump { width: 90px; height: 90px; }
       #btn-stack { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 182px); }
       #btn-swap { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 4px); }
+      /* Cards and the scrapbook keep to the top of the screen: the raccoon and the thumbs are below. */
+      #card { width: auto; right: 10px; top: calc(max(10px, env(safe-area-inset-top)) + 96px); }
+      #card-text { max-height: 24vh; }
+      #book { width: auto; right: 10px; top: calc(max(10px, env(safe-area-inset-top)) + 96px); height: calc(50vh - 136px - env(safe-area-inset-top)); }
+      #carry { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 238px); }
+      body.reading #toast { top: 57vh; } /* (messages would be under the card) */
     }
   </style>
 </head>
 <body>
   <div id="game"></div>
   <div id="hud" class="hidden">
-    <div id="notepad"><b>Notepad</b><span id="note-text"></span></div>
+    <div id="btn-book" role="button" aria-label="Scrapbook">📖</div>
+    <div id="notepad" class="pill" role="button"><span id="note-text"></span></div>
     <div id="clock"></div>
     <div id="coins">🪙 0</div>
   </div>
   <div id="toast" class="hidden"></div>
   <div id="stick"><div id="knob"></div></div>
   <div id="controls" class="hidden">
-    <div class="btn" id="btn-chitter">Chitter</div>
-    <div class="btn" id="btn-jump">Jump</div>
-    <div class="btn" id="btn-grab">Grab</div>
+    <div class="btn" id="btn-chitter" data-key="X">Chitter</div>
+    <div class="btn" id="btn-jump" data-key="Space">Jump</div>
+    <div class="btn" id="btn-grab" data-key="F">Grab</div>
   </div>
   <div class="btn hidden" id="btn-swap">Swap 🦝</div>
   <div class="btn hidden" id="btn-stack">Stack</div>
+  <div id="stick-ghost" class="hidden"><div></div><span>Move</span></div>
+  <div id="carry"><div id="slot" class="hidden" role="button"></div><div id="pockets" class="hidden"></div></div>
+  <div id="look-label" class="hidden" role="button"></div>
+  <div id="card" class="hidden" role="dialog" aria-label="Card"><div id="card-pic"></div><div id="card-text"></div><div id="card-x" aria-hidden="true">✕</div><button id="card-drop" class="hidden" tabindex="-1">Put down</button></div>
+  <div id="book" class="hidden" role="dialog" aria-label="Scrapbook"><div id="book-tabs"><button id="book-things" tabindex="-1">Found</button><button id="book-tricks" tabindex="-1">Tricks</button><button id="book-close" tabindex="-1" aria-label="Close">✕</button></div><div id="book-pages"></div></div>
   <div id="results" class="hidden" role="dialog" aria-labelledby="res-title">
     <div class="card">
       <h2 id="res-title">🎢 Front row!</h2>

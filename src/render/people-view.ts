@@ -61,15 +61,19 @@ export function makeThing(style: Style, kind: Thing): THREE.Group {
     add(new THREE.BoxGeometry(0.16, 0.2, 0.03), m("gold"), 0, 0.3, 0.27);
     return g;
   }
-  if (kind === "keys") {
-    const ring = add(new THREE.TorusGeometry(0.08, 0.015, 5, 14), m("metal"), 0, 0.09, 0); ring.rotation.x = Math.PI / 2;
-    for (let i = 0; i < 3; i++) { const k = add(new THREE.BoxGeometry(0.03, 0.012, 0.13), m(i ? "gold" : "metal"), Math.cos(i * 2.1) * 0.08, 0.09, Math.sin(i * 2.1) * 0.08 + 0.06); k.rotation.y = i * 2.1; }
+  if (kind === "keys") { // a ring with three big keys fanned out below it
+    const ring = add(new THREE.TorusGeometry(0.055, 0.012, 5, 14), m("metal"), 0, 0.09, -0.07); ring.rotation.x = Math.PI / 2;
+    for (let i = 0; i < 3; i++) {
+      const c = m(i === 1 ? "gold" : i ? 0xe5303a : "metal"), k = new THREE.Group(); k.position.set(0, 0.09 + i * 0.004, -0.03); k.rotation.y = (i - 1) * 0.6; g.add(k);
+      const part = (geo: THREE.BufferGeometry, x: number, z: number, flat = false) => { const me = new THREE.Mesh(geo, c); me.position.set(x, 0, z); if (flat) me.rotation.x = Math.PI / 2; k.add(me); };
+      part(new THREE.TorusGeometry(0.03, 0.013, 5, 10), 0, 0.02, true); part(new THREE.BoxGeometry(0.018, 0.016, 0.13), 0, 0.11); part(new THREE.BoxGeometry(0.035, 0.016, 0.016), 0.02, 0.13); part(new THREE.BoxGeometry(0.03, 0.016, 0.016), 0.018, 0.165);
+    }
     return g;
   }
-  if (kind === "keycard") { // the keeper's keycard on a lanyard
-    const c = add(new THREE.BoxGeometry(0.12, 0.012, 0.08), m(0x2b6fd6), 0, 0.09, 0); c.rotation.y = 0.3;
-    add(new THREE.BoxGeometry(0.05, 0.014, 0.03), m(0xffffff), 0.02, 0.097, 0.01);
-    add(new THREE.TorusGeometry(0.07, 0.01, 4, 12), m("red"), -0.06, 0.09, -0.03).rotation.x = Math.PI / 2;
+  if (kind === "keycard") { // the keeper's keycard: a big blue card that says ZOO, on a short red lanyard
+    const c = add(new THREE.BoxGeometry(0.24, 0.014, 0.16), m(0x2b6fd6), 0, 0.09, 0); void c;
+    const face = add(new THREE.PlaneGeometry(0.22, 0.14), new THREE.MeshBasicMaterial({ map: zooCard() }), 0, 0.0985, 0); face.rotation.x = -Math.PI / 2; face.castShadow = false; face.userData.noOutline = true;
+    add(new THREE.TorusGeometry(0.035, 0.009, 4, 12), m("red"), 0, 0.09, -0.105).rotation.x = Math.PI / 2;
     return g;
   }
   if (kind === "tag") { // a zoo ear tag: a bright yellow plastic tag with a number
@@ -143,6 +147,15 @@ export function makeThing(style: Style, kind: Thing): THREE.Group {
   return g;
 }
 
+let zooTex: THREE.Texture | null = null;
+const zooCard = () => (zooTex ??= spriteTex(176, 112, (g) => { g.fillStyle = "#2b6fd6"; g.fillRect(0, 0, 176, 112); g.fillStyle = "#fff8ec"; g.fillRect(0, 8, 176, 58); g.fillStyle = "#16142a"; g.font = "900 56px 'Arial Black', Impact, system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("ZOO", 88, 39); g.fillStyle = "#ffd84a"; g.fillRect(12, 80, 70, 18); }));
+/** The coaster ticket: a big one, with a notch at each end. */
+export function makeTicket(style: Style): THREE.Group {
+  const g = new THREE.Group(), add = (w: number, h: number, d: number, c: Parameters<Style["material"]>[0], x: number, y: number, z: number) => { const me = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), style.material(c)); me.position.set(x, y, z); g.add(me); };
+  add(0.5, 0.28, 0.02, 0xffc94a, 0, 0, 0); add(0.06, 0.12, 0.024, "cream", -0.25, 0, 0); add(0.06, 0.12, 0.024, "cream", 0.25, 0, 0);
+  add(0.3, 0.04, 0.03, "red", 0, 0.05, 0); add(0.2, 0.03, 0.03, "dark", 0, -0.04, 0); add(0.012, 0.24, 0.03, "cream", 0.15, 0, 0);
+  g.rotation.z = 0.15; const out = new THREE.Group(); out.add(g); return out;
+}
 /** The trench coat hanging on its hook: long, with sleeves. */
 function makeHangingCoat(style: Style): THREE.Group {
   const g = new THREE.Group();
@@ -193,28 +206,31 @@ function raccoonBubble() {
   return bubbleTex;
 }
 /** A speech bubble with any short line in it (cached per line). */
-const sayCache = new Map<string, { tex: THREE.Texture; aspect: number }>();
-function sayTex(text: string, red: boolean) {
+const sayCache = new Map<string, { tex: THREE.Texture; aspect: number; tall: number }>(); // tall: height against a one-line bubble's
+export function sayTex(text: string, red: boolean) {
   const key = (red ? "!" : "") + text;
   let c = sayCache.get(key);
   if (c) return c;
   const font = "800 34px system-ui, sans-serif";
   const probe = document.createElement("canvas").getContext("2d")!; probe.font = font;
-  const w = Math.min(640, Math.ceil(probe.measureText(text).width) + 48), h = 100;
+  // (A long remark goes on two lines, broken where the longer half is shortest.)
+  const wide = (q: string) => probe.measureText(q).width, all = text.split(" "); let lines = [text];
+  if (wide(text) > 420) for (let i = 1; i < all.length; i++) { const two = [all.slice(0, i).join(" "), all.slice(i).join(" ")]; if (lines.length === 1 || Math.max(...two.map(wide)) < Math.max(...lines.map(wide))) lines = two; }
+  const more = (lines.length - 1) * 38, w = Math.min(640, Math.ceil(Math.max(...lines.map(wide))) + 48), h = 100 + more;
   const tex = spriteTex(w, h, (g) => {
     g.fillStyle = "#ffffff"; g.strokeStyle = "#16142a"; g.lineWidth = 5;
-    g.beginPath(); g.roundRect(4, 4, w - 8, 66, 26); g.fill(); g.stroke();
-    g.beginPath(); g.moveTo(w / 2 - 14, 68); g.lineTo(w / 2, 94); g.lineTo(w / 2 + 12, 68); g.closePath(); g.fill(); g.stroke();
-    g.fillRect(w / 2 - 16, 62, 30, 9);
+    g.beginPath(); g.roundRect(4, 4, w - 8, 66 + more, 26); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(w / 2 - 14, 68 + more); g.lineTo(w / 2, 94 + more); g.lineTo(w / 2 + 12, 68 + more); g.closePath(); g.fill(); g.stroke();
+    g.fillRect(w / 2 - 16, 62 + more, 30, 9);
     g.fillStyle = red ? "#e5303a" : "#2b2d33"; g.font = font; g.textAlign = "center"; g.textBaseline = "middle";
-    g.fillText(text, w / 2, 38);
+    lines.forEach((q, i) => g.fillText(q, w / 2, 38 + i * 38));
   });
-  c = { tex, aspect: w / h };
+  c = { tex, aspect: w / h, tall: h / 100 };
   sayCache.set(key, c);
   return c;
 }
 
-const sprite = (tex: THREE.Texture, w: number, h: number) => {
+export const sprite = (tex: THREE.Texture, w: number, h: number) => {
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: false }));
   s.scale.set(w, h, 1);
   s.renderOrder = 20;
@@ -385,7 +401,7 @@ export function createPeopleView(scene: THREE.Scene, style: Style, outline: Outl
   const showLine = (b: THREE.Sprite, text: string, x: number, y: number, z: number, red = /RACCOON|HAT/.test(text)) => {
     const c = sayTex(text, red);
     if (b.material.map !== c.tex) { b.material.map = c.tex; b.material.needsUpdate = true; }
-    const h = bubbleH(x, y, z, 0.55);
+    const h = bubbleH(x, y, z, 0.55) * c.tall;
     b.scale.set(h * c.aspect, h, 1);
     b.position.set(x, y, z);
     b.visible = true;

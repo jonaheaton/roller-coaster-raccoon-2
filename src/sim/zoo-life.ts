@@ -1,9 +1,10 @@
 // What happens in Wildside Zoo each tick, and what Grab and Chitter do there (see zoo.ts for the
 // layout and the state). Pure and deterministic: randomness comes from the world's RNG.
 import type { World, Carrier } from "./world";
-import { dist, dropFood, isFood, navTo, pay, rand, startleAt, VAN_STOPS } from "./world";
+import { dist, dropFood, isFood, navTo, pay, rand, stackRole, startleAt, VAN_STOPS } from "./world";
 import { ZOO, feedingNow, inPen, inYard } from "./zoo";
 import { FOOD_COURT } from "./attractions";
+import { has, stow, unstow } from "./pockets";
 import { fatan2, fcos, fsin } from "./fmath";
 import type { Tunables } from "./tunables";
 
@@ -28,13 +29,19 @@ export function stepZoo(w: World, raccoons: Carrier[], clock: Clock, remote: boo
   if (!remote && z.bear.mode === "home" && z.penguins.every((p) => p.mode === "home")) for (const g of w.guards) g.cue = "";
   stepBear(w, raccoons, tick, t, remote);
   if (remote) return;
+  // The keeper's keycard in a pocket: walk up to the yard gate and it opens (once each time you come up to it, so it can be shut again).
+  raccoons.forEach((r, i) => {
+    if (!has(r, "keycard") || r.caught || r.sewer || stackRole(w, r.id) || !near(r, ZOO.yardGate)) { z.cardAt[i] = 0; return; }
+    if (z.cardAt[i] > 0) { if (z.cardAt[i] > 1) z.cardAt[i]--; return; }
+    z.cardAt[i] = Math.round(t.gate_unlock_pause * tps);
+    if (!z.gates.yardgate && !inYard(r.x, r.z)) unlockYard(w, tick, t); else z.cardAt[i] = 1;
+  });
   // Feeding time: the keeper leaves a bucket of fish by the pool gate (and takes it away again after).
   const feeding = feedingNow(clock);
   if (feeding && !z.feeding) {
     z.feeding = true;
     if (!w.items.some((it) => it.kind === "fish") && !raccoons.some((r) => r.holding === "fish") && z.penguins.every((p) => p.mode === "home")) {
       dropFood(w, "fish", ZOO.bucketSpot.x, 0, ZOO.bucketSpot.z, 0, 0, 0, false);
-      note(w, "Penguin feeding time! A keeper left a bucket of fish by the penguin pool…", tick, 3.5, t);
     }
   } else if (!feeding && z.feeding) {
     z.feeding = false;
@@ -174,13 +181,18 @@ function stepBear(w: World, raccoons: Carrier[], tick: number, t: Tunables, remo
       const g = B.timer === 0 ? ZOO.bearGateIn : { x: ZOO.bear.x, z: ZOO.bear.z };
       B.facing = fatan2(g.x - B.x, g.z - B.z);
       if (toward(B, g.x, g.z, sp)) {
-        if (B.timer === 0) { B.timer = 1; z.gates.beargate = false; note(w, "Bruno ambles home, full. A keeper bolts the gate behind him.", tick, 3, t); }
+        if (B.timer === 0) { B.timer = 1; z.gates.beargate = false; }
         else { B.mode = "home"; B.tx = B.x; B.tz = B.z; }
       }
       break;
     }
   }
   void raccoons;
+}
+
+function unlockYard(w: World, tick: number, t: Tunables) {
+  w.zoo.gates.yardgate = true; w.ev.unlocks++;
+  note(w, "Beep. The keeper's keycard: the keepers' yard is open.", tick, 3, t);
 }
 
 // ---------- Grab and Chitter ----------
@@ -193,11 +205,12 @@ export function zooLabel(w: World, r: R, t: Tunables): string | null {
   if (!z || r.caught || r.sewer) return null;
   if (near(r, ZOO.lever, 0.9)) return z.leverBy === r.id ? "Let go" : "Hold lever";
   if (near(r, ZOO.bearGate, 1.6) && !z.gates.beargate && z.bear.mode === "home") return "Lift latch";
-  if (near(r, ZOO.yardGate)) return inYard(r.x, r.z) ? (z.gates.yardgate ? "Shut gate" : "Open gate") : z.gates.yardgate ? "Shut gate" : r.holding === "keycard" ? "Unlock" : "Locked";
+  if (near(r, ZOO.yardGate) && z.cardAt[r.id] > 1) return "Unlock"; // (it just has)
+  if (near(r, ZOO.yardGate)) return inYard(r.x, r.z) ? (z.gates.yardgate ? "Shut gate" : "Open gate") : z.gates.yardgate ? "Shut gate" : has(r, "keycard") ? "Unlock" : "Locked";
   if (near(r, ZOO.penDoor)) return z.gates.pendoor ? "Shut door" : "Lift latch";
   if (near(r, ZOO.poolGate)) return z.gates.poolgate ? "Shut gate" : "Open gate";
-  if (!z.cardTaken && near(r, ZOO.clipboard, t.clipboard_reach) && !r.holding) return "Keycard";
-  if (near(r, ZOO.vetCart, 1.2) && !r.holding) return "Ear tag";
+  if (!z.cardTaken && near(r, ZOO.clipboard, t.clipboard_reach) && !has(r, "keycard")) return "Keycard";
+  if (near(r, ZOO.vetCart, 1.2) && !has(r, "tag")) return "Ear tag";
   return null;
 }
 
@@ -212,14 +225,15 @@ export function zooGrab(w: World, r: R, tick: number, t: Tunables): boolean {
   }
   if (near(r, ZOO.bearGate, 1.6) && !z.gates.beargate && z.bear.mode === "home") {
     if (z.leverBy >= 0 && z.leverBy !== r.id) { z.gates.beargate = true; w.payBy = r.id; return true; }
-    if (z.noteCool <= 0) { note(w, "Bolted shut. The bolt is worked from inside the keepers' yard (a lever someone has to hold up).", tick, 3.5, t); z.noteCool = Math.round(3 * t.ticksPerSecond); }
+    if (z.noteCool <= 0) { note(w, "Bolted shut. The bolt runs off into the keepers' yard.", tick, 3.5, t); z.noteCool = Math.round(3 * t.ticksPerSecond); }
     return true;
   }
+  if (near(r, ZOO.yardGate) && z.cardAt[r.id] > 1) return true; // (the card has just opened it: a tap meant for that doesn't shut it)
   if (near(r, ZOO.yardGate)) {
     if (inYard(r.x, r.z) || z.gates.yardgate) { z.gates.yardgate = !z.gates.yardgate; return true; }
-    if (r.holding === "keycard") { z.gates.yardgate = true; note(w, "Beep. The keeper's keycard: the keepers' yard is open.", tick, 3, t); w.ev.unlocks++; return true; }
-    if (r.holding === "keys") { if (z.noteCool <= 0) { note(w, "None of Dale's keys fit: the keepers use a keycard.", tick, 3, t); z.noteCool = Math.round(3 * t.ticksPerSecond); } return true; }
-    if (z.noteCool <= 0) { note(w, "KEEPERS ONLY. Locked from outside; there's a latch on the inside.", tick, 3, t); z.noteCool = Math.round(3 * t.ticksPerSecond); }
+    if (has(r, "keycard")) { unlockYard(w, tick, t); return true; }
+    if (has(r, "keys")) { if (z.noteCool <= 0) { note(w, "None of Dale's keys fit. It wants a keycard.", tick, 3, t); z.noteCool = Math.round(3 * t.ticksPerSecond); } return true; }
+    if (z.noteCool <= 0) { note(w, "KEEPERS ONLY. It wants a keycard.", tick, 3, t); z.noteCool = Math.round(3 * t.ticksPerSecond); }
     return true;
   }
   if (near(r, ZOO.penDoor)) {
@@ -229,14 +243,14 @@ export function zooGrab(w: World, r: R, tick: number, t: Tunables): boolean {
     return true;
   }
   if (near(r, ZOO.poolGate)) { z.gates.poolgate = !z.gates.poolgate; return true; }
-  if (!z.cardTaken && near(r, ZOO.clipboard, t.clipboard_reach) && !r.holding) {
-    r.holding = "keycard"; z.cardTaken = true;
-    note(w, "The keeper's keycard, clipped to the vet's clipboard. It opens the keepers' yard.", tick, 3.5, t);
+  if (!z.cardTaken && near(r, ZOO.clipboard, t.clipboard_reach) && !has(r, "keycard")) {
+    stow(r, "keycard"); z.cardTaken = true;
+    note(w, "Snip. A keycard, all yours.", tick, 3.5, t);
     return true;
   }
-  if (near(r, ZOO.vetCart, 1.2) && !r.holding) {
-    r.holding = "tag";
-    note(w, "A zoo ear tag. Animal control brings tagged animals back to the zoo, not the alley…", tick, 3.5, t);
+  if (near(r, ZOO.vetCart, 1.2) && !has(r, "tag")) {
+    stow(r, "tag");
+    note(w, "Click. A zoo ear tag. Very fetching.", tick, 3.5, t);
     return true;
   }
   return false;
@@ -261,7 +275,7 @@ export function zooChitter(w: World, r: R, tick: number, t: Tunables) {
 }
 
 /** Caught wearing an ear tag: the van takes you to the zoo's quarantine pen, not the alley. */
-export function tagCatch(w: World, r: R) { if (w.zoo && r.holding === "tag") { w.zoo.tagged[r.id] = true; r.holding = null; } }
+export function tagCatch(w: World, r: R) { if (w.zoo && unstow(r, "tag")) w.zoo.tagged[r.id] = true; }
 export function tagRelease(w: World, r: R, tick: number, t: Tunables): number {
   const z = w.zoo;
   if (!z || !z.tagged[r.id]) return -1;

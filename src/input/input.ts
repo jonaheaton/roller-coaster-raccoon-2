@@ -3,8 +3,9 @@
 import type { Command, Who } from "../sim/state";
 import { defaultTunables } from "../sim/tunables";
 import type { CameraControl } from "../render/camera-control";
+import { createTapper } from "./tap";
 
-export type Input = { poll(active: Who): Command[]; onSwap(cb: () => void): void; frame(dtSec: number): void; pause(on: boolean): void };
+export type Input = { poll(active: Who): Command[]; onSwap(cb: () => void): void; /** A tap on the park (not a drag): true if there was something there. */ onTap(cb: (x: number, y: number) => boolean): void; /** L: look at what's nearby; I: the card of what you carry or look at; N: scrapbook; Escape: close. */ onLook(cb: (key: "l" | "i" | "n" | "escape") => void): void; frame(dtSec: number): void; pause(on: boolean): void };
 
 const STICK_ZONE = 0.5; // left half of the screen moves; right half turns the camera
 const YAW_PER_PX = 0.009, PITCH_PER_PX = 0.006, KEY_YAW_PER_SEC = 2.2, HOLD_MS = defaultTunables.mischief_hold_time * 1000;
@@ -13,7 +14,8 @@ export function createInput(target: HTMLElement, cam: CameraControl, holding: ()
   const keys = new Set<string>();
   const pressed: ("jump" | "chitter" | "mischief" | "grab" | "stack" | "throw")[] = [];
   let paused = false; // while the feedback note is open, typing must not move the raccoon
-  let swapCb = () => {};
+  let swapCb = () => {}, tapCb: (x: number, y: number) => boolean = () => false, lookCb: (key: "l" | "i" | "n" | "escape") => void = () => {};
+  const taps = createTapper();
   // Mischief: a tap does what the button says, as the finger lifts; held down, it's a chitter, whatever it says. When it already says
   // Chitter there's nothing to tell apart, so that goes off at once.
   let holdTimer = 0;
@@ -37,6 +39,7 @@ export function createInput(target: HTMLElement, cam: CameraControl, holding: ()
     if (k === "r") pressed.push("stack");
     if (k === "tab") { swapCb(); e.preventDefault(); }
     if (k === "c") cam.reset();
+    if (k === "l" || k === "i" || k === "n" || k === "escape") lookCb(k);
   });
   window.addEventListener("keyup", (e) => { keys.delete(e.key.toLowerCase()); if (e.key.toLowerCase() === "x") mischiefUp(); });
   window.addEventListener("blur", () => { keys.clear(); mischiefOff(); });
@@ -53,10 +56,11 @@ export function createInput(target: HTMLElement, cam: CameraControl, holding: ()
   const FULL = 55;
   let touch: { id: number; x0: number; y0: number; x: number; y: number } | null = null;
   const camPointers = new Map<number, { x: number; y: number }>();
-  let pinchDist = 0, lastTapAt = 0;
+  let pinchDist = 0, lastTapAt = -1e9;
 
   target.addEventListener("pointerdown", (e) => {
     const isMouse = e.pointerType === "mouse";
+    taps.down(e.pointerId, e.clientX, e.clientY, e.timeStamp, !isMouse && !touch && inStickZone(e.clientX, e.clientY));
     if (!isMouse && !touch && inStickZone(e.clientX, e.clientY)) {
       touch = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY };
       stick.style.display = "block";
@@ -67,18 +71,13 @@ export function createInput(target: HTMLElement, cam: CameraControl, holding: ()
     }
     camPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (camPointers.size === 2) pinchDist = spread();
-    // Double-tap the camera side to put the camera back behind the park.
-    if (!isMouse) {
-      const now = performance.now();
-      if (now - lastTapAt < 300) cam.reset();
-      lastTapAt = now;
-    }
   });
   const spread = () => {
     const [a, b] = [...camPointers.values()];
     return Math.hypot(a.x - b.x, a.y - b.y);
   };
   window.addEventListener("pointermove", (e) => {
+    taps.move(e.pointerId, e.clientX, e.clientY);
     if (touch && e.pointerId === touch.id) {
       touch.x = e.clientX; touch.y = e.clientY;
       let mx = touch.x - touch.x0, my = touch.y - touch.y0;
@@ -104,8 +103,17 @@ export function createInput(target: HTMLElement, cam: CameraControl, holding: ()
     camPointers.delete(e.pointerId);
     pinchDist = 0;
   };
-  window.addEventListener("pointerup", end);
-  window.addEventListener("pointercancel", end);
+  window.addEventListener("pointerup", (e) => {
+    const wasStick = touch?.id === e.pointerId, tap = taps.up(e.pointerId, e.timeStamp);
+    end(e);
+    if (!tap || paused) return;
+    // Something there? Then it's a look. Two taps on nothing in particular, on the camera's side: the camera goes back behind you.
+    if (tapCb(tap.x, tap.y)) { lastTapAt = 0; return; }
+    if (wasStick || e.pointerType === "mouse") return;
+    if (e.timeStamp - lastTapAt < 350) cam.reset();
+    lastTapAt = e.timeStamp;
+  });
+  window.addEventListener("pointercancel", (e) => { taps.cancel(e.pointerId); end(e); });
   target.addEventListener("wheel", (e) => { cam.zoom(e.deltaY > 0 ? 1.08 : 1 / 1.08); e.preventDefault(); }, { passive: false });
 
   // Action buttons fire on press (not release) so they feel instant.
@@ -133,6 +141,8 @@ export function createInput(target: HTMLElement, cam: CameraControl, holding: ()
 
   return {
     onSwap(cb) { swapCb = cb; },
+    onTap(cb) { tapCb = cb; },
+    onLook(cb) { lookCb = cb; },
     pause(on) { paused = on; keys.clear(); mischiefOff(); pressed.length = 0; },
     frame(dt) {
       if (keys.has("q")) cam.rotate(KEY_YAW_PER_SEC * dt, 0);

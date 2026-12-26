@@ -142,7 +142,6 @@ function launch(w: World, tick: number, t: Tunables, by: number) {
   }
   w.ev.fireworks++;
   if (by >= 0) { pay(w, "fireworks", tick, t.fireworks_coins, by); note(w, "WHOOSH… BANG! Fireworks in broad daylight. Everyone in the park stops and stares up.", tick, 4, t); }
-  else note(w, "The 9 o'clock fireworks! Everyone stops and stares up at the sky.", tick, 3.5, t);
 }
 
 // ---------- the dunk tank ----------
@@ -152,9 +151,7 @@ function stepDunk(w: World, clock: Clock) {
   const on = isOn(clock, "dunk");
   if (f.duty === "away" && !on) f.duty = "done"; // his slot ran out while he was busy
   if ((f.duty === "none" || f.duty === "away") && on && free(g)) {
-    const back = f.duty === "away";
     f.duty = "walk"; g.mode = "dunk"; g.target = -1; g.sus = [0, 0]; g.path = []; g.navTick = 0;
-    note(w, back ? "Fight's over: Officer Dale trudges back to the dunk tank. A deal's a deal." : "Noon: Officer Dale heads off to the charity dunk tank. Three throws for a dollar!", tick, 3.5, t);
   }
   if (f.duty === "none" || f.duty === "away" || f.duty === "done") return;
   // Something more urgent came up: off the plank. After a brawl he comes back; a bear or the lights going out ends his shift.
@@ -168,7 +165,7 @@ function stepDunk(w: World, clock: Clock) {
   if (f.duty === "wet") {
     g.x = FEST.seat.x; g.z = FEST.seat.z;
     if (--f.dunkTimer <= 0) {
-      if (on) { f.duty = "seated"; note(w, "Dale climbs back on the plank, dripping. \"Is that all you've got?\"", tick, 2.5, t); }
+      if (on) f.duty = "seated";
       else { f.duty = "done"; g.x = FEST.stand.x; g.z = FEST.stand.z; g.mode = "return"; g.wp = nearestBeat(g); g.path = []; g.navTick = 0; }
     }
   }
@@ -254,7 +251,7 @@ export function festGrab(w: World, r: R, tick: number, t: Tunables): boolean {
     return true;
   }
   if (dist(r.x, r.z, FEST.crank.x, FEST.crank.z) < 0.9 && r.y < 0.8 && f.cloud === 0) {
-    if (!w.att.lights) { if (f.noteCool <= 0) { note(w, "The crank turns but nothing happens: the machine's dead: the park lights breaker is off.", tick, 2.5, t); f.noteCool = Math.round(3 * tps); } return true; }
+    if (!w.att.lights) { if (f.noteCool <= 0) { note(w, "The crank turns but nothing happens. No power: the park lights are off.", tick, 2.5, t); f.noteCool = Math.round(3 * tps); } return true; }
     f.cloud = Math.round(t.cotton_time * tps); w.ev.cotton++; w.payBy = r.id;
     note(w, "Whirr-whirr-WHUMPF! A huge pink cloud of cotton candy billows out of the machine. It's VERY sticky.", tick, 3.5, t);
     return true;

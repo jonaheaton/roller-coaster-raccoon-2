@@ -45,8 +45,8 @@ export const squirtSound: Sound = (k) => { hiss(2300, 230, 0.16 * k, 0, 1.4); sw
 export const bonkSound: Sound = (k) => { sweep(640, 300, 90, "sine", 0.16 * k); sweep(980, 720, 60, "square", 0.04 * k); };
 const USE: Record<string, Sound> = {
   eat: (k) => { times(3, 130, (_, at) => hiss(1500, 70, 0.18 * k, at, 1.2)); sweep(420, 190, 130, "sine", 0.1 * k, 420); }, wear: (k) => sweep(500, 800, 90, "triangle", 0.08 * k), frisbee: (k) => sweep(500, 1100, 330, "sine", 0.07 * k), throw: (k) => sweep(350, 800, 170, "sine", 0.07 * k),
-  boo: (k) => { sweep(230, 480, 260, "sawtooth", 0.1 * k); sweep(480, 170, 420, "sawtooth", 0.08 * k, 250); }, squeak: (k) => { squeak(); void k; }, jingle: (k) => times(6, 60, (i, at) => sweep(2600 + ((i * 5) % 4) * 330, 2500, 70, "triangle", 0.05 * k, at)),
-  flash: (k) => [1319, 1760].forEach((f, i) => sweep(f, f, 120, "square", 0.04 * k, i * 100)), slap: (k) => { hiss(1000, 90, 0.35 * k, 90, 0.6); sweep(420, 140, 90, "sine", 0.1 * k, 90); }, clatter: (k) => times(8, 70, (i, at) => { sweep(900 + ((i * 7) % 5) * 280, 600, 60, "square", 0.05 * k, at); hiss(3000, 40, 0.1 * k, at); }),
+  boo: (k) => { sweep(230, 480, 260, "sawtooth", 0.1 * k); sweep(480, 170, 420, "sawtooth", 0.08 * k, 250); }, squeak: (k) => { squeak(); void k; },
+  slap: (k) => { hiss(1000, 90, 0.35 * k, 90, 0.6); sweep(420, 140, 90, "sine", 0.1 * k, 90); }, clatter: (k) => times(8, 70, (i, at) => { sweep(900 + ((i * 7) % 5) * 280, 600, 60, "square", 0.05 * k, at); hiss(3000, 40, 0.1 * k, at); }),
   bubbles: (k) => times(8, 90, (i, at) => sweep(500 + ((i * 5) % 7) * 130, 1100 + ((i * 5) % 7) * 130, 60, "sine", 0.05 * k, at)), laces: (k) => times(2, 110, (_, at) => hiss(3600, 60, 0.1 * k, at, 1)), hat: (k) => sweep(420, 980, 110, "triangle", 0.09 * k),
 };
 export const useSound = (kind: string, k: number) => USE[kind]?.(k);

@@ -91,7 +91,7 @@ const walls = (x: number, z: number, r: number) => boxes.filter((b) => b.kind !=
   park(s, 0, c.x, c.z + 2.5, Math.PI); for (let i = 0; i < 50; i++) step(s, [{ type: "move", who: 0, dx: 0, dz: -1, sprint: true }]); check("running, you go through it", !!now(s, c.id));
 }
 { // ---- what you're holding ----
-  const uses: [Thing, string][] = [["corndog", "Eat"], ["icecream", "Eat"], ["popcorn", "Eat"], ["drink", "Squirt"], ["ketchup", "Squirt"], ["hat", "Frisbee"], ["cap", "Wear"], ["coat", "Boo!"], ["ring", "Throw"], ["ball", "Throw"], ["acorn", "Throw"], ["peel", "Throw"], ["duck", "Squeak"], ["keys", "Jingle"], ["keycard", "Flash it"], ["tag", "Jangle"], ["fish", "Slap"], ["toolbox", "Clatter"], ["soap", "Bubbles"]];
+  const uses: [Thing, string][] = [["corndog", "Eat"], ["icecream", "Eat"], ["popcorn", "Eat"], ["drink", "Squirt"], ["ketchup", "Squirt"], ["hat", "Frisbee"], ["cap", "Wear"], ["coat", "Boo!"], ["ring", "Throw"], ["ball", "Throw"], ["acorn", "Throw"], ["peel", "Throw"], ["duck", "Squeak"], ["fish", "Slap"], ["toolbox", "Clatter"], ["soap", "Bubbles"]];
   const open = { x: -4.2, z: 27.5 }, wrong: string[] = [];
   for (const [kind, word] of uses) { const s = fresh(); park(s, 0, open.x, open.z); s.raccoons[0].holding = kind; if (label(s) !== word) wrong.push(`${kind}: ${label(s)}`); press(s); if (s.w.ev.mischiefs !== 1 || s.raccoons[0].chitters) wrong.push(`${kind} did nothing`); }
   check("everything you can carry has a use", wrong.length === 0, wrong);

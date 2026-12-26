@@ -27,13 +27,13 @@ export const STUFF: { kind: Thing; x: number; z: number }[] = [
 type Act =
   | { do: "chitter" } | { do: "fart" } | { do: "bins" } | { do: "prop"; p: Prop | Spot }
   | { do: "laces" | "hat"; gu: Guest } | { do: "use"; use: Use; at?: { x: number; z: number } };
-type Use = "eat" | "throw" | "squirt" | "wear" | "frisbee" | "boo" | "squeak" | "jingle" | "flash" | "slap" | "clatter" | "bubbles";
+type Use = "eat" | "throw" | "squirt" | "wear" | "frisbee" | "boo" | "squeak" | "slap" | "clatter" | "bubbles";
 const THROWN = new Set<Thing>(["corndog", "icecream", "popcorn", "ball", "acorn", "ring", "peel"]);
-/** What each thing does with nobody in particular in front of you. */
+/** What each thing does with nobody in particular in front of you. (Keys, the keycard and ear tags are in a pocket: pockets.ts.) */
 const USES: Partial<Record<Thing, [Use, string]>> = {
   corndog: ["eat", "Eat"], icecream: ["eat", "Eat"], popcorn: ["eat", "Eat"], drink: ["squirt", "Squirt"], ketchup: ["squirt", "Squirt"], hat: ["frisbee", "Frisbee"], cap: ["wear", "Wear"],
-  coat: ["boo", "Boo!"], ball: ["throw", "Throw"], acorn: ["throw", "Throw"], ring: ["throw", "Throw"], peel: ["throw", "Throw"], duck: ["squeak", "Squeak"], keys: ["jingle", "Jingle"],
-  keycard: ["flash", "Flash it"], tag: ["jingle", "Jangle"], fish: ["slap", "Slap"], toolbox: ["clatter", "Clatter"], soap: ["bubbles", "Bubbles"],
+  coat: ["boo", "Boo!"], ball: ["throw", "Throw"], acorn: ["throw", "Throw"], ring: ["throw", "Throw"], peel: ["throw", "Throw"], duck: ["squeak", "Squeak"],
+  fish: ["slap", "Slap"], toolbox: ["clatter", "Clatter"], soap: ["bubbles", "Bubbles"],
 };
 type P = { x: number; z: number };
 
@@ -106,8 +106,7 @@ export function mischief(w: World, r: Carrier, tick: number, t: Tunables): boole
         }
         case "squirt": squirt(w, r, h, ux, uz, tick, t); break;
         case "slap": case "boo": for (const gu of w.guests) if (gu.startled === 0 && dist(gu.x, gu.z, r.x, r.z) < (act.use === "boo" ? 3 : 1.7) && (act.use === "boo" || Math.abs(angDiff(fatan2(gu.x - r.x, gu.z - r.z), r.facing)) < 1.2)) { startleGuest(w, gu, r.x, r.z, t); if (act.use === "boo") sendGuest(gu, gu.x * 2 - r.x, gu.z * 2 - r.z, 1.5, 2, t); } break;
-        case "squeak": case "flash": lookHere(w, r.x, r.z, 6, t); break;
-        case "jingle": lookHere(w, r.x, r.z, 6, t); break;
+        case "squeak": lookHere(w, r.x, r.z, 6, t); break;
         case "clatter": lookHere(w, r.x, r.z, 7, t); racket(w, r.x, r.z, 9, tick, t); break;
         case "bubbles": lookHere(w, r.x, r.z, 7, t, 2.5); break;
       }

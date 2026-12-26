@@ -241,6 +241,8 @@ export const defaultTunables = {
   litter_start_share: 0.45, litter_grow_time: 45, // how much lands at the crash, and seconds until there's as much as there'll be
   litter_max_pieces: 24, // drawn
   litter_rat_food: 2, // snacks' worth of food the tipped bins are to the rats
+  sniff_note_range: 14, // m: a raccoon this close to a pile of food hears something sniffing under the drains
+  gate_unlock_pause: 0.75, // seconds after a keycard opens the keepers' gate by itself in which Grab doesn't shut it again
   // Messing about: the Mischief button and the loose things (docs/MESSING-ABOUT.md)
   mischief_reach: 1.15, // m from the edge of a thing to mess with it
   mischief_guest_reach: 1.2, // m from a guest to get at their laces (or a small one's hat)

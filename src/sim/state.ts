@@ -6,7 +6,8 @@ import { fatan2, fcos, fsin, fsqrt } from "./fmath";
 import { type Tunables, withOverrides } from "./tunables";
 import { type Box, WIRE_Y, boxes, inPlay, spawns } from "./level";
 import { awayFrom, clamp, overlapsXZ, segDist, standingOn, supportAt } from "./geom";
-import { honestDeal, type Thing, type World, angDiff, chitterAt, createWorld, grab, misbehave, pay, safeSpot, stackRole, stepWorld, unstack } from "./world";
+import { honestDeal, type Thing, type World, angDiff, chitterAt, createWorld, grab, misbehave, pay, putDown, safeSpot, stackRole, stepWorld, unstack } from "./world";
+import { type Pocketed } from "./pockets";
 import { type Extra, carAngle, carPos, setDynamic, splashOut, stepSewer, throwThing } from "./attractions";
 import { createMovers, stepMovers } from "./movers";
 import { OWL, OWL_MOVER, TANGLE, createOwl } from "./nightowl";
@@ -26,6 +27,7 @@ export type Command =
   | { type: "mischief"; who: Who } // whatever the Mischief button says (mischief.ts), or a chitter if it says nothing else
   | { type: "grab"; who: Who; drop?: boolean } // drop: what the player meant (so lag can't turn a pick-up into a drop)
   | { type: "stack"; who: Who } // climb onto your partner, or hop off
+  | { type: "putdown"; who: Who; kind: Pocketed } // take this out of a pocket and put it down (from its card)
   | { type: "throw"; who: Who }; // throw what you're holding (rings at the ring toss aim for a bottle)
 
 export type Climb = {
@@ -51,6 +53,7 @@ export type Raccoon = {
   jumps: number; climbs: number; chitters: number; lands: number;
   maxY: number;
   holding: Thing | null; // food, the hat or the coat, in its mouth
+  pockets: Pocketed[]; // keys, keycard, ear tag (pockets.ts)
   caught: boolean; // being carried to the gate by Officer Barb
   stun: number; // ticks dazed after being put out at the gate
 } & Extra;
@@ -76,7 +79,7 @@ function makeRaccoon(id: Who): Raccoon {
     airTicks: 0, jumpBuffer: 0, edgeTicks: 0,
     dx: 0, dz: 0, sprint: false, lastChitterTick: -1e9,
     jumps: 0, climbs: 0, chitters: 0, lands: 0, maxY: 0,
-    holding: null, caught: false, stun: 0,
+    holding: null, pockets: [], caught: false, stun: 0,
     ride: null, sewer: null, landV: 0, landTick: -1, launched: false, gas: false, wear: false, left: 0, misT: -1e9, misK: "",
   };
 }
@@ -102,6 +105,7 @@ export function step(s: GameState, commands: Command[] = []): void {
       else tryStack(s, r);
       continue;
     }
+    if (c.type === "putdown") { if (host && !misbehave(w, s.raccoons, s.t)) putDown(w, r, c.kind, s.t); continue; } // (either half of a stack)
     // In a stack the bottom raccoon is the legs: it can't grab, jump or chitter (its paws are full).
     if (role === "bottom") continue;
     if (c.type === "grab") {
@@ -169,16 +173,16 @@ export function step(s: GameState, commands: Command[] = []): void {
   if (st) stepStack(s, st);
   if (!s.remoteWorld) {
     stepWorld(w, s.raccoons, s.tick, s.t);
-    // The park's schedule: announce each event as it begins (content reacts through isOn()).
-    for (const e of startedNow(s)) { w.ev.events++; if (w.note.until <= s.tick) w.note = { text: `${e.name} is starting!`, until: s.tick + Math.round(4 * s.t.ticksPerSecond) }; }
+    // The park's schedule: count each event as it begins (the clock on the screen says what's on; content reacts through isOn()).
+    w.ev.events += startedNow(s).length;
   } else {
     // Guest phone: keep people walking between snapshots, but events (sounds, toasts, coins),
     // the stack, the ticket and the ride only ever come from the host, so nothing plays twice.
     const keep = JSON.stringify({ ev: w.ev, coins: w.coins, pranks: w.pranks, stack: w.stack, ticket: w.ticket, finale: w.finale, payBy: w.payBy, say: w.say, lastPrank: w.lastPrank });
-    const caught = s.raccoons.map((r) => [r.caught, r.holding, r.stun, r.launched] as const);
+    const caught = s.raccoons.map((r) => [r.caught, r.holding, r.stun, r.launched, r.pockets.slice()] as const);
     stepWorld(w, s.raccoons, s.tick, s.t, true);
     Object.assign(w, JSON.parse(keep));
-    s.raccoons.forEach((r, i) => { [r.caught, r.holding, r.stun, r.launched] = caught[i]; });
+    s.raccoons.forEach((r, i) => { [r.caught, r.holding, r.stun, r.launched, r.pockets] = caught[i]; });
   }
 }
 
@@ -495,7 +499,7 @@ export function hourOf(s: GameState): number {
 
 export function hashState(s: GameState): string {
   const q = (v: number) => Math.round(v * 1000);
-  const str = JSON.stringify({ tick: s.tick, r: s.raccoons.map((r) => [q(r.x), q(r.y), q(r.z), q(r.vy), r.climbs, r.chitters, r.holding, r.caught, r.ride, r.sewer]),
+  const str = JSON.stringify({ tick: s.tick, r: s.raccoons.map((r) => [q(r.x), q(r.y), q(r.z), q(r.vy), r.climbs, r.chitters, r.holding, r.pockets, r.caught, r.ride, r.sewer]),
     a: [q(s.w.att.ferris), s.w.att.drop, (s.w.movers ?? []).map((m) => [q(m.s), m.wait]), s.w.clock?.shift ?? 0, s.w.att.bumper.map((c) => [q(c.x), q(c.z)]), s.w.att.moles, s.w.coins],
     w: [s.w.rng, s.w.coins, s.w.guests.map((g) => [q(g.x), q(g.z), g.food]), s.w.guards.map((g) => [q(g.x), q(g.z), g.mode]), s.w.items.map((it) => [it.kind, q(it.x), q(it.z)]),
       q(s.w.owner.x), q(s.w.owner.z), s.w.owner.mode, s.w.owner.hat, s.w.stack, s.w.ticket, s.w.finale, s.w.pranks, s.w.att.away, s.w.att.washed, s.w.att.ridePower],

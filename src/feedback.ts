@@ -24,7 +24,7 @@ export function setupFeedback(c: Ctx) {
       `build: ${c.build}`,
       `mode: ${c.role()}${c.room() ? ` (room ${c.room()})` : ""}, look: ${c.style}`,
       `park time: ${String(hh).padStart(2, "0")}:${String(mm).padStart(2, "0")}, round time: ${(s.tick / s.t.ticksPerSecond / 60).toFixed(1)} min`,
-      `my raccoon: #${c.active()} at x=${r.x.toFixed(1)} y=${r.y.toFixed(1)} z=${r.z.toFixed(1)}${r.holding ? `, holding ${r.holding}` : ""}${r.caught ? ", in an officer's sack" : ""}`,
+      `my raccoon: #${c.active()} at x=${r.x.toFixed(1)} y=${r.y.toFixed(1)} z=${r.z.toFixed(1)}${r.holding ? `, holding ${r.holding}` : ""}${r.pockets.length ? `, in its pockets: ${r.pockets.join(" and ")}` : ""}${r.caught ? ", in an officer's sack" : ""}`,
       ...s.w.guards.map((g, i) => `${["Officer Barb", "Officer Dale"][i]}: ${g.mode} at x=${g.x.toFixed(1)} z=${g.z.toFixed(1)}, suspicion ${g.sus.map((v) => v.toFixed(2)).join("/")}`),
       `pranks done: ${Object.entries(s.w.pranks).filter(([, v]) => v >= 0).map(([k]) => k).join(", ") || "none"}, coins ${s.w.coins}`,
       `performance: ${c.fps().toFixed(0)} fps, ${c.drawCalls()} draw calls, quality step ${c.quality()} (0 = full)`,

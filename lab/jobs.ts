@@ -247,8 +247,7 @@ function* sewer(c: Crew, a: Who): Gen {
   yield* getKeys(c, a);
   const m = MANHOLES.filter((_, i) => i !== 0 && i !== 6).sort((p, q) => dist(p, r) - dist(q, r))[0];
   yield* c.go(a, m, { near: 0.5 });
-  need(yield* c.grabLabel(a, "Unlock"), "couldn't unlock");
-  yield* c.drop(a);
+  need(yield* c.until(a, () => c.w.att.sewerOpen, 3), "couldn't unlock"); // (by itself, with the keys in a pocket)
   // Down, along a pipe, and up again.
   if (yield* c.grabLabel(a, "Go down", 3)) {
     const s = r.sewer; if (!s) return;
@@ -542,12 +541,12 @@ function* bear(c: Crew, a: Who, b: Who): Gen {
   if (!inYard(c.r(a).x, c.r(a).z)) {
     if (inYard(c.r(b).x, c.r(b).z)) [a, b] = [b, a];
     else if (!z.gates.yardgate) {
-      if (c.r(a).holding !== "keycard") {
+      if (!c.r(a).pockets.includes("keycard")) {
         if (!z.cardTaken) { yield* c.drop(a); yield* c.go(a, { x: ZOO.clipboard.x + 0.9, z: ZOO.clipboard.z }, { near: 0.15 }); yield* c.pushTo(a, { x: ZOO.clipboard.x + 0.3, z: ZOO.clipboard.z }, () => c.label(a) === "Keycard", 0.2 + 0.4); need(yield* c.grabLabel(a, "Keycard", 1.5), "couldn't take the keycard"); }
         else yield* c.pickUp(a, "keycard");
       }
       yield* c.go(a, { x: ZOO.yardGate.x, z: ZOO.yardGate.z + 0.75 }, { near: 0.35 });
-      need(yield* c.grabLabel(a, "Unlock"), "card didn't work");
+      need(yield* c.until(a, () => z.gates.yardgate, 3), "card didn't work");
     }
   }
   yield* c.both(c.go(a, ZOO.lever, { near: 0.5 }), c.go(b, ZOO.bearGateOut, { near: 0.6 }));

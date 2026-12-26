@@ -140,10 +140,9 @@ export function stepMesses(w: World, tick: number, t: Tunables) {
     const { stays } = MESSES[m.kind]!, done = doneShare(m, t) >= 1;
     if (m.box && power[m.box]) return false; // (a raccoon got there first)
     if (!done && (stays || m.age < t.mess_max_time * tps)) return true;
-    if (m.box) { power[m.box] = true; w.ev.repowered++; if (w.note.until <= tick) w.note = { text: `Somebody's switched the ${RIDE_BOXES[m.box].name} back on.`, until: tick + Math.round(2.5 * tps) }; }
+    if (m.box) { power[m.box] = true; w.ev.repowered++; }
     else ms.rest[m.kind] = Math.round(t.mess_rest_time * tps);
-    if (m.kind === "balloons" && w.note.until <= tick) w.note = { text: "The last balloon's out of the rail. The Night Owl can run again.", until: tick + Math.round(2.5 * tps) };
-    if (m.kind === "overflow") { w.ev.unplugs++; if (w.note.until <= tick) w.note = { text: "POP! Out comes the duck, and the water drains away.", until: tick + Math.round(2.5 * tps) }; }
+    if (m.kind === "overflow") { w.ev.unplugs++; }
     return false;
   });
 }
@@ -199,7 +198,7 @@ export function stompComing(r: { x: number; y: number; z: number; vy: number }, 
 export function stompBottles(w: World, r: { facing: number; landV: number }, tick: number, t: Tunables) {
   const note = (text: string, secs: number) => { w.note = { text, until: tick + Math.round(secs * t.ticksPerSecond) }; };
   if (messOf(w, "ketchup")) return;
-  if (r.landV > -t.ketchup_stomp_speed) { if (r.landV < -t.ketchup_stomp_speed / 2) note("Squeak. The bottles hold. Come down on them from higher up.", 2.2); return; }
+  if (r.landV > -t.ketchup_stomp_speed) { if (r.landV < -t.ketchup_stomp_speed / 2) note("Squeak. The bottles hold. They'd want a much harder bump.", 2.2); return; }
   if (!startMess(w, "ketchup", t, squirtWay(r.facing, t))) { note("Pffft. Empty. Somebody's gone for a refill.", 2.2); return; }
   w.ev.squirts++;
   note("SPLURT! Ketchup, all over the path.", 2.5);
@@ -308,8 +307,8 @@ export function workCart(w: World, r: Carrier, tick: number, t: Tunables): boole
   if (end === "heat" && !w.att.lights) { say("The dial's on MAX and nothing's happening. The park lights breaker is off: no lights, no popcorn."); return true; }
   p[end] = r.id; p.pull[r.id] = 0; w.ev.levers++; // (a fresh grip, however long the last one was pulled at)
   if (p.lid >= 0 && p.heat >= 0) say("Lid down, heat on MAX. It's rumbling. Nobody let go…", 3);
-  else if (end === "lid") say("Paws on the lid. Now somebody has to turn the heat up, round the other end.", 3);
-  else say("Heat on MAX! Pop. Pop pop. The steam's getting out: somebody has to hold that lid down.", 3);
+  else if (end === "lid") say("Paws on the lid. The dial's way round the other end.", 3);
+  else say("Heat on MAX! Pop. Pop pop. The lid's rattling, and the steam's getting out.", 3);
   return true;
 }
 /** Each tick, on the host: hold on (staying put) long enough, both at once, and it blows. */

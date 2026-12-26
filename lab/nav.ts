@@ -42,13 +42,13 @@ export const inBacklot = (p: P) => inPoly(p.x, p.z, BACKLOT.poly);
 
 /** In Mr. Pembrook's office, behind the cage (it only opens while someone stands on the button). */
 export const inOffice = (p: P) => { const o = BACKLOT.office; return Math.abs(p.x - o.at[0]) < o.w / 2 && Math.abs(p.z - o.at[1]) < o.d / 2; };
-export type NavOpts = { climb: boolean; from?: P; holding?: string | null; danger?: (x: number, z: number) => number };
+export type NavOpts = { climb: boolean; from?: P; keys?: boolean; danger?: (x: number, z: number) => number };
 /** Cells shut right now by doors and gates. Doors that open by themselves for this raccoon don't count. */
 function shut(s: GameState, o: NavOpts): Set<number> {
   const out = new Set<number>();
   for (const { bx, cells } of dynCells) {
     if (bx.y1 <= 0.3) continue; // open
-    if (bx.dyn === "door" && ((o.from && inBacklot(o.from)) || o.holding === "keys")) continue;
+    if (bx.dyn === "door" && ((o.from && inBacklot(o.from)) || o.keys)) continue;
     if (bx.dyn === "poolgate" && o.climb) continue;
     for (const c of cells) out.add(c);
   }

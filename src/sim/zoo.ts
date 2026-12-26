@@ -100,6 +100,7 @@ export type ZooState = {
   feeding: boolean; // a feeding is on and the bucket has been put out for it
   noteCool: number;
   cardTaken: boolean; // the keeper's keycard is off the vet cart's clipboard
+  cardAt: number[]; // each raccoon with the keycard at the yard gate: 0 away, else ticks (down to 1) since the card worked it
   eat: number; // ticks the penguins have been eating
 };
 export function createZoo(): ZooState {
@@ -109,7 +110,7 @@ export function createZoo(): ZooState {
     leverBy: -1, tagged: [false, false], trail: [],
     penguins: [0, 1, 2, 3].map((k) => ({ x: P0.x - 1.5 + k, z: P0.z + (k % 2 ? 0.8 : -0.8), f: 0, mode: "home", i: 0, tx: P0.x, tz: P0.z })),
     bear: { x: ZOO.bear.x, z: ZOO.bear.z, facing: 0, mode: "home", timer: 0, out: 0, tx: ZOO.bear.x, tz: ZOO.bear.z, ex: 0, ez: 0, esc: 0, path: [], goalX: 0, goalZ: 0, navTick: 0, direct: false },
-    monkeyCool: 0, monkeyShriek: 0, feeding: false, noteCool: 0, cardTaken: false, eat: 0,
+    monkeyCool: 0, monkeyShriek: 0, feeding: false, noteCool: 0, cardTaken: false, cardAt: [0, 0], eat: 0,
   };
 }
 

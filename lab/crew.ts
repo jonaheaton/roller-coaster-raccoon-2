@@ -1,6 +1,7 @@
 // The hands on the controller. A Crew plays both raccoons through Commands only, with a person's
 // limits: it reacts late, re-aims a few times a second, wobbles, fumbles, and (solo) holds one
 // raccoon at a time and has to swap. Everything a bot does is a generator: one `yield` = one tick.
+import { isPocketed } from "../src/sim/pockets";
 import type { Command, GameState, Who } from "../src/sim/state";
 import { createRng, type Rng } from "../src/sim/rng";
 import { mischiefLabel } from "../src/sim/mischief";
@@ -204,7 +205,7 @@ export class Crew {
       if (this.s.tick > end) throw new Fail("too slow");
       const hot = !!this.hunter(who);
       if (!path || !path.length || (this.t.care > 0 && this.s.tick - planned > 100 && this.danger(who))) {
-        path = plan(this.s, r, to, { climb: canClimb, holding: r.holding, danger: this.danger(who) }); planned = this.s.tick;
+        path = plan(this.s, r, to, { climb: canClimb, keys: r.pockets.includes("keys"), danger: this.danger(who) }); planned = this.s.tick;
         if (!path) throw new Fail("no route");
       }
       const last = path.length === 1, p = path[0], d = dist(r, p);
@@ -260,15 +261,16 @@ export class Crew {
 
   /** Pick up a loose thing of this kind (nearest). */
   *pickUp(who: Who, kind: Thing, within = 200): Gen {
-    if (this.r(who).holding === kind) return;
-    yield* this.drop(who);
+    const got = () => this.r(who).holding === kind || (this.r(who).pockets as Thing[]).includes(kind);
+    if (got()) return;
+    if (!isPocketed(kind)) yield* this.drop(who); // (full paws are no trouble for a pocket)
     for (let k = 0; k < 4; k++) {
       const r = this.r(who), it = this.w.items.filter((i) => i.kind === kind && !i.flying && dist(i, r) < within).sort((a, b) => dist(a, r) - dist(b, r))[0];
       if (!it) throw new Fail(`no ${kind} to pick up`);
       yield* this.go(who, it, { near: 0.6 });
       yield* this.until(who, () => dist(it, r) < 0.85 && it.y - r.y < 1.2, 1);
       if (this.w.items.includes(it)) yield* this.press(who, "grab");
-      if (this.r(who).holding === kind) return;
+      if (got()) return;
       yield* this.drop(who);
     }
     throw new Fail(`couldn't pick up ${kind}`);
