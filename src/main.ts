@@ -736,7 +736,7 @@ installDebug(() => state, {
           a.away.push(3); state.raccoons[A].holding = "duck"; put(A, FOUNTAIN.x, FOUNTAIN.z + 3.6); go([{ type: "grab", who: A }]);
           put(A, KNOT.x + 0.9, KNOT.z); put(B, KNOT.x + 1, KNOT.z); go([{ type: "stack", who: A }]); go([{ type: "grab", who: A }]); unstackFirst();
           go([], 14 * tps); state.w.items = state.w.items.filter((it) => Math.hypot(it.x - BINS.x, it.z - BINS.z) > 4 || !["corndog", "icecream", "popcorn"].includes(it.kind));
-          put(A, BIN_SPOTS[1].x, BIN_SPOTS[1].z + 0.8); go([{ type: "grab", who: A }]); fallOnto(A, CONDIMENTS.x, CONDIMENTS.z, 3);
+          put(A, BIN_SPOTS[1].x, BIN_SPOTS[1].z + 0.8); go([{ type: "mischief", who: A }]); fallOnto(A, CONDIMENTS.x, CONDIMENTS.z, 3);
           put(A, 30, 25); put(B, 31, 25); for (let i = 0; i < 60 * tps && !prankDone("busy"); i++) go([]);
         } else if (id === "popcorn") {
           a.lights = true; for (let i = 0; i < 300 * tps && (messOf(state.w, "popcorn") || state.w.messes.rest.popcorn! > 0); i++) go([]);
