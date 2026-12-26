@@ -137,7 +137,7 @@
     #card-x { position: absolute; right: 0; top: 0; width: 44px; height: 44px; display: grid; place-items: center; font-size: 18px; font-weight: 800; }
     #card-drop { position: absolute; right: 10px; bottom: -40px; min-height: 44px; border: 3px solid #2b2d33; border-radius: 22px; padding: 0 16px; font: 800 14px system-ui, sans-serif; background: #ff8a3d; color: #2b2d33; }
     #card-drop.dim { opacity: .5; }
-    #book { position: fixed; z-index: 9; left: max(10px, env(safe-area-inset-left)); top: calc(max(10px, env(safe-area-inset-top)) + 54px); width: min(560px, 58vw); height: calc(100vh - 76px); box-sizing: border-box; display: flex; flex-direction: column;
+    #book { position: fixed; z-index: 9; left: max(10px, env(safe-area-inset-left)); top: calc(max(10px, env(safe-area-inset-top)) + 54px); width: min(560px, 45vw); height: calc(100vh - 166px); min-height: 210px; box-sizing: border-box; display: flex; flex-direction: column;
       background: #f3e4c0; color: #2b2d33; border: 3px solid #2b2d33; border-radius: 16px; box-shadow: 0 4px 0 #0005; overflow: hidden; }
     #book-tabs { display: flex; align-items: center; background: #e6d2a2; flex: none; } #book-tabs button { min-height: 44px; min-width: 44px; border: 0; background: none; color: inherit; font: 800 15px system-ui, sans-serif; padding: 0 16px; opacity: .6; }
     #book-tabs button.on { opacity: 1; background: #f3e4c0; } #book-close { margin-left: auto; opacity: 1 !important; font-size: 18px !important; }
@@ -170,7 +170,7 @@
       /* Cards and the scrapbook keep to the top of the screen: the raccoon and the thumbs are below. */
       #card { width: auto; right: 10px; top: calc(max(10px, env(safe-area-inset-top)) + 96px); }
       #card-text { max-height: 24vh; }
-      #book { width: auto; right: 10px; top: calc(max(10px, env(safe-area-inset-top)) + 96px); height: 44vh; }
+      #book { width: auto; right: 10px; top: calc(max(10px, env(safe-area-inset-top)) + 96px); height: calc(50vh - 136px - env(safe-area-inset-top)); }
       #carry { bottom: calc(max(14px, env(safe-area-inset-bottom)) + 238px); }
       body.reading #toast { top: 57vh; } /* (messages would be under the card) */
     }
