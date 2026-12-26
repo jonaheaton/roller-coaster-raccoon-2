@@ -130,7 +130,7 @@ export function createPropsView(scene: THREE.Scene, style: Style) {
   }
   const loose = new THREE.Group(); loose.name = "props:loose";
   for (const [kind, n] of [["beachball", 6], ["gumballs", 3], ["splat", 5], ["fart", 2], ["water", 2]] as const) for (let i = 0; i < n; i++) spare.push(add(loose, kind, i, null));
-  finish(loose, 60);
+  loose.traverse((o) => { o.castShadow = false; }); finish(loose, 60);
 
   return {
     update(s: GameState, dt: number, t: number) {

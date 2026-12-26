@@ -113,25 +113,26 @@ export function makeThing(style: Style, kind: Thing): THREE.Group {
     add(new THREE.BoxGeometry(0.22, 0.025, 0.05), solid("metal"), 0.18, 0.23, -0.06).rotation.z = 0.5;
     return g;
   }
+  const flat = () => { g.traverse((o) => { o.castShadow = false; }); return g; }; // (too small for a shadow to be worth a draw)
   const one = (c: Parameters<Style["material"]>[0]) => style.material(c, { smooth: true }); // (all alike, so that each of these fuses into one)
   if (kind === "drink") { // a big paper cup with a lid and a bendy straw
     add(new THREE.CylinderGeometry(0.1, 0.07, 0.24, 12), one("red"), 0, 0.12, 0); add(new THREE.CylinderGeometry(0.102, 0.092, 0.07, 12), one("cream"), 0, 0.13, 0);
     add(new THREE.CylinderGeometry(0.108, 0.108, 0.025, 12), one("cream"), 0, 0.25, 0); add(new THREE.CylinderGeometry(0.012, 0.012, 0.16, 6), one("red"), 0.03, 0.32, 0).rotation.z = -0.3;
-    return g;
+    return flat();
   }
   if (kind === "ketchup") { // a fat red squeezy bottle
     add(new THREE.CylinderGeometry(0.085, 0.095, 0.22, 12), one(0xe0141e), 0, 0.11, 0); add(new THREE.CylinderGeometry(0.088, 0.093, 0.08, 12), one("cream"), 0, 0.1, 0);
     add(new THREE.ConeGeometry(0.06, 0.15, 10), one(0xe0141e), 0, 0.29, 0); add(new THREE.SphereGeometry(0.02, 6, 5), one("cream"), 0, 0.37, 0);
-    return g;
+    return flat();
   }
   if (kind === "cap") { // somebody's sun hat, too big for a raccoon
     add(new THREE.CylinderGeometry(0.2, 0.21, 0.02, 16), one("yellow"), 0, 0.01, 0); add(new THREE.SphereGeometry(0.125, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), one("yellow"), 0, 0.02, 0);
     add(new THREE.CylinderGeometry(0.128, 0.13, 0.035, 14), one("red"), 0, 0.035, 0);
-    return g;
+    return flat();
   }
   if (kind === "acorn") {
     add(new THREE.SphereGeometry(0.085, 10, 8), one(0xb9762f), 0, 0.09, 0).scale.set(1, 1.25, 1); add(new THREE.SphereGeometry(0.095, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), one(0x6e4a24), 0, 0.12, 0); add(new THREE.CylinderGeometry(0.014, 0.014, 0.07, 5), one(0x6e4a24), 0, 0.24, 0);
-    return g;
+    return flat();
   }
   if (kind !== "hat" && kind !== "coat") return makeFood(style, kind);
   if (kind === "hat") {

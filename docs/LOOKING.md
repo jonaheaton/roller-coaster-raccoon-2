@@ -5,6 +5,7 @@ The "looking" half of docs/MESSING-ABOUT.md (sections 2 to 4), built 2026-12-25.
 ## Adding something new
 - **A card:** a row in `CARDS` in src/ui/cards.ts, keyed by `kind`. A kind with no row still gets a name made from it and a line, never a blank.
 - **Something to tap:** things in `w.items` and people are there already. A fixed thing goes in `FIXED` in src/ui/look.ts; anything else through `addLookables((state, me) => spots)`.
+- **A loose thing** (a new kind in src/sim/props.ts): it can be tapped by itself; it needs a card under its kind with a `mischief:` line (the crate you can push is `bigcrate`, since `crate` is the ones by the dumpsters).
 - **A picture:** things that `makeThing` can build are photographed by themselves; every other kind is photographed where it stands (`pic` on the card says from where).
 - **A clue:** a row in `glints` or `SAYINGS` in src/ui/clues.ts.
 - tests/look.test.ts fails if anything to look at has no card, or a side job has no clue.

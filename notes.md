@@ -670,3 +670,10 @@ Regression tests for all of these are in tests/fixes.test.ts (each one fails on 
 - Draw calls at 7 staged views, people left out: 13 to 24 more than 6fe6566, and about 90,000 to 120,000 more triangles (15 to 20%).
 - Found by testing: the host threw away the guest's Mischief presses (session.ts lists the commands it takes); two solid things stood a little too close to the fountain and snagged raccoons. A test now checks the gaps.
 - Open: nobody has played it. How it sounds hasn't been judged by ear. Phone frame rate not measured. Guests walk through crates left on a path.
+
+## 2026-12-26: The two halves of Messing about, merged on work/mischief
+- Every loose thing and new item has a card with a Mischief line and can be tapped; messing with something puts it in the scrapbook. Keys, the keycard and ear tags live in pockets, so their Mischief uses (Jingle and so on) were dropped. The glow on the button the first time counts any mischief, not only a chitter. The snack line now says to hold the button down to chitter.
+- Measured on the merged build: see docs/MESSING-ABOUT.md, section 6. Two raccoons messing about every second go over the 36 KB/s target (40.1; that walk costs more than the plaza bench even without mischief).
+- Bottles, hats, acorns and spills have no shadows, to stay within 60 draws.
+- Tested: npm test (1,030 checks), playtest with the looking scenario in three screen sizes (now with a prop's card, slot, pockets and Mischief together), test:multiplayer.
+- Open: not played on a phone, not heard by ear, no phone frame rate; the 24-round lab comparison is still to do.
