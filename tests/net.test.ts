@@ -42,7 +42,7 @@ const got = (st: { phase: string; r: unknown; w: object }) => wire({ phase: st.p
   check("20,000 random changes arrive exactly", !bad, bad);
 }
 
-{ // every field, in every message, over four busy places; while the guest's own sim and worse meddle with its copy
+{ // every field, in every message, over all the busy places; while the guest's own sim and worse meddle with its copy
   let n = 0, bad = "", bytes = 0; const moved = new Set<string>();
   for (const sit of SITUATIONS) {
     const sender = createSender(), receiver = createReceiver(), guest = createState(1); guest.remoteWorld = true;
@@ -60,7 +60,7 @@ const got = (st: { phase: string; r: unknown; w: object }) => wire({ phase: st.p
       guest.w.coins += 7; guest.w.pranks.snack = 5; guest.w.items.length = 0; guest.w.zoo.gates.yardgate = true; guest.w.guards[0].sus[1] = 9;
     });
   }
-  check("every field matches the host's in every message, whatever the guest did to its copy", !bad && n === 4 * 1200, bad || `(${n} messages, ${(bytes / n).toFixed(0)} bytes on average; ${moved.size} world fields changed along the way)`);
+  check("every field matches the host's in every message, whatever the guest did to its copy", !bad && n === SITUATIONS.length * 1200, bad || `(${n} messages, ${(bytes / n).toFixed(0)} bytes on average; ${moved.size} world fields changed along the way)`);
   check("...and the game was a varied one", moved.size >= 15, [...moved].join(" "));
 }
 
