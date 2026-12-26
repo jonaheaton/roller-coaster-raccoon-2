@@ -80,7 +80,8 @@ export type Spot = { id: number; kind: PropKind; x: number; z: number; a: number
 export const SPOTS: Spot[] = [];
 const put = (kind: PropKind, list: [number, number][]) => { for (const [x, z] of list) SPOTS.push({ id: SPOTS.length, kind, x, z, a: +(((SPOTS.length * 2.4) % 6.28) - 3.14).toFixed(2) }); };
 // Beside the walks, never on them (tests/props.test.ts checks them all): the front gate, the avenue, the fountain, the snack stand and the Midway.
-put("trashcan", [...LAYOUT.benches.map(([x, z]): [number, number] => [+(x + 1.6).toFixed(2), z]), [-6.9, 17.7], [6.6, -1.5], [23.1, -9.6]]);
+// (a can at the end of every bench; the first one's at the other end, clear of a tree)
+put("trashcan", [...LAYOUT.benches.map(([x, z], i): [number, number] => (i ? [+(x + 1.6).toFixed(2), z] : [-8.4, 10.3])), [-6.9, 17.7], [6.6, -1.5], [23.1, -9.6]]);
 put("sign", [[-1.2, 40.8], [-13.2, 34.8], [1.5, 25.5], [-9.6, 17.4], [-3.1, 7.58], [13.5, 9], [2.4, -4.5], [21.3, -12.9]]);
 put("pot", [[-7.05, 39.75], [-13.2, 37.2], [10.8, 34.8], [-5.1, 32.4], [-1.2, 26.7], [1.5, 15], [10.5, 9], [0, 9.02], [-1.82, 2.23], [3, -10.5]]);
 put("stroller", [[6, 40.5], [-5.1, 36.6], [1.2, 28.8], [1.2, 17.7], [-10.5, 9], [7.5, 6]]);
