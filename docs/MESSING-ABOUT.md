@@ -60,6 +60,15 @@ All 29 stay, with the same causes and payouts. The first time one happens, it ge
 - Officers chase it on foot and get it back; the mechanics fix it. It can't leave the park, block the story, or get stuck for good.
 - Bumper cars come after, if the golf cart is worth it: one smashed out of its rink.
 
+## 5c. Two raccoons, each doing their own thing (Decided, Jonah, 2026-12-25)
+Jonah wants two people to be able to play and do things individually, and few times when raccoons have to stack. This replaces "two-raccoon teamwork is central" (2026-12-14).
+- **Everything can be done by one raccoon.** A friend makes it quicker or sillier, never possible.
+- **Stacking is for the trench coat**: the ticket and the coaster ride. It's the game's best joke, so it stays, as a rare event. Nothing else needs it.
+- **Reach high things by using the park:** shove a cart or crate over and climb it, jump off something, shake it, or hit it with something thrown. Make a wish (the fountain's top basin), the pinata, the park lights breaker and the wire zapper box all get a way like that.
+- **Hold things down with things:** a crate on a button, something heavy on a lever or lid. The two-raccoon jobs (Ferris brake, drop tower, hold the door, seesaw, bucket, bear, popcorn) each get a one-raccoon way.
+- **With two phones, neither player waits for the other.** Coins and story progress are shared; pockets, cards and mischief are each your own. The Stack button only shows when there's a reason to stack.
+- Order: the first version ships as planned with loose things you can climb and use as weights; the jobs are converted right after it, together with or before the golf cart.
+
 ## 6. Numbers to hold to
 - Walkable half-metre spots inside the first version's area where a button offers something other than plain Grab or Chitter: 1.6% in the whole park today. Aim for at least 25% there.
 - Longest walk along any path there without a new word on a button: under 6 m.
