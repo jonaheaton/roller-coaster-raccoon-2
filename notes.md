@@ -633,3 +633,12 @@ Regression tests for all of these are in tests/fixes.test.ts (each one fails on 
 - Flagged: the beginner's ring toss, 46 to 4%. Looked into: a bot doing only that job wins it 12 of 12 times, and on 24 fresh seeds the beginner did it in 25% of rounds (6 of 8 tries). The beginner has the same 20 minutes and more to do, so older jobs (moles, striker, snatch, joyride) get fewer tries.
 - Balloons stop the Night Owl for 128 s a round with chaos and 173 s with the team.
 - Next: Jonah plays it (PLAYTEST.md, question 1) before slice 2, guest moods.
+
+## 2026-12-25 — Jonah's playtest of the living park
+- Likes how much more alive the park feels.
+- Too many instructions: he feels he has to read them, and then they go away.
+- The side jobs read as a long, unsequenced laundry list, with not enough fun in between. Puzzles should stay, but be stumbled on while messing about, not worked through.
+- It has to be fun without the puzzles: more plain, basic chaos everywhere (push carts over, push bins over).
+- The Grab button doesn't change often enough. It should turn into something different at nearly everything, or there should be two buttons, so there are two things to do with an item. It isn't clear what a held item is for beyond carrying and dropping it.
+- Measured on 95a10e8: with free paws, the Grab button offers something special on 279 of 17,285 walkable half-metre spots inside the park (1.6%). There are 29 side jobs plus 6 story steps in the notepad and about 45 pop-up place hints.
+- So: guest moods (docs/LIVING-PARK-2.md, branch work/moods-spec) wait. A pass on basic chaos and fewer instructions comes first, once Jonah agrees the design.
