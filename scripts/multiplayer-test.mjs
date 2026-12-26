@@ -93,6 +93,14 @@ gw = await worldOf(guest);
 check("coins and pranks reach the guest", gw.coins === 5, `guest coins ${gw.coins}`);
 { const note = await guest.innerHTML("#note-text"); check("guest's notepad moves on from the prank done", note.includes("📋") && !note.includes("Snag a snack"), note.slice(0, 60)); } // the folded pill shows the next goal
 
+// The guest kicks a cone over with the Mischief button: the word's on their button, and both phones see it go.
+await host.evaluate(() => { const g = window.__game; const w = g.getState().w; w.guests = []; g.setState({ w }); g.teleport(6.6, 9.6, 0, 1); });
+await guest.waitForFunction(() => document.getElementById("btn-chitter").textContent === "Kick", null, { timeout: 8000 }).catch(() => {});
+check("the guest's Mischief button says what's beside them", (await guest.textContent("#btn-chitter")) === "Kick", await guest.textContent("#btn-chitter"));
+await guest.keyboard.press("x");
+const kicked = (pg) => pg.waitForFunction(() => window.__game.getState().w.props.some((q) => q.kind === "cone"), null, { timeout: 8000 }).then(() => true, () => false);
+check("...and the cone goes, on both phones", (await kicked(host)) && (await kicked(guest)));
+
 // Stacking across two phones: the guest climbs onto the host's raccoon.
 await host.evaluate(() => { const g = window.__game; const w = g.getState().w; for (const gd of w.guards) Object.assign(gd, { x: -28.5, z: -2, mode: "patrol", target: -1, grace: [1e6, 1e6], sus: [0, 0] }); g.setState({ w, raccoons: g.getState().raccoons.map((r) => ({ ...r, caught: false, stun: 0 })) }); g.teleport(5, 8, 0, 0); g.teleport(5.6, 8, 0, 1); }); // Barb elsewhere
 await guest.waitForTimeout(700);

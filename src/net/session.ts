@@ -40,7 +40,7 @@ function remoteCommand(c: unknown): Command | null {
   const { type, dx, dz, sprint, drop } = c as Record<string, unknown>, flag = (v: unknown): v is boolean | undefined => v === undefined || typeof v === "boolean";
   if (type === "move") return Number.isFinite(dx) && Number.isFinite(dz) && flag(sprint) ? { type, who: 1, dx: dx as number, dz: dz as number, sprint: !!sprint } : null;
   if (type === "grab") return flag(drop) ? { type, who: 1, drop } : null;
-  return type === "jump" || type === "chitter" || type === "stack" || type === "throw" ? { type, who: 1 } : null;
+  return type === "jump" || type === "chitter" || type === "mischief" || type === "stack" || type === "throw" ? { type, who: 1 } : null;
 }
 
 export type Session = ReturnType<typeof createSession>;
