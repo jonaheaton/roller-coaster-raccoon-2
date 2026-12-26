@@ -5,13 +5,14 @@ import { stepZoo, zooGrab, zooLabel } from "./zoo-life";
 import { festAim, festGrab, festLabel, stepFest } from "./festival";
 import { binTop, canUntie, untie, cartLabel, workCart, canLather, canPlug, canTip, inFoam, lather, litterFood, plugFountain, soapInReach, stompBottles, takeDuck, takeSoap, tipBins } from "./messes";
 import { soapGone } from "./crew";
+import { has } from "./pockets";
 import { OWL, OWL_MOVER, owlCar, owlSnack } from "./nightowl";
 import { fatan2, fcos, fsin, fsqrt } from "./fmath";
 import { type Tunables, defaultTunables } from "./tunables";
 import { clamp, inPoly, lineOfSight, overlapsXZ, segDist } from "./geom";
 import { BACKLOT, BINS, BUMPER, CONDIMENTS, DROP, DUCKS, DYN, FERRIS, JUNCTION, LAYOUT, MOLES, RIDE_BOXES, SEESAW, STOCK, STRIKER, TOSS, boxes, insidePark, type RideId } from "./level";
 export { BINS, JUNCTION, RIDE_BOXES, STOCK, type RideId } from "./level";
-import { type Carrier, type PrankId, type World, alertGuardAnywhere, angDiff, disguised, dist, dropFood, gentleman, looseInReach, pay, preciousInReach, rand, say, stackRole, startleAt, toolboxInReach } from "./world";
+import { type Carrier, type PrankId, type World, alertGuardAnywhere, angDiff, disguised, dist, dropFood, gentleman, looseInReach, pay, pocketInReach, preciousInReach, rand, say, stackRole, startleAt, toolboxInReach } from "./world";
 
 // ---------- places ----------
 export const MANHOLES = LAYOUT.sewer.manholes.map(([x, z]) => ({ x, z }));
@@ -245,9 +246,10 @@ export function stepAttractions(w: World, raccoons: R[], tick: number, t: Tunabl
     }
   }
   for (const g of w.guards) if (dist(g.x, g.z, BACKLOT.door[0], BACKLOT.door[1]) < 1.9) a.door = Math.max(a.door, Math.round(1.5 * tps));
+  // Officer Dale's keyring in a pocket: the staff door opens, and the manholes unlock (all of them, the first time).
+  for (const r of raccoons) if (has(r, "keys") && !r.caught && !stackRole(w, r.id) && dist(r.x, r.z, BACKLOT.door[0], BACKLOT.door[1]) < 1.8) { if (a.door === 0) noteSay(w, "Dale's key fits the staff door.", tick, t, 2); a.door = Math.round(2 * tps); }
+  if (!a.sewerOpen) for (const r of raccoons) if (has(r, "keys") && !r.caught && !r.sewer) manholeUnlock(w, r, t, tick);
   // Cameras: anyone they see who isn't a "person" brings the nearest officer running.
-  // Holding Officer Dale's keyring at the staff door: the key fits.
-  for (const r of raccoons) if (r.holding === "keys" && !stackRole(w, r.id) && dist(r.x, r.z, BACKLOT.door[0], BACKLOT.door[1]) < 1.8) { if (a.door === 0) noteSay(w, "Dale's key fits the staff door.", tick, t, 2); a.door = Math.round(2 * tps); }
   if (a.cams === 0 && a.lights) CAMERAS.forEach((c, i) => {
     if (a.camCool[i] > 0) return;
     const r = raccoons.find((q) => !q.caught && !disguised(w, q.id) && inCone(c, q, t) && !hiddenFrom(w, q, c.x, c.z, t));
@@ -360,7 +362,7 @@ export function attractionGrab(w: World, r: R, tick: number, t: Tunables, raccoo
     noteSay(w, "Nothing to grab from here.", tick, t, 1.5);
     return true;
   }
-  if (preciousInReach(w, r, t)) return false; // the coat (hat, keys...) lying here comes first
+  if (preciousInReach(w, r, t) || pocketInReach(w, r, t)) return false; // the coat (hat, keys...) lying here comes first
   // The breaker: too high for one raccoon; the top of a stack (or anyone up high enough) reaches the handle.
   if (dist(r.x, r.z, BREAKER.x, BREAKER.z) < 0.95 && r.y + 0.6 + (role === "top" ? t.stack_reach_bonus : 0) >= BREAKER.y) { flipLights(w, tick, t, r.id); return true; }
   // The wires' junction box on the alley pole: same reach as the breaker.
@@ -432,13 +434,21 @@ export function attractionGrab(w: World, r: R, tick: number, t: Tunables, raccoo
   return false;
 }
 
+/** Dale's keys at any manhole: that's all of them open. */
+function manholeUnlock(w: World, r: R, t: Tunables, tick: number) {
+  if (r.grounded && r.y <= 0.15 && !stackRole(w, r.id) && MANHOLES.some((m) => dist(m.x, m.z, r.x, r.z) < t.manhole_reach)) unlockSewer(w, r, t, tick);
+}
+function unlockSewer(w: World, r: R, t: Tunables, tick: number) {
+  w.att.sewerOpen = true; w.ev.unlocks++; pay(w, "sewer", tick, t.sewer_coins, r.id);
+  if (w.pranks.sewer !== tick) w.note = { text: "Dale's key fits! Every manhole in the park opens now.", until: tick + Math.round(3 * t.ticksPerSecond) };
+}
 /** Down a manhole (not with the coat: it won't fit). Tried last, so food and guests nearby come first. */
 export function manholeGrab(w: World, r: R, t: Tunables, tick = 0): boolean {
   if (r.holding === "coat" || !r.grounded || r.y > 0.15 || stackRole(w, r.id)) return false;
   const k = MANHOLES.findIndex((m) => dist(m.x, m.z, r.x, r.z) < t.manhole_reach);
   if (k < 0) return false;
   if (!w.att.sewerOpen) {
-    if (r.holding === "keys") { w.att.sewerOpen = true; w.ev.unlocks++; pay(w, "sewer", tick, t.sewer_coins, r.id); if (w.pranks.sewer !== tick) w.note = { text: "Dale's key fits! Every manhole in the park opens now.", until: tick + Math.round(3 * t.ticksPerSecond) }; return true; }
+    if (has(r, "keys")) { unlockSewer(w, r, t, tick); return true; }
     if (r.holding) return false; // (so Grab still drops what you hold)
     w.note = { text: "Locked tight. One of the officers must have a key…", until: tick + Math.round(2.5 * t.ticksPerSecond) };
     return true;
@@ -655,7 +665,8 @@ export function grabLabel(w: World, r: R, t: Tunables): string | null {
   const a = w.att;
   if (r.sewer) return r.sewer.to < 0 ? "Climb out" : null;
   if (r.ride) return !a.purse && a.ferrisStop >= 0 && Math.abs(a.ferris - a.ferrisStop) < 0.01 ? "Grab purse" : null;
-  if (preciousInReach(w, r, t)) return null; // (plain "Grab": it picks that up)
+  if (r.holding && pocketInReach(w, r, t)) return "Pocket it";
+  if (preciousInReach(w, r, t) || pocketInReach(w, r, t)) return null; // (plain "Grab": it picks that up)
   if (dist(r.x, r.z, BREAKER.x, BREAKER.z) < 0.95 && r.y + 0.6 + (stackRole(w, r.id) === "top" ? t.stack_reach_bonus : 0) >= BREAKER.y) return a.lights ? "Lights off" : "Lights on";
   if (dist(r.x, r.z, JUNCTION.x, JUNCTION.z) < 0.95 && r.y + 0.6 + (stackRole(w, r.id) === "top" ? t.stack_reach_bonus : 0) >= JUNCTION.y) return a.wiresLive ? "Wires off" : "Wires on";
   if (canUntie(w, r, t)) return "Untie";
@@ -673,7 +684,7 @@ export function grabLabel(w: World, r: R, t: Tunables): string | null {
   if (!r.holding && r.y < 1.2 && dist(r.x, r.z, STOCK.x, STOCK.z) < 1.0 && !(a.stock === 0 && looseInReach(w, r, t))) return a.stock === 0 ? "Sold out" : "Take snack";
   { const pl = cartLabel(w, r, t); if (pl) return pl; }
   if (canTip(w, r, t)) return "Tip bins";
-  if (r.holding !== "coat" && r.grounded && r.y < 0.15 && MANHOLES.some((m) => dist(m.x, m.z, r.x, r.z) < t.manhole_reach)) return !a.sewerOpen ? (r.holding === "keys" ? "Unlock" : r.holding ? null : "Locked") : "Go down";
+  if (r.holding !== "coat" && r.grounded && r.y < 0.15 && MANHOLES.some((m) => dist(m.x, m.z, r.x, r.z) < t.manhole_reach)) return !a.sewerOpen ? (has(r, "keys") ? "Unlock" : r.holding ? null : "Locked") : "Go down";
   if (!r.holding && dist(r.x, r.z, RING_PEG.x, RING_PEG.z) < 1.0 && r.y < 1.2) return "Take ring";
   if (r.y >= 1) return !a.jar && dist(r.x, r.z, JAR.x, JAR.z) < 0.9 && Math.abs(r.y - JAR.y) < 0.3 ? "Take jar" : null;
   if (dist(r.x, r.z, DESK.x, DESK.z) < 1.3) return "Cameras off";

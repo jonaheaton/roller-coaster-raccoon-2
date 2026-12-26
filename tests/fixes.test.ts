@@ -74,13 +74,13 @@ const near = (p: { x: number; z: number }, q: { x: number; z: number }) => Math.
     const f = fixed.some((q) => near(p, q) < 2.6);
     if (!f && (Math.round(p.x * 20) + Math.round(p.z * 20)) % (5 * THIN)) continue; // everywhere near something fixed, and some of the rest
     for (let a = 0; a < 4; a++) {
-      put(s, 0, p.x, p.z, { sewer: null, ride: null, holding: null, facing: (a * Math.PI) / 2 + 0.3 });
+      put(s, 0, p.x, p.z, { sewer: null, ride: null, holding: null, pockets: [], facing: (a * Math.PI) / 2 + 0.3 });
       const fx = p.x + Math.sin(r.facing) * 0.45, fz = p.z + Math.cos(r.facing) * 0.45;
       w.items = [{ id: 900, kind, x: fx, y: 0, z: fz, vx: 0, vy: 0, vz: 0, flying: false, age: 0 }];
       n++; if (f) close++;
       const label = grabLabel(w, r, s.t);
       grab(w, r, s.tick, s.t, s.raccoons);
-      if (r.holding !== kind || label !== null) lost.push(`${kind} at ${fx.toFixed(1)},${fz.toFixed(1)} (${label})`);
+      if ((r.holding !== kind && !(r.pockets as Thing[]).includes(kind)) || label !== null) lost.push(`${kind} at ${fx.toFixed(1)},${fz.toFixed(1)} (${label})`);
     }
   }
   check("coat, hat, keys and keycard can be picked up wherever they're dropped", lost.length === 0, `${n} spots (${close} near something fixed), ${lost.length} lost ${lost.filter((_, i) => i % Math.ceil(lost.length / 6) === 0).join("; ")}`);
@@ -126,12 +126,12 @@ const near = (p: { x: number; z: number }, q: { x: number; z: number }) => Math.
 // ---- 3. Thrown and dropped things stop at tall walls ----
 {
   const s = fresh(), r = s.raccoons[0], w = s.w;
-  /** Throw (or set down) the keys from here; where do they end up? */
+  /** Throw (or set down) the hat from here; where do they end up? */
   const toss = (x: number, z: number, facing: number, y = 0, type: "throw" | "grab" = "throw") => {
-    w.items = []; s.raccoons[1].holding = "fish"; put(s, 1, 0, 9); put(s, 0, x, z, { y, facing, holding: "keys", sewer: null });
+    w.items = []; s.raccoons[1].holding = "fish"; put(s, 1, 0, 9); put(s, 0, x, z, { y, facing, holding: "hat", sewer: null });
     step(s, [{ type, who: 0 }]);
     for (let i = 0; i < 150 && (w.items[0]?.flying ?? false); i++) { put(s, 0, 0, 12, { holding: "fish" }); step(s); }
-    return w.items.find((i) => i.kind === "keys");
+    return w.items.find((i) => i.kind === "hat");
   };
   let n = 0, over = 0;
   FENCE_PTS.forEach((p, i) => {
@@ -195,11 +195,11 @@ const near = (p: { x: number; z: number }, q: { x: number; z: number }) => Math.
   const s = fresh(), r = s.raccoons[0]; const n: Record<string, number> = {}; let wrong = 0;
   for (let x = ZOO.vetCart.x - 2.5; x < ZOO.vetCart.x + 2.5; x += 0.05) for (let z = ZOO.vetCart.z - 2; z < ZOO.vetCart.z + 2; z += 0.05) {
     if (!roomAt(x, z)) continue;
-    put(s, 0, x, z, { holding: null }); s.w.zoo.cardTaken = false; s.w.items = [];
+    put(s, 0, x, z, { holding: null, pockets: [] }); s.w.zoo.cardTaken = false; s.w.items = [];
     const l = grabLabel(s.w, r, s.t); if (!l) continue;
     n[l] = (n[l] ?? 0) + 1;
     grab(s.w, r, s.tick, s.t, s.raccoons);
-    if (r.holding !== (l === "Keycard" ? "keycard" : "tag")) wrong++;
+    if (r.pockets[0] !== (l === "Keycard" ? "keycard" : "tag")) wrong++;
   }
   const share = n.Keycard / (n.Keycard + n["Ear tag"]);
   check("the keycard gets a fair share of the vet cart, the ear tags the rest", share > 0.35 && share < 0.6, `${(share * 100).toFixed(0)}%`);

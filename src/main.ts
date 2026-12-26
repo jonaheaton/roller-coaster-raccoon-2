@@ -632,7 +632,7 @@ installDebug(() => state, {
           if (!state.w.att.keysDropped) { state.w.items.push({ id: state.w.nextId++, kind: "icecream", x: dale.x, y: 0, z: dale.z, vx: 0, vy: 0, vz: 0, flying: false, age: 30 }); go([], 100); }
           const keys = state.w.items.find((it) => it.kind === "keys");
           if (keys) { put(A, keys.x, keys.z, keys.y); go([{ type: "grab", who: A }]); }
-          if (state.raccoons[A].holding !== "keys") return false;
+          if (!state.raccoons[A].pockets.includes("keys")) return false;
           const mh = MANHOLES[2]; put(A, mh.x, mh.z + 0.3); go([{ type: "grab", who: A }]);
         } else if (id === "rats") {
           if (!state.w.att.sewerOpen) (window.__game.completeGoal as (g: string) => boolean)("sewer");

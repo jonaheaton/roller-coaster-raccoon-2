@@ -10,6 +10,7 @@
 // commands to the host, and blends toward the host's snapshots.
 import { type StateMsg, createReceiver, createSender, netVersion } from "./pack";
 import { connect, newRoomCode, type RelayMessage } from "./client";
+import { isPocketed } from "../sim/pockets";
 import type { Command, GameState, Raccoon } from "../sim/state";
 import type { World } from "../sim/world";
 
@@ -37,9 +38,10 @@ const tabId = () => idIn(() => sessionStorage, "rcr-tab"), deviceId = () => idIn
  *  (The guest only ever controls raccoon 1, whatever it claims.) */
 function remoteCommand(c: unknown): Command | null {
   if (typeof c !== "object" || !c) return null;
-  const { type, dx, dz, sprint, drop } = c as Record<string, unknown>, flag = (v: unknown): v is boolean | undefined => v === undefined || typeof v === "boolean";
+  const { type, dx, dz, sprint, drop, kind } = c as Record<string, unknown>, flag = (v: unknown): v is boolean | undefined => v === undefined || typeof v === "boolean";
   if (type === "move") return Number.isFinite(dx) && Number.isFinite(dz) && flag(sprint) ? { type, who: 1, dx: dx as number, dz: dz as number, sprint: !!sprint } : null;
   if (type === "grab") return flag(drop) ? { type, who: 1, drop } : null;
+  if (type === "putdown") return isPocketed(kind) ? { type, who: 1, kind } : null;
   return type === "jump" || type === "chitter" || type === "stack" || type === "throw" ? { type, who: 1 } : null;
 }
 
@@ -193,7 +195,7 @@ export function createSession(opts: { relay: string; onStatus: (s: NetStatus) =>
           // and whether Officer Barb has it, always come from the host.
           const special = JSON.stringify([hr.ride, hr.sewer && hr.sewer.at, hr.launched]) !== JSON.stringify([lr.ride, lr.sewer && lr.sewer.at, lr.launched]); // riding, underground or flung: the host decides
           if (special || holding || hr.ride || hr.sewer || roleChanged || hr.caught || lr.caught || err > 1.5 || (!!hr.climb !== !!lr.climb && err > 0.6)) Object.assign(lr, hr, countersOf(lr));
-          lr.holding = hr.holding; lr.caught = hr.caught; lr.stun = hr.stun;
+          lr.holding = hr.holding; lr.pockets = hr.pockets; lr.caught = hr.caught; lr.stun = hr.stun;
           return;
         }
         // The host's raccoon: take its inputs and state, ease position to hide the 20 Hz steps.

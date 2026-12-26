@@ -40,7 +40,7 @@ const officer = (s: GameState, k: number, x: number, z: number, at = { x: F.x, z
 { // ---- it can't be lost for good ----
   const lose: [string, (s: GameState) => void][] = [["dropped in the alley", (s) => { park(s, 0, -37, 21); drop(s); }], ["dropped off a roof", (s) => { park(s, 0, -9, 13, 3); drop(s); }], ["thrown at a wall", (s) => { park(s, 0, 28, -3); s.raccoons[0].facing = Math.PI / 2; step(s, [{ type: "throw", who: 0 }]); }], ["in the sack with its raccoon", (s) => { park(s, 0, 0, 18); officer(s, 0, 0.5, 18); Object.assign(s.w.guards[0], { mode: "chase", target: 0 }); run(s, 1); }]];
   for (const [how, f] of lose) { const s = fresh(); mo(s).soap = false; s.raccoons[0].holding = "soap"; f(s); run(s, 1); const gone = s.raccoons[0].holding !== "soap"; away(s); check(`${how}: back on the cart in time`, gone && until(s, () => mo(s).soap, s.t.soap_time + 20)); }
-  const s = fresh(); mopping(s); const c = mo(s).cart!; park(s, 0, c.x, c.z); s.w.items.push({ id: 9000, kind: "keys", x: c.x, y: 0, z: c.z, vx: 0, vy: 0, vz: 0, flying: false, age: 30 }); grab(s); check("a story item by the cart comes first", s.raccoons[0].holding === "keys");
+  const s = fresh(); mopping(s); const c = mo(s).cart!; park(s, 0, c.x, c.z); s.w.items.push({ id: 9000, kind: "keys", x: c.x, y: 0, z: c.z, vx: 0, vy: 0, vz: 0, flying: false, age: 30 }); grab(s); check("a story item by the cart comes first", s.raccoons[0].pockets.join() === "keys");
 }
 { // ---- soap in the water ----
   const s = fresh(), r = s.raccoons[0]; r.holding = "soap"; park(s, 0, F.x + 4, F.z); check("no overflow, no foam", grabLabel(s.w, r, s.t) !== "Drop soap"); grab(s); run(s, 0.3); check("...it's just dropped", s.w.items.some((i) => i.kind === "soap") && !water(s));
