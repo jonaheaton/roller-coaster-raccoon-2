@@ -564,8 +564,8 @@ export function* popcorn(c: Crew, a: Who, b: Who): Gen {
   const w = c.w, lid = { x: LID.x - 0.25, z: LID.z + 0.9 }, dial = { x: DIAL.x + 0.45, z: DIAL.z }, had = w.ev.avalanches;
   yield* c.both(c.go(a, lid, { near: 0.35 }), c.go(b, dial, { near: 0.35 }));
   for (let k = 0; k < 3 && w.ev.avalanches === had; k++) {
-    if (w.popper.lid !== a) { if (dist(c.r(a), LID) > 1) yield* c.go(a, lid, { near: 0.3 }); need(yield* c.grabLabel(a, "Hold lid"), "couldn't hold the lid"); }
-    if (w.popper.heat !== b) { if (dist(c.r(b), DIAL) > 0.9) yield* c.go(b, dial, { near: 0.3 }); need(yield* c.grabLabel(b, "Heat: MAX"), "couldn't turn the dial"); }
+    if (w.popper.lid !== a) { if (dist(c.r(a), LID) > 1) yield* c.go(a, lid, { near: 0.18 }); need(yield* c.grabLabel(a, "Hold lid"), "couldn't hold the lid"); }
+    if (w.popper.heat !== b) { if (dist(c.r(b), DIAL) > 0.9) yield* c.go(b, dial, { near: 0.18 }); need(yield* c.grabLabel(b, "Heat: MAX"), "couldn't turn the dial"); }
     yield* c.until(b, () => w.ev.avalanches !== had || w.popper.lid < 0 || w.popper.heat < 0, c.s.t.popcorn_hold_time + 1);
   }
 }

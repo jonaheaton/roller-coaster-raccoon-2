@@ -17,6 +17,9 @@ import { fuseFigure, mergeStatic } from "./merge";
 
 type Outline = (root: THREE.Object3D) => void;
 
+/** Seconds a slip lasts, and how much of it is left when they start getting up. */
+const SLIP = defaultTunables.slip_time, SPRAWL = defaultTunables.startle_time + 0.35;
+
 // ---------- food ----------
 
 export function makeFood(style: Style, kind: Food): THREE.Group {
@@ -704,7 +707,6 @@ export function createPeopleView(scene: THREE.Scene, style: Style, outline: Outl
     },
   };
 
-  const SLIP = defaultTunables.slip_time, SPRAWL = defaultTunables.startle_time + 0.35;
   function drawGuest(v: PersonView, gu: Guest, dt: number, t: number, tps: number) {
     const p = v.p, { arms, head } = p.parts;
     head.rotation.set(0, 0, 0); p.group.rotation.order = "YXZ"; p.group.rotation.x = 0;
