@@ -3,7 +3,7 @@ import { type Command, type GameState, createState, hashState, step } from "../s
 import { AWAY, DOWN, GONE, KINDS, MOVING, PROP_KINDS, SPOTS, type PropKind, bowl, downhill, leapClear, shove, spill, standUp, weightAt } from "../src/sim/props";
 import { STUFF, mischiefLabel } from "../src/sim/mischief";
 import { grabLabel } from "../src/sim/attractions";
-import { BEATS, EDGES, OPERATOR, WAYPOINTS, type Guest, type Thing, dropFood } from "../src/sim/world";
+import { BEATS, EDGES, FOUNTAIN, OPERATOR, WAYPOINTS, type Guest, type Thing, dropFood } from "../src/sim/world";
 import { boxes, insidePark } from "../src/sim/level";
 import { segDist, supportAt, walkerClearExact } from "../src/sim/geom";
 import { groundAt } from "../src/render/terrain";
@@ -35,6 +35,8 @@ const walls = (x: number, z: number, r: number) => boxes.filter((b) => b.kind !=
   const inWay = loose.filter((q) => q.kind !== "bunch" && q.kind !== "trashcan" && edge(q) < 0.7 + Math.min(0.4, KINDS[q.kind].r) - 0.06);
   check("...or in the middle of a walk", inWay.length === 0, inWay.map((q) => `${q.kind} ${q.x},${q.z}`));
   const snag = loose.filter((q) => q.kind !== "trashcan" && (KINDS[q.kind].solid || KINDS[q.kind].climb) && !walkerClearExact(q.x, q.z, KINDS[q.kind].r + 0.62) && walkerClearExact(q.x, q.z, KINDS[q.kind].r + 0.1)); check("...or leaves a gap too narrow to walk through", snag.length === 0, snag.map((q) => `${q.kind} ${q.x},${q.z}`));
+  const rim = loose.filter((q) => (KINDS[q.kind].solid || KINDS[q.kind].climb) && Math.hypot(q.x - FOUNTAIN.x, q.z - FOUNTAIN.z) < 3 + KINDS[q.kind].r + 0.7);
+  check("...or against the fountain, where a raccoon climbs out", rim.length === 0, rim.map((q) => `${q.kind} ${q.x},${q.z}`));
   const s = fresh(); s.w.items = []; const base = s.raccoons[0], blocked = [...loose, ...STUFF].filter((q) => grabLabel(s.w, { ...base, x: q.x, z: q.z, y: 0 }, s.t) !== null);
   check("...or where Grab has a job to do", blocked.length === 0, blocked.map((q) => `${q.kind} ${q.x},${q.z}`));
   check("at least fifteen kinds of loose thing", new Set(loose.map((q) => q.kind)).size >= 15, new Set(loose.map((q) => q.kind)).size);

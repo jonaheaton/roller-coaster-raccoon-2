@@ -14,6 +14,7 @@ import { canTip, tipBins } from "./messes";
 import { ZOO } from "./zoo";
 import { fatan2, fcos, fsin, fsqrt } from "./fmath";
 import { itemReach, supportAt } from "./geom";
+import { insidePark } from "./level";
 import type { Tunables } from "./tunables";
 
 /** Which guests wear a hat worth pinching (by look), and which of those are small enough to reach from the ground. */
@@ -121,7 +122,7 @@ function squirt(w: World, r: Carrier, kind: Thing, ux: number, uz: number, tick:
   const a = fatan2(ux, uz), hit = (q: P) => dist(q.x, q.z, r.x, r.z) < t.squirt_range && Math.abs(angDiff(fatan2(q.x - r.x, q.z - r.z), a)) < 0.6;
   for (const gu of w.guests) if (gu.startled === 0 && hit(gu)) startleGuest(w, gu, r.x, r.z, t);
   for (const g of w.guards) if (hit(g) && !["slip", "dunk", "brawl", "bag"].includes(g.mode)) { g.mode = "slip"; g.timer = secs(t.squirt_wipe_time, t); g.target = -1; g.cue = "squirt"; g.path = []; g.navTick = 0; }
-  if (kind === "ketchup") { const p = itemReach(r.x, r.z, r.x + ux * 1.7, r.z + uz * 1.7, r.y + 0.1, t); if (supportAt(p.x, p.z, 0.3, t) < 0.05 && w.props.filter((q) => q.kind === "splat").length < 5) spill(w, "splat", p.x, p.z, 1, r.id, 0, 0, a); }
+  if (kind === "ketchup") { const p = itemReach(r.x, r.z, r.x + ux * 1.7, r.z + uz * 1.7, r.y + 0.1, t); if (insidePark(p.x, p.z) && supportAt(p.x, p.z, 0.3, t) < 0.05 && w.props.filter((q) => q.kind === "splat").length < 5) spill(w, "splat", p.x, p.z, 1, r.id, 0, 0, a); }
   r.left = r.left > 0 ? r.left - 1 : t.squirts - 1; if (r.left <= 0) { r.left = 0; r.holding = null; } // (empty)
   w.ev.sprays++; void tick;
 }

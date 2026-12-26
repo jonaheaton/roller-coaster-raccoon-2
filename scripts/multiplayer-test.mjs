@@ -1,13 +1,22 @@
 // Two-context online test: a local relay, a host page and a guest page.
 // Usage: node scripts/with_server.mjs --serve dist -- node scripts/multiplayer-test.mjs
-// (expects a relay on ws://127.0.0.1:8787; see relay/relay.py)
+// Starts relay/relay.py on port 8787 itself, unless one is already running. (Needs: pip install websockets)
 import { chromium } from "playwright";
 import fs from "node:fs";
+import net from "node:net";
+import { spawn } from "node:child_process";
 
 const base = process.env.GAME_URL || "http://127.0.0.1:4173/";
 const relay = "ws://127.0.0.1:8787";
 const out = "playtest/out";
 fs.mkdirSync(out, { recursive: true });
+const relayUp = () => new Promise((ok) => { const c = net.connect(8787, "127.0.0.1", () => { c.end(); ok(true); }); c.on("error", () => ok(false)); });
+if (!(await relayUp())) {
+  const child = spawn("python3", ["relay/relay.py", "--port", "8787"], { stdio: "inherit" });
+  process.on("exit", () => child.kill());
+  for (let i = 0; i < 50 && !(await relayUp()); i++) await new Promise((ok) => setTimeout(ok, 100));
+  if (!(await relayUp())) { console.log("FAIL the relay didn't start (pip install websockets?)"); process.exit(1); }
+}
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader"] });
 const phone = { viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 const errors = [];

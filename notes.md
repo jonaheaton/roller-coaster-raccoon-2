@@ -677,3 +677,11 @@ Regression tests for all of these are in tests/fixes.test.ts (each one fails on 
 - Bottles, hats, acorns and spills have no shadows, to stay within 60 draws.
 - Tested: npm test (1,030 checks), playtest with the looking scenario in three screen sizes (now with a prop's card, slot, pockets and Mischief together), test:multiplayer.
 - Open: not played on a phone, not heard by ear, no phone frame rate; the 24-round lab comparison is still to do.
+
+## 2026-12-26: Mischief half merged; two fixes from the bot rounds
+- Merged work/mischief (Mischief button, about 25 kinds of thing to mess with, new `messer` bot). 24-round lab against the baseline: 144 rounds, 0 crashes, everyone who should finish does, chaos bot's longest quiet spell 98 to 45 s.
+- Fixed: a flower pot stood flush against the fountain, where raccoons climb out, and snagged them (49 s of stuck time over the batch). Moved it, and a test now keeps solid things off the rim: chaos bot stuck 1.14 to 0.29 s a round. Squirted ketchup could land outside the fence; it can't now.
+- `npm run test:multiplayer` starts its own relay now. It failed three times only because none was running.
+- Catches are up for bots: chaos 3.75 a round on the live build (8 rounds), 4.58 with the looking half, 5.38 with both (24 rounds each); beginner 3.88, 4.75, 5.42. Each step is within luck. Officers don't notice them more often, and it isn't noise (these bots never press Mischief, and deafening the officers changed nothing). Best guess: things are in the way when a bot runs. Not tuned; Jonah to judge.
+- Two raccoons pressing Mischief every second cost 40.1 KB/s, over the 36 target (9.8 compressed). Plaza otherwise 31.6.
+- Tested: npm test, playtest, test:multiplayer (30 checks) on this build. Open: no real phone yet, sounds unheard, guests walk through a crate left on a path.
