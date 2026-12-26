@@ -150,7 +150,7 @@ Full design: docs/LIVING-PARK-1.md. Two janitors (Pat, Mo) and two mechanics (Gu
 - No chaos meter, no overall pressure.
 
 **Built: all six steps.** As built:
-- **The bins:** three solid bins in a row west of the stock crate, food pile in front of them (they used to be drawn inside the crate). Grab with free paws (label "Tip bins") sends all three over at once. A loose snack or a guest's snack in reach comes first, and with something in your mouth it's still Drop. Not from a stack.
+- **The bins:** three solid bins in a row west of the stock crate, food pile in front of them (they used to be drawn inside the crate). Mischief with free paws (label "Tip bins"; it was on Grab until 2026-12-26) sends all three over at once. A loose snack or a guest's snack in reach comes first, and with something in your mouth it's still Drop. Not from a stack.
 - **Litter:** the crash brings one officer within crash_hear_radius (further than a chitter carries), once. It starts at litter_start_share and spreads until somebody starts on it. Officers wade at wade_speed_share. Tipped bins are litter_rat_food of the rat_food_count snacks. No coins. At mess_max_time it clears itself; then mess_rest_time before the next.
 - **Pat:** walks a loop from the entry plaza past the food court and round the west side of the snack stand to the lake path. Sees a mess within crew_notice_radius, or is told after mess_report_time; stares, walks over, sweeps for litter_fix_time while it shrinks, and stands the bins up one by one at the end. Grumbles at raccoons, never catches or reports them, never touches anything of yours. Slips on ice cream and peels, looks up at fireworks, looks round for a chitter, waits at the edge while the food court is roped off.
 - **Ketchup:** the condiment table stands off the east end of the snack stand's counter, lower than the counter. A landing at ketchup_stomp_speed or more squirts it: a jump off the counter does, a hop on the table or a step down from the counter doesn't (the game says so). While you're dropping onto it that fast, stomp_drift takes most of your sideways speed, so a stick held down still lands on it; the way the stick points at that moment is where the ketchup goes. If the snack stand is in the way, it goes the nearest open way. The lane is ketchup_length by ketchup_width, and brings one officer in earshot, once.
@@ -173,8 +173,21 @@ Full design: docs/LIVING-PARK-1.md. Two janitors (Pat, Mo) and two mechanics (Gu
 - **Who does what:** each kind of mess has somebody whose job it is first (bins: Pat; ketchup and popcorn: Mo; fountain: Gus; balloons: Ines). A ride's power box is for whichever free mechanic is nearer. The other one shouts for them, and takes it only if they're busy. One worker a mess.
 - **Code:** `src/sim/messes.ts` (a table entry for each kind of mess) and `src/sim/crew.ts` (one for each worker). Only the host runs them.
 
-## Messing about (agreed 2026-12-25, not built yet)
+## Messing about (agreed 2026-12-25; the mischief half built 2026-12-26)
 Full design: docs/MESSING-ABOUT.md. Basic chaos before puzzles. Two changing buttons (Grab, and Mischief in Chitter's place), loose things all over that shove, spill and roll, a slot and pockets for what you carry, cards you open by tapping, a scrapbook of finds. The side-job list and the pop-up place hints go; side jobs become finds. Where this section and an older one disagree about hints, the notepad or Chitter, this one wins.
+
+**The Mischief button as built** (`src/sim/mischief.ts`). A tap does what it says as the finger lifts; held for mischief_hold_time it's a Chitter anywhere. In this order:
+1. **Chitter** (no other word) where only a chitter will do: by an officer with your partner in the sack; within mischief_pembrook_range of Mr. Pembrook while the hat trick isn't done, he has his hat and your paws are empty; in front of the monkey house until its job is done; in any stack; in the sewer or a ride car.
+2. **Fart**, once, after eating a snack.
+3. What you're holding, if somebody's right in front of you to do it to (Throw, Frisbee, Squirt, Slap, Boo!).
+4. **Tip bins**, then the nearest thing to mess with.
+5. What you're holding, with nobody in particular in mind (Eat, Wear, Squeak...).
+6. A guest: Untie laces, or Pinch hat (a child's from the ground; anybody's from a jump, a bench or a crate).
+7. Chitter.
+
+One raccoon can do every one of them. Grab takes, carries, puts down and works fixed things; Mischief messes. "Tip bins" moved from Grab to Mischief. Soap (Take, Drop), the drain, the popcorn cart, the balloon cart's knot and the pinata stay on Grab until the two-raccoon jobs are converted.
+
+**Loose things** (`src/sim/props.ts`): one set of rules, a table of kinds and a list of spots. A thing teeters (prop_wind_time), slides, rolls or falls, bounces off walls, knocks into lighter things, and trips anyone it hits faster than prop_trip_speed. Round and wheeled things go downhill (the hills as drawn; the plazas are level). A running raccoon bowls over signs and cones. Crates and hot-dog carts are solid: climb them, jump off them, ride them while a friend shoves. `weightAt(w, x, z, r, raccoons)` says how much is resting somewhere (raccoon 1, barrel 2.5, crate 3, cart 4), for buttons and levers later. `shove`, `bowl` and `leapClear` don't care who's asking, for the golf cart later. Idle crew stand things up again; otherwise they're put back once nobody's near. Loud ones bring one officer, then none for mischief_hush_time.
 
 ## Surprise and delight
 - **The twist:** the oldest joke there is, "two kids in a trench coat", played straight as the core co-op mechanic. One player is the legs and the other is the hands and mouth, and the disguise breaks if you disagree about where to walk.
@@ -265,6 +278,22 @@ Online, host-authoritative. Player 1 taps "Play with a friend" and gets a link a
 | barb_snack_time | 10 | s | Barb eating it, oblivious | |
 | slip_time | 2.5 | s | Down after stepping in ice cream | |
 | popcorn_lure_radius / popcorn_gather_time | 6 / 8 | m / s | Guests crowd round dropped popcorn | |
+| mischief_reach / mischief_guest_reach | 1.15 / 1.2 | m | From a thing's edge; from a guest | |
+| mischief_gap / mischief_hold_time | 0.3 / 0.35 | s | Between goes; held this long it's a Chitter | |
+| mischief_pembrook_range | 5 | m | Near him the button stays Chitter until the hat trick is done | |
+| mischief_hush_time | 12 | s | After a racket brings an officer, no other does | about 1 catch in 8 min of messing about |
+| mischief_aim_range / frisbee_speed | 5 / 8 | m / m/s | Somebody this close in front gets it; how fast a hat flies | |
+| prop_wind_time / prop_speed_max / prop_trip_speed / prop_bowl_speed | 0.13 / 6 / 1.1 / 4 | s / m/s | Teetering; as fast as anything goes; faster trips people; a raccoon this fast bowls light things over | |
+| prop_slope_pull / prop_roll_time / prop_bounce / prop_hit_keep | 5 / 6 / 0.4 / 0.72 | m/s² / s / share / share | Downhill; before it slows for good; speed kept off a wall, and after a knock | |
+| prop_shake_time / pigeon_time / balloon_whizz_time | 1.3 / 9 / 2.8 | s | Shaken things; until the pigeons are back; a balloon letting go | |
+| props_moving_max | 10 | things | Moving at once | |
+| prop_lie_time / crew_tidy_range / crew_tidy_time | 5 / 9 / 1.4 | s / m / s | Before the crew bother; how far they'll go; to stand it up | |
+| prop_back_time / prop_back_max / prop_back_range | 40 / 110 / 9 | s / s / m | Put back with nobody in range; whoever's watching (never a crate or cart with a raccoon about) | |
+| spill_time / spill_slips | 16 / 4 | s / people | Gumballs and ketchup splats | |
+| squirts / squirt_range / squirt_wipe_time | 3 / 2.8 / 1.4 | / m / s | To a bottle; reach; an officer wiping their face | |
+| fart_radius / fart_time | 5 / 3.5 | m / s | Who clears off; for how long (and officers don't notice you) | |
+| rustle_range / splash_range / tree_hat_share | 6 / 2.8 / 0.2 | m / m / share | Who comes to look; who gets wet; shaken trees that drop a hat, not an acorn | |
+| stuff_back_time / stuff_lie_time | 45 / 60 | s | Bottles come back; hats, acorns and bottles lie about | |
 | sell_coins | 3 | coins | Selling a snack in the coat | |
 | bush_spot_distance | 2.5 | m | An officer this close sees a raccoon hiding in a bush | |
 | sewer_speed / manhole_reach | 6 / 0.9 | m/s / m | Scurrying along the pipes; how close to a manhole Grab goes down | |
@@ -332,7 +361,7 @@ Online, host-authoritative. Player 1 taps "Play with a friend" and gets a link a
 | toolbox_reach / toolbox_chase_time / toolbox_chase_speed / toolbox_time | 0.8 / 20 / 2.0 / 45 | m / s / m/s / s | Taking it; how long and how fast he comes after it; until a dropped one is gone | |
 | ride_box_report_time / ride_box_fix_time | 45 / 15 | s | Until a mechanic is told of a cut ride; his work at the box | on again in 67 to 85 s if he's free |
 | slick_guest_share / tiptoe_speed_share | 0.2 / 0.7 | share / × speed | Guests who slip; officers who already have | |
-| bin_tip_reach | 1.0 | m | From a bin, Grab tips the lot | |
+| bin_tip_reach | 1.0 | m | From a bin, Mischief tips the lot | |
 | litter_fix_time / litter_radius / litter_start_share / litter_grow_time | 90 / 2.6 / 0.45 / 45 | s / m / share / s | Pat's work; how far it spreads; how much lands at once; until it's all there | a mess left to Pat lasts 1.5 to 2.5 min |
 | litter_max_pieces / litter_rat_food | 24 / 2 | pieces / snacks | Drawn; what tipped bins are worth to the rats | |
 
@@ -380,6 +409,7 @@ Online, host-authoritative. Player 1 taps "Play with a friend" and gets a link a
 3. **Pranks feel samey or confusing again.** Check: run the prank review table (verbs used, the locked thing you can see, the reaction) before building each prank, and get Jonah's "fun or not" verdict on each one from his phone before starting the next.
 
 ## Changelog
+- 2026-12-26: Built the mischief half of Messing about: the Mischief button and loose things round the gate, the plaza, the fountain, the snack stand and the Midway. Differs from the design: while you're holding something, a thing beside you comes before Eat, Wear and the like (else a snack in your mouth would switch the whole park off); somebody in front of you still comes first. Pigeons were added where the walks cross and nothing can stand. The bench tips whoever's by it, since nobody sits on benches yet. With 5c: crates and carts can be climbed and used as weights, and nothing in it needs a partner.
 - 2026-12-25: Decided (Jonah): lean into two players each doing their own thing; few times when raccoons must stack. This reverses the 2026-12-14 decision that two-raccoon teamwork is central. Stacking stays for the trench coat only (ticket and ride); every other job gets a one-raccoon way. Details: docs/MESSING-ABOUT.md 5c. Not built yet, so the older sections still describe the live game.
 - 2026-12-25: Driving added to Messing about (Jonah asked for it): the park golf cart, built after the first version of the Mischief button. One raccoon drives it normally; the other can ride along (Decided, Jonah).
 - 2026-12-25: Messing about agreed (Decided, Jonah, after playing the living park): a Mischief button that changes with everything, basic chaos all over, a held-item slot with pockets and tappable cards, a scrapbook, and no more side-job list or pop-up hints. Guest moods wait.

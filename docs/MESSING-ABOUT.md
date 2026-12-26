@@ -75,5 +75,7 @@ Jonah wants two people to be able to play and do things individually, and few ti
 - Text shown without being asked in the first five minutes: fewer than 5 lines (today up to about 45 kinds of hint).
 - The story and all 29 finds can still be done; both phones agree; draw calls and KB/s inside the living park's budgets (60 extra draws over d81bae2; plaza about 30 KB/s, at most 36).
 
+**Measured on the mischief half, 2026-12-26** (`npx tsx scripts/label-map.ts`; empty paws, nobody about): 47.6% of 5,387 spots (1.5% before; 51 to 54% with the guests in), longest walk 4.8 m (32.2 m before).
+
 ## 7. Not now
 Guest moods (docs/LIVING-PARK-2.md, waiting), new areas, crafting, weight or space limits for pockets, upgrades.

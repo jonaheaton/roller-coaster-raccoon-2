@@ -43,6 +43,8 @@ So with 8 rounds only drastic changes show, and the beginner's times are too sca
 | beginner | must come across a place before it can use it; slow (about 0.7 s), wobbly, 15% wrong buttons, tries side jobs it happens to be near |
 | team | both raccoons at once: single jobs in parallel, two-raccoon jobs together; finale after 75% |
 | probe, probeteam | one job (`--job`), up to six tries |
+| messer | no list: wanders the first area pressing whatever the Mischief button says, uses what it picks up, runs when chased (never finishes; look at `mischief` in rounds.json: presses, words, reactions, things tidied) |
+| messers | the same, two players |
 | fuzz | random input in interesting places, for the "should never happen" checks |
 
 Everyone but team, probeteam and fuzz holds one raccoon at a time and has to swap. Buttons are pressed at least 0.25 s after the thing they react to, and the stick is corrected about 4 to 10 times a second with some wobble. The bots never touch the state. They are better than a thumb in two ways: letting go of the stick is exact, on the very tick they arrive, and turning on the spot (`face()`) uses a 12% push, smaller than the touch stick can give (it starts at about 15%).

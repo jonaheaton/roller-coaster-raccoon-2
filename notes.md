@@ -646,3 +646,13 @@ Regression tests for all of these are in tests/fixes.test.ts (each one fails on 
 ## 2026-12-25 — Messing about: agreed design
 - docs/MESSING-ABOUT.md, agreed with Jonah the same evening. He also asked for a way to see what he's carrying and to tap it to learn about it, because hints showed once and couldn't be found again. So: a held-item slot, pockets, cards, a scrapbook.
 - Being built in two halves: mischief (sim, props, button) and looking (slot, pockets, cards, scrapbook, hints out).
+
+## 2026-12-26 — Messing about, the mischief half
+- New: `src/sim/props.ts` (loose things: 16 kinds that move and 7 parts of the park that shake, splash or ring), `src/sim/mischief.ts` (the button's rules, held-item uses, the fart, laces and hats), `src/render/props-view.ts` (all of them in 3 fused meshes and one for spills), `src/assets/mischief-audio.ts` (a sound for each kind), `scripts/label-map.ts`, bots `messer` and `messers`, `tests/mischief.test.ts`.
+- "Tip bins" moved from Grab to Mischief. Keyboard: X taps or holds, Z always chitters.
+- Labels in the first area with nobody about: 1.5 to 47.6% of spots; longest walk without a new word 32.2 to 4.8 m; 30 different words.
+- Lab: the messer alone for 8 minutes, 6 seeds: 20 to 25 goes a minute, 19 to 35 reactions a minute, 7 catches in 47 minutes (1 in the first minute). Two messers: 46 to 49 goes, 49 to 64 reactions, 15 catches in 48 minutes. No thing left the park, got inside a wall or kept rolling. In 15 rounds of the five personalities (seeds 11 to 13) everyone rode the coaster. Too few rounds to compare with the baseline.
+- Two phones: the plaza bench 30.0 to 32.2 KB/s. Two raccoons pressing Mischief every second for a minute: 42.2 KB/s on a busier walk that costs 36.7 without it (10.3 after compression). Things at rest cost nothing between whole snapshots.
+- Draw calls at 7 staged views, people left out: 13 to 24 more than 6fe6566, and about 90,000 to 120,000 more triangles (15 to 20%).
+- Found by testing: the host threw away the guest's Mischief presses (session.ts lists the commands it takes); two solid things stood a little too close to the fountain and snagged raccoons. A test now checks the gaps.
+- Open: nobody has played it. How it sounds hasn't been judged by ear. Phone frame rate not measured. Guests walk through crates left on a path.
