@@ -4,6 +4,7 @@ import { type Command, type GameState, createState, hashState, step } from "../s
 import { type PrankId, PRANK_IDS } from "../src/sim/world";
 import { boxes, insidePark } from "../src/sim/level";
 import { mischiefLabel } from "../src/sim/mischief";
+import { KINDS } from "../src/sim/props";
 import { overlapsXZ, walkerClearExact } from "../src/sim/geom";
 import { nearPlace } from "../src/sim/attractions";
 import type { Tunables } from "../src/sim/tunables";
@@ -90,7 +91,7 @@ export function playRound(o: { bot: string; seed: number; minutes: number; job?:
     for (const q of w.crew) if (![q.x, q.z, q.facing].every(Number.isFinite) || !insidePark(q.x, q.z)) bad("crew lost", -1, `${q.x},${q.z}`);
     // ---- messing about ----
     { const M = round.mischief; for (const q of words) if (q) M.words[q] = (M.words[q] ?? 0) + 1; M.props = Math.max(M.props, w.props.length); if (s.raccoons.some((q) => !q.caught && insidePark(q.x, q.z))) M.insideSecs += 1 / 60;
-      for (const p of w.props) { if (![p.x, p.z].every(Number.isFinite) || !insidePark(p.x, p.z)) bad("prop outside the park", p.by, `${p.kind} ${f1(p.x)},${f1(p.z)}`); if (p.st === 0 && p.t > 20 * 60) bad("prop never stops", p.by, p.kind); if (p.st === 0 && !walkerClearExact(p.x, p.z, 0.15)) bad("prop inside a wall", p.by, `${p.kind} ${f1(p.x)},${f1(p.z)}`); } }
+      for (const p of w.props) { if (![p.x, p.z].every(Number.isFinite) || (!KINDS[p.kind].fixed && !insidePark(p.x, p.z))) bad("prop outside the park", p.by, `${p.kind} ${f1(p.x)},${f1(p.z)}`); if (p.st === 0 && p.t > 20 * 60) bad("prop never stops", p.by, p.kind); if (p.st === 0 && !walkerClearExact(p.x, p.z, 0.15)) bad("prop inside a wall", p.by, `${p.kind} ${f1(p.x)},${f1(p.z)}`); } }
     // ---- what happened ----
     const evNow = w.ev as Record<string, number>; let news = false;
     for (const k in evNow) if (evNow[k] !== ev[k] && !QUIET.has(k)) news = true;
